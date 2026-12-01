@@ -93,12 +93,12 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           ref={scrollRef}
           tabIndex={0}
           aria-label="Series efectivas por músculo y semana"
-          class="relative overflow-x-auto pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
+          class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
         >
           <table class="w-full text-center text-xs sm:text-sm border-collapse">
             <thead class="text-xs text-gray-400">
               <tr>
-                <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10">
+                <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                   Músculo
                 </th>
                 {vm.weeks.map((w) => (
@@ -117,7 +117,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                   : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
                 return (
                   <tr key={m} class="border-t border-gray-800">
-                    <td class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10">
+                    <td class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                       <button
                         type="button"
                         aria-pressed={active ? 'true' : 'false'}
