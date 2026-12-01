@@ -43,38 +43,42 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
         }
       />
 
-      <AiInsightBanner state={state} pattern={/recuperaci|sueñ|suen|neat|card/i} />
-
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 pb-5 border-b border-white/10">
-        <div>
-          <span class="block text-xs text-gray-400">
-            {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
-          </span>
-          <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
-          <span class="block text-xs text-gray-400">
-            {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
-          </span>
-        </div>
-        <div>
-          <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
-          <span class="block text-xs text-gray-400">semanas completas</span>
-        </div>
-        <div>
-          <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">
-            {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
-          </span>
-          <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
-        </div>
-        <div>
-          <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
-          <span class="block text-xs tabular-nums text-gray-400">
-            {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
-          </span>
-        </div>
-      </div>
+      <AiInsightBanner
+        state={state}
+        pattern={/recuperaci|sueñ|suen|neat|card/i}
+        aside={
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <span class="block text-xs text-gray-400">
+                {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
+              </span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
+              <span class="block text-xs text-gray-400">
+                {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
+              <span class="block text-xs text-gray-400">semanas completas</span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">
+                {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
+              </span>
+              <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
+              <span class="block text-xs tabular-nums text-gray-400">
+                {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
+              </span>
+            </div>
+          </div>
+        }
+      />
 
       <AdherenceCalendar
         calendar={vm.calendar}

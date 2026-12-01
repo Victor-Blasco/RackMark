@@ -49,6 +49,7 @@ export interface DateBounds {
 /** Estado global de la aplicación en memoria. */
 export interface State {
   tab: string;
+  prevTab?: string;
   strength: StrengthRow[];
   cardio: CardioRow[];
   measures: Measure[];

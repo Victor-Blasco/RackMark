@@ -55,11 +55,34 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         }
       />
 
-      <AiInsightBanner state={state} pattern={/rendimiento|fuerza|sobrecarga|ppl|volumen/i} />
+      <AiInsightBanner
+        state={state}
+        pattern={/rendimiento|fuerza|sobrecarga|ppl|volumen/i}
+        aside={
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <span class="block text-xs text-gray-400">Rango óptimo</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">
+                {vm.range.min}–{vm.range.max}
+              </span>
+              <span class="block text-xs text-gray-400">
+                {vm.range.isLightPlan ? 'series/sem (plan ligero)' : 'series/sem por músculo'}
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Periodo</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{vm.weeks.length}</span>
+              <span class="block text-xs text-gray-400">semanas ({vm.bounds.label})</span>
+            </div>
+            {vm.summaryText && (
+              <p class="col-span-2 text-xs text-gray-300 leading-relaxed">{vm.summaryText}</p>
+            )}
+          </div>
+        }
+      />
 
       <div class="pb-5 border-b border-white/10 space-y-2">
         <h2 class="mb-1 font-bold text-white">Series efectivas por músculo y semana</h2>
-        <p class="text-xs sm:text-sm font-medium text-gray-200">{vm.summaryText}</p>
         <p class="mb-2 text-xs text-gray-400">
           Principal = 1 · Apoyo = 0,5. <span class="text-coralRed">&lt;{vm.range.min}↓ bajo</span> ·{' '}
           <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> · <span class="text-amberGold">&gt;{vm.range.max}↑ alto</span>

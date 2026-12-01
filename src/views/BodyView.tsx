@@ -8,7 +8,7 @@ import { MeasureForm } from '../components/body/MeasureForm';
 import { MeasuresHistoryTable } from '../components/body/MeasuresHistoryTable';
 import { useAppStore } from '../store/appStore';
 import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig } from '../store/bodySelectors';
-import { short, type State } from '../ui/shared';
+import { r1, short, type State } from '../ui/shared';
 
 interface BodyViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
@@ -56,18 +56,26 @@ export function BodyView({ state: propState }: BodyViewProps) {
         }
       />
 
-      <AiInsightBanner state={state} pattern={/composici|cuerpo|antropo/i} />
-
-      {vm.ms.length > 0 && !formOpen && (
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
-          <p class="text-xs text-gray-400">
-            Último registro: <span class="font-semibold text-gray-200">{short(vm.measuresDesc[0]?.date ?? '')}</span>
-          </p>
-          <button type="button" class="btn-primary min-h-[44px]" onClick={() => setFormOpen(true)}>
-            + Registrar peso / medidas de hoy
-          </button>
-        </div>
-      )}
+      <AiInsightBanner
+        state={state}
+        pattern={/composici|cuerpo|antropo/i}
+        aside={
+          vm.ms.length > 0 && !formOpen ? (
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="block text-xs text-gray-400">Último registro</span>
+                <span class="tabular-nums text-lg font-extrabold text-white">
+                  {short(vm.measuresDesc[0]?.date ?? '')}
+                  {vm.measuresDesc[0]?.weight != null ? ` · ${r1(vm.measuresDesc[0].weight)} kg` : ''}
+                </span>
+              </div>
+              <button type="button" class="btn-primary min-h-[44px]" onClick={() => setFormOpen(true)}>
+                + Registrar peso / medidas de hoy
+              </button>
+            </div>
+          ) : undefined
+        }
+      />
 
       <Collapsible open={formOpen}>
         <div class="space-y-2">

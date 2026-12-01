@@ -72,7 +72,9 @@ function downloadBrowserFile(name: string, data: string, type: string): void {
 }
 
 function setTab(tab: string) {
-  S.tab = isValidTab(S, tab) ? tab : 'home';
+  const nextTab = isValidTab(S, tab) ? tab : 'home';
+  if (S.tab && S.tab !== nextTab && S.tab !== 'log') S.prevTab = S.tab;
+  S.tab = nextTab;
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   if (ANALYTICS_IDS.has(S.tab)) lastAnalytics = S.tab;
   const encoded = encodeURIComponent(S.tab);

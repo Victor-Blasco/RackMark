@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import type { AiSection } from '../../types';
 import { findAiSection, short, type State } from '../../ui/shared';
 
@@ -6,6 +7,8 @@ interface AiInsightBannerProps {
   state: State;
   /** Expresión regular que identifica la sección relevante del informe. */
   pattern: RegExp;
+  /** Bloque complementario opcional mostrado a la derecha en escritorio (`lg:`). */
+  aside?: ComponentChildren;
 }
 
 const VERDICT_STYLES: Record<AiSection['verdict'], { border: string; title: string }> = {
@@ -17,21 +20,31 @@ const VERDICT_STYLES: Record<AiSection['verdict'], { border: string; title: stri
 /**
  * Muestra la tarjeta contextual del último análisis del Coach IA si coincide con `pattern`.
  */
-export function AiInsightBanner({ state, pattern }: AiInsightBannerProps) {
+export function AiInsightBanner({ state, pattern, aside }: AiInsightBannerProps) {
   const sec = findAiSection(state, pattern);
   const aiDate = state.settings.ai?.date;
-  if (!sec || !aiDate) return null;
+  if (!sec || !aiDate) {
+    return aside ? <div class="pb-5 border-b border-white/10">{aside}</div> : null;
+  }
 
   const styles = VERDICT_STYLES[sec.verdict];
-
-  return (
-    <section aria-label={sec.title} class={`border-l-2 ${styles.border} pl-4 py-1 space-y-1 max-w-prose`}>
+  const callout = (
+    <section aria-label={sec.title} class={`border-l-2 ${styles.border} pl-4 py-1 space-y-1 max-w-prose ${aside ? 'lg:col-span-7' : ''}`}>
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
         <span class={`font-bold ${styles.title}`}>{sec.title}</span>
         <span class="text-gray-400 tabular-nums">· Análisis IA ({short(aiDate)})</span>
       </div>
       <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">{sec.text}</p>
     </section>
+  );
+
+  if (!aside) return callout;
+
+  return (
+    <div class="grid grid-cols-1 gap-5 pb-5 border-b border-white/10 lg:grid-cols-12 lg:items-start">
+      {callout}
+      <div class="lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6">{aside}</div>
+    </div>
   );
 }
 

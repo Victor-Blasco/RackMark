@@ -94,8 +94,9 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
         });
         if (!confirmed) return;
       }
+      const prev = deps.getState().prevTab;
       deps.commitDraft(undefined);
-      deps.setTab('home');
+      deps.setTab(prev && prev !== 'log' ? prev : 'home');
       if (cur) deps.toast('Borrador descartado.');
     },
 

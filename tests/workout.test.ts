@@ -1208,6 +1208,12 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(confirms).toBe(2);
     expect(curState.logDraft).toBeUndefined();
     expect(curState.tab).toBe('home');
+
+    // discardDraft vuelve a prevTab cuando se accedió desde otra pantalla (p. ej. adherence)
+    curState = { ...baseState, tab: 'log', prevTab: 'adherence', logDraft: { ...newDraft, dirty: false } };
+    await makeActions(true).discardDraft();
+    expect(curState.logDraft).toBeUndefined();
+    expect(curState.tab).toBe('adherence');
   });
 
   it('soporta superseries en vivo: enlazar, añadir nuevo, salto sin descanso a mitad de ronda y descanso al cerrarla', async () => {
