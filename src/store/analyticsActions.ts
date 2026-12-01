@@ -1,7 +1,7 @@
-import { deleteKey, putMany } from '../lib/db';
+import { deleteKey, mergeWellbeing, putMany } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
 import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
-import { BASIC_MEASURE_KEYS, MEASURE_FIELDS } from '../types';
+import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type DailyWellbeing } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { parseMeasureFormData } from './bodySelectors';
 import { createProfileActions } from './profileActions';
@@ -124,6 +124,49 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
     selectMuscle(muscle: string) {
       state().muscleSel = muscle;
       deps.render();
+    },
+
+    async saveWellbeing(entry: DailyWellbeing): Promise<boolean> {
+      if (!isValidIsoDate(entry.date)) {
+        deps.toast('Introduce una fecha válida.');
+        return false;
+      }
+      const hasData =
+        entry.sleepMin != null ||
+        entry.steps != null ||
+        entry.bedTime != null ||
+        entry.wakeTime != null ||
+        entry.hrv != null ||
+        entry.rhr != null;
+      if (!hasData) {
+        deps.toast('Introduce al menos horas de sueño, horario o pasos.');
+        return false;
+      }
+      const merged = await mergeWellbeing([entry]);
+      markBucketUpserts('wellbeing', merged);
+      await deps.reload();
+      deps.render();
+      deps.queueSync();
+      deps.toast('Bienestar guardado.');
+      return true;
+    },
+
+    async deleteWellbeing(date: string): Promise<boolean> {
+      if (!date) return false;
+      const ok = await deps.askConfirm({
+        title: 'Borrar registro de bienestar',
+        message: `¿Seguro que quieres eliminar el registro de sueño y pasos del ${date}?`,
+        confirmLabel: 'Borrar',
+        danger: true,
+      });
+      if (!ok) return false;
+      await deleteKey('wellbeing', date);
+      markBucketDeletes('wellbeing', [{ key: date, date }]);
+      await deps.reload();
+      deps.render();
+      deps.queueSync();
+      deps.toast('Registro de bienestar borrado.');
+      return true;
     },
   };
 }

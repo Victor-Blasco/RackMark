@@ -1,5 +1,11 @@
 import type { ChartConfiguration } from 'chart.js';
 import { isoWeekStart } from '../lib/analysis';
+import {
+  fromNocturnalMinutes,
+  HHMM_RE,
+  summarizeWellbeingStats,
+  toNocturnalMinutes,
+} from '../lib/wellbeing';
 import type { DayName } from '../types';
 import { inRange, resolveRange, routineNames, short, todayIso, type DateBounds, type State } from '../ui/shared';
 import { chartAccentColor } from '../ui/theme';
@@ -63,15 +69,18 @@ export function buildAdherenceViewModel(state: State) {
   const cardioDurMin = cardio.reduce((a, c) => a + c.durMin, 0);
   const { recentSessions, sessionFilters } = buildAdherenceSessions(state, effBounds, routines);
 
-  const wellScope = state.wellbeing.filter((w) => inRange(w.date, effBounds));
+  const wellScope = [...state.wellbeing]
+    .filter((w) => inRange(w.date, effBounds))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const wellStats = summarizeWellbeingStats(wellScope);
   const hasSleepHours = wellScope.some((w) => w.sleepMin != null);
   const hasHrv = wellScope.some((w) => w.hrv != null);
   const hasSleep = hasSleepHours || hasHrv;
   const hasSteps = wellScope.some((w) => w.steps != null);
+  const accent = chartAccentColor();
 
   const sleepDatasets: ChartConfiguration<'line'>['data']['datasets'] = [];
   if (hasSleepHours) {
-    const accent = chartAccentColor();
     sleepDatasets.push({
       label: 'Sueño (h)',
       data: wellScope.map((w) => (w.sleepMin != null ? Math.round((w.sleepMin / 60) * 10) / 10 : null)),
@@ -81,6 +90,19 @@ export function buildAdherenceViewModel(state: State) {
       tension: 0.25,
       spanGaps: true,
     });
+    if (wellScope.length > 1) {
+      sleepDatasets.push({
+        label: 'Objetivo 7 h',
+        data: wellScope.map(() => 7),
+        borderColor: 'rgba(148, 163, 168, 0.45)',
+        borderDash: [4, 4],
+        borderWidth: 1.5,
+        pointRadius: 0,
+        pointHoverRadius: 0,
+        yAxisID: 'y',
+        fill: false,
+      });
+    }
   }
   if (hasHrv) {
     sleepDatasets.push({
@@ -94,22 +116,115 @@ export function buildAdherenceViewModel(state: State) {
     });
   }
 
+  const hasSchedules = wellStats.scheduleDays > 0;
+  const sleepChartOpts: ChartConfiguration<'line'>['options'] | undefined =
+    hasSchedules || (hasSleepHours && hasHrv)
+      ? {
+          ...(hasSchedules
+            ? {
+                plugins: {
+                  tooltip: {
+                    callbacks: {
+                      afterBody: (items) => {
+                        const idx = items[0]?.dataIndex;
+                        const row = idx != null ? wellScope[idx] : undefined;
+                        return row?.bedTime && row?.wakeTime ? [`Horario: ${row.bedTime} → ${row.wakeTime}`] : [];
+                      },
+                    },
+                  },
+                },
+              }
+            : {}),
+          ...(hasSleepHours && hasHrv
+            ? { scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }
+            : {}),
+        }
+      : undefined;
+
   const sleepChartCfg: ChartConfiguration<'line'> | null = hasSleep
     ? {
         type: 'line',
         data: { labels: wellScope.map((w) => short(w.date)), datasets: sleepDatasets },
-        options: hasSleepHours && hasHrv
-          ? { scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }
-          : undefined,
+        ...(sleepChartOpts ? { options: sleepChartOpts } : {}),
       }
     : null;
 
-  const stepsChartCfg: ChartConfiguration<'bar'> | null = hasSteps
+  const sleepScheduleChartCfg: ChartConfiguration<'bar'> | null = wellStats.scheduleDays > 0
     ? {
         type: 'bar',
         data: {
           labels: wellScope.map((w) => short(w.date)),
-          datasets: [{ label: 'Pasos diarios', data: wellScope.map((w) => w.steps ?? 0), backgroundColor: chartAccentColor() }],
+          datasets: [
+            {
+              label: 'Ventana de sueño',
+              data: wellScope.map((w) =>
+                w.bedTime && w.wakeTime && HHMM_RE.test(w.bedTime) && HHMM_RE.test(w.wakeTime)
+                  ? ([toNocturnalMinutes(w.bedTime), toNocturnalMinutes(w.wakeTime)] as [number, number])
+                  : null,
+              ),
+              backgroundColor: wellScope.map((w) =>
+                w.bedTime && HHMM_RE.test(w.bedTime) && toNocturnalMinutes(w.bedTime) >= 24 * 60 + 30
+                  ? 'rgba(245, 158, 11, 0.85)'
+                  : accent,
+              ),
+              borderRadius: 6,
+              borderSkipped: false,
+            },
+          ],
+        },
+        options: {
+          scales: {
+            y: {
+              reverse: true,
+              ticks: {
+                stepSize: 120,
+                callback: (val) => fromNocturnalMinutes(Number(val)),
+              },
+            },
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const row = wellScope[ctx.dataIndex];
+                  if (!row?.bedTime || !row?.wakeTime) return 'Sin horario';
+                  const hrs = row.sleepMin ? ` (${Math.round((row.sleepMin / 60) * 10) / 10} h)` : '';
+                  return `${row.bedTime} → ${row.wakeTime}${hrs}`;
+                },
+              },
+            },
+          },
+        },
+      }
+    : null;
+
+  const stepsDatasets: ChartConfiguration['data']['datasets'] = [
+    {
+      label: 'Pasos diarios',
+      data: wellScope.map((w) => w.steps ?? 0),
+      backgroundColor: accent,
+    },
+  ];
+  if (wellStats.avgSteps != null && wellScope.length > 1) {
+    stepsDatasets.push({
+      type: 'line',
+      label: 'Media',
+      data: wellScope.map(() => wellStats.avgSteps!),
+      borderColor: 'rgba(148, 163, 168, 0.65)',
+      borderDash: [4, 4],
+      borderWidth: 1.5,
+      pointRadius: 0,
+      pointHoverRadius: 0,
+      fill: false,
+    });
+  }
+
+  const stepsChartCfg: ChartConfiguration | null = hasSteps
+    ? {
+        type: 'bar',
+        data: {
+          labels: wellScope.map((w) => short(w.date)),
+          datasets: stepsDatasets,
         },
       }
     : null;
@@ -132,7 +247,9 @@ export function buildAdherenceViewModel(state: State) {
     cardioDurMin,
     recentSessions,
     sessionFilters,
+    wellStats,
     sleepChartCfg,
+    sleepScheduleChartCfg,
     stepsChartCfg,
   };
 }

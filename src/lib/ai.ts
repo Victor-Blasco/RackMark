@@ -3,6 +3,7 @@ import type { AiResult, AiTone, CardioRow, DailyWellbeing, Measure, Settings } f
 import { currentPhase, effectiveMuscleCredits, musclesOf, type Analysis, type ExStats } from './analysis';
 import { app } from './firebase';
 import { daysAgoIso, todayIso } from './seed';
+import { fromNocturnalMinutes, HHMM_RE, toNocturnalMinutes } from './wellbeing';
 
 let aiInstance: AI | undefined;
 function getAiBackend(): AI {
@@ -69,10 +70,16 @@ function summarizeWellbeingWindow(rows: DailyWellbeing[]) {
   const rhr = avgOf(rows.map((w) => w.rhr), 0);
   const hrv = avgOf(rows.map((w) => w.hrv), 0);
   const energy = avgOf(rows.map((w) => w.energyScore), 0);
+  const bedMins = rows.map((w) => w.bedTime).filter((t): t is string => Boolean(t && HHMM_RE.test(t))).map(toNocturnalMinutes);
+  const wakeMins = rows.map((w) => w.wakeTime).filter((t): t is string => Boolean(t && HHMM_RE.test(t))).map(toNocturnalMinutes);
+  const avgBed = avgOf(bedMins, 0);
+  const avgWake = avgOf(wakeMins, 0);
 
   return {
     dias: rows.length,
     ...(sleepH != null ? { sueno_horas_media: sleepH } : {}),
+    ...(avgBed != null ? { hora_acostarse_media: fromNocturnalMinutes(avgBed) } : {}),
+    ...(avgWake != null ? { hora_despertarse_media: fromNocturnalMinutes(avgWake) } : {}),
     ...(sleepScore != null ? { sueno_puntuacion_media: sleepScore } : {}),
     ...(sleepEff != null ? { sueno_eficiencia_media: sleepEff } : {}),
     ...(steps != null ? { pasos_media: steps } : {}),
@@ -269,6 +276,8 @@ export function buildPayload(
       detalle_ultimos_14_dias: wellSorted.slice(-14).map((w) => ({
         fecha: w.date,
         ...(w.sleepMin ? { sueno_h: roundDec(w.sleepMin / 60, 1) } : {}),
+        ...(w.bedTime ? { acostarse: w.bedTime } : {}),
+        ...(w.wakeTime ? { despertarse: w.wakeTime } : {}),
         ...(w.sleepScore ? { sueno_score: w.sleepScore } : {}),
         ...(w.sleepEff ? { sueno_ef: w.sleepEff } : {}),
         ...(w.steps ? { pasos: w.steps } : {}),

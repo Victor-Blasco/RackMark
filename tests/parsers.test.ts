@@ -3,7 +3,9 @@ import { importSamsungFiles, parseExerciseCsv, parseCustomExerciseCsv, parseSlee
 import { parseMeasuresCsv, parseEsDate, MEASURES_CSV_TEMPLATE } from '../src/lib/measures';
 import { analyze } from '../src/lib/analysis';
 import { buildPayload } from '../src/lib/ai';
+import { sanitizeDataRecord } from '../src/lib/db';
 import { DEFAULT_SETTINGS, todayIso } from '../src/lib/seed';
+import { diffSleepMinutes, summarizeWellbeingStats } from '../src/lib/wellbeing';
 import type { CardioRow, DailyWellbeing, StrengthRow } from '../src/types';
 
 describe('parseo de CSV de medidas y cruce de ejercicios Samsung', () => {
@@ -128,7 +130,16 @@ describe('frecuencia cardiaca, sueño, pasos, vitalidad e IA', () => {
     ].join('\n');
     const sleepMap = parseSleepCsv(sleepCsv);
     expect(sleepMap.get('2026-11-10')).toMatchObject({
-      date: '2026-11-10', sleepMin: 462, sleepScore: 90, sleepEff: 95, remMin: 104, deepMin: 38, physRec: 93, mentalRec: 93,
+      date: '2026-11-10',
+      sleepMin: 462,
+      bedTime: '01:30',
+      wakeTime: '09:30',
+      sleepScore: 90,
+      sleepEff: 95,
+      remMin: 104,
+      deepMin: 38,
+      physRec: 93,
+      mentalRec: 93,
     });
 
     const stepsCsv = [
@@ -207,5 +218,35 @@ describe('frecuencia cardiaca, sueño, pasos, vitalidad e IA', () => {
     const merged = await importSamsungFiles([f1, f2]);
     expect(merged.wellbeing).toHaveLength(1);
     expect(merged.wellbeing[0]).toMatchObject({ date: '2026-11-11', steps: 11500, stepKm: 8.2, stepKcal: 410 });
+  });
+
+  it('calcula duración nocturna, medias/regularidad de horarios y sanea bedTime/wakeTime', () => {
+    expect(diffSleepMinutes('23:30', '07:15')).toBe(465);
+    expect(diffSleepMinutes('00:30', '07:30')).toBe(420);
+    expect(diffSleepMinutes('bad', '07:30')).toBeUndefined();
+
+    const stats = summarizeWellbeingStats([
+      { date: '2026-11-28', sleepMin: 480, bedTime: '23:30', wakeTime: '07:30', steps: 9500, hrv: 64 },
+      { date: '2026-11-29', sleepMin: 420, bedTime: '00:30', wakeTime: '07:30', steps: 7500, rhr: 52 },
+    ]);
+    expect(stats.avgSleepHours).toBe(7.5);
+    expect(stats.nightsAtLeast7h).toBe(2);
+    expect(stats.avgBedTime).toBe('00:00');
+    expect(stats.avgWakeTime).toBe('07:30');
+    expect(stats.bedRegularityMin).toBe(30);
+    expect(stats.avgSteps).toBe(8500);
+    expect(stats.daysAtLeast8k).toBe(1);
+    expect(stats.avgHrv).toBe(64);
+    expect(stats.avgRhr).toBe(52);
+
+    const clean = sanitizeDataRecord('wellbeing', {
+      date: '2026-11-28',
+      sleepMin: 450,
+      bedTime: '23:45',
+      wakeTime: '99:99',
+      steps: 8200,
+    }) as DailyWellbeing;
+    expect(clean.bedTime).toBe('23:45');
+    expect(clean.wakeTime).toBeUndefined();
   });
 });

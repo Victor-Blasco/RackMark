@@ -1,0 +1,185 @@
+import { useEffect, useState } from 'preact/hooks';
+import { parseDecimal } from '../../lib/seed';
+import { diffSleepMinutes, HHMM_RE } from '../../lib/wellbeing';
+import type { DailyWellbeing } from '../../types';
+import { todayIso } from '../../ui/shared';
+
+interface WellbeingFormProps {
+  /** Registros diarios existentes para precargar el formulario al cambiar de fecha. */
+  wellbeing: DailyWellbeing[];
+  /** Guarda o fusiona el registro diario de sueño y pasos. */
+  onSave: (entry: DailyWellbeing) => Promise<boolean>;
+  /** Elimina el registro de la fecha seleccionada previa confirmación. */
+  onDelete: (date: string) => Promise<boolean>;
+  /** Cierra el formulario desplegable. */
+  onCancel: () => void;
+}
+
+const INP_CLS = 'inp min-h-[44px] text-base sm:text-sm';
+
+/**
+ * Formulario compacto y desplegable para registrar sueño, horarios, pasos y biometría opcional.
+ */
+export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: WellbeingFormProps) {
+  const [date, setDate] = useState(() => todayIso());
+  const existing = wellbeing.find((w) => w.date === date);
+  const [bedTime, setBedTime] = useState(() => existing?.bedTime ?? '');
+  const [wakeTime, setWakeTime] = useState(() => existing?.wakeTime ?? '');
+  const [hoursRaw, setHoursRaw] = useState(() =>
+    existing?.sleepMin != null ? String(Math.round((existing.sleepMin / 60) * 10) / 10) : '',
+  );
+  const [stepsRaw, setStepsRaw] = useState(() => (existing?.steps != null ? String(existing.steps) : ''));
+  const [hrvRaw, setHrvRaw] = useState(() => (existing?.hrv != null ? String(existing.hrv) : ''));
+  const [rhrRaw, setRhrRaw] = useState(() => (existing?.rhr != null ? String(existing.rhr) : ''));
+  const [extraOpen, setExtraOpen] = useState(() => Boolean(existing?.hrv != null || existing?.rhr != null));
+
+  useEffect(() => {
+    const row = wellbeing.find((w) => w.date === date);
+    setBedTime(row?.bedTime ?? '');
+    setWakeTime(row?.wakeTime ?? '');
+    setHoursRaw(row?.sleepMin != null ? String(Math.round((row.sleepMin / 60) * 10) / 10) : '');
+    setStepsRaw(row?.steps != null ? String(row.steps) : '');
+    setHrvRaw(row?.hrv != null ? String(row.hrv) : '');
+    setRhrRaw(row?.rhr != null ? String(row.rhr) : '');
+    setExtraOpen(Boolean(row?.hrv != null || row?.rhr != null));
+  }, [date, wellbeing]);
+
+  const updateTimes = (nextBed: string, nextWake: string) => {
+    setBedTime(nextBed);
+    setWakeTime(nextWake);
+    const diff = diffSleepMinutes(nextBed, nextWake);
+    if (diff != null) {
+      setHoursRaw(String(Math.round((diff / 60) * 10) / 10));
+    }
+  };
+
+  const handleSubmit = async (e: Event) => {
+    e.preventDefault();
+    const hours = parseDecimal(hoursRaw);
+    const sleepMin = hours != null && hours > 0 && hours <= 24 ? Math.round(hours * 60) : undefined;
+    const stepsNum = parseDecimal(stepsRaw);
+    const steps = stepsNum != null && stepsNum > 0 && stepsNum <= 200000 ? Math.round(stepsNum) : undefined;
+    const hrvNum = parseDecimal(hrvRaw);
+    const hrv = hrvNum != null && hrvNum > 0 && hrvNum <= 300 ? Math.round(hrvNum) : undefined;
+    const rhrNum = parseDecimal(rhrRaw);
+    const rhr = rhrNum != null && rhrNum >= 25 && rhrNum <= 220 ? Math.round(rhrNum) : undefined;
+
+    const ok = await onSave({
+      date,
+      ...(sleepMin != null ? { sleepMin } : {}),
+      ...(HHMM_RE.test(bedTime) ? { bedTime } : {}),
+      ...(HHMM_RE.test(wakeTime) ? { wakeTime } : {}),
+      ...(steps != null ? { steps } : {}),
+      ...(hrv != null ? { hrv } : {}),
+      ...(rhr != null ? { rhr } : {}),
+    });
+    if (ok) onCancel();
+  };
+
+  return (
+    <form class="space-y-3 py-4 border-b border-white/10" onSubmit={(e) => void handleSubmit(e)}>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <div class="col-span-2 sm:col-span-1">
+          <label class="lbl" for="wb-date">Fecha</label>
+          <input id="wb-date" type="date" class={INP_CLS} value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+        </div>
+        <div>
+          <label class="lbl" for="wb-bed">Acostarse</label>
+          <input
+            id="wb-bed"
+            type="time"
+            class={INP_CLS}
+            value={bedTime}
+            onInput={(e) => updateTimes(e.currentTarget.value, wakeTime)}
+          />
+        </div>
+        <div>
+          <label class="lbl" for="wb-wake">Despertarse</label>
+          <input
+            id="wb-wake"
+            type="time"
+            class={INP_CLS}
+            value={wakeTime}
+            onInput={(e) => updateTimes(bedTime, e.currentTarget.value)}
+          />
+        </div>
+        <div>
+          <label class="lbl" for="wb-hours">Sueño (h)</label>
+          <input
+            id="wb-hours"
+            type="text"
+            inputMode="decimal"
+            placeholder="Ej. 7,5"
+            class={`${INP_CLS} tabular-nums`}
+            value={hoursRaw}
+            onInput={(e) => setHoursRaw(e.currentTarget.value)}
+          />
+        </div>
+        <div>
+          <label class="lbl" for="wb-steps">Pasos</label>
+          <input
+            id="wb-steps"
+            type="text"
+            inputMode="numeric"
+            placeholder="Ej. 9200"
+            class={`${INP_CLS} tabular-nums`}
+            value={stepsRaw}
+            onInput={(e) => setStepsRaw(e.currentTarget.value)}
+          />
+        </div>
+      </div>
+
+      {extraOpen && (
+        <div class="grid grid-cols-2 gap-3 sm:max-w-sm pt-2 border-t border-white/5">
+          <div>
+            <label class="lbl" for="wb-hrv">HRV (ms, opc.)</label>
+            <input
+              id="wb-hrv"
+              type="text"
+              inputMode="numeric"
+              placeholder="Ej. 62"
+              class={`${INP_CLS} tabular-nums`}
+              value={hrvRaw}
+              onInput={(e) => setHrvRaw(e.currentTarget.value)}
+            />
+          </div>
+          <div>
+            <label class="lbl" for="wb-rhr">FC reposo (lpm, opc.)</label>
+            <input
+              id="wb-rhr"
+              type="text"
+              inputMode="numeric"
+              placeholder="Ej. 52"
+              class={`${INP_CLS} tabular-nums`}
+              value={rhrRaw}
+              onInput={(e) => setRhrRaw(e.currentTarget.value)}
+            />
+          </div>
+        </div>
+      )}
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button
+          type="button"
+          class="min-h-[44px] sm:min-h-[34px] rounded-lg px-2 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          onClick={() => setExtraOpen((v) => !v)}
+        >
+          {extraOpen ? '− Ocultar HRV / FC' : '+ HRV / FC reposo (opcional)'}
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          {existing && (
+            <button
+              type="button"
+              class="btn-sm btn-danger"
+              onClick={() => void onDelete(date).then((ok) => { if (ok) onCancel(); })}
+            >
+              Borrar día
+            </button>
+          )}
+          <button type="button" class="btn-sm" onClick={onCancel}>Cancelar</button>
+          <button type="submit" class="btn-primary min-h-[44px] sm:min-h-[36px]">Guardar día</button>
+        </div>
+      </div>
+    </form>
+  );
+}

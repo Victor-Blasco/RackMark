@@ -91,6 +91,10 @@ export function parseCustomExerciseCsv(text: string): Record<string, string> {
   return out;
 }
 
+function localTimeHHMM(ts: number, offMin: number): string {
+  return new Date(ts + offMin * 60000).toISOString().slice(11, 16);
+}
+
 /** Parsea registros diarios de sueño (`com.samsung.shealth.sleep.*.csv`), conservando el sueño principal de cada día. */
 export function parseSleepCsv(text: string): Map<string, DailyWellbeing> {
   const out = new Map<string, DailyWellbeing>();
@@ -101,7 +105,10 @@ export function parseSleepCsv(text: string): Map<string, DailyWellbeing> {
     const endTs = Date.parse(`${et.replace(' ', 'T')}Z`);
     const startTs = st ? Date.parse(`${st.replace(' ', 'T')}Z`) : NaN;
     if (Number.isNaN(endTs)) continue;
-    const date = localDate(endTs, offsetMin(r['com.samsung.health.sleep.time_offset']));
+    const off = offsetMin(r['com.samsung.health.sleep.time_offset']);
+    const date = localDate(endTs, off);
+    const wakeTime = localTimeHHMM(endTs, off);
+    const bedTime = !Number.isNaN(startTs) ? localTimeHHMM(startTs, off) : undefined;
     const sleepMin = pos(r.sleep_duration) ?? (!Number.isNaN(startTs) ? pos((endTs - startTs) / 60000) : undefined);
     if (!sleepMin || sleepMin > 1440) continue;
     const prev = out.get(date);
@@ -114,6 +121,8 @@ export function parseSleepCsv(text: string): Map<string, DailyWellbeing> {
     const mentalRec = pos(r.mental_recovery);
     out.set(date, {
       date, sleepMin,
+      wakeTime,
+      ...(bedTime ? { bedTime } : {}),
       ...(sleepScore != null ? { sleepScore } : {}),
       ...(sleepEff != null ? { sleepEff } : {}),
       ...(remMin != null ? { remMin } : {}),

@@ -74,6 +74,8 @@ export interface CardioRow {
 export interface DailyWellbeing {
   date: string;         // YYYY-MM-DD
   sleepMin?: number;    // duración de sueño (min)
+  bedTime?: string;     // hora de acostarse ("HH:MM" local)
+  wakeTime?: string;    // hora de despertarse ("HH:MM" local)
   sleepScore?: number;  // puntuación de sueño (0-100)
   sleepEff?: number;    // eficiencia de sueño (%)
   remMin?: number;      // sueño REM (min)

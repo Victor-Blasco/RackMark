@@ -165,14 +165,15 @@ export async function clearSyncJob(): Promise<void> {
   await wrap((await tx('kv', 'readwrite')).delete(SYNC_JOB_KEY));
 }
 
-export async function mergeWellbeing(items: DailyWellbeing[]): Promise<void> {
-  if (!items.length) return;
+export async function mergeWellbeing(items: DailyWellbeing[]): Promise<DailyWellbeing[]> {
+  if (!items.length) return [];
   const existing = new Map((await getAll<DailyWellbeing>('wellbeing')).map((w) => [w.date, w]));
   const merged = items.map((item) => {
     const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as DailyWellbeing;
     return { ...(existing.get(item.date) ?? {}), ...clean };
   });
   await putMany('wellbeing', merged);
+  return merged;
 }
 
 export interface Backup {
@@ -410,10 +411,14 @@ function sanitizeMeasureRow(r: unknown): Measure | null {
   return m;
 }
 
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 function sanitizeWellbeingRow(r: unknown): DailyWellbeing | null {
   if (!isObj(r) || !isValidIsoDate(r.date)) return null;
   const w: DailyWellbeing = { date: r.date };
   pickFiniteNums(r, WELLBEING_KEYS, w);
+  if (typeof r.bedTime === 'string' && HHMM_RE.test(r.bedTime)) w.bedTime = r.bedTime;
+  if (typeof r.wakeTime === 'string' && HHMM_RE.test(r.wakeTime)) w.wakeTime = r.wakeTime;
   return w;
 }
 
