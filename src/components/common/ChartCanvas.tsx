@@ -1,6 +1,5 @@
-import { Chart, type ChartConfiguration } from 'chart.js';
+import type { Chart, ChartConfiguration } from 'chart.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { normalizeChartConfig } from '../../ui/charts';
 
 interface ChartCanvasProps {
   /** Configuración de Chart.js a normalizar y dibujar en el lienzo. */
@@ -33,19 +32,26 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
   useEffect(() => {
     const el = canvasRef.current;
     if (!el || el.getBoundingClientRect().width === 0) return;
-    const normalized = normalizeChartConfig(config);
-    const cur = chartRef.current;
-    const themeChanged = lastThemeRevRef.current !== themeRev;
-    lastThemeRevRef.current = themeRev;
-    if (cur && !themeChanged && cur.canvas === el && typeRef.current === normalized.type) {
-      cur.data = normalized.data;
-      if (normalized.options) cur.options = normalized.options as never;
-      cur.update('none');
-      return;
-    }
-    cur?.destroy();
-    typeRef.current = normalized.type;
-    chartRef.current = new Chart(el, normalized) as unknown as Chart;
+    let cancelled = false;
+    void import('../../ui/charts').then(({ Chart: ChartCtor, normalizeChartConfig }) => {
+      if (cancelled) return;
+      const normalized = normalizeChartConfig(config);
+      const cur = chartRef.current;
+      const themeChanged = lastThemeRevRef.current !== themeRev;
+      lastThemeRevRef.current = themeRev;
+      if (cur && !themeChanged && cur.canvas === el && typeRef.current === normalized.type) {
+        cur.data = normalized.data;
+        if (normalized.options) cur.options = normalized.options as never;
+        cur.update('none');
+        return;
+      }
+      cur?.destroy();
+      typeRef.current = normalized.type;
+      chartRef.current = new ChartCtor(el, normalized) as unknown as Chart;
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [config, themeRev]);
 
   useEffect(() => () => {

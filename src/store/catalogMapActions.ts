@@ -1,7 +1,7 @@
 import { musclesOf, resolveName } from '../lib/analysis';
 import { deleteKey, putMany } from '../lib/db';
 import { CATALOG_NORM_SET, isValidIsoDate, norm } from '../lib/seed';
-import { markBucketDeletes, markBucketUpserts } from '../lib/sync';
+import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
 import type { LiveWorkout, LogDraft, StrengthRow } from '../types';
 import { fmtDate, type State } from '../ui/shared';
 import { allExerciseNames } from './exerciseCatalog';

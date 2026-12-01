@@ -1,4 +1,3 @@
-import { Chart } from 'chart.js';
 import type { ThemeMode } from '../types';
 
 export const THEME_STORAGE_KEY = 'gymapp_theme';
@@ -52,9 +51,6 @@ export function applyTheme(mode: ThemeMode = 'dark'): 'dark' | 'light' {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', resolved === 'light' ? '#F3F7F8' : '#0A0D0E');
   }
-
-  Chart.defaults.color = resolved === 'light' ? '#4B5E65' : '#94A3A8';
-  Chart.defaults.borderColor = resolved === 'light' ? 'rgba(15, 23, 26, 0.08)' : 'rgba(238, 243, 245, 0.07)';
 
   return resolved;
 }

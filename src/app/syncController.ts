@@ -1,30 +1,19 @@
 import { clearSyncJob, loadSyncJob, saveSyncJob, wipeAll } from '../lib/db';
 import {
-  consumeRedirectAuth,
-  deleteCurrentUser,
-  isGoogleAuthUser,
-  isRecentSignIn,
-  reauthenticateGoogle,
-  reloadCurrentUser,
-  resendVerificationEmail,
-  resetPasswordEmail,
-  signInEmail,
-  signInGoogle,
-  signOutGoogle,
-  signUpEmail,
-  subscribeAuth,
-} from '../lib/firebase';
-import {
   clearSyncMeta,
-  deleteCloudUserData,
   hasUnsyncedChanges,
   loadSyncMeta,
   markWipePending,
-  syncWithCloud,
-} from '../lib/sync';
+} from '../lib/syncMeta';
 import { maybeOpenInitialWizard, type AppContext } from './context';
 import { humanizeError } from '../store/types';
 import type { SyncJob } from '../types';
+
+let fbPromise: Promise<typeof import('../lib/firebase')> | null = null;
+const loadFirebase = () => (fbPromise ??= import('../lib/firebase'));
+
+let syncModPromise: Promise<typeof import('../lib/sync')> | null = null;
+const loadSync = () => (syncModPromise ??= import('../lib/sync'));
 
 const SYNC_JOB_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SYNC_RETRY_BASE_MS = 2_000;
@@ -63,6 +52,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   let syncPromise: Promise<void> | null = null;
   let syncResumeAttempted = false;
   let syncJobWrite: Promise<void> | undefined;
+  let authInitPromise: Promise<() => void> | null = null;
 
   function clearSyncTimers(): void {
     clearTimeout(syncTimer);
@@ -140,7 +130,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
           });
           if (!ok) {
             syncPending = false;
-            await signOutGoogle();
+            const fb = await loadFirebase();
+            await fb.signOutGoogle();
             S.user = null;
             return;
           }
@@ -165,6 +156,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
           if (showToast) ctx.toast(`No se pudo guardar el estado de sincronización: ${humanizeError(e)}`);
           return;
         }
+        const { syncWithCloud } = await loadSync();
         const res = await syncWithCloud(activeUid);
         await clearSyncJob();
         S.syncJob = undefined;
@@ -281,25 +273,30 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     }
   }
 
-  async function initAuth(): Promise<() => void> {
-    const redir = await consumeRedirectAuth();
-    if (redir.error) ctx.toast(`No se pudo completar el acceso con Google: ${redir.error}`);
-    return subscribeAuth((user) => {
-      const S = ctx.state;
-      const wasReady = Boolean(S.authReady);
-      const changed = user?.uid !== S.user?.uid || user?.emailVerified !== S.user?.emailVerified;
-      const verified = isVerifiedUser(user);
-      S.authReady = true;
-      S.user = user;
-      if (changed || !wasReady) ctx.render();
-      if (verified && changed && isOnline()) {
-        syncResumeAttempted = true;
-        void runSync(false);
-      } else if (verified) {
-        void resumeSyncJob().catch((e) => ctx.toast(`No se pudo recuperar la sincronización: ${humanizeError(e)}`));
-      }
-      if (verified) hooks?.onUserReady?.();
-    });
+  function initAuth(): Promise<() => void> {
+    if (authInitPromise) return authInitPromise;
+    authInitPromise = (async () => {
+      const fb = await loadFirebase();
+      const redir = await fb.consumeRedirectAuth();
+      if (redir.error) ctx.toast(`No se pudo completar el acceso con Google: ${redir.error}`);
+      return fb.subscribeAuth((user) => {
+        const S = ctx.state;
+        const wasReady = Boolean(S.authReady);
+        const changed = user?.uid !== S.user?.uid || user?.emailVerified !== S.user?.emailVerified;
+        const verified = isVerifiedUser(user);
+        S.authReady = true;
+        S.user = user;
+        if (changed || !wasReady) ctx.render();
+        if (verified && changed && isOnline()) {
+          syncResumeAttempted = true;
+          void runSync(false);
+        } else if (verified) {
+          void resumeSyncJob().catch((e) => ctx.toast(`No se pudo recuperar la sincronización: ${humanizeError(e)}`));
+        }
+        if (verified) hooks?.onUserReady?.();
+      });
+    })();
+    return authInitPromise;
   }
 
   function closeAuthModalIfOpen(): void {
@@ -325,7 +322,9 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudLogin = async (): Promise<void> => {
     try {
-      await signInGoogle();
+      const fb = await loadFirebase();
+      await initAuth();
+      await fb.signInGoogle();
       closeAuthModalIfOpen();
     } catch (e) {
       const code = (e as { code?: string })?.code;
@@ -335,7 +334,9 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudEmailLogin = async (email: string, password: string): Promise<boolean> => {
     try {
-      await signInEmail(email, password);
+      const fb = await loadFirebase();
+      await initAuth();
+      await fb.signInEmail(email, password);
       closeAuthModalIfOpen();
       return true;
     } catch (e) {
@@ -346,7 +347,9 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudEmailSignUp = async (email: string, password: string, displayName: string): Promise<boolean> => {
     try {
-      await signUpEmail(email, password, displayName);
+      const fb = await loadFirebase();
+      await initAuth();
+      await fb.signUpEmail(email, password, displayName);
       const cleanName = displayName.trim().slice(0, 60);
       if (ctx.state.user && cleanName && !ctx.state.user.displayName) {
         ctx.state.user = { ...ctx.state.user, displayName: cleanName };
@@ -362,7 +365,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudResetPassword = async (email: string): Promise<boolean> => {
     try {
-      await resetPasswordEmail(email);
+      const fb = await loadFirebase();
+      await fb.resetPasswordEmail(email);
       ctx.toast('Te hemos enviado un correo para restablecer tu contraseña.');
       return true;
     } catch (e) {
@@ -373,7 +377,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudResendVerification = async (): Promise<void> => {
     try {
-      await resendVerificationEmail();
+      const fb = await loadFirebase();
+      await fb.resendVerificationEmail();
       ctx.toast('Correo de verificación reenviado. Revisa también tu carpeta de spam.');
     } catch (e) {
       ctx.toast(`No se pudo reenviar la verificación: ${humanizeError(e)}`);
@@ -382,7 +387,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudCheckEmailVerified = async (): Promise<void> => {
     try {
-      const user = await reloadCurrentUser();
+      const fb = await loadFirebase();
+      const user = await fb.reloadCurrentUser();
       ctx.state.user = user;
       if (user?.emailVerified) {
         ctx.render();
@@ -415,7 +421,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       return;
     }
     try {
-      await signOutGoogle();
+      const fb = await loadFirebase();
+      await fb.signOutGoogle();
       await clearLocalSession(S);
       ctx.toast('Sesión cerrada en este dispositivo.');
     } catch (e) {
@@ -437,9 +444,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       return;
     }
     try {
-      if (!isRecentSignIn()) {
-        if (isGoogleAuthUser()) {
-          await reauthenticateGoogle();
+      const fb = await loadFirebase();
+      if (!fb.isRecentSignIn()) {
+        if (fb.isGoogleAuthUser()) {
+          await fb.reauthenticateGoogle();
         } else {
           ctx.toast('Por seguridad, cierra sesión y vuelve a iniciar sesión justo antes de eliminar tu cuenta.');
           return;
@@ -450,9 +458,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       if (syncPromise) await syncPromise;
       const uid = S.user.uid;
       if (isVerifiedUser(S.user) && isOnline()) {
+        const { deleteCloudUserData } = await loadSync();
         await deleteCloudUserData(uid);
       }
-      await deleteCurrentUser();
+      await fb.deleteCurrentUser();
       await clearLocalSession(S);
       ctx.toast('Tu cuenta y todos tus datos han sido eliminados.');
     } catch (e) {

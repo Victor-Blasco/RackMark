@@ -25,12 +25,19 @@ Chart.register(
   Legend,
   Filler,
 );
-Chart.defaults.color = '#94A3A8';
-Chart.defaults.borderColor = 'rgba(238,243,245,0.07)';
 Chart.defaults.maintainAspectRatio = false;
+
+export { Chart };
+
+function syncChartThemeDefaults(): void {
+  const isLight = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light';
+  Chart.defaults.color = isLight ? '#4B5E65' : '#94A3A8';
+  Chart.defaults.borderColor = isLight ? 'rgba(15, 23, 26, 0.08)' : 'rgba(238, 243, 245, 0.07)';
+}
 
 /** Añade offset, ticks legibles en móvil, leyenda compacta y puntos adaptativos sin pisar opciones explícitas. */
 export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguration {
+  syncChartThemeDefaults();
   const opts = { ...(cfg.options ?? {}) } as Record<string, unknown>;
   const reducedMotion =
     typeof window !== 'undefined' &&

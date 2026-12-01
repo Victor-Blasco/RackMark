@@ -1,5 +1,5 @@
 import { putMany, saveSettings } from '../lib/db';
-import { markBucketUpserts, markSettingsDirty } from '../lib/sync';
+import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
 import type { Measure } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { applyRoutineTemplateToState } from './routineTemplate';

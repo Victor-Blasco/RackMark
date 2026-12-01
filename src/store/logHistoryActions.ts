@@ -1,5 +1,5 @@
 import { deleteMany } from '../lib/db';
-import { markBucketDeletes } from '../lib/sync';
+import { markBucketDeletes } from '../lib/syncMeta';
 import type { DayName, LogDraft } from '../types';
 import type { State } from '../ui/shared';
 import { manualSessionId } from './exerciseCatalog';

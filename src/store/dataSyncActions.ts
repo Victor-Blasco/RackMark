@@ -13,7 +13,7 @@ import { exportStrengthCsv } from '../lib/exportCsv';
 import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
-import { markBucketDeletes, markBucketUpserts, markSettingsDirty } from '../lib/sync';
+import { markBucketDeletes, markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
 import type { AiTone, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { humanizeError } from './types';

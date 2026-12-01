@@ -1,6 +1,6 @@
 import { putMany } from '../lib/db';
 import { ROUTINE_COLORS, norm } from '../lib/seed';
-import { markBucketUpserts } from '../lib/sync';
+import { markBucketUpserts } from '../lib/syncMeta';
 import type { DayName, RoutineEx } from '../types';
 import { routineNames, type State } from '../ui/shared';
 import { allExerciseNames } from './exerciseCatalog';

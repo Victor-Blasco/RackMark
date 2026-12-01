@@ -1,9 +1,11 @@
 import { clearAiJob, loadAiJob, sanitizeSettings, saveAiJob, saveSettings } from '../lib/db';
-import { AI_DAILY_LIMIT, consumeAiQuota, fetchAiQuota } from '../lib/aiQuota';
-import { markSettingsDirty } from '../lib/sync';
+import { markSettingsDirty } from '../lib/syncMeta';
 import { humanizeError } from '../store/types';
 import type { AiJob } from '../types';
 import type { AppContext } from './context';
+
+let quotaModPromise: Promise<typeof import('../lib/aiQuota')> | null = null;
+const loadAiQuota = () => (quotaModPromise ??= import('../lib/aiQuota'));
 
 const AI_COOLDOWN_MS = 15_000;
 const AI_JOB_MAX_AGE_MS = 30 * 60 * 1000;
@@ -117,6 +119,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
 
   async function reserveQuota(uid: string): Promise<boolean> {
     try {
+      const { AI_DAILY_LIMIT, consumeAiQuota } = await loadAiQuota();
       const res = await consumeAiQuota(uid);
       deps.state.aiQuota = res.quota;
       deps.render();
@@ -134,6 +137,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
     const user = deps.state.user;
     if (!user?.emailVerified) return;
     try {
+      const { fetchAiQuota } = await loadAiQuota();
       deps.state.aiQuota = await fetchAiQuota(user.uid);
       deps.render();
     } catch {

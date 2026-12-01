@@ -1,6 +1,6 @@
 import { deleteKey, putMany } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
-import { markBucketDeletes, markBucketUpserts } from '../lib/sync';
+import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
 import { BASIC_MEASURE_KEYS, MEASURE_FIELDS } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { parseMeasureFormData } from './bodySelectors';

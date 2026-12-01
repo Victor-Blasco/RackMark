@@ -1,7 +1,7 @@
 import { epley, findAnalyzedExercise } from '../lib/analysis';
 import { deleteMany, putMany } from '../lib/db';
 import { isValidIsoDate, norm } from '../lib/seed';
-import { markBucketDeletes, markBucketUpserts } from '../lib/sync';
+import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
 import { isCompletedSet } from './draftSetHelpers';

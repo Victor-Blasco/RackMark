@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { analyze } from './lib/analysis';
 import { getAll, loadAiJob, loadSettings, loadSyncJob, sanitizeSettings, saveSettings } from './lib/db';
 import { DEFAULT_SETTINGS, norm } from './lib/seed';
-import { hasUnsyncedChanges, markSettingsDirty } from './lib/sync';
+import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
 import { AppShell } from './components/layout/AppShell';
 import { createAnalyticsActions } from './store/analyticsActions';
 import { AppStoreProvider, type AppStoreValue } from './store/appStore';
@@ -467,15 +467,34 @@ initSortableLists(root, async (scope, from, to) => {
   }
 });
 
+function scheduleAuthInit(): void {
+  const hasPrevSession = Boolean(loadSyncMeta().uid) || /[?&](?:apiKey|code|state)=/.test(location.search);
+  const start = () => {
+    void syncCtrl.initAuth();
+  };
+  if (hasPrevSession) {
+    setTimeout(start, 50);
+    return;
+  }
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(start, { timeout: 2500 });
+  } else {
+    setTimeout(start, 2000);
+  }
+}
+
 if (isDemoUrl()) {
   void activateDemoMode();
 } else {
   reload()
-    .then(async () => {
+    .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
       maybeOpenInitialWizard(S);
       render();
-      await syncCtrl.initAuth();
+      scheduleAuthInit();
     })
     .catch((e) => {
       renderChrome();
