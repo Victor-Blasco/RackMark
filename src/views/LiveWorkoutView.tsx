@@ -25,7 +25,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const state = propState ?? storeState;
   const live = state.liveWorkout;
 
-  const lastModeRef = useRef<'add' | 'swap'>('add');
+  const lastModeRef = useRef<'add' | 'swap' | 'superset'>('add');
   const lastPickerDataRef = useRef<ReturnType<typeof quickExSuggestions> | null>(null);
   if (live?.pickerMode) lastModeRef.current = live.pickerMode;
   const pickerOpen = Boolean(live?.pickerMode);
@@ -99,7 +99,15 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       )}
 
       {vm.currentEx && vm.activeCtx && (
-        <ExerciseCard curIdx={vm.curIdx} exercise={vm.currentEx} ctx={vm.activeCtx} targetRestSec={vm.activeRestSec} actions={actions} />
+        <ExerciseCard
+          curIdx={vm.curIdx}
+          exercise={vm.currentEx}
+          ctx={vm.activeCtx}
+          targetRestSec={vm.activeRestSec}
+          supersetPartner={vm.supersetPartner}
+          supersetCandidates={vm.supersetCandidates}
+          actions={actions}
+        />
       )}
 
       {vm.total > 1 && (

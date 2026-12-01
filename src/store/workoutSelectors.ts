@@ -179,10 +179,27 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
   const rIdx = routines.indexOf(live.day);
   const prevBannerEx = live.lastCompletedExIdx != null ? live.exercises[live.lastCompletedExIdx] : undefined;
   const activeCtx = currentEx ? exerciseContext(state, live.day, currentEx) : undefined;
+  const partnerIdx = currentEx?.supersetId
+    ? live.exercises.findIndex((e, i) => i !== curIdx && e.supersetId === currentEx.supersetId)
+    : -1;
+  const partnerEx = partnerIdx >= 0 ? live.exercises[partnerIdx] : undefined;
+  const supersetPartner = partnerEx
+    ? {
+        idx: partnerIdx,
+        name: partnerEx.name,
+        doneInEx: partnerEx.sets.filter(isCompletedSet).length,
+        totalSets: partnerEx.sets.length,
+      }
+    : undefined;
+  const supersetCandidates = live.exercises
+    .map((e, idx) => ({ idx, name: e.name, supersetId: e.supersetId }))
+    .filter((c) => c.idx !== curIdx);
   return {
     total,
     curIdx,
     currentEx,
+    supersetPartner,
+    supersetCandidates,
     doneExCount,
     doneSetsCount,
     totalSetsCount,

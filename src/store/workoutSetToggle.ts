@@ -83,40 +83,65 @@ export function applyToggleLiveSet(
       /* vibración opcional según navegador */
     }
 
-    const nextSet = nextExercises[ei].sets[si + 1];
+    const curEx = nextExercises[ei];
+    const nextSet = curEx.sets[si + 1];
     const hasPendingDrop = nextSet?.kind === 'D' && !isCompletedSet(nextSet);
     const hasMore = nextExercises.some((e) => e.sets.some((x) => !isCompletedSet(x)));
-    if (hasPendingDrop) {
-      workingLive = clearRestFields(workingLive);
-      toast('Sin descanso → pasa directa a la Drop.');
-    } else if (hasMore) {
-      const restStartedAt = Date.now();
-      const restDur = Math.max(15, exerciseRestSec ?? workingLive.targetRestSec);
-      const { restPausedRemSec: _p, ...cleanLive } = workingLive;
-      workingLive = {
-        ...cleanLive,
-        restStartedAt,
-        restUntil: restStartedAt + restDur * 1000,
-        restRef: { ei, si },
-      };
-    } else {
-      workingLive = clearRestFields(workingLive);
-    }
+    const exDone = curEx.sets.every(isCompletedSet);
 
-    const exDone = nextExercises[ei].sets.every(isCompletedSet);
-    const nextIdx = exDone ? nextPendingExIdx(workingLive, ei) : -1;
-    if (exDone) {
-      advanced = nextIdx >= 0;
+    const partnerIdx = curEx.supersetId
+      ? nextExercises.findIndex((e, i) => i !== ei && e.supersetId === curEx.supersetId)
+      : -1;
+    const partnerEx = partnerIdx >= 0 ? nextExercises[partnerIdx] : undefined;
+    const curDoneCount = curEx.sets.filter(isCompletedSet).length;
+    const partnerDoneCount = partnerEx ? partnerEx.sets.filter(isCompletedSet).length : 0;
+    const partnerHasPending = Boolean(partnerEx?.sets.some((x) => !isCompletedSet(x)));
+    const shouldJumpToPartner = !hasPendingDrop && partnerHasPending && partnerDoneCount < curDoneCount;
+
+    if (shouldJumpToPartner && partnerEx) {
       workingLive = {
-        ...workingLive,
-        lastCompletedExIdx: ei,
-        ...(nextIdx >= 0 ? { curIdx: nextIdx, exMenuOpen: undefined, pickerMode: undefined } : {}),
+        ...clearRestFields(workingLive),
+        curIdx: partnerIdx,
+        exMenuOpen: undefined,
+        pickerMode: undefined,
+        lastCompletedExIdx: exDone ? ei : undefined,
       };
+      advanced = true;
+      toast(`Superserie → pasa a ${partnerEx.name}.`);
     } else {
-      workingLive = {
-        ...workingLive,
-        lastCompletedExIdx: undefined,
-      };
+      if (hasPendingDrop) {
+        workingLive = clearRestFields(workingLive);
+        toast('Sin descanso → pasa directa a la Drop.');
+      } else if (hasMore) {
+        const restStartedAt = Date.now();
+        const restDur = Math.max(15, exerciseRestSec ?? workingLive.targetRestSec);
+        const { restPausedRemSec: _p, ...cleanLive } = workingLive;
+        workingLive = {
+          ...cleanLive,
+          restStartedAt,
+          restUntil: restStartedAt + restDur * 1000,
+          restRef: { ei, si },
+        };
+      } else {
+        workingLive = clearRestFields(workingLive);
+      }
+
+      const nextIdx = exDone
+        ? (partnerIdx >= 0 && partnerHasPending ? partnerIdx : nextPendingExIdx(workingLive, ei))
+        : -1;
+      if (exDone) {
+        advanced = nextIdx >= 0;
+        workingLive = {
+          ...workingLive,
+          lastCompletedExIdx: ei,
+          ...(nextIdx >= 0 ? { curIdx: nextIdx, exMenuOpen: undefined, pickerMode: undefined } : {}),
+        };
+      } else {
+        workingLive = {
+          ...workingLive,
+          lastCompletedExIdx: undefined,
+        };
+      }
     }
   } else {
     if (workingLive.restRef?.ei === ei && workingLive.restRef?.si === si) {

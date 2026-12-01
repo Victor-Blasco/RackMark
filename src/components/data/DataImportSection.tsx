@@ -9,12 +9,20 @@ interface DataImportSectionProps {
   onDownloadTemplate: () => void;
   /** Descarga una copia JSON con todo el historial y ajustes. */
   onExportBackup: () => Promise<void>;
+  /** Descarga el historial de fuerza en formato CSV compatible con Excel. */
+  onExportStrengthCsv: () => void;
 }
 
 /**
  * Secciones de importación externa (Samsung Health / CSV) y copias de seguridad JSON.
  */
-export function DataImportSection({ onImportFiles, onGoBody, onDownloadTemplate, onExportBackup }: DataImportSectionProps) {
+export function DataImportSection({
+  onImportFiles,
+  onGoBody,
+  onDownloadTemplate,
+  onExportBackup,
+  onExportStrengthCsv,
+}: DataImportSectionProps) {
   const handleFile = (kind: 'samsung' | 'measures' | 'backup', input: HTMLInputElement) => {
     const files = input.files;
     void onImportFiles(kind, files).finally(() => {
@@ -92,6 +100,9 @@ export function DataImportSection({ onImportFiles, onGoBody, onDownloadTemplate,
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn" onClick={() => void onExportBackup()}>
             <Icon name="download" className="h-4 w-4" /> Descargar copia de seguridad
+          </button>
+          <button type="button" class="btn" onClick={onExportStrengthCsv}>
+            <Icon name="download" className="h-4 w-4" /> Exportar entrenos (CSV)
           </button>
           <label class="btn cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue">
             <Icon name="upload" className="h-4 w-4" /> Restaurar copia de seguridad

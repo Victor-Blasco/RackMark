@@ -75,6 +75,7 @@ export function DataView({ state: propState }: DataViewProps) {
         onGoBody={() => setTab('body')}
         onDownloadTemplate={dataSync.downloadMeasuresTemplate}
         onExportBackup={dataSync.exportBackupFile}
+        onExportStrengthCsv={dataSync.exportStrengthCsvFile}
       />
 
       <div class="rounded-2xl border border-coralRed/30 p-4 space-y-3">

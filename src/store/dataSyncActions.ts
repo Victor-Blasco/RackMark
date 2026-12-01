@@ -9,6 +9,7 @@ import {
   saveSettings,
 } from '../lib/db';
 import { buildSessionKeepCleanup, type DuplicateSessionItem } from '../lib/dedupSessions';
+import { exportStrengthCsv } from '../lib/exportCsv';
 import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
@@ -57,6 +58,16 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
     async exportBackupFile() {
       const data = JSON.stringify(await exportBackup());
       deps.downloadFile?.(`rackmark-backup-${todayIso()}.json`, data, 'application/json');
+    },
+
+    exportStrengthCsvFile() {
+      const S = state();
+      if (!S.strength.length) {
+        deps.toast('No hay entrenamientos para exportar.');
+        return;
+      }
+      const csv = exportStrengthCsv(S.strength, S.settings);
+      deps.downloadFile?.(`rackmark-entrenos-${todayIso()}.csv`, csv, 'text/csv;charset=utf-8');
     },
 
     downloadMeasuresTemplate() {

@@ -37,6 +37,7 @@ export interface LogExDraft {
   sets: SetRec[];
   note: string;
   meta?: LogExMeta;
+  supersetId?: string;
 }
 
 export interface LogDraft {
@@ -60,7 +61,7 @@ export interface LiveWorkout {
   restPausedRemSec?: number;
   restRef?: { ei: number; si: number };
   lastCompletedExIdx?: number;
-  pickerMode?: 'swap' | 'add';
+  pickerMode?: 'swap' | 'add' | 'superset';
   pickerQuery?: string;
   exMenuOpen?: boolean;
 }

@@ -7,9 +7,9 @@ import { Icon } from '../common/Icon';
 import { SearchInput } from '../common/SearchInput';
 
 interface ExercisePickerSheetProps {
-  /** Modo de apertura: añadir ejercicio adicional o sustituir el actual. */
-  mode: 'add' | 'swap';
-  /** Nombre del ejercicio actual (solo en modo `swap`). */
+  /** Modo de apertura: añadir ejercicio adicional, sustituir el actual o añadir en superserie. */
+  mode: 'add' | 'swap' | 'superset';
+  /** Nombre del ejercicio actual (en modo `swap` o `superset`). */
   currentExName?: string;
   /** Ejercicios disponibles no presentes todavía en la sesión. */
   available: string[];
@@ -45,7 +45,13 @@ export function ExercisePickerSheet({
   );
   const options = useMemo(() => filterSelectionOptions(baseOptions, query), [baseOptions, query]);
   const canCreate = useMemo(() => Boolean(trimmed) && !available.some((n) => norm(n) === norm(trimmed)), [available, trimmed]);
-  const title = mode === 'swap' && currentExName ? `Cambiar "${currentExName}" por otro` : 'Añadir ejercicio a este entreno';
+  const title = mode === 'swap' && currentExName
+    ? `Cambiar "${currentExName}" por otro`
+    : mode === 'superset' && currentExName
+      ? `Añadir en superserie con "${currentExName}"`
+      : mode === 'superset'
+        ? 'Añadir ejercicio en superserie'
+        : 'Añadir ejercicio a este entreno';
   const activeOptionId = options[activeIdx] ? `live-pick-opt-${activeIdx}` : undefined;
 
   useEffect(() => { setActiveIdx(0); }, [query, mode]);
@@ -83,6 +89,9 @@ export function ExercisePickerSheet({
           <h3 class="text-sm font-extrabold text-white">{title}</h3>
           {mode === 'swap' && (
             <p class="text-[11px] text-gray-400 mt-0.5">Solo para hoy (no modifica tu rutina base).</p>
+          )}
+          {mode === 'superset' && (
+            <p class="text-[11px] text-gray-400 mt-0.5">Se insertará a continuación y se enlazará con el ejercicio actual.</p>
           )}
         </div>
         {currentExName && (

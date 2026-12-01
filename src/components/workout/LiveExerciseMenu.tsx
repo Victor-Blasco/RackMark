@@ -76,6 +76,11 @@ export function LiveExerciseMenu({
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
                           <span class={`truncate text-sm font-bold ${active ? 'text-white' : allDoneInEx ? 'text-emerald-200' : 'text-gray-100'}`}>{item.name}</span>
+                          {item.supersetId && (
+                            <span class="shrink-0 rounded-full bg-electricBlue/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-300">
+                              SS
+                            </span>
+                          )}
                           {active && <span class="shrink-0 rounded-full bg-electricBlue/25 px-2 py-0.5 text-[10px] font-bold text-blue-200">Actual</span>}
                         </div>
                         <p class="truncate text-xs text-gray-400 tabular-nums">{infoLine}</p>

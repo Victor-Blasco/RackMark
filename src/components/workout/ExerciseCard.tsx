@@ -21,6 +21,10 @@ interface ExerciseCardProps {
   ctx: ReturnType<typeof exerciseContext>;
   /** Descanso objetivo configurado para el entrenamiento en segundos. */
   targetRestSec: number;
+  /** Pareja de superserie si el ejercicio actual está enlazado. */
+  supersetPartner?: { idx: number; name: string; doneInEx: number; totalSets: number };
+  /** Otros ejercicios de la sesión disponibles para enlazar en superserie. */
+  supersetCandidates?: ReadonlyArray<{ idx: number; name: string; supersetId?: string }>;
   /** Acciones reactivas de manipulación de series y modales. */
   actions: LiveWorkoutActions;
 }
@@ -28,7 +32,15 @@ interface ExerciseCardProps {
 const PILL_BTN = 'min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Vista plana y compacta del único ejercicio activo en `En vivo` con menú `⋯`, series en 1 fila y toggles. */
-export function ExerciseCard({ curIdx, exercise: ex, ctx, targetRestSec, actions }: ExerciseCardProps) {
+export function ExerciseCard({
+  curIdx,
+  exercise: ex,
+  ctx,
+  targetRestSec,
+  supersetPartner,
+  supersetCandidates = [],
+  actions,
+}: ExerciseCardProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(() => Boolean(ex.note.trim()));
@@ -79,16 +91,41 @@ export function ExerciseCard({ curIdx, exercise: ex, ctx, targetRestSec, actions
             </button>
             {menuOpen && (
               <ExerciseCardMenu
-                exName={ex.name} historyCount={ctx.hist?.n ?? 0} targetRestSec={targetRestSec} loadType={ctx.loadType}
+                exName={ex.name}
+                historyCount={ctx.hist?.n ?? 0}
+                targetRestSec={targetRestSec}
+                loadType={ctx.loadType}
+                supersetPartner={supersetPartner}
+                supersetCandidates={supersetCandidates}
                 onOpenHistory={() => act(() => setHistoryOpen(true))}
                 onStartRest={() => act(() => actions.startRest(targetRestSec))}
                 onOpenPicker={(mode) => act(() => actions.openPicker(mode))}
+                onLinkSuperset={(partnerIdx) => act(() => actions.linkSuperset(curIdx, partnerIdx))}
+                onUnlinkSuperset={() => act(() => actions.unlinkSuperset(curIdx))}
                 onOpenFixedNote={() => act(() => actions.openFixedNote(ex.name))}
                 onSetLoadType={(lt) => act(() => actions.setLoadType(ex.name, lt))}
               />
             )}
           </div>
         </div>
+
+        {supersetPartner && (
+          <button
+            type="button"
+            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-1.5 text-left transition-colors hover:bg-electricBlue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={() => actions.selectExercise(supersetPartner.idx)}
+          >
+            <span class="flex min-w-0 items-center gap-2 text-xs">
+              <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-blue-300" />
+              <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">Superserie</span>
+              <span class="truncate font-semibold text-white">{supersetPartner.name}</span>
+            </span>
+            <span class="flex shrink-0 items-center gap-1.5 text-xs font-bold tabular-nums text-blue-200">
+              <span>{supersetPartner.doneInEx}/{supersetPartner.totalSets}</span>
+              <span>Cambiar →</span>
+            </span>
+          </button>
+        )}
 
         <ExercisePrescriptionBanner
           prescription={cleanPrescription} targetW={ctx.showApplyBtn ? ctx.targetW : null}

@@ -4,6 +4,27 @@ import type { State } from '../ui/shared';
 import { allExerciseNames, defaultSetsForEx } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
 
+function nextSupersetId(exercises: LogExDraft[]): string {
+  const used = new Set(exercises.map((e) => e.supersetId).filter(Boolean));
+  let n = 1;
+  while (used.has(`ss-${n}`)) n++;
+  return `ss-${n}`;
+}
+
+function clearSupersetLinks(exercises: LogExDraft[], indices: number[]): LogExDraft[] {
+  const idsToClear = new Set(
+    indices
+      .map((i) => exercises[i]?.supersetId)
+      .filter((id): id is string => Boolean(id)),
+  );
+  if (idsToClear.size === 0) return exercises;
+  return exercises.map((ex) => {
+    if (!ex.supersetId || !idsToClear.has(ex.supersetId)) return ex;
+    const { supersetId: _ss, ...rest } = ex;
+    return rest;
+  });
+}
+
 /**
  * Crea las acciones inmutables del menú hamburguesa y selector de ejercicios en `En vivo`.
  *
@@ -33,7 +54,7 @@ export function createWorkoutPickerActions(
       });
     },
 
-    openPicker(mode: 'add' | 'swap') {
+    openPicker(mode: 'add' | 'swap' | 'superset') {
       const live = getLive();
       if (!live) return;
       commitLive({
@@ -42,6 +63,37 @@ export function createWorkoutPickerActions(
         pickerQuery: undefined,
         exMenuOpen: undefined,
       });
+    },
+
+    linkSuperset(ei: number, partnerIdx: number) {
+      const live = getLive();
+      if (!live) return;
+      const a = live.exercises[ei];
+      const b = live.exercises[partnerIdx];
+      if (!a || !b || ei === partnerIdx) return;
+      const cleaned = clearSupersetLinks(live.exercises, [ei, partnerIdx]);
+      const ssId = nextSupersetId(cleaned);
+      const nextExercises = cleaned.map((ex, i) => (i === ei || i === partnerIdx ? { ...ex, supersetId: ssId } : ex));
+      commitLive({
+        ...live,
+        exercises: nextExercises,
+        exMenuOpen: undefined,
+        pickerMode: undefined,
+        pickerQuery: undefined,
+      });
+      toast(`Superserie enlazada: ${a.name} ⇄ ${b.name}.`);
+    },
+
+    unlinkSuperset(ei: number) {
+      const live = getLive();
+      if (!live?.exercises[ei]?.supersetId) return;
+      const nextExercises = clearSupersetLinks(live.exercises, [ei]);
+      commitLive({
+        ...live,
+        exercises: nextExercises,
+        exMenuOpen: undefined,
+      });
+      toast('Superserie desvinculada.');
     },
 
     closePicker() {
@@ -101,9 +153,28 @@ export function createWorkoutPickerActions(
       let nextIdx = latestLive.curIdx;
       let nextRestRef = latestLive.restRef;
       if (latestLive.pickerMode === 'swap' && latestLive.exercises[latestLive.curIdx]) {
-        nextExercises = latestLive.exercises.map((ex, i) => (i === latestLive.curIdx ? exDraft : ex));
+        const prevSsId = latestLive.exercises[latestLive.curIdx].supersetId;
+        const swappedDraft: LogExDraft = prevSsId ? { ...exDraft, supersetId: prevSsId } : exDraft;
+        nextExercises = latestLive.exercises.map((ex, i) => (i === latestLive.curIdx ? swappedDraft : ex));
         if (nextRestRef?.ei === latestLive.curIdx) nextRestRef = undefined;
         toast(latestLive.day !== 'Libre' ? `Cambiado a ${name} (solo hoy).` : `Cambiado a ${name}.`);
+      } else if (latestLive.pickerMode === 'superset' && latestLive.exercises[latestLive.curIdx]) {
+        const curIdx = latestLive.curIdx;
+        const curName = latestLive.exercises[curIdx].name;
+        const cleaned = clearSupersetLinks(latestLive.exercises, [curIdx]);
+        const ssId = nextSupersetId(cleaned);
+        const linkedCur: LogExDraft = { ...cleaned[curIdx], supersetId: ssId };
+        const linkedNew: LogExDraft = { ...exDraft, supersetId: ssId };
+        const insertIdx = curIdx + 1;
+        nextExercises = [
+          ...cleaned.slice(0, curIdx),
+          linkedCur,
+          linkedNew,
+          ...cleaned.slice(insertIdx),
+        ];
+        if (nextRestRef && nextRestRef.ei >= insertIdx) nextRestRef = { ...nextRestRef, ei: nextRestRef.ei + 1 };
+        nextIdx = curIdx;
+        toast(`Superserie creada: ${curName} ⇄ ${name}.`);
       } else {
         nextIdx = latestLive.exercises.length ? Math.min(latestLive.curIdx + 1, latestLive.exercises.length) : 0;
         nextExercises = [

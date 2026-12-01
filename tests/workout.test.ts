@@ -1209,4 +1209,126 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(curState.logDraft).toBeUndefined();
     expect(curState.tab).toBe('home');
   });
+
+  it('soporta superseries en vivo: enlazar, añadir nuevo, salto sin descanso a mitad de ronda y descanso al cerrarla', async () => {
+    const s = structuredClone(DEFAULT_SETTINGS);
+    const live = initLiveWorkout(
+      {
+        tab: 'workout',
+        strength: [],
+        cardio: [],
+        measures: [],
+        wellbeing: [],
+        settings: s,
+        analysis: analyze([], s),
+        sel: {},
+        perimeter: 'arms',
+        muscleSel: 'Pecho',
+      },
+      'Push',
+    );
+    let curState: State = {
+      tab: 'workout',
+      strength: [],
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings: s,
+      analysis: analyze([], s),
+      sel: {},
+      perimeter: 'arms',
+      muscleSel: 'Pecho',
+      liveWorkout: live,
+    };
+    const toasts: string[] = [];
+    const picker = createWorkoutPickerActions(
+      () => curState,
+      () => curState.liveWorkout,
+      (next) => {
+        curState = { ...curState, liveWorkout: next };
+      },
+      (msg) => {
+        toasts.push(msg);
+      },
+    );
+
+    // 1. Enlazar dos ejercicios existentes de la sesión (0 y 1)
+    picker.linkSuperset(0, 1);
+    expect(curState.liveWorkout?.exercises[0].supersetId).toBeTruthy();
+    expect(curState.liveWorkout?.exercises[0].supersetId).toBe(curState.liveWorkout?.exercises[1].supersetId);
+    expect(toasts.at(-1)).toContain('Superserie enlazada');
+
+    // 2. Render de LiveWorkoutView muestra pill de cambio rápido de superserie
+    const ssHtml = renderToString(h(LiveWorkoutView, { state: curState }));
+    expect(ssHtml).toContain('Superserie');
+    expect(ssHtml).toContain(curState.liveWorkout!.exercises[1].name);
+
+    // 3. Re-enlazar 0 con 2 limpia el enlace previo de 1 (sin tríos ni huérfanos)
+    if (curState.liveWorkout!.exercises.length >= 3) {
+      picker.linkSuperset(0, 2);
+      expect(curState.liveWorkout?.exercises[1].supersetId).toBeUndefined();
+      expect(curState.liveWorkout?.exercises[0].supersetId).toBe(curState.liveWorkout?.exercises[2].supersetId);
+    }
+
+    // 4. Desvincular limpia ambos
+    picker.unlinkSuperset(0);
+    expect(curState.liveWorkout?.exercises[0].supersetId).toBeUndefined();
+    expect(curState.liveWorkout?.exercises[2]?.supersetId).toBeUndefined();
+
+    // 5. Añadir ejercicio rápido en superserie lo inserta en curIdx + 1 y lo enlaza manteniendo curIdx
+    const prevCount = curState.liveWorkout!.exercises.length;
+    picker.openPicker('superset');
+    await picker.pickExercise('Face pull');
+    expect(curState.liveWorkout?.exercises.length).toBe(prevCount + 1);
+    expect(curState.liveWorkout?.curIdx).toBe(0);
+    expect(curState.liveWorkout?.exercises[1].name).toBe('Face pull');
+    expect(curState.liveWorkout?.exercises[0].supersetId).toBeTruthy();
+    expect(curState.liveWorkout?.exercises[0].supersetId).toBe(curState.liveWorkout?.exercises[1].supersetId);
+
+    // 6. Al marcar serie 1 de A (B tiene 0 hechas): salta a B sin arrancar descanso
+    const stepA = applyToggleLiveSet(curState.liveWorkout!, 0, 0, (m) => toasts.push(m), 90);
+    expect(stepA.nextLive.restUntil).toBeUndefined();
+    expect(stepA.nextLive.curIdx).toBe(1);
+    expect(stepA.advanced).toBe(true);
+    expect(toasts.at(-1)).toContain('Superserie → pasa a Face pull');
+
+    // 7. Al marcar serie 1 de B (A ya tiene 1): cierra la ronda y arranca descanso
+    const stepB = applyToggleLiveSet(stepA.nextLive, 1, 0, (m) => toasts.push(m), 90);
+    expect(stepB.nextLive.restUntil).toBeDefined();
+    expect(stepB.nextLive.curIdx).toBe(1);
+
+    // 8. ExerciseCardMenu renderiza "Quitar superserie" si está enlazado y "Enlazar en superserie" si no
+    const linkedMenu = renderToString(
+      h(ExerciseCardMenu, {
+        exName: 'Press de banca',
+        historyCount: 1,
+        targetRestSec: 90,
+        loadType: 'external',
+        supersetPartner: { idx: 1, name: 'Face pull' },
+        supersetCandidates: [],
+        onOpenHistory: () => {},
+        onStartRest: () => {},
+        onOpenPicker: () => {},
+        onOpenFixedNote: () => {},
+        onSetLoadType: () => {},
+      }),
+    );
+    expect(linkedMenu).toContain('Quitar superserie');
+
+    const unlinkedMenu = renderToString(
+      h(ExerciseCardMenu, {
+        exName: 'Press de banca',
+        historyCount: 1,
+        targetRestSec: 90,
+        loadType: 'external',
+        supersetCandidates: [{ idx: 1, name: 'Face pull' }],
+        onOpenHistory: () => {},
+        onStartRest: () => {},
+        onOpenPicker: () => {},
+        onOpenFixedNote: () => {},
+        onSetLoadType: () => {},
+      }),
+    );
+    expect(unlinkedMenu).toContain('Enlazar en superserie');
+  });
 });
