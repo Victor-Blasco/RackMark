@@ -4,6 +4,7 @@ import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { StatusInline } from '../common/StatusBadge';
 
 /** Fila preparada del bloque de control de cargas. */
@@ -13,6 +14,11 @@ export interface LoadControlRow {
   e: ExStats;
   aiStatus?: string;
 }
+
+type LoadFilter = 'all' | 'action';
+
+const isActionRow = (r: LoadControlRow): boolean =>
+  r.e.statusColor === 'emeraldGreen' || r.e.statusColor === 'coralRed' || r.e.statusColor === 'amberGold';
 
 interface LoadControlSectionProps {
   /** Filas de ejercicios analizados agrupados por día de rutina. */
@@ -28,6 +34,15 @@ interface LoadControlSectionProps {
  */
 export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlSectionProps) {
   const [legendOpen, setLegendOpen] = useState(false);
+  const [filter, setFilter] = useState<LoadFilter>('all');
+
+  const actionCount = rows.filter(isActionRow).length;
+  const showFilter = rows.length > 0 && actionCount > 0 && actionCount < rows.length;
+  const visibleRows = showFilter && filter === 'action' ? rows.filter(isActionRow) : rows;
+  const filterOpts: ReadonlyArray<{ id: LoadFilter; label: string }> = [
+    { id: 'all', label: `Todos (${rows.length})` },
+    { id: 'action', label: `Requieren atención (${actionCount})` },
+  ];
 
   return (
     <section class="space-y-3">
@@ -46,7 +61,20 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
             <Icon name="info" className="h-4 w-4" />
           </button>
         </div>
-        <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>+ Registrar entreno</button>
+        <div class="flex flex-wrap items-center gap-2">
+          {showFilter && (
+            <SegmentedControl
+              options={filterOpts}
+              value={filter}
+              ariaLabel="Filtrar ejercicios por estado"
+              variant="subtle"
+              className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"
+              buttonClassName="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 tabular-nums"
+              onChange={setFilter}
+            />
+          )}
+          <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>+ Registrar entreno</button>
+        </div>
       </div>
 
       <Collapsible open={legendOpen} keepMounted>
@@ -70,7 +98,7 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
       ) : (
         <>
           <div class="md:hidden divide-y divide-white/10">
-            {rows.map(({ d, c, e, aiStatus }) => (
+            {visibleRows.map(({ d, c, e, aiStatus }) => (
               <button
                 key={`${d}|${e.name}`}
                 type="button"
@@ -98,16 +126,13 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
             <table class="table-fixed w-full text-left text-sm">
               <thead class="text-xs uppercase text-gray-400 border-b border-white/15">
                 <tr>
-                  <th class="w-[10%] py-2.5 pr-3">Día</th>
-                  <th class="w-[26%] pr-3">Ejercicio</th>
-                  <th class="w-[9%] pr-3 text-right">Obj.</th>
-                  <th class="w-[11%] pr-3 text-right">Última</th>
-                  <th class="w-[22%] pr-3">Series</th>
-                  <th class="w-[22%]">Estado</th>
+                  <th class="w-[40%] py-2.5 pr-3">Ejercicio</th>
+                  <th class="w-[34%] pr-3">Última sesión</th>
+                  <th class="w-[26%]">Estado</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/10">
-                {rows.map(({ d, c, e, aiStatus }) => {
+                {visibleRows.map(({ d, c, e, aiStatus }) => {
                   const setsTxt = e.last ? e.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ') : '';
                   return (
                     <tr
@@ -115,11 +140,10 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
                       class="cursor-pointer hover:bg-white/[0.03] transition-colors"
                       onClick={() => onOpenDetail(d, e.name)}
                     >
-                      <td class="py-3 pr-3 truncate"><span style={{ color: c }} class="font-bold">{d}</span></td>
                       <td class="py-3 pr-3">
                         <button
                           type="button"
-                          class="block w-full truncate text-left font-medium text-white hover:text-blue-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                          class="block w-full truncate text-left font-semibold text-white hover:text-blue-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                           title={e.name}
                           onClick={(ev) => {
                             ev.stopPropagation();
@@ -128,10 +152,19 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
                         >
                           {e.name}
                         </button>
+                        <div class="mt-0.5 truncate text-xs text-gray-400 tabular-nums">
+                          <span style={{ color: c }} class="font-bold">{d}</span>
+                          {e.target ? ` · Obj. ${e.target.sets}×${e.target.reps}` : ''}
+                        </div>
                       </td>
-                      <td class="py-3 pr-3 text-right tabular-nums text-sm font-medium text-gray-300">{e.target ? `${e.target.sets}×${e.target.reps}` : '—'}</td>
-                      <td class="py-3 pr-3 text-right tabular-nums text-sm text-gray-300">{e.last ? short(e.last.date) : '—'}</td>
-                      <td class="py-3 pr-3 tabular-nums text-sm font-medium text-gray-100 truncate" title={setsTxt}>{setsTxt || '—'}</td>
+                      <td class="py-3 pr-3">
+                        <div class="truncate tabular-nums text-sm font-medium text-gray-100" title={setsTxt}>
+                          {setsTxt || 'Sin registros'}
+                        </div>
+                        {e.last && (
+                          <div class="mt-0.5 tabular-nums text-xs text-gray-400">{short(e.last.date)}</div>
+                        )}
+                      </td>
                       <td class="py-3 truncate" title={aiStatus ?? e.status}><StatusInline stats={e} aiStatus={aiStatus} /></td>
                     </tr>
                   );

@@ -843,7 +843,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
 
     // 4. Overflow responsive: Cuerpo (sticky + acordeón móvil), Volumen (sticky + overflow-x-auto), Registrar hecho (2xl:grid-cols-2)
     const bodyHtml = renderToString(h(BodyView, { state: { ...base, tab: 'body' } }));
-    expect(bodyHtml).toContain('w-20 pl-2 whitespace-nowrap"><span class="sr-only">Acciones</span>');
+    expect(bodyHtml).toContain('w-12 pl-2 whitespace-nowrap"><span class="sr-only">Acciones</span>');
 
     const volHtml = renderToString(h(VolumeView, { state: { ...base, tab: 'volume' } }));
     expect(volHtml).toContain('overflow-x-auto');
