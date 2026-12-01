@@ -78,7 +78,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
             />
           </div>
           {facets.length > 0 && (
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
               <button type="button" aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'} class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`} onClick={() => actions.setExerciseMapMuscle(undefined)}>
                 Todos
               </button>

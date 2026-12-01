@@ -115,7 +115,7 @@ export function LogSessionHeader({
             </button>
           )}
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5 pr-2" role="group" aria-label="Rutina de la sesión">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile sm:flex-wrap pb-0.5 pr-2 sm:pr-0" role="group" aria-label="Rutina de la sesión">
           {[...routines, 'Libre'].map((d, idx) => {
             const on = selectedDay === d;
             const col = d === 'Libre' ? '#9CA3AF' : routineColor(d, state.settings, idx);

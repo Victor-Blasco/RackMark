@@ -28,7 +28,7 @@ export function LogAddExerciseSection({
       </div>
 
       {quickSuggestions.length > 0 && (
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x pr-3 pb-0.5">
           <span class="shrink-0 text-xs text-gray-400">Sugeridos:</span>
           {quickSuggestions.slice(0, 5).map((n) => (
             <button

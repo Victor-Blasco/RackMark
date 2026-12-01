@@ -38,7 +38,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
     setSecondary((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]));
 
   return (
-    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-white/10 max-h-[90vh] overflow-y-auto" onClose={onClose}>
+    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-white/10 max-h-[90dvh] overflow-y-auto" onClose={onClose}>
       <form
         id="f-new-ex"
         class="p-5 space-y-4"

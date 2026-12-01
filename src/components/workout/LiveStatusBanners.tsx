@@ -34,7 +34,7 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
     <div
       role="status"
       aria-live="polite"
-      class="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[24rem] z-40 rounded-2xl border border-emeraldGreen/45 bg-modalDark p-4 shadow-2xl space-y-2.5"
+      class="toast-in fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[24rem] z-40 rounded-2xl border border-emeraldGreen/45 bg-modalDark p-4 shadow-2xl space-y-2.5"
     >
       <div class="flex items-start justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">

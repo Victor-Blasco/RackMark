@@ -14,7 +14,7 @@ interface SetTypePopoverProps {
 }
 
 const OPT_CLS =
-  'min-h-[44px] sm:min-h-[38px] w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-[38px] w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Popover contextual para elegir tipo de serie (`S`, `W`, `F`) o encadenar subseries `↳ D`. */
 export function SetTypePopover({ kind, nextDropNum, onSelectKind, onAddDrop, onRemoveDrop }: SetTypePopoverProps) {
@@ -22,7 +22,7 @@ export function SetTypePopover({ kind, nextDropNum, onSelectKind, onAddDrop, onR
     <div
       role="menu"
       aria-label="Tipo de serie"
-      class="absolute left-0 top-12 z-30 w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      class="origin-top-left popover-in absolute left-0 top-12 z-30 w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       {kind === 'D' ? (
         <>

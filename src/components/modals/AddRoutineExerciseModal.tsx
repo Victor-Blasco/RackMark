@@ -82,7 +82,7 @@ export function AddRoutineExerciseModal({
           onClear={() => setQuery('')}
         />
 
-        <div role="group" aria-label="Filtrar por grupos musculares" class="flex gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
+        <div role="group" aria-label="Filtrar por grupos musculares" class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap">
           <button
             type="button"
             aria-pressed={selectedMuscles.length === 0}

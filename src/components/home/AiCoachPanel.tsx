@@ -115,7 +115,7 @@ export function AiCoachPanel({
       <AiJobStatusBanner job={state.aiJob} onRetry={onRetry} onDismiss={onDismiss} />
 
       {steps.length > 1 && (
-        <div role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1.5 pb-0.5">
+        <div role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 gap-1.5 pb-0.5">
           {steps.map((st, idx) => (
             <button
               key={`${idx}-${st.label}`}

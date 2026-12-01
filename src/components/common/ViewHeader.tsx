@@ -15,7 +15,7 @@ export function ViewHeader({ title, subtitle, right }: ViewHeaderProps) {
     <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
       <div>
         <h1 class="text-lg font-extrabold text-white">{title}</h1>
-        <p class="text-xs text-gray-400">{subtitle}</p>
+        <p class="max-w-prose text-xs text-gray-400">{subtitle}</p>
       </div>
       {right}
     </div>

@@ -25,7 +25,7 @@ interface LogExerciseHeaderProps {
 const HEADER_ICON_BTN =
   'flex h-11 w-9 sm:h-9 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const MENU_ITEM =
-  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Cabecera interactiva compacta con flechas inline `^ / v`, asa en escritorio y menú secundario `⋯`. */
 export function LogExerciseHeader({
@@ -86,7 +86,7 @@ export function LogExerciseHeader({
         </button>
 
         {menuOpen && (
-          <div ref={menuRef} role="menu" aria-label={`Acciones de ${ex.name}`} class="absolute right-0 top-12 sm:top-10 z-30 w-52 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5">
+          <div ref={menuRef} role="menu" aria-label={`Acciones de ${ex.name}`} class="origin-top-right popover-in absolute right-0 top-12 sm:top-10 z-30 w-52 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5">
             <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => act(onOpenFixedNote)}>
               <Icon name="edit" className="h-3.5 w-3.5" /> Nota fija (siempre)
             </button>

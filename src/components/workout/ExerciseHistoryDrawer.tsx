@@ -47,10 +47,10 @@ export function ExerciseHistoryDrawer({ open, exName, hist, onClose }: ExerciseH
       role="dialog"
       aria-modal="true"
       aria-label={`Historial de ${exName}`}
-      class="fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end bg-black/60 backdrop-blur-[1px]"
+      class="backdrop-in fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end bg-black/60 backdrop-blur-[1px]"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div class="w-full max-h-[82vh] lg:max-h-none lg:h-full lg:w-[400px] overflow-y-auto rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl space-y-4">
+      <div class="toast-in w-full max-h-[82dvh] lg:max-h-none lg:h-full lg:w-[400px] overflow-y-auto rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl space-y-4">
         <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
           <div class="min-w-0">
             <h3 class="text-base font-extrabold text-white truncate">Historial · {exName}</h3>

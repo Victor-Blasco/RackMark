@@ -33,7 +33,7 @@ interface ExerciseCardMenuProps {
 }
 
 const MENU_ITEM =
-  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 const LOAD_OPTS: ReadonlyArray<{ id: LoadType; label: string }> = [
   { id: 'external', label: 'Externa' },
@@ -63,7 +63,7 @@ export function ExerciseCardMenu({
     <div
       role="menu"
       aria-label={`Acciones de ${exName}`}
-      class="absolute right-0 top-11 z-30 w-60 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      class="origin-top-right popover-in absolute right-0 top-11 z-30 w-60 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
         <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> Historial ({historyCount})
@@ -100,7 +100,7 @@ export function ExerciseCardMenu({
                   key={`${cand.idx}-${cand.name}`}
                   type="button"
                   role="menuitem"
-                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center justify-between gap-2 rounded-lg px-2 text-left text-xs font-medium text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => onLinkSuperset?.(cand.idx)}
                 >
                   <span class="truncate">{cand.name}</span>
@@ -110,7 +110,7 @@ export function ExerciseCardMenu({
               <button
                 type="button"
                 role="menuitem"
-                class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-lg px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onOpenPicker('superset')}
               >
                 <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> Añadir nuevo en superserie

@@ -48,7 +48,7 @@ export function AdherenceSessionsList({
     <section class="space-y-3">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="font-bold text-white tabular-nums">Sesiones recientes ({filtered.length})</h2>
-        <div role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5">
+        <div role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-0.5">
           {filters.map((f) => {
             const checked = f.id === activeFilter;
             const cls = checked

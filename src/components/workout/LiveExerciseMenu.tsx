@@ -59,7 +59,7 @@ export function LiveExerciseMenu({
           </div>
 
           {items.length > 0 ? (
-            <div class="space-y-1 max-h-[42dvh] sm:max-h-[50vh] overflow-y-auto overscroll-contain pr-0.5">
+            <div class="space-y-1 max-h-[42dvh] sm:max-h-[50dvh] overflow-y-auto overscroll-contain pr-0.5">
               {items.map(({ item, idx, infoLine, doneInEx, allDoneInEx }) => {
                 const active = idx === curIdx;
                 return (

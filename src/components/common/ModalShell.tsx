@@ -58,11 +58,11 @@ export function ModalShell({
       class={`fixed inset-0 z-50 flex items-center justify-center ${wrapperClass}`}
     >
       <div
-        class={`fixed inset-0 bg-black/80 ${backdropClass}`}
+        class={`fixed inset-0 bg-black/80 backdrop-in ${backdropClass}`}
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <div class={`relative z-10 w-full rounded-2xl border bg-modalDark shadow-2xl ${panelClass}`}>
+      <div class={`relative z-10 w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${panelClass}`}>
         {children}
       </div>
     </div>
