@@ -67,7 +67,7 @@ export function SetRow({
           : 'border-white/15 text-gray-300';
 
   return (
-    <div class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}>
+    <div class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${open ? 'z-30' : kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}>
       <div class="flex items-center gap-1.5">
         <div class="relative shrink-0" ref={menuRef}>
           <button

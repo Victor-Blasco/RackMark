@@ -42,7 +42,7 @@ export function LogSetRow({ ei, si, exName, tagLabel, nextDropNum, canDelete, se
           : 'border-gray-700 text-gray-300';
 
   return (
-    <div class={`relative rounded-xl px-1 py-1.5 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10' : ''}`}>
+    <div class={`relative rounded-xl px-1 py-1.5 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${open ? 'z-30' : kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10' : ''}`}>
       <div class="flex items-center gap-1.5">
         <div class="relative shrink-0" ref={menuRef}>
           <button
