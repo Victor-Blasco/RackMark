@@ -18,7 +18,10 @@ export interface LoadControlRow {
 type LoadFilter = 'all' | 'action';
 
 const isActionRow = (r: LoadControlRow): boolean =>
-  r.e.statusColor === 'emeraldGreen' || r.e.statusColor === 'coralRed' || r.e.statusColor === 'amberGold';
+  r.e.statusColor === 'coralRed' ||
+  r.e.status === 'Subir carga' ||
+  r.e.status === 'Añadir lastre o reps' ||
+  r.e.status === 'Cambio de carga';
 
 interface LoadControlSectionProps {
   /** Filas de ejercicios analizados agrupados por día de rutina. */
@@ -41,7 +44,7 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
   const visibleRows = showFilter && filter === 'action' ? rows.filter(isActionRow) : rows;
   const filterOpts: ReadonlyArray<{ id: LoadFilter; label: string }> = [
     { id: 'all', label: `Todos (${rows.length})` },
-    { id: 'action', label: `Requieren atención (${actionCount})` },
+    { id: 'action', label: `Subir o ajustar (${actionCount})` },
   ];
 
   return (
