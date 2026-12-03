@@ -27,7 +27,7 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
     <ModalShell id="note-modal" labelledBy="noteModalTitle" panelClass="max-w-md border-white/10" onClose={onClose}>
       <form
         id="f-note-modal"
-        class="p-5 space-y-4"
+        class="p-4 sm:p-5 space-y-3 sm:space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           void onSave(draft);
@@ -46,7 +46,8 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
           <span class="lbl">Ajustes de máquina, asiento, agarre o consejos de técnica</span>
           <textarea
             id="noteModalInput"
-            class="inp min-h-[96px] resize-y"
+            class="inp min-h-[76px] max-h-40 resize-y"
+            rows={3}
             name="note"
             maxLength={400}
             value={draft}
@@ -55,8 +56,8 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
           />
         </label>
         <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
-          <button type="button" class="btn" onClick={onClose}>Cancelar</button>
-          <button type="submit" class="btn-primary">
+          <button type="button" class="btn min-h-[44px]" onClick={onClose}>Cancelar</button>
+          <button type="submit" class="btn-primary min-h-[44px]">
             <Icon name="save" className="h-4 w-4" /> Guardar nota
           </button>
         </div>

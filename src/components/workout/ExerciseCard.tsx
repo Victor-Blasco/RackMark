@@ -1,16 +1,14 @@
-import { useEffect, useState } from 'preact/hooks';
-import { useDismissibleMenu } from '../../hooks/useDismissibleMenu';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { effectiveLoadKg } from '../../lib/analysis';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LiveWorkoutActions } from '../../store/workoutActions';
 import type { LogExDraft } from '../../types';
 import { r1 } from '../../ui/shared';
-import { Collapsible } from '../common/Collapsible';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { Icon } from '../common/Icon';
 import { ExerciseCardMenu } from './ExerciseCardMenu';
 import { ExerciseHistoryDrawer } from './ExerciseHistoryDrawer';
-import { SetRow } from './SetRow';
+import { WorkoutSetsSection } from './WorkoutSetsSection';
 
 interface ExerciseCardProps {
   /** Índice base 0 del ejercicio activo en la sesión. */
@@ -29,8 +27,6 @@ interface ExerciseCardProps {
   actions: LiveWorkoutActions;
 }
 
-const PILL_BTN = 'min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
-
 /** Vista plana y compacta del único ejercicio activo en `En vivo` con menú `⋯`, series en 1 fila y toggles. */
 export function ExerciseCard({
   curIdx,
@@ -41,26 +37,16 @@ export function ExerciseCard({
   supersetCandidates = [],
   actions,
 }: ExerciseCardProps) {
-  const [showDetails, setShowDetails] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [noteOpen, setNoteOpen] = useState(() => Boolean(ex.note.trim()));
-  const { open: menuOpen, setOpen: setMenuOpen, triggerRef, menuRef } = useDismissibleMenu();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setShowDetails(false);
     setHistoryOpen(false);
     setMenuOpen(false);
-    setNoteOpen(Boolean(ex.note.trim()));
   }, [ex.name]);
 
-  useEffect(() => {
-    if (ex.note.trim()) setNoteOpen(true);
-  }, [ex.note]);
-
-  const detailsCount = ex.sets.filter((s) => s.rir != null || s.restSec != null).length;
-  const hasNote = Boolean(ex.note.trim());
   const act = (fn: () => void) => { setMenuOpen(false); fn(); };
-  const colWeightLabel = ctx.loadType === 'weighted' ? 'Lastre (+kg)' : ctx.loadType === 'assisted' ? 'Asistencia (−kg)' : 'Peso (kg)';
   const firstW = ex.sets[0]?.w ?? 0;
   const cleanPrescription = ctx.prescription.replace(/\s*\(últimas?:[^)]+\)/gi, '').replace(/\s{2,}/g, ' ').trim();
 
@@ -82,7 +68,7 @@ export function ExerciseCard({
               </p>
             )}
           </div>
-          <div class="relative flex shrink-0 items-center gap-1" ref={menuRef}>
+          <div class="relative flex shrink-0 items-center gap-1">
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}
             </span>
@@ -99,6 +85,9 @@ export function ExerciseCard({
             </button>
             {menuOpen && (
               <ExerciseCardMenu
+                open={menuOpen}
+                triggerRef={triggerRef}
+                onClose={() => setMenuOpen(false)}
                 exName={ex.name}
                 historyCount={ctx.hist?.n ?? 0}
                 targetRestSec={targetRestSec}
@@ -142,99 +131,26 @@ export function ExerciseCard({
         />
       </div>
 
-      <div>
-        <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-          <span class="w-11 shrink-0 text-center">Tipo</span>
-          <span class="flex-[1.15] text-center">{colWeightLabel}</span>
-          <span class="flex-[0.95] text-center">Reps</span>
-          <span class="w-12 sm:w-20 shrink-0 text-center">OK</span>
-        </div>
-        <div class="divide-y divide-white/10 border-y border-white/10">
-          {ex.sets.map((s, si) => {
-            let effIdx = 0;
-            for (let j = 0; j <= si; j++) if (ex.sets[j].kind !== 'W' && ex.sets[j].kind !== 'D') effIdx++;
-            let dropIdx = 0;
-            for (let j = si; j >= 0 && ex.sets[j].kind === 'D'; j--) dropIdx++;
-            const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
-            return (
-              <SetRow
-                key={si}
-                setIndex={si}
-                tagLabel={tagLabel}
-                nextDropNum={dropIdx + 1}
-                canDelete={ex.sets.length > 1}
-                set={s}
-                targetRestSec={targetRestSec}
-                showDetails={showDetails}
-                onStepWeight={(d) => actions.stepWeight(curIdx, si, d)}
-                onWeightChange={(raw, fin) => actions.updateWeight(curIdx, si, raw, fin)}
-                onStepReps={(d) => actions.stepReps(curIdx, si, d)}
-                onRepsChange={(raw, fin) => actions.updateReps(curIdx, si, raw, fin)}
-                onToggleDone={() => actions.toggleSet(curIdx, si)}
-                onRirChange={(raw) => actions.updateRir(curIdx, si, raw)}
-                onRestChange={(raw) => actions.updateRest(curIdx, si, raw)}
-                onSelectKind={(k) => actions.setSetKind(curIdx, si, k)}
-                onAddDrop={() => actions.addDropSet(curIdx, si)}
-                onRemoveDrop={() => actions.delSet(curIdx, si)}
-              />
-            );
-          })}
-        </div>
-        <Collapsible open={showDetails} keepMounted>
-          <p class="px-1 pt-1.5 text-[11px] text-gray-400">RIR: reps en reserva (0 = al fallo · 2 = te guardas 2)</p>
-        </Collapsible>
-      </div>
-
-      <div class="space-y-2 pt-1">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-              onClick={() => actions.addSet(curIdx)}
-            >
-              + Añadir serie
-            </button>
-            {ex.sets.length > 1 && (
-              <button
-                type="button"
-                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                onClick={() => actions.delSet(curIdx, ex.sets.length - 1)}
-              >
-                − Quitar serie
-              </button>
-            )}
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-expanded={showDetails ? 'true' : 'false'}
-              class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
-              onClick={() => setShowDetails((v) => !v)}
-            >
-              RIR · Desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
-            </button>
-            <button
-              type="button"
-              aria-expanded={noteOpen ? 'true' : 'false'}
-              class={`${PILL_BTN} ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
-              onClick={() => setNoteOpen((v) => !v)}
-            >
-              {hasNote ? 'Nota de hoy' : '+ Nota de hoy'}
-            </button>
-          </div>
-        </div>
-        <Collapsible open={noteOpen} keepMounted>
-          <input
-            class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            enterKeyHint="done"
-            value={ex.note}
-            placeholder="Nota de hoy (sensaciones, ajustes)…"
-            aria-label={`Nota para ${ex.name}`}
-            onInput={(e) => actions.updateNote(curIdx, e.currentTarget.value)}
-          />
-        </Collapsible>
-      </div>
+      <WorkoutSetsSection
+        exName={ex.name}
+        sets={ex.sets}
+        note={ex.note}
+        loadType={ctx.loadType}
+        targetRestSec={targetRestSec}
+        resetOnExerciseChange
+        onStepWeight={(si, d) => actions.stepWeight(curIdx, si, d)}
+        onWeightChange={(si, raw, fin) => actions.updateWeight(curIdx, si, raw, fin)}
+        onStepReps={(si, d) => actions.stepReps(curIdx, si, d)}
+        onRepsChange={(si, raw, fin) => actions.updateReps(curIdx, si, raw, fin)}
+        onToggleDone={(si) => actions.toggleSet(curIdx, si)}
+        onRirChange={(si, raw) => actions.updateRir(curIdx, si, raw)}
+        onRestChange={(si, raw) => actions.updateRest(curIdx, si, raw)}
+        onSelectKind={(si, k) => actions.setSetKind(curIdx, si, k)}
+        onAddDrop={(si) => actions.addDropSet(curIdx, si)}
+        onRemoveSet={(si) => actions.delSet(curIdx, si)}
+        onAddSet={() => actions.addSet(curIdx)}
+        onUpdateNote={(note) => actions.updateNote(curIdx, note)}
+      />
       <ExerciseHistoryDrawer open={historyOpen} exName={ex.name} hist={ctx.hist} onClose={() => setHistoryOpen(false)} />
     </section>
   );

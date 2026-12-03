@@ -12,9 +12,11 @@ const DAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
 export interface CalendarStrengthItem {
+  id: string;
   day: string;
   color: string;
   sets: number;
+  tonnageKg: number;
   durMin?: number;
   kcal?: number;
   avgHr?: number;
@@ -101,7 +103,16 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
   for (const s of state.analysis.sessions) {
     const idx = s.day ? routines.indexOf(s.day) : -1;
     const color = s.day ? routineColor(s.day, state.settings, Math.max(0, idx)) : OTHER_CALENDAR_COLOR;
-    ensure(s.date).strength.push({ day: s.day ?? 'Otro entrenamiento', color, sets: s.sets, durMin: s.durMin, kcal: s.kcal, avgHr: s.avgHr });
+    ensure(s.date).strength.push({
+      id: s.id,
+      day: s.day ?? 'Otro entrenamiento',
+      color,
+      sets: s.sets,
+      tonnageKg: s.tonnageKg ?? 0,
+      durMin: s.durMin,
+      kcal: s.kcal,
+      avgHr: s.avgHr,
+    });
   }
   for (const c of state.cardio) {
     ensure(c.date).cardio.push({ durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });

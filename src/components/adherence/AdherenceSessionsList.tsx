@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
+import { isoWeekStart } from '../../lib/analysis';
 import type { AdherenceSessionFilter, AdherenceSessionItem } from '../../store/adherenceSessions';
 import type { DayName } from '../../types';
+import { short } from '../../ui/shared';
+import { Icon } from '../common/Icon';
 import { AdherenceSessionRow } from './AdherenceSessionRow';
 
 interface AdherenceSessionsListProps {
@@ -10,6 +13,12 @@ interface AdherenceSessionsListProps {
   filters: AdherenceSessionFilter[];
   /** Etiqueta del rango temporal activo. */
   rangeLabel: string;
+  /** Lunes ISO opcional (`YYYY-MM-DD`) cuando se salta desde una semana concreta de `Volumen`. */
+  weekFilter?: string | null;
+  /** Limpia el filtro de semana para volver a mostrar todo el rango. */
+  onClearWeekFilter?: () => void;
+  /** Abre el modal con desglose por grupo muscular de una sesión de fuerza. */
+  onInspectSession: (sessionId: string) => void;
   /** Abre una sesión de fuerza en la vista `Registrar hecho` para revisarla o editarla. */
   onOpenStrengthSession: (sessionId: string, date: string, day: DayName | 'Libre') => void;
 }
@@ -23,6 +32,9 @@ export function AdherenceSessionsList({
   sessions,
   filters,
   rangeLabel,
+  weekFilter,
+  onClearWeekFilter,
+  onInspectSession,
   onOpenStrengthSession,
 }: AdherenceSessionsListProps) {
   const [filterId, setFilterId] = useState('all');
@@ -30,13 +42,15 @@ export function AdherenceSessionsList({
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [rangeLabel]);
+    if (weekFilter) setFilterId('all');
+  }, [rangeLabel, weekFilter]);
 
   if (!sessions.length) return null;
 
   const activeFilter = filters.some((f) => f.id === filterId) ? filterId : 'all';
   const activeFilterLabel = filters.find((f) => f.id === activeFilter)?.label ?? 'este filtro';
   const filtered = sessions.filter((s) => {
+    if (weekFilter && isoWeekStart(s.date) !== weekFilter) return false;
     if (activeFilter === 'all') return true;
     if (activeFilter === 'cardio') return s.kind === 'cardio';
     return s.kind === 'strength' && s.routineKey === activeFilter;
@@ -45,9 +59,21 @@ export function AdherenceSessionsList({
   const remaining = filtered.length - shown.length;
 
   return (
-    <section class="space-y-3">
+    <section id="adherence-sessions" class="space-y-3 scroll-mt-4">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 class="font-bold text-white tabular-nums">Sesiones recientes ({filtered.length})</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="font-bold text-white tabular-nums">Sesiones recientes ({filtered.length})</h2>
+          {weekFilter && (
+            <button
+              type="button"
+              class="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 rounded-full border border-electricBlue/50 bg-electricBlue/15 px-3 py-1 text-xs font-semibold text-blue-200 hover:bg-electricBlue/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={onClearWeekFilter}
+            >
+              <span>Semana del {short(weekFilter)} · Ver todo</span>
+              <Icon name="close" className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
         <div role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-0.5">
           {filters.map((f) => {
             const checked = f.id === activeFilter;
@@ -79,7 +105,12 @@ export function AdherenceSessionsList({
         <>
           <div class="divide-y divide-white/10">
             {shown.map((item) => (
-              <AdherenceSessionRow key={`${item.kind}-${item.id}`} item={item} onOpenStrengthSession={onOpenStrengthSession} />
+              <AdherenceSessionRow
+                key={`${item.kind}-${item.id}`}
+                item={item}
+                onInspectSession={onInspectSession}
+                onOpenStrengthSession={onOpenStrengthSession}
+              />
             ))}
           </div>
           {remaining > 0 && (
@@ -92,7 +123,7 @@ export function AdherenceSessionsList({
         </>
       ) : (
         <p class="py-4 text-center text-xs text-gray-400">
-          No hay sesiones de {activeFilterLabel} en {rangeLabel}.
+          No hay sesiones de {activeFilterLabel} en {weekFilter ? `la semana del ${short(weekFilter)}` : rangeLabel}.
         </p>
       )}
     </section>

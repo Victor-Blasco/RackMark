@@ -90,11 +90,20 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
       />
 
       <div class="pb-5 border-b border-white/10 space-y-2">
-        <h2 class="mb-1 font-bold text-white">Series efectivas por músculo y semana</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-white">Series efectivas por músculo y semana</h2>
+          <button
+            type="button"
+            class="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-300 hover:bg-electricBlue/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={() => analytics.openSessionsFromVolume()}
+          >
+            Ver sesiones →
+          </button>
+        </div>
         <p class="mb-2 text-xs text-gray-400">
           Principal = 1 · Apoyo = 0,5. <span class="text-coralRed">&lt;{vm.range.min}↓ bajo</span> ·{' '}
           <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> · <span class="text-amberGold">&gt;{vm.range.max}↑ alto</span>
-          {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo para ver su tendencia.
+          {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo para ver su tendencia o una semana para ver sus sesiones.
           {vm.weeks.length > 5 && ` · Desliza para ver las ${vm.weeks.length} semanas.`}
         </p>
         <div
@@ -104,7 +113,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           aria-label="Series efectivas por músculo y semana"
           class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
         >
-          <table class="w-full text-center text-xs sm:text-sm border-collapse">
+          <table class="w-full text-center text-xs sm:text-sm border-separate border-spacing-0">
             <caption class="sr-only">Series efectivas por músculo y semana</caption>
             <thead class="text-xs text-gray-400">
               <tr>
@@ -112,9 +121,17 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                   Músculo
                 </th>
                 {vm.weeks.map((w) => (
-                  <th key={w} scope="col" class="min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 py-2 tabular-nums font-medium whitespace-nowrap">
-                    <span>{short(w)}</span>
-                    {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">En curso</span>}
+                  <th key={w} scope="col" class="min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
+                    <button
+                      type="button"
+                      aria-label={`${short(w)}${w === vm.curWeek ? ' (en curso)' : ''} · Ver sesiones de esta semana`}
+                      title={`Ver sesiones de la semana del ${short(w)}`}
+                      class="w-full min-h-[44px] sm:min-h-[34px] rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                      onClick={() => analytics.openSessionsFromVolume(w)}
+                    >
+                      <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
+                      {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">En curso</span>}
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -126,8 +143,8 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                   ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
                   : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
                 return (
-                  <tr key={m} class="border-t border-gray-800">
-                    <td class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                  <tr key={m}>
+                    <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                       <button
                         type="button"
                         aria-pressed={active ? 'true' : 'false'}
@@ -136,12 +153,12 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                       >
                         {m}
                       </button>
-                    </td>
+                    </th>
                     {vm.weeks.map((w) => {
                       const v = vm.vol.get(m)?.get(w) ?? 0;
                       const isCurrentWeek = w === vm.curWeek;
                       return (
-                        <td key={w} class={`min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, vm.range.min, vm.range.max)}`}>
+                        <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, vm.range.min, vm.range.max)}`}>
                           {v ? (
                             <>
                               {r1(v)}

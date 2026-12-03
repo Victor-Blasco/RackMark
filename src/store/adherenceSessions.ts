@@ -19,6 +19,8 @@ export type AdherenceSessionItem =
       color: string;
       exCount: number;
       sets: number;
+      tonnageKg: number;
+      exercises: string[];
       durMin?: number;
       avgHr?: number;
       kcal?: number;
@@ -61,6 +63,8 @@ export function buildAdherenceSessions(
         color: s.day ? routineColor(s.day, state.settings, Math.max(0, idx)) : OTHER_CALENDAR_COLOR,
         exCount: s.exercises.length,
         sets: s.sets,
+        tonnageKg: s.tonnageKg ?? 0,
+        exercises: s.exercises,
         durMin: s.durMin,
         avgHr: s.avgHr,
         kcal: s.kcal,

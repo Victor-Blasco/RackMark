@@ -1,29 +1,14 @@
 import { norm } from '../lib/seed';
 import type { LiveWorkout, LogExDraft } from '../types';
 import type { State } from '../ui/shared';
+import {
+  clearSupersetLinks,
+  linkExercisesSuperset,
+  nextSupersetId,
+  unlinkExerciseSuperset,
+} from './draftSetHelpers';
 import { allExerciseNames, defaultSetsForEx } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
-
-function nextSupersetId(exercises: LogExDraft[]): string {
-  const used = new Set(exercises.map((e) => e.supersetId).filter(Boolean));
-  let n = 1;
-  while (used.has(`ss-${n}`)) n++;
-  return `ss-${n}`;
-}
-
-function clearSupersetLinks(exercises: LogExDraft[], indices: number[]): LogExDraft[] {
-  const idsToClear = new Set(
-    indices
-      .map((i) => exercises[i]?.supersetId)
-      .filter((id): id is string => Boolean(id)),
-  );
-  if (idsToClear.size === 0) return exercises;
-  return exercises.map((ex) => {
-    if (!ex.supersetId || !idsToClear.has(ex.supersetId)) return ex;
-    const { supersetId: _ss, ...rest } = ex;
-    return rest;
-  });
-}
 
 /**
  * Crea las acciones inmutables del menú hamburguesa y selector de ejercicios en `En vivo`.
@@ -70,10 +55,8 @@ export function createWorkoutPickerActions(
       if (!live) return;
       const a = live.exercises[ei];
       const b = live.exercises[partnerIdx];
-      if (!a || !b || ei === partnerIdx) return;
-      const cleaned = clearSupersetLinks(live.exercises, [ei, partnerIdx]);
-      const ssId = nextSupersetId(cleaned);
-      const nextExercises = cleaned.map((ex, i) => (i === ei || i === partnerIdx ? { ...ex, supersetId: ssId } : ex));
+      const nextExercises = linkExercisesSuperset(live.exercises, ei, partnerIdx);
+      if (!a || !b || !nextExercises) return;
       commitLive({
         ...live,
         exercises: nextExercises,
@@ -86,8 +69,9 @@ export function createWorkoutPickerActions(
 
     unlinkSuperset(ei: number) {
       const live = getLive();
-      if (!live?.exercises[ei]?.supersetId) return;
-      const nextExercises = clearSupersetLinks(live.exercises, [ei]);
+      if (!live) return;
+      const nextExercises = unlinkExerciseSuperset(live.exercises, ei);
+      if (!nextExercises) return;
       commitLive({
         ...live,
         exercises: nextExercises,

@@ -10,32 +10,54 @@ interface AdherenceDayDetailProps {
   selectedIso: string;
   /** Actividad agrupada de fuerza y cardio para esa fecha (o `undefined`). */
   dayAct?: CalendarDayActivity;
+  /** Abre el modal de desglose muscular y ejercicios de la sesión pulsada. */
+  onInspectSession?: (sessionId: string) => void;
 }
 
 /** Panel lateral/inferior con el desglose de sesiones de fuerza y cardio del día seleccionado. */
-export function AdherenceDayDetail({ selectedIso, dayAct }: AdherenceDayDetailProps) {
+export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession }: AdherenceDayDetailProps) {
   return (
     <div class="lg:col-span-5 border-t border-white/10 pt-3 lg:border-t-0 lg:border-l lg:border-white/10 lg:pl-5 lg:pt-0 space-y-2.5">
       <h2 class="text-sm font-bold text-white capitalize">{formatDayHeading(selectedIso)}</h2>
       {dayAct ? (
         <div class="divide-y divide-white/10">
-          {dayAct.strength.map((s, idx) => (
-            <div key={`${s.day}-${idx}`} class="flex items-center justify-between gap-3 py-2.5 text-sm">
-              <div class="flex min-w-0 items-center gap-2.5">
-                <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
-                <div class="min-w-0">
-                  <p class="truncate font-semibold text-white">{s.day}</p>
-                  <p class="text-xs text-gray-400 tabular-nums">
-                    {s.sets} {s.sets === 1 ? 'serie' : 'series'}{s.avgHr ? ` · ${Math.round(s.avgHr)} lpm` : ''}
-                  </p>
-                </div>
+          {dayAct.strength.map((s, idx) => {
+            const subParts = [
+              `${s.sets} ${s.sets === 1 ? 'serie' : 'series'}`,
+              s.tonnageKg > 0 ? `${Math.round(s.tonnageKg).toLocaleString('es-ES')} kg` : null,
+              s.avgHr ? `${Math.round(s.avgHr)} lpm` : null,
+            ].filter(Boolean);
+            const content = (
+              <>
+                <span class="flex min-w-0 items-center gap-2.5">
+                  <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
+                  <span class="block min-w-0">
+                    <span class="block truncate font-semibold text-white">{s.day}</span>
+                    <span class="block text-xs text-gray-400 tabular-nums">{subParts.join(' · ')}</span>
+                  </span>
+                </span>
+                <span class="block shrink-0 text-right tabular-nums text-xs text-gray-300">
+                  {s.durMin ? <span class="block font-semibold">{Math.round(s.durMin)} min</span> : null}
+                  {s.kcal ? <span class="block text-gray-400">{Math.round(s.kcal)} kcal</span> : null}
+                </span>
+              </>
+            );
+            return onInspectSession ? (
+              <button
+                key={`${s.id}-${idx}`}
+                type="button"
+                aria-label={`Ver detalle de ${s.day} del ${formatDayHeading(selectedIso)}`}
+                class="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-lg px-1.5 -mx-1.5 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                onClick={() => onInspectSession(s.id)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div key={`${s.id}-${idx}`} class="flex items-center justify-between gap-3 py-2.5 text-sm">
+                {content}
               </div>
-              <div class="shrink-0 text-right tabular-nums text-xs text-gray-300">
-                {s.durMin ? <p class="font-semibold">{Math.round(s.durMin)} min</p> : null}
-                {s.kcal ? <p class="text-gray-400">{Math.round(s.kcal)} kcal</p> : null}
-              </div>
-            </div>
-          ))}
+            );
+          })}
           {dayAct.cardio.map((c, idx) => (
             <div key={`cardio-${idx}`} class="flex items-center justify-between gap-3 py-2.5 text-sm">
               <div class="flex min-w-0 items-center gap-2.5">

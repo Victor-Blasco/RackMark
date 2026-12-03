@@ -5,6 +5,7 @@ import { LogExerciseCard } from '../components/log/LogExerciseCard';
 import { LogRecentSessions } from '../components/log/LogRecentSessions';
 import { LogSessionHeader } from '../components/log/LogSessionHeader';
 import { useAppStore } from '../store/appStore';
+import { resolveSupersetMeta } from '../store/draftSetHelpers';
 import { exerciseContext } from '../store/exerciseCatalog';
 import { buildLogViewModel } from '../store/logSelectors';
 import { captureFlipRects, playFlipRects } from '../ui/reorder';
@@ -19,7 +20,7 @@ interface LogWorkoutViewProps {
  * Vista de registro histórico `Registrar entreno ya hecho` (sin temporizadores en segundo plano).
  */
 export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
-  const { state: storeState, log: actions } = useAppStore();
+  const { state: storeState, log: actions, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
   const vm = buildLogViewModel(state);
   const listRef = useRef<HTMLDivElement>(null);
@@ -59,21 +60,26 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
 
       {vm.draft.exercises.length > 0 ? (
         <div ref={listRef} data-sort-list="log" class="grid grid-cols-1 gap-3 2xl:grid-cols-2 items-start">
-          {vm.draft.exercises.map((ex, ei) => (
-            <LogExerciseCard
-              key={ex.name}
-              ei={ei}
-              total={vm.draft.exercises.length}
-              exercise={ex}
-              ctx={exerciseContext(state, vm.draft.day, ex)}
-              actions={actions}
-              onMoveExercise={(dir) => {
-                const rects = captureFlipRects(listRef.current);
-                if (rects.size) pendingFlipRef.current = { rects, key: ex.name };
-                actions.moveExercise(ei, dir);
-              }}
-            />
-          ))}
+          {vm.draft.exercises.map((ex, ei) => {
+            const { supersetPartner, supersetCandidates } = resolveSupersetMeta(vm.draft.exercises, ei);
+            return (
+              <LogExerciseCard
+                key={ex.name}
+                ei={ei}
+                total={vm.draft.exercises.length}
+                exercise={ex}
+                ctx={exerciseContext(state, vm.draft.day, ex)}
+                supersetPartner={supersetPartner}
+                supersetCandidates={supersetCandidates}
+                actions={actions}
+                onMoveExercise={(dir) => {
+                  const rects = captureFlipRects(listRef.current);
+                  if (rects.size) pendingFlipRef.current = { rects, key: ex.name };
+                  actions.moveExercise(ei, dir);
+                }}
+              />
+            );
+          })}
         </div>
       ) : (
         <div class="card text-center text-sm text-gray-400">
@@ -112,6 +118,7 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
         state={state}
         routines={vm.routines}
         sessions={vm.recentSessions}
+        onInspectSession={(id) => openSessionDetail(id)}
         onEditSession={(id, date, day) => void actions.editHistorySession(id, date, day)}
         onDeleteSession={(id, date) => void actions.deleteHistorySession(id, date)}
       />

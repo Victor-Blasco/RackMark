@@ -96,6 +96,8 @@ export interface State {
   syncing?: boolean;
   syncJob?: SyncJob;
   lastSync?: number;
+  adherenceWeekFilter?: string | null;
+  adherenceScrollTs?: number;
   busy?: 'ai';
   aiJob?: AiJob;
   aiQuota?: AiQuotaStatus;
@@ -138,6 +140,7 @@ export type ActiveModal =
   | { type: 'mergeExercisePicker'; slot: 'from' | 'to' }
   | { type: 'routine'; mode: 'create' | 'edit'; oldName?: string; name: string; sub: string; color: string }
   | { type: 'note'; exName: string; value: string }
+  | { type: 'sessionDetail'; sessionId: string }
   | { type: 'workoutSummary'; summary: WorkoutSummary };
 
 const ERROR_PATTERNS: [RegExp, string][] = [

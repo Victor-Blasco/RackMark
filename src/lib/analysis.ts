@@ -66,7 +66,7 @@ export interface ExStats {
   prescription: string;
 }
 export interface Session {
-  id: string; date: string; day: DayName | null; exercises: string[]; sets: number;
+  id: string; date: string; day: DayName | null; exercises: string[]; sets: number; tonnageKg: number;
   avgHr?: number; maxHr?: number; durMin?: number; kcal?: number;
 }
 
@@ -239,10 +239,11 @@ function summarizePhysio(acc: PhysioAcc) {
   };
 }
 
-export function analyze(rows: StrengthRow[], s: Settings): Analysis {
+export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = []): Analysis {
+  const bw = latestBodyWeight(measures);
   const perEx = new Map<string, Map<string, { sets: SetRec[]; seenSigs: Set<string>; notes: string[]; phys: PhysioAcc }>>();
   const unm = new Map<string, { n: number; last: string }>();
-  const sessMap = new Map<string, { date: string; day?: DayName; names: Set<string>; sets: number; phys: PhysioAcc }>();
+  const sessMap = new Map<string, { date: string; day?: DayName; names: Set<string>; sets: number; tonnageKg: number; phys: PhysioAcc }>();
   const manualDays = new Map<string, DayName>();
   const canonicalByNorm = new Map<string, string>();
   for (const d of Object.keys(s.routines)) {
@@ -279,11 +280,15 @@ export function analyze(rows: StrengthRow[], s: Settings): Analysis {
     if (row.note?.trim()) entry.notes.push(row.note.trim());
     byDate.set(row.date, entry);
     perEx.set(name, byDate);
-    const sm = sessMap.get(row.sessionId) ?? { date: row.date, day: row.day, names: new Set<string>(), sets: 0, phys: { hrs: [], maxHr: 0, durMin: 0, kcal: 0 } };
+    const sm = sessMap.get(row.sessionId) ?? { date: row.date, day: row.day, names: new Set<string>(), sets: 0, tonnageKg: 0, phys: { hrs: [], maxHr: 0, durMin: 0, kcal: 0 } };
     if (row.day && !sm.day) sm.day = row.day;
     sm.names.add(name);
     if (!isDuplicateSets) {
       sm.sets += validSets.length;
+      const loadType = loadTypeOf(name, s);
+      for (const ws of validSets.filter(isWorkSet)) {
+        sm.tonnageKg += effectiveLoadKg(ws.w, loadType, bw) * ws.r;
+      }
       addPhysio(sm.phys, row);
     }
     if (row.date < sm.date) sm.date = row.date;
@@ -328,7 +333,7 @@ export function analyze(rows: StrengthRow[], s: Settings): Analysis {
       const best = Object.entries(votes).sort((a, b) => b[1] - a[1])[0];
       day = (best?.[0] as DayName) ?? null;
     }
-    return { id, date: v.date, day, exercises: [...v.names], sets: v.sets, ...summarizePhysio(v.phys) };
+    return { id, date: v.date, day, exercises: [...v.names], sets: v.sets, tonnageKg: Math.round(v.tonnageKg), ...summarizePhysio(v.phys) };
   }).sort((a, b) => a.date.localeCompare(b.date));
 
   const byDay: Record<DayName, ExStats[]> = {};

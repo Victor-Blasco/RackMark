@@ -1,5 +1,5 @@
 import type { ComponentChildren, RefObject } from 'preact';
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface ModalShellProps {
@@ -45,7 +45,27 @@ export function ModalShell({
 }: ModalShellProps) {
   const internalRef = useRef<HTMLDivElement>(null);
   const resolvedRef = externalRef ?? internalRef;
+  const [vpBox, setVpBox] = useState<{ height: number; top: number } | null>(null);
   useFocusTrap(resolvedRef, true, onClose);
+
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return;
+    const sync = () => {
+      const nextH = Math.round(vv.height);
+      const nextTop = Math.round(vv.offsetTop);
+      setVpBox((prev) => (prev?.height === nextH && prev?.top === nextTop ? prev : { height: nextH, top: nextTop }));
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
+  }, []);
+
+  const viewportStyle = vpBox ? { height: `${vpBox.height}px`, top: `${vpBox.top}px` } : undefined;
 
   return (
     <div
@@ -55,14 +75,15 @@ export function ModalShell({
       aria-modal="true"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
-      class={`fixed inset-0 z-50 flex items-center justify-center ${wrapperClass}`}
+      style={viewportStyle}
+      class={`fixed inset-x-0 top-0 h-[100dvh] z-50 flex items-center justify-center overflow-y-auto ${wrapperClass}`}
     >
       <div
         class={`fixed inset-0 bg-black/80 backdrop-in ${backdropClass}`}
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <div class={`relative z-10 w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${panelClass}`}>
+      <div class={`relative z-10 my-auto max-h-full w-full overflow-y-auto rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${panelClass}`}>
         {children}
       </div>
     </div>

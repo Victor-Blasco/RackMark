@@ -1,5 +1,6 @@
 import type { LogDraft, SetKind } from '../types';
 import { moveItem } from '../ui/reorder';
+import { clearSupersetLinks } from './draftSetHelpers';
 import { mapDraftEx, mapDraftSet } from './logInputActions';
 import type { ToastAction } from './types';
 
@@ -141,7 +142,8 @@ export function createLogSetActions(
       const removed = draft.exercises[ei];
       if (!removed) return;
       const draftKey = `${draft.date}|${draft.day}|${draft.sessionId ?? ''}`;
-      commitDraft({ ...draft, dirty: true, exercises: draft.exercises.filter((_, i) => i !== ei) });
+      const remaining = clearSupersetLinks(draft.exercises, [ei]).filter((_, i) => i !== ei);
+      commitDraft({ ...draft, dirty: true, exercises: remaining });
       toast(`Eliminado «${removed.name}».`, {
         label: 'Deshacer',
         onAction: () => {
@@ -150,7 +152,13 @@ export function createLogSetActions(
           const list = cur.exercises;
           if (list.some((e) => e.name === removed.name)) return;
           const idx = Math.min(ei, list.length);
-          commitDraft({ ...cur, dirty: true, exercises: [...list.slice(0, idx), removed, ...list.slice(idx)] });
+          const restored: typeof removed = removed.supersetId
+            ? (() => {
+                const { supersetId: _ss, ...cleanRemoved } = removed;
+                return cleanRemoved;
+              })()
+            : removed;
+          commitDraft({ ...cur, dirty: true, exercises: [...list.slice(0, idx), restored, ...list.slice(idx)] });
         },
       });
     },

@@ -1,9 +1,67 @@
-import type { DayName, LogDraft, SetRec } from '../types';
+import type { DayName, LogDraft, LogExDraft, SetRec } from '../types';
 import { manualSessionId } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
 
 /** Comprueba si una serie tiene check marcado y al menos 1 repetición válida. */
 export const isCompletedSet = (s: SetRec): boolean => Boolean(s.done && s.r > 0);
+
+/** Genera el siguiente identificador `ss-N` libre para agrupar superseries en una sesión. */
+export function nextSupersetId(exercises: LogExDraft[]): string {
+  const used = new Set(exercises.map((e) => e.supersetId).filter(Boolean));
+  let n = 1;
+  while (used.has(`ss-${n}`)) n++;
+  return `ss-${n}`;
+}
+
+/** Elimina los enlaces de superserie que involucren a cualquiera de los índices indicados. */
+export function clearSupersetLinks(exercises: LogExDraft[], indices: number[]): LogExDraft[] {
+  const idsToClear = new Set(
+    indices
+      .map((i) => exercises[i]?.supersetId)
+      .filter((id): id is string => Boolean(id)),
+  );
+  if (idsToClear.size === 0) return exercises;
+  return exercises.map((ex) => {
+    if (!ex.supersetId || !idsToClear.has(ex.supersetId)) return ex;
+    const { supersetId: _ss, ...rest } = ex;
+    return rest;
+  });
+}
+
+/** Enlaza dos ejercicios en superserie limpiando enlaces previos conflictivos. */
+export function linkExercisesSuperset(exercises: LogExDraft[], idxA: number, idxB: number): LogExDraft[] | null {
+  if (!exercises[idxA] || !exercises[idxB] || idxA === idxB) return null;
+  const cleaned = clearSupersetLinks(exercises, [idxA, idxB]);
+  const ssId = nextSupersetId(cleaned);
+  return cleaned.map((ex, i) => (i === idxA || i === idxB ? { ...ex, supersetId: ssId } : ex));
+}
+
+/** Desvincula la superserie del ejercicio indicado (y su pareja). */
+export function unlinkExerciseSuperset(exercises: LogExDraft[], idx: number): LogExDraft[] | null {
+  if (!exercises[idx]?.supersetId) return null;
+  return clearSupersetLinks(exercises, [idx]);
+}
+
+/** Calcula pareja activa y lista de candidatos de superserie para un ejercicio de la sesión. */
+export function resolveSupersetMeta(exercises: LogExDraft[], idx: number) {
+  const current = exercises[idx];
+  const partnerIdx = current?.supersetId
+    ? exercises.findIndex((e, i) => i !== idx && e.supersetId === current.supersetId)
+    : -1;
+  const partnerEx = partnerIdx >= 0 ? exercises[partnerIdx] : undefined;
+  const supersetPartner = partnerEx
+    ? {
+        idx: partnerIdx,
+        name: partnerEx.name,
+        doneInEx: partnerEx.sets.filter(isCompletedSet).length,
+        totalSets: partnerEx.sets.length,
+      }
+    : undefined;
+  const supersetCandidates = exercises
+    .map((e, i) => ({ idx: i, name: e.name, supersetId: e.supersetId }))
+    .filter((c) => c.idx !== idx);
+  return { supersetPartner, supersetCandidates };
+}
 
 /** Parsea y acota un entero opcional (`0..max`); devuelve `undefined` si el campo está vacío. */
 export function clampOptionalInt(raw: string, max: number, min = 0): number | undefined {

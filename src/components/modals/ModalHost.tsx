@@ -1,4 +1,5 @@
 import { useAppStore } from '../../store/appStore';
+import { buildSessionDetail } from '../../store/sessionDetailSelectors';
 import { resolveActiveModal } from '../../store/types';
 import { routineNames, type State } from '../../ui/shared';
 import { AuthModal } from './AuthModal';
@@ -7,6 +8,7 @@ import { ExerciseModal } from './ExerciseModal';
 import { ExercisePickerModals } from './ExercisePickerModals';
 import { NoteModal } from './NoteModal';
 import { RoutineModal } from './RoutineModal';
+import { SessionDetailModal } from './SessionDetailModal';
 import { WizardModal } from './WizardModal';
 import { WorkoutSummaryModal } from './WorkoutSummaryModal';
 
@@ -56,6 +58,14 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           exName={modal.exName}
           value={modal.value}
           onSave={(val) => store.saveNoteModal(modal.exName, val)}
+          onClose={store.closeModal}
+        />
+      );
+    case 'sessionDetail':
+      return (
+        <SessionDetailModal
+          detail={buildSessionDetail(state, modal.sessionId)}
+          onEditSession={(id, date, day) => void store.log.editHistorySession(id, date, day)}
           onClose={store.closeModal}
         />
       );

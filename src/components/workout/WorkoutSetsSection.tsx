@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { LoadType, SetKind, SetRec } from '../../types';
+import { Collapsible } from '../common/Collapsible';
+import { SetRow } from './SetRow';
+
+interface WorkoutSetsSectionProps {
+  /** Nombre del ejercicio actual. */
+  exName: string;
+  /** Lista de series editables del ejercicio. */
+  sets: SetRec[];
+  /** Nota de la sesión actual para este ejercicio. */
+  note: string;
+  /** Tipo de carga del ejercicio para etiquetar la columna de peso. */
+  loadType: LoadType;
+  /** Descanso objetivo en segundos para el placeholder de cada serie. */
+  targetRestSec: number;
+  /** Reinicia el estado de los desplegables al cambiar de ejercicio (útil en `En vivo`). */
+  resetOnExerciseChange?: boolean;
+  /** Ajusta el peso sumando o restando un delta. */
+  onStepWeight: (si: number, delta: number) => void;
+  /** Actualiza el peso al escribir o confirmar al perder foco. */
+  onWeightChange: (si: number, raw: string, finalize: boolean) => void;
+  /** Ajusta las repeticiones sumando o restando un delta. */
+  onStepReps: (si: number, delta: number) => void;
+  /** Actualiza las repeticiones al escribir o confirmar al perder foco. */
+  onRepsChange: (si: number, raw: string, finalize: boolean) => void;
+  /** Alterna el estado completado de la serie. */
+  onToggleDone: (si: number) => void;
+  /** Actualiza el valor de RIR de la serie. */
+  onRirChange: (si: number, raw: string) => void;
+  /** Actualiza el descanso real en segundos de la serie. */
+  onRestChange: (si: number, raw: string) => void;
+  /** Cambia el tipo de serie (`S`, `W`, `F`). */
+  onSelectKind: (si: number, kind: SetKind) => void;
+  /** Añade una subserie drop inmediatamente debajo. */
+  onAddDrop: (si: number) => void;
+  /** Elimina la serie o subserie drop en el índice indicado. */
+  onRemoveSet: (si: number) => void;
+  /** Añade una nueva serie al final. */
+  onAddSet: () => void;
+  /** Actualiza la nota de hoy del ejercicio. */
+  onUpdateNote: (note: string) => void;
+}
+
+const PILL_BTN =
+  'min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+
+/**
+ * Sección compartida de tabla de series (`SetRow`), toggles de `RIR · Desc.` y nota de sesión
+ * reutilizada por `En vivo` (`ExerciseCard`) y `Registrar hecho` (`LogExerciseCard`).
+ */
+export function WorkoutSetsSection({
+  exName,
+  sets,
+  note,
+  loadType,
+  targetRestSec,
+  resetOnExerciseChange = false,
+  onStepWeight,
+  onWeightChange,
+  onStepReps,
+  onRepsChange,
+  onToggleDone,
+  onRirChange,
+  onRestChange,
+  onSelectKind,
+  onAddDrop,
+  onRemoveSet,
+  onAddSet,
+  onUpdateNote,
+}: WorkoutSetsSectionProps) {
+  const [showDetails, setShowDetails] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
+
+  useEffect(() => {
+    if (!resetOnExerciseChange) return;
+    setShowDetails(false);
+    setNoteOpen(Boolean(note.trim()));
+  }, [exName, resetOnExerciseChange]);
+
+  useEffect(() => {
+    if (note.trim()) setNoteOpen(true);
+  }, [note]);
+
+  const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
+  const hasNote = Boolean(note.trim());
+  const colWeightLabel = loadType === 'weighted' ? 'Lastre (+kg)' : loadType === 'assisted' ? 'Asistencia (−kg)' : 'Peso (kg)';
+
+  return (
+    <>
+      <div>
+        <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+          <span class="w-11 shrink-0 text-center">Tipo</span>
+          <span class="flex-[1.15] text-center">{colWeightLabel}</span>
+          <span class="flex-[0.95] text-center">Reps</span>
+          <span class="w-12 sm:w-20 shrink-0 text-center">OK</span>
+        </div>
+        <div class="divide-y divide-white/10 border-y border-white/10">
+          {sets.map((s, si) => {
+            let effIdx = 0;
+            for (let j = 0; j <= si; j++) if (sets[j].kind !== 'W' && sets[j].kind !== 'D') effIdx++;
+            let dropIdx = 0;
+            for (let j = si; j >= 0 && sets[j].kind === 'D'; j--) dropIdx++;
+            const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+            return (
+              <SetRow
+                key={si}
+                setIndex={si}
+                tagLabel={tagLabel}
+                nextDropNum={dropIdx + 1}
+                canDelete={sets.length > 1}
+                set={s}
+                targetRestSec={targetRestSec}
+                showDetails={showDetails}
+                onStepWeight={(d) => onStepWeight(si, d)}
+                onWeightChange={(raw, fin) => onWeightChange(si, raw, fin)}
+                onStepReps={(d) => onStepReps(si, d)}
+                onRepsChange={(raw, fin) => onRepsChange(si, raw, fin)}
+                onToggleDone={() => onToggleDone(si)}
+                onRirChange={(raw) => onRirChange(si, raw)}
+                onRestChange={(raw) => onRestChange(si, raw)}
+                onSelectKind={(k) => onSelectKind(si, k)}
+                onAddDrop={() => onAddDrop(si)}
+                onRemoveDrop={() => onRemoveSet(si)}
+              />
+            );
+          })}
+        </div>
+        <Collapsible open={showDetails} keepMounted>
+          <p class="px-1 pt-1.5 text-[11px] text-gray-400">RIR: reps en reserva (0 = al fallo · 2 = te guardas 2)</p>
+        </Collapsible>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <button
+              type="button"
+              class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={onAddSet}
+            >
+              + Añadir serie
+            </button>
+            {sets.length > 1 && (
+              <button
+                type="button"
+                aria-label={`Quitar última serie de ${exName}`}
+                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                onClick={() => onRemoveSet(sets.length - 1)}
+              >
+                − Quitar serie
+              </button>
+            )}
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-expanded={showDetails ? 'true' : 'false'}
+              title="Reps que te guardaste sin llegar al fallo (0 = al fallo) y descanso entre series"
+              class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              onClick={() => setShowDetails((v) => !v)}
+            >
+              RIR · Desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
+            </button>
+            <button
+              type="button"
+              aria-expanded={noteOpen ? 'true' : 'false'}
+              class={`${PILL_BTN} ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              onClick={() => setNoteOpen((v) => !v)}
+            >
+              {hasNote ? 'Nota de hoy' : '+ Nota de hoy'}
+            </button>
+          </div>
+        </div>
+        <Collapsible open={noteOpen} keepMounted>
+          <input
+            class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            enterKeyHint="done"
+            value={note}
+            placeholder="Nota de hoy (sensaciones, ajustes)…"
+            aria-label={`Nota para ${exName}`}
+            onInput={(e) => onUpdateNote(e.currentTarget.value)}
+          />
+        </Collapsible>
+      </div>
+    </>
+  );
+}

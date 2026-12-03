@@ -232,8 +232,9 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     expect(liveHtml).not.toContain('h-11 w-10 sm:w-11');
 
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, tab: 'log', logDraft: initLogDraft(baseState, 'Push', '2026-11-16') } }));
-    expect(logHtml).toContain('text-base font-semibold tabular-nums');
-    expect(logHtml).toContain('h-11 rounded-md px-1.5 py-0 text-center text-base sm:text-sm font-semibold tabular-nums');
+    expect(logHtml).toContain('aria-label="Descanso en segundos serie 1"');
+    expect(logHtml).toContain('min-h-[44px]');
+    expect(logHtml).toContain('text-base sm:text-xs');
   });
 });
 
@@ -416,7 +417,8 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(liveHtml.match(/![a-zA-Z0-9-[\]]+/g)).toBeNull();
 
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...state, tab: 'log', logDraft: initLogDraft(state, 'Push', '2026-11-15') } }));
-    expect(logHtml).toContain('inp-stepper min-h-[44px]');
+    expect(logHtml).toContain('inp-stepper border-white/15 bg-transparent text-base min-h-[48px]');
+    expect(logHtml).toContain('min-h-[48px] min-w-[48px]');
     expect(logHtml).toContain('btn btn-accent');
     expect(logHtml).toContain('<h1');
     expect(logHtml).not.toMatch(/class="[^"]*\b(?:btn|btn-primary|inp|inp-stepper|tab)\b[^"]*!/);

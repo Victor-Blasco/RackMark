@@ -43,6 +43,8 @@ export interface AppStoreValue {
   reloadSwUpdate: () => void;
   /** Abre el modal de nota permanente para un ejercicio concreto. */
   openFixedNote: (exName: string) => void;
+  /** Abre el modal de detalle de sesión con desglose por grupo muscular. */
+  openSessionDetail: (sessionId: string) => void;
   /** Acciones de la vista `En vivo`. */
   live: LiveWorkoutActions;
   /** Acciones de la vista `Registrar hecho`. */
@@ -78,6 +80,7 @@ const DEFAULT_STORE: AppStoreValue = {
   dismissSwUpdate: noop,
   reloadSwUpdate: noop,
   openFixedNote: noop,
+  openSessionDetail: noop,
   live: noopProxy<LiveWorkoutActions>(),
   log: noopProxy<LogWorkoutActions>(),
   plan: noopProxy<PlanActions>(),

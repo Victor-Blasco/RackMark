@@ -1,15 +1,23 @@
-import { useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { LoadType } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
 import { Icon } from '../common/Icon';
 
 interface ExerciseCardMenuProps {
+  /** Indica si el menú está abierto. */
+  open?: boolean;
+  /** Referencia al botón disparador para anclar el popover en capa superior. */
+  triggerRef?: RefObject<HTMLElement | null>;
+  /** Cierra el menú contextual. */
+  onClose?: () => void;
   /** Nombre del ejercicio actual. */
   exName: string;
   /** Número de sesiones previas registradas (`0` si no hay historial). */
-  historyCount: number;
+  historyCount?: number;
   /** Descanso objetivo en segundos para el inicio manual. */
-  targetRestSec: number;
+  targetRestSec?: number;
   /** Tipo de carga configurado actualmente para el ejercicio. */
   loadType: LoadType;
   /** Pareja de superserie si el ejercicio actual ya está enlazado. */
@@ -17,11 +25,11 @@ interface ExerciseCardMenuProps {
   /** Otros ejercicios de la sesión disponibles para enlazar en superserie. */
   supersetCandidates?: ReadonlyArray<{ idx: number; name: string; supersetId?: string }>;
   /** Abre el drawer/sheet de historial rápido. */
-  onOpenHistory: () => void;
+  onOpenHistory?: () => void;
   /** Inicia manualmente el temporizador de descanso. */
-  onStartRest: () => void;
+  onStartRest?: () => void;
   /** Abre el selector para cambiar, añadir o añadir en superserie. */
-  onOpenPicker: (mode: 'swap' | 'add' | 'superset') => void;
+  onOpenPicker?: (mode: 'swap' | 'add' | 'superset') => void;
   /** Enlaza el ejercicio actual en superserie con otro de la sesión. */
   onLinkSuperset?: (partnerIdx: number) => void;
   /** Desvincula la superserie del ejercicio actual. */
@@ -41,11 +49,16 @@ const LOAD_OPTS: ReadonlyArray<{ id: LoadType; label: string }> = [
   { id: 'assisted', label: '−BW' },
 ];
 
-/** Menú contextual `⋯` del ejercicio activo en `En vivo`. */
+const noop = () => {};
+
+/** Menú contextual `⋯` en capa superior (`popover="auto"`) reutilizable para `En vivo` y `Registrar hecho`. */
 export function ExerciseCardMenu({
+  open = true,
+  triggerRef,
+  onClose,
   exName,
-  historyCount,
-  targetRestSec,
+  historyCount = 0,
+  targetRestSec = 90,
   loadType,
   supersetPartner,
   supersetCandidates = [],
@@ -58,28 +71,72 @@ export function ExerciseCardMenu({
   onSetLoadType,
 }: ExerciseCardMenuProps) {
   const [ssOpen, setSsOpen] = useState(false);
+  const fallbackTriggerRef = useRef<HTMLElement | null>(null);
+  const { popoverRef, popoverStyle } = useViewportPopover({
+    open,
+    triggerRef: triggerRef ?? fallbackTriggerRef,
+    onClose: onClose ?? noop,
+    align: 'end',
+  });
+
+  useEffect(() => {
+    if (!open) {
+      setSsOpen(false);
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      const first = popoverRef.current?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"]');
+      first?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [open, popoverRef]);
+
+  if (!open) return null;
+
+  const onMenuKeyDown = (e: KeyboardEvent) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const items = [...(popoverRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])];
+    if (!items.length) return;
+    e.preventDefault();
+    const cur = document.activeElement as HTMLElement | null;
+    const idx = cur ? items.indexOf(cur) : -1;
+    let next = 0;
+    if (e.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = idx <= 0 ? items.length - 1 : idx - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    items[next]?.focus();
+  };
 
   return (
     <div
+      ref={popoverRef}
+      popover="auto"
       role="menu"
       aria-label={`Acciones de ${exName}`}
-      class="origin-top-right popover-in absolute right-0 top-11 z-30 w-60 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      style={popoverStyle}
+      onKeyDown={onMenuKeyDown}
+      class="popover-floating origin-top-right popover-in w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
-      <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
-        <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> Historial ({historyCount})
-      </button>
-      <button type="button" role="menuitem" class={MENU_ITEM} onClick={onStartRest}>
-        <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> Iniciar descanso ({fmtMMSS(targetRestSec)})
-      </button>
+      {onOpenHistory && (
+        <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
+          <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> Historial ({historyCount})
+        </button>
+      )}
+      {onStartRest && (
+        <button type="button" role="menuitem" class={MENU_ITEM} onClick={onStartRest}>
+          <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> Iniciar descanso ({fmtMMSS(targetRestSec)})
+        </button>
+      )}
       {supersetPartner ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onUnlinkSuperset}>
           <Icon name="close" className="h-3.5 w-3.5 text-rose-300" /> Quitar superserie
         </button>
-      ) : supersetCandidates.length === 0 ? (
+      ) : supersetCandidates.length === 0 && onOpenPicker ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('superset')}>
           <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Enlazar en superserie
         </button>
-      ) : (
+      ) : supersetCandidates.length > 0 ? (
         <div>
           <button
             type="button"
@@ -107,24 +164,30 @@ export function ExerciseCardMenu({
                   {cand.supersetId && <span class="shrink-0 text-[10px] font-bold text-gray-400">SS</span>}
                 </button>
               ))}
-              <button
-                type="button"
-                role="menuitem"
-                class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                onClick={() => onOpenPicker('superset')}
-              >
-                <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> Añadir nuevo en superserie
-              </button>
+              {onOpenPicker && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  onClick={() => onOpenPicker('superset')}
+                >
+                  <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> Añadir nuevo en superserie
+                </button>
+              )}
             </div>
           )}
         </div>
+      ) : null}
+      {onOpenPicker && (
+        <>
+          <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('swap')}>
+            <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Cambiar ejercicio
+          </button>
+          <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('add')}>
+            <Icon name="plus" className="h-3.5 w-3.5 text-blue-300" /> Añadir ejercicio
+          </button>
+        </>
       )}
-      <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('swap')}>
-        <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Cambiar ejercicio
-      </button>
-      <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('add')}>
-        <Icon name="plus" className="h-3.5 w-3.5 text-blue-300" /> Añadir ejercicio
-      </button>
       <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenFixedNote}>
         <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" /> Nota fija (siempre)
       </button>
@@ -135,8 +198,9 @@ export function ExerciseCardMenu({
             <button
               key={opt.id}
               type="button"
-              aria-pressed={loadType === opt.id ? 'true' : 'false'}
-              class={`min-h-[44px] rounded-lg border text-[11px] font-bold transition-colors ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              role="menuitemradio"
+              aria-checked={loadType === opt.id ? 'true' : 'false'}
+              class={`min-h-[44px] rounded-lg border text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
               onClick={() => onSetLoadType(opt.id)}
             >
               {opt.label}

@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { AdherenceCalendar } from '../components/adherence/AdherenceCalendar';
 import { AdherenceSessionsList } from '../components/adherence/AdherenceSessionsList';
 import { WellbeingSection } from '../components/adherence/WellbeingSection';
@@ -17,9 +18,17 @@ interface AdherenceViewProps {
  * Vista `Adherencia y bienestar`: constancia semanal, cardio, sueño, HRV y pasos diarios.
  */
 export function AdherenceView({ state: propState }: AdherenceViewProps) {
-  const { state: storeState, plan, log, analytics, setTab } = useAppStore();
+  const { state: storeState, plan, log, analytics, setTab, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
   const vm = buildAdherenceViewModel(state);
+
+  useEffect(() => {
+    if (!state.adherenceScrollTs) return;
+    const raf = requestAnimationFrame(() => {
+      document.getElementById('adherence-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [state.adherenceScrollTs]);
 
   if (vm.isEmpty) {
     return (
@@ -93,6 +102,7 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
         bounds={vm.bounds}
         routines={vm.routines}
         settings={state.settings}
+        onInspectSession={(id) => openSessionDetail(id)}
       />
 
       <WellbeingSection
@@ -110,6 +120,9 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
         sessions={vm.recentSessions}
         filters={vm.sessionFilters}
         rangeLabel={vm.bounds.label}
+        weekFilter={state.adherenceWeekFilter}
+        onClearWeekFilter={() => analytics.clearAdherenceWeekFilter()}
+        onInspectSession={(id) => openSessionDetail(id)}
         onOpenStrengthSession={(id, date, day) => void log.editHistorySession(id, date, day)}
       />
     </div>

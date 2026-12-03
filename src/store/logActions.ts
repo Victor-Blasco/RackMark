@@ -1,8 +1,8 @@
 import { isValidIsoDate, norm } from '../lib/seed';
-import type { DayName, LogDraft, LogExDraft } from '../types';
+import type { DayName, LoadType, LogDraft, LogExDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
+import { confirmSwitchLogDraft, linkExercisesSuperset, unlinkExerciseSuperset } from './draftSetHelpers';
 import { defaultSetsForEx } from './exerciseCatalog';
-import { confirmSwitchLogDraft } from './draftSetHelpers';
 import { createLogHistoryActions } from './logHistoryActions';
 import { createLogInputActions } from './logInputActions';
 import { initLogDraft } from './logSelectors';
@@ -20,6 +20,7 @@ export interface LogActionDeps {
   toast: (msg: string, action?: ToastAction) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
   openNoteModal: (exName: string) => void;
+  setLoadType?: (exName: string, loadType: LoadType) => void;
   onStartLiveTab: () => void;
   onOpenExercisePicker: () => void;
   scrollToTop?: () => void;
@@ -118,5 +119,25 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       };
       deps.commitDraft({ ...draft, dirty: true, exercises: [...draft.exercises, nextEx] });
     },
+
+    linkSuperset(ei: number, partnerIdx: number) {
+      const draft = ensureDraft();
+      const a = draft.exercises[ei];
+      const b = draft.exercises[partnerIdx];
+      const nextExercises = linkExercisesSuperset(draft.exercises, ei, partnerIdx);
+      if (!a || !b || !nextExercises) return;
+      deps.commitDraft({ ...draft, dirty: true, exercises: nextExercises });
+      deps.toast(`Superserie enlazada: ${a.name} ⇄ ${b.name}.`);
+    },
+
+    unlinkSuperset(ei: number) {
+      const draft = ensureDraft();
+      const nextExercises = unlinkExerciseSuperset(draft.exercises, ei);
+      if (!nextExercises) return;
+      deps.commitDraft({ ...draft, dirty: true, exercises: nextExercises });
+      deps.toast('Superserie desvinculada.');
+    },
+
+    setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
   };
 }

@@ -16,7 +16,7 @@ import type { ConfirmModalOpts, ToastAction } from './store/types';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
 import { createWorkoutLaunchActions } from './store/workoutLaunchActions';
-import type { CardioRow, DailyWellbeing, DayName, LiveWorkout, LogDraft, Measure, StrengthRow } from './types';
+import type { CardioRow, DailyWellbeing, DayName, LiveWorkout, LoadType, LogDraft, Measure, StrengthRow } from './types';
 import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
@@ -106,7 +106,7 @@ async function reload() {
   S.cardio = [...S.cardio].sort((a, b) => a.ts - b.ts);
   S.measures = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
   S.wellbeing = [...S.wellbeing].sort((a, b) => a.date.localeCompare(b.date));
-  S.analysis = analyze(S.strength, S.settings);
+  S.analysis = analyze(S.strength, S.settings, S.measures);
   const rNames = routineNames(S.settings);
   if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? 'Push';
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
@@ -198,7 +198,7 @@ async function persist() {
     await saveSettings(S.settings);
     markSettingsDirty();
   }
-  S.analysis = analyze(S.strength, S.settings);
+  S.analysis = analyze(S.strength, S.settings, S.measures);
   render();
   if (!S.demoMode) syncCtrl.queueSync();
 }
@@ -283,6 +283,17 @@ const aiCtrl = createAiController({
   queueSync: () => syncCtrl.queueSync(),
 });
 
+const setExerciseLoadType = (exName: string, loadType: LoadType) => {
+  const nk = norm(exName);
+  if (!nk) return;
+  const prev = S.settings.loadTypes ?? {};
+  const next = { ...prev, [nk]: loadType };
+  S.settings = { ...S.settings, loadTypes: next };
+  const lbl = loadType === 'weighted' ? 'Peso corporal (+lastre)' : loadType === 'assisted' ? 'Asistido (−kg)' : 'Carga externa';
+  toast(`${exName}: ${lbl}.`);
+  void persist();
+};
+
 const liveActions = createLiveWorkoutActions({
   getState: () => S,
   saveLiveOnly: (live) => {
@@ -303,16 +314,7 @@ const liveActions = createLiveWorkoutActions({
   toast,
   askConfirm,
   openNoteModal: openFixedNote,
-  setLoadType: (exName, loadType) => {
-    const nk = norm(exName);
-    if (!nk) return;
-    const prev = S.settings.loadTypes ?? {};
-    const next = { ...prev, [nk]: loadType };
-    S.settings = { ...S.settings, loadTypes: next };
-    const lbl = loadType === 'weighted' ? 'Peso corporal (+lastre)' : loadType === 'assisted' ? 'Asistido (−kg)' : 'Carga externa';
-    toast(`${exName}: ${lbl}.`);
-    void persist();
-  },
+  setLoadType: setExerciseLoadType,
   showSummary: (summary) => {
     S.activeModal = { type: 'workoutSummary', summary };
     render();
@@ -359,6 +361,7 @@ const logActions = createLogWorkoutActions({
   toast,
   askConfirm,
   openNoteModal: openFixedNote,
+  setLoadType: setExerciseLoadType,
   onStartLiveTab: () => navigateTab('workout'),
   onOpenExercisePicker: () => {
     S.activeModal = { type: 'logExercisePicker' };
@@ -396,6 +399,7 @@ const analyticsActions = createAnalyticsActions({
   persist,
   reload,
   render,
+  navigateTab,
   queueSync: () => syncCtrl.queueSync(),
   toast,
   askConfirm,
@@ -457,7 +461,7 @@ async function activateDemoMode() {
   S.cardio = demo.cardio;
   S.measures = demo.measures;
   S.wellbeing = demo.wellbeing;
-  S.analysis = analyze(S.strength, S.settings);
+  S.analysis = analyze(S.strength, S.settings, S.measures);
   applyTheme(S.settings.theme ?? 'dark');
   const u = new URL(location.href);
   if (u.searchParams.get('demo') !== '1') {
@@ -499,6 +503,10 @@ function RootShell() {
       void updateSW(true).catch((e) => toast(`No se pudo actualizar la app: ${humanizeError(e)}`));
     },
     openFixedNote,
+    openSessionDetail: (sessionId: string) => {
+      S.activeModal = { type: 'sessionDetail', sessionId };
+      renderChrome();
+    },
     live: liveActions,
     log: logActions,
     plan: planActions,

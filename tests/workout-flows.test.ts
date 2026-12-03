@@ -50,8 +50,8 @@ describe('wellbeing circular math & dedupSessions', () => {
 
   it('desempata sesiones duplicadas por durMin y preserva telemetría parcial de la descartada', () => {
     const groups = findDuplicateSessionGroups([
-      { id: 's-short', date: '2026-11-20', day: 'Push', exercises: ['Press'], sets: 3, durMin: 38 },
-      { id: 's-long', date: '2026-11-20', day: 'Push', exercises: ['Press'], sets: 3, durMin: 52 },
+      { id: 's-short', date: '2026-11-20', day: 'Push', exercises: ['Press'], sets: 3, tonnageKg: 1200, durMin: 38 },
+      { id: 's-long', date: '2026-11-20', day: 'Push', exercises: ['Press'], sets: 3, tonnageKg: 1200, durMin: 52 },
     ]);
     expect(groups).toHaveLength(1);
     expect(groups[0].sessions.map((s) => s.id)).toEqual(['s-long', 's-short']);

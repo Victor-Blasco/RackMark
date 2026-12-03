@@ -380,8 +380,18 @@ export const ROUTINE_TEMPLATES: Record<string, RoutineTemplate> = {
 
 export const DEFAULT_LOAD_TYPES: Record<string, LoadType> = {
   dominadas: 'weighted',
+  'dominadas con lastre': 'weighted',
   'fondos en paralelas': 'weighted',
+  fondos: 'weighted',
   flexiones: 'weighted',
+  'elevacion de piernas colgado': 'weighted',
+  'elevaciones de piernas': 'weighted',
+  plancha: 'weighted',
+  'rueda abdominal': 'weighted',
+  'abdominales sit ups': 'weighted',
+  'abdominales crunches': 'weighted',
+  'extension lumbar': 'weighted',
+  'extensiones lumbares': 'weighted',
   'dominadas asistidas': 'assisted',
   'fondos asistidos': 'assisted',
 };

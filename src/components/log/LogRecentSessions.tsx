@@ -10,6 +10,8 @@ interface LogRecentSessionsProps {
   routines: string[];
   /** Últimas sesiones ya guardadas para cargar o borrar. */
   sessions: Session[];
+  /** Abre el modal con el desglose de series y tonelaje por grupo muscular. */
+  onInspectSession?: (sessionId: string) => void;
   /** Carga una sesión existente en el editor actual. */
   onEditSession: (sessionId: string, date: string, day: DayName | 'Libre') => void;
   /** Elimina una sesión guardada previa confirmación. */
@@ -17,9 +19,16 @@ interface LogRecentSessionsProps {
 }
 
 /**
- * Listado histórico reciente para reabrir o eliminar sesiones desde `Registrar hecho`.
+ * Listado histórico reciente para inspeccionar, reabrir o eliminar sesiones desde `Registrar hecho`.
  */
-export function LogRecentSessions({ state, routines, sessions, onEditSession, onDeleteSession }: LogRecentSessionsProps) {
+export function LogRecentSessions({
+  state,
+  routines,
+  sessions,
+  onInspectSession,
+  onEditSession,
+  onDeleteSession,
+}: LogRecentSessionsProps) {
   if (!sessions.length) return null;
 
   return (
@@ -30,19 +39,39 @@ export function LogRecentSessions({ state, routines, sessions, onEditSession, on
           const col = s.day ? routineColor(s.day, state.settings, Math.max(0, routines.indexOf(s.day))) : 'rgb(var(--c-gray-400))';
           const exSummary = s.exercises.join(', ');
           const day = (s.day ?? 'Libre') as DayName | 'Libre';
+          const tonnageLabel = `${Math.round(s.tonnageKg ?? 0).toLocaleString('es-ES')} kg`;
           return (
             <div key={s.id} class="flex items-center justify-between gap-3 py-2.5 xl:border-t xl:border-white/10 text-sm">
-              <div class="min-w-0 flex-1">
-                <div class="flex flex-wrap items-baseline gap-x-1.5">
-                  <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
-                  <span class="inline-flex items-center gap-1.5 font-bold text-white">
-                    <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
-                    <span>{s.day ?? 'Otro'}</span>
+              {onInspectSession ? (
+                <button
+                  type="button"
+                  class="min-w-0 flex-1 min-h-[44px] rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  aria-label={`Ver detalle de ${s.day ?? 'Otro'} del ${fmtDate(s.date)}`}
+                  onClick={() => onInspectSession(s.id)}
+                >
+                  <span class="flex flex-wrap items-baseline gap-x-1.5">
+                    <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                      <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                      <span>{s.day ?? 'Otro'}</span>
+                    </span>
+                    <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
                   </span>
-                  <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series</span>
+                  <span class="block text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</span>
+                </button>
+              ) : (
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-baseline gap-x-1.5">
+                    <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
+                    <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                      <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                      <span>{s.day ?? 'Otro'}</span>
+                    </span>
+                    <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
+                  </div>
+                  <div class="text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</div>
                 </div>
-                <div class="text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</div>
-              </div>
+              )}
               <div class="flex shrink-0 items-center gap-1.5">
                 <button type="button" class="btn min-h-[44px] px-3 py-2 text-xs" onClick={() => onEditSession(s.id, s.date, day)}>
                   <Icon name="edit" className="h-3.5 w-3.5" />

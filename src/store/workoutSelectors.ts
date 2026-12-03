@@ -1,7 +1,7 @@
 import { findAnalyzedExercise } from '../lib/analysis';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
-import { isCompletedSet } from './draftSetHelpers';
+import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
 import { r1, routineColor, routineNames, todayIso, type State } from '../ui/shared';
 
 /** Sugiere la siguiente rutina en rotación respecto a la última sesión registrada. */
@@ -179,21 +179,7 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
   const rIdx = routines.indexOf(live.day);
   const prevBannerEx = live.lastCompletedExIdx != null ? live.exercises[live.lastCompletedExIdx] : undefined;
   const activeCtx = currentEx ? exerciseContext(state, live.day, currentEx) : undefined;
-  const partnerIdx = currentEx?.supersetId
-    ? live.exercises.findIndex((e, i) => i !== curIdx && e.supersetId === currentEx.supersetId)
-    : -1;
-  const partnerEx = partnerIdx >= 0 ? live.exercises[partnerIdx] : undefined;
-  const supersetPartner = partnerEx
-    ? {
-        idx: partnerIdx,
-        name: partnerEx.name,
-        doneInEx: partnerEx.sets.filter(isCompletedSet).length,
-        totalSets: partnerEx.sets.length,
-      }
-    : undefined;
-  const supersetCandidates = live.exercises
-    .map((e, idx) => ({ idx, name: e.name, supersetId: e.supersetId }))
-    .filter((c) => c.idx !== curIdx);
+  const { supersetPartner, supersetCandidates } = resolveSupersetMeta(live.exercises, curIdx);
   return {
     total,
     curIdx,

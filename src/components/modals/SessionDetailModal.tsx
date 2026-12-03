@@ -1,0 +1,141 @@
+import type { SessionDetailViewModel } from '../../store/sessionDetailSelectors';
+import type { DayName } from '../../types';
+import { fmtDate, r1 } from '../../ui/shared';
+import { Icon } from '../common/Icon';
+import { ModalShell } from '../common/ModalShell';
+
+interface SessionDetailModalProps {
+  /** Modelo agregado de la sesión con desglose muscular y lista de ejercicios. */
+  detail: SessionDetailViewModel | null;
+  /** Abre la sesión en `Registrar hecho` para editar series, pesos o notas. */
+  onEditSession: (sessionId: string, date: string, day: DayName | 'Libre') => void;
+  /** Cierra el modal. */
+  onClose: () => void;
+}
+
+const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString('es-ES')} kg`;
+
+/**
+ * Modal de inspección rápida de una sesión: series totales, tonelaje total,
+ * reparto por grupo muscular y resumen de ejercicios.
+ */
+export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDetailModalProps) {
+  if (!detail) return null;
+
+  const metaParts = [
+    detail.durMin ? `${Math.round(detail.durMin)} min` : null,
+    detail.avgHr ? `${Math.round(detail.avgHr)} lpm` : null,
+    detail.kcal ? `${Math.round(detail.kcal)} kcal` : null,
+  ].filter(Boolean);
+  const maxMuscleSets = Math.max(1, ...detail.muscles.map((m) => m.effectiveSets));
+
+  return (
+    <ModalShell
+      id="session-detail-modal"
+      labelledBy="sessionDetailTitle"
+      panelClass="max-w-lg border-white/10 p-4 sm:p-5 space-y-4"
+      onClose={onClose}
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden="true" />
+            <h2 id="sessionDetailTitle" class="truncate text-lg font-extrabold text-white">{detail.day}</h2>
+          </div>
+          <p class="mt-0.5 text-xs text-gray-400 tabular-nums">
+            {fmtDate(detail.date)}
+            {metaParts.length > 0 ? ` · ${metaParts.join(' · ')}` : ''}
+          </p>
+        </div>
+        <button type="button" aria-label="Cerrar detalle de sesión" class="icon-btn" onClick={onClose}>
+          <Icon name="close" className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
+        <div class="px-2">
+          <span class="block text-[11px] text-gray-400">Series totales</span>
+          <span class="tabular-nums text-lg font-extrabold text-white">{detail.totalSets}</span>
+        </div>
+        <div class="px-2">
+          <span class="block text-[11px] text-gray-400">Tonelaje</span>
+          <span class="tabular-nums text-lg font-extrabold text-blue-300">{fmtKg(detail.totalTonnageKg)}</span>
+        </div>
+        <div class="px-2">
+          <span class="block text-[11px] text-gray-400">Ejercicios</span>
+          <span class="tabular-nums text-lg font-extrabold text-white">{detail.exerciseCount}</span>
+        </div>
+      </div>
+
+      {detail.muscles.length > 0 && (
+        <section aria-label="Reparto por grupo muscular" class="space-y-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Por grupo muscular</h3>
+            <span class="text-[11px] text-gray-400">Principal = 1 · Apoyo = 0,5</span>
+          </div>
+          <div class="divide-y divide-white/10">
+            {detail.muscles.map((m) => {
+              const barPct = Math.max(4, Math.min(100, Math.round((m.effectiveSets / maxMuscleSets) * 100)));
+              return (
+                <div key={m.muscle} class="py-2 space-y-1.5">
+                  <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
+                    <span class="font-semibold text-white truncate">{m.muscle}</span>
+                    <span class="shrink-0 tabular-nums text-xs text-gray-300">
+                      <strong class="text-white">{r1(m.effectiveSets)}</strong> {m.effectiveSets === 1 ? 'serie ef.' : 'series ef.'}
+                      {m.tonnageKg > 0 && (
+                        <>
+                          {' · '}
+                          <span class="text-blue-300 font-semibold">{fmtKg(m.tonnageKg)}</span>
+                          {m.pctTonnage > 0 && <span class="text-gray-400"> ({m.pctTonnage}%)</span>}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                    <div class="h-full rounded-full bg-electricBlue" style={{ width: `${barPct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {detail.exercises.length > 0 && (
+        <section aria-label="Ejercicios de la sesión" class="space-y-1.5 border-t border-white/10 pt-3">
+          <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Ejercicios</h3>
+          <div class="divide-y divide-white/[0.06] max-h-52 overflow-y-auto pr-1">
+            {detail.exercises.map((ex, idx) => (
+              <div key={`${ex.name}-${idx}`} class="flex items-baseline justify-between gap-3 py-1.5 text-xs">
+                <div class="min-w-0">
+                  <div class="truncate font-semibold text-gray-100">{ex.name}</div>
+                  <div class="truncate text-[11px] text-gray-400 tabular-nums">{ex.setsSummary}</div>
+                </div>
+                <div class="shrink-0 text-right tabular-nums">
+                  <span class="font-semibold text-gray-200">{ex.setsCount} {ex.setsCount === 1 ? 'serie' : 'series'}</span>
+                  <span class="block text-[11px] text-gray-400">{fmtKg(ex.tonnageKg)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
+        <button type="button" class="btn min-h-[44px]" onClick={onClose}>
+          Cerrar
+        </button>
+        <button
+          type="button"
+          class="btn-primary min-h-[44px]"
+          onClick={() => {
+            onClose();
+            onEditSession(detail.id, detail.date, detail.routineKey);
+          }}
+        >
+          <Icon name="edit" className="h-4 w-4" /> Editar sesión
+        </button>
+      </div>
+    </ModalShell>
+  );
+}

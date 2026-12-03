@@ -14,6 +14,7 @@ export interface AnalyticsActionDeps {
   persist: () => Promise<void>;
   reload: () => Promise<void>;
   render: () => void;
+  navigateTab?: (tab: string) => void;
   queueSync: () => void;
   toast: (msg: string) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
@@ -122,6 +123,24 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
 
     selectMuscle(muscle: string) {
       state().muscleSel = muscle;
+      deps.render();
+    },
+
+    openSessionsFromVolume(weekIso?: string) {
+      const S = state();
+      const volRange = S.ranges?.volume ?? '3M';
+      S.ranges = { ...S.ranges, adherence: volRange };
+      if (volRange === 'Custom' && S.customRanges?.volume) {
+        S.customRanges = { ...S.customRanges, adherence: { ...S.customRanges.volume } };
+      }
+      S.adherenceWeekFilter = weekIso ?? null;
+      S.adherenceScrollTs = Date.now();
+      if (deps.navigateTab) deps.navigateTab('adherence');
+      else deps.render();
+    },
+
+    clearAdherenceWeekFilter() {
+      state().adherenceWeekFilter = null;
       deps.render();
     },
 
