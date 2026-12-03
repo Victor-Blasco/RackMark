@@ -2,13 +2,17 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastBanner } from '../src/components/common/ToastBanner';
+import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
+import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { EmailAuthForm } from '../src/components/settings/EmailAuthForm';
 import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
 import { SetRow } from '../src/components/workout/SetRow';
 import type { ExStats } from '../src/lib/analysis';
 import type { SetKind, SetRec } from '../src/types';
+import { makeTestState } from './helpers/makeState';
 
 afterEach(() => {
   cleanup();
@@ -281,5 +285,98 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(option.querySelectorAll('button, input')).toHaveLength(0);
     expect(getByRole('button', { name: /Editar series y reps objetivo de Press de banca/ })).toBeTruthy();
     expect(getByRole('button', { name: /Quitar Press de banca/ })).toBeTruthy();
+  });
+
+  it('ToastBanner apila múltiples notificaciones y mantiene accesible el botón Deshacer', () => {
+    const onUndo = vi.fn();
+    const { getByText, getByRole } = render(
+      <ToastBanner
+        toasts={[
+          { id: 1, message: 'Serie eliminada.', action: { label: 'Deshacer', onAction: onUndo } },
+          { id: 2, message: 'Cambios sincronizados en la nube.' },
+        ]}
+      />,
+    );
+
+    expect(getByText('Serie eliminada.')).toBeTruthy();
+    expect(getByText('Cambios sincronizados en la nube.')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Deshacer' }));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it('AiCoachPanel muestra skeleton inicial y conserva el informe previo visible al regenerar', () => {
+    const baseUser = {
+      uid: 'u1',
+      email: 'a@b.com',
+      displayName: 'Atleta',
+      photoURL: null,
+      emailVerified: true,
+    };
+    const stateEmpty = makeTestState({
+      user: baseUser,
+      busy: 'ai',
+      aiJob: { id: 'j1', status: 'running', tone: 'technical', payload: {} as never, createdAt: 1, updatedAt: 1, attempts: 1 },
+    });
+    const first = render(<AiCoachPanel state={stateEmpty} tone="technical" />);
+    expect(first.getByRole('status').textContent).toContain('Generando informe…');
+    expect(first.container.querySelector('.animate-pulse')).not.toBeNull();
+    cleanup();
+
+    const stateWithReport = makeTestState({
+      user: baseUser,
+      busy: 'ai',
+      aiJob: { id: 'j2', status: 'running', tone: 'technical', payload: {} as never, createdAt: 1, updatedAt: 1, attempts: 1 },
+    });
+    stateWithReport.settings.ai = {
+      date: '2026-11-28',
+      tone: 'technical',
+      summary: 'Resumen previo completamente legible',
+      overview: {
+        overallStatus: 'Progresión sólida',
+        highlights: ['Subida limpia en empuje'],
+        sections: [{ title: 'Fuerza', verdict: 'good', text: 'Detalle previo conservado' }],
+      },
+      byExercise: {},
+    };
+
+    const second = render(<AiCoachPanel state={stateWithReport} tone="technical" />);
+    expect(second.getByRole('status').textContent).toContain('Puedes seguir leyendo el informe anterior');
+    expect(second.getByText('Progresión sólida')).toBeTruthy();
+    expect(second.getByText('Resumen previo completamente legible')).toBeTruthy();
+    expect(second.getByText('Subida limpia en empuje')).toBeTruthy();
+  });
+
+  it('DataImportSection muestra skeleton de Samsung Health mientras procesa el ZIP y se limpia al finalizar', async () => {
+    let resolveImport!: () => void;
+    const onImportFiles = vi.fn(
+      () => new Promise<void>((resolve) => {
+        resolveImport = resolve;
+      }),
+    );
+
+    const { container, getByRole, queryByRole } = render(
+      <DataImportSection
+        onImportFiles={onImportFiles}
+        onGoBody={() => {}}
+        onDownloadTemplate={() => {}}
+        onExportBackup={async () => {}}
+        onExportStrengthCsv={() => {}}
+      />,
+    );
+
+    const fileInput = container.querySelector('input[accept=".zip,.csv"]') as HTMLInputElement;
+    const fakeFile = new File(['zip'], 'samsung.zip', { type: 'application/zip' });
+    Object.defineProperty(fileInput, 'files', { value: [fakeFile], configurable: true });
+    fireEvent.change(fileInput);
+
+    expect(getByRole('status').textContent).toContain('Leyendo y descomprimiendo Samsung Health');
+    expect(container.textContent).toContain('Procesando ZIP…');
+    expect(fileInput.disabled).toBe(true);
+
+    resolveImport();
+    await waitFor(() => {
+      expect(queryByRole('status')).toBeNull();
+      expect(fileInput.disabled).toBe(false);
+    });
   });
 });

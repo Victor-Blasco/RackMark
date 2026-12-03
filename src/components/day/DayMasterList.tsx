@@ -126,18 +126,20 @@ export function DayMasterList(props: DayMasterListProps) {
         </div>
         <div class="lg:col-span-7 xl:col-span-8 lg:sticky lg:top-6">
           {desktopEx && (
-            <DayExerciseDetail
-              exercise={desktopEx}
-              aiAdvice={aiFor(desktopEx)}
-              userNote={userNotes[desktopEx.name]?.trim() ?? ''}
-              aiDate={aiDate}
-              canvasId="c-day"
-              historyLimit={20}
-              rangeLabel={rangeLabel}
-              chartConfig={desktopChartCfg}
-              onStartWorkout={onStartWorkout}
-              onEditNote={() => onEditNote(desktopEx.name)}
-            />
+            <div key={desktopEx.name} class="detail-enter">
+              <DayExerciseDetail
+                exercise={desktopEx}
+                aiAdvice={aiFor(desktopEx)}
+                userNote={userNotes[desktopEx.name]?.trim() ?? ''}
+                aiDate={aiDate}
+                canvasId="c-day"
+                historyLimit={20}
+                rangeLabel={rangeLabel}
+                chartConfig={desktopChartCfg}
+                onStartWorkout={onStartWorkout}
+                onEditNote={() => onEditNote(desktopEx.name)}
+              />
+            </div>
           )}
         </div>
       </div>

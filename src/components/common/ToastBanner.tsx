@@ -1,33 +1,48 @@
-import type { ToastAction } from '../../store/types';
+import type { ToastAction, ToastItem } from '../../store/types';
 
 interface ToastBannerProps {
-  /** Mensaje breve mostrado al usuario (o vacío si no hay aviso). */
+  /** Lista de notificaciones activas apiladas. */
+  toasts?: ToastItem[];
+  /** Mensaje breve mostrado al usuario (retrocompatibilidad si no se pasa `toasts`). */
   message?: string;
   /** Botón de acción opcional (p. ej. `Deshacer`). */
   action?: ToastAction;
 }
 
 /**
- * Aviso flotante no intrusivo en la esquina inferior para confirmaciones y alertas.
+ * Aviso flotante no intrusivo en la esquina inferior para confirmaciones y alertas apilables.
  */
-export function ToastBanner({ message, action }: ToastBannerProps) {
-  if (!message) return null;
+export function ToastBanner({ toasts, message, action }: ToastBannerProps) {
+  const items: ToastItem[] = toasts?.length
+    ? toasts
+    : message
+      ? [{ id: 0, message, action }]
+      : [];
+  if (!items.length) return null;
+
   return (
     <div
       role="status"
       aria-live="polite"
-      class="toast-in fixed inset-x-3 bottom-20 z-[60] mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl border border-electricBlue/40 bg-gray-900 p-3 text-sm text-gray-100 shadow-xl lg:bottom-6 lg:left-64"
+      class="pointer-events-none fixed inset-x-3 bottom-20 z-[60] mx-auto flex max-w-md flex-col-reverse gap-2 lg:bottom-6 lg:left-64"
     >
-      <span class="min-w-0 flex-1">{message}</span>
-      {action && (
-        <button
-          type="button"
-          class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border border-electricBlue/50 bg-electricBlue/20 px-3 text-xs font-bold text-blue-200 hover:bg-electricBlue/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          onClick={action.onAction}
+      {items.map((item) => (
+        <div
+          key={item.id}
+          class="toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-electricBlue/40 bg-gray-900 p-3 text-sm text-gray-100 shadow-xl"
         >
-          {action.label}
-        </button>
-      )}
+          <span class="min-w-0 flex-1">{item.message}</span>
+          {item.action && (
+            <button
+              type="button"
+              class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border border-electricBlue/50 bg-electricBlue/20 px-3 text-xs font-bold text-blue-200 hover:bg-electricBlue/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={item.action.onAction}
+            >
+              {item.action.label}
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

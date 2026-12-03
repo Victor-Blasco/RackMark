@@ -113,30 +113,71 @@ async function reload() {
   else if (!FIXED_TAB_IDS.has(S.tab)) S.tab = 'home';
 }
 
-let toastTimer: number | undefined;
-function toast(msg: string, action?: ToastAction) {
-  S.toast = msg;
-  S.toastAction = action
-    ? {
-        label: action.label,
-        onAction: () => {
-          clearTimeout(toastTimer);
-          S.toast = undefined;
-          S.toastAction = undefined;
-          renderChrome();
-          action.onAction();
-        },
-      }
-    : undefined;
+let toastSeq = 0;
+const toastTimers = new Map<number, number>();
+
+function syncLegacyToastState() {
+  const active = S.toasts ?? [];
+  const latest = active[active.length - 1];
+  S.toast = latest?.message;
+  S.toastAction = latest?.action;
+}
+
+function dismissToast(id: number) {
+  const timer = toastTimers.get(id);
+  if (timer !== undefined) {
+    clearTimeout(timer);
+    toastTimers.delete(id);
+  }
+  const active = (S.toasts ?? []).filter((t) => t.id !== id);
+  S.toasts = active.length ? active : undefined;
+  syncLegacyToastState();
   renderChrome();
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => {
-    if (S.toast === msg) {
-      S.toast = undefined;
-      S.toastAction = undefined;
-      renderChrome();
+}
+
+function scheduleToastTimer(id: number, delayMs: number) {
+  const prevTimer = toastTimers.get(id);
+  if (prevTimer !== undefined) clearTimeout(prevTimer);
+  toastTimers.set(id, window.setTimeout(() => dismissToast(id), delayMs));
+}
+
+function toast(msg: string, action?: ToastAction) {
+  const current = [...(S.toasts ?? [])];
+  if (!action) {
+    const existing = current.find((t) => !t.action && t.message === msg);
+    if (existing) {
+      scheduleToastTimer(existing.id, 5000);
+      return;
     }
-  }, action ? 6000 : 5000);
+  }
+  if (current.length >= 3) {
+    const evictIdx = current.findIndex((t) => !t.action);
+    const removeIdx = evictIdx >= 0 ? evictIdx : 0;
+    const [removed] = current.splice(removeIdx, 1);
+    const oldTimer = toastTimers.get(removed.id);
+    if (oldTimer !== undefined) {
+      clearTimeout(oldTimer);
+      toastTimers.delete(removed.id);
+    }
+  }
+  const id = ++toastSeq;
+  current.push({
+    id,
+    message: msg,
+    action: action
+      ? {
+          label: action.label,
+          onAction: () => {
+            dismissToast(id);
+            action.onAction();
+          },
+        }
+      : undefined,
+  });
+  S.toasts = current;
+  syncLegacyToastState();
+  renderChrome();
+  scheduleToastTimer(id, action ? 6000 : 5000);
 }
 
 function renderChrome() {

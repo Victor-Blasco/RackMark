@@ -34,6 +34,8 @@ export function AiCoachPanel({
   const vm = buildAiReportViewModel(state);
   const quota = state.user?.emailVerified ? state.aiQuota : undefined;
   const quotaExhausted = Boolean(quota && quota.remaining <= 0);
+  const isGenerating =
+    state.busy === 'ai' || state.aiJob?.status === 'pending' || state.aiJob?.status === 'running';
 
   if (!vm) {
     return (
@@ -48,14 +50,28 @@ export function AiCoachPanel({
           <AiToneToggle tone={tone} onChange={onToneChange} />
         </div>
         <AiJobStatusBanner job={state.aiJob} onRetry={onRetry} onDismiss={onDismiss} />
+        {isGenerating && (
+          <div aria-hidden="true" class="space-y-3 pt-1">
+            <div class="flex gap-1.5">
+              <span class="h-8 w-24 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
+              <span class="h-8 w-20 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
+              <span class="h-8 w-24 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
+            </div>
+            <div class="space-y-2 rounded-xl border border-white/10 p-3">
+              <div class="h-3.5 w-2/3 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+              <div class="h-3 w-full rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+              <div class="h-3 w-5/6 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+            </div>
+          </div>
+        )}
         {!state.user ? (
           <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={state.syncing} onClick={onCloudLogin}>
             <Icon name="login" className="h-3.5 w-3.5" /> Inicia sesión para generar análisis IA
           </button>
         ) : (
-          <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={state.busy === 'ai' || quotaExhausted} onClick={onGenerate}>
+          <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={isGenerating || quotaExhausted} onClick={onGenerate}>
             <Icon name="chart" className="h-3.5 w-3.5" />{' '}
-            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : state.busy === 'ai' ? 'Analizando…' : 'Generar análisis IA'}
+            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Generar análisis IA'}
           </button>
         )}
       </section>
@@ -103,16 +119,16 @@ export function AiCoachPanel({
           <button
             type="button"
             class={`btn-sm ${toneChanged && !quotaExhausted ? 'border-amberGold/60 bg-amberGold/15 text-amber-200 hover:bg-amberGold/25' : ''}`}
-            disabled={state.busy === 'ai' || quotaExhausted}
+            disabled={isGenerating || quotaExhausted}
             onClick={onGenerate}
           >
             <Icon name="refresh" className="h-3.5 w-3.5" />{' '}
-            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : state.busy === 'ai' ? 'Analizando…' : 'Actualizar'}
+            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Actualizar'}
           </button>
         </div>
       </div>
 
-      <AiJobStatusBanner job={state.aiJob} onRetry={onRetry} onDismiss={onDismiss} />
+      <AiJobStatusBanner job={state.aiJob} hasExistingReport onRetry={onRetry} onDismiss={onDismiss} />
 
       {steps.length > 1 && (
         <div role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 gap-1.5 pb-0.5">

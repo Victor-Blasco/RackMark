@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import { Icon } from '../common/Icon';
 
 interface DataImportSectionProps {
@@ -13,6 +14,8 @@ interface DataImportSectionProps {
   onExportStrengthCsv: () => void;
 }
 
+const IMPORT_LABELS = ['Fuerza', 'Cardio', 'Bienestar', 'Medidas'];
+
 /**
  * Secciones de importación externa (Samsung Health / CSV) y copias de seguridad JSON.
  */
@@ -23,12 +26,19 @@ export function DataImportSection({
   onExportBackup,
   onExportStrengthCsv,
 }: DataImportSectionProps) {
+  const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | null>(null);
+
   const handleFile = (kind: 'samsung' | 'measures' | 'backup', input: HTMLInputElement) => {
     const files = input.files;
+    if (!files?.length) return;
+    setImportingKind(kind);
     void onImportFiles(kind, files).finally(() => {
       input.value = '';
+      setImportingKind(null);
     });
   };
+
+  const busy = importingKind !== null;
 
   return (
     <>
@@ -43,18 +53,35 @@ export function DataImportSection({
               En tu móvil: Samsung Health → Ajustes → Descargar datos personales → sube aquí el ZIP.
             </p>
           </div>
-          <div class="space-y-1.5">
+          <div class="space-y-2">
             <p class="lbl">Archivo ZIP o CSV (máx. 50 MB por archivo)</p>
-            <label class="btn cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue">
-              <Icon name="upload" className="h-4 w-4" /> Seleccionar ZIP o CSV
+            <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
+              <Icon name="upload" className="h-4 w-4" />
+              {importingKind === 'samsung' ? 'Procesando ZIP…' : 'Seleccionar ZIP o CSV'}
               <input
                 class="sr-only"
                 type="file"
                 accept=".zip,.csv"
                 multiple
+                disabled={busy}
                 onChange={(e) => handleFile('samsung', e.currentTarget)}
               />
             </label>
+            {importingKind === 'samsung' && (
+              <div class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 p-3">
+                <p role="status" aria-live="polite" class="text-xs font-semibold text-blue-200">
+                  Leyendo y descomprimiendo Samsung Health en segundo plano…
+                </p>
+                <div aria-hidden="true" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {IMPORT_LABELS.map((lbl) => (
+                    <div key={lbl} class="space-y-1">
+                      <span class="block text-[11px] text-gray-400">{lbl}</span>
+                      <div class="h-3.5 w-14 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -73,16 +100,18 @@ export function DataImportSection({
           <div class="space-y-1.5">
             <p class="lbl">Archivo CSV de medidas</p>
             <div class="flex flex-wrap gap-2">
-              <label class="btn cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue">
-                <Icon name="upload" className="h-4 w-4" /> Seleccionar CSV de medidas
+              <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
+                <Icon name="upload" className="h-4 w-4" />
+                {importingKind === 'measures' ? 'Importando CSV…' : 'Seleccionar CSV de medidas'}
                 <input
                   class="sr-only"
                   type="file"
                   accept=".csv"
+                  disabled={busy}
                   onChange={(e) => handleFile('measures', e.currentTarget)}
                 />
               </label>
-              <button type="button" class="btn" onClick={onDownloadTemplate}>
+              <button type="button" class="btn" disabled={busy} onClick={onDownloadTemplate}>
                 <Icon name="download" className="h-4 w-4" /> Descargar plantilla CSV
               </button>
             </div>
@@ -98,18 +127,20 @@ export function DataImportSection({
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn" onClick={() => void onExportBackup()}>
+          <button type="button" class="btn" disabled={busy} onClick={() => void onExportBackup()}>
             <Icon name="download" className="h-4 w-4" /> Descargar copia de seguridad
           </button>
-          <button type="button" class="btn" onClick={onExportStrengthCsv}>
+          <button type="button" class="btn" disabled={busy} onClick={onExportStrengthCsv}>
             <Icon name="download" className="h-4 w-4" /> Exportar entrenos (CSV)
           </button>
-          <label class="btn cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue">
-            <Icon name="upload" className="h-4 w-4" /> Restaurar copia de seguridad
+          <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
+            <Icon name="upload" className="h-4 w-4" />
+            {importingKind === 'backup' ? 'Restaurando copia…' : 'Restaurar copia de seguridad'}
             <input
               class="sr-only"
               type="file"
               accept=".json"
+              disabled={busy}
               onChange={(e) => handleFile('backup', e.currentTarget)}
             />
           </label>

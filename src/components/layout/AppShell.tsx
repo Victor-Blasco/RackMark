@@ -115,7 +115,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
           <ModalHost />
         </Suspense>
       )}
-      <ToastBanner message={state.toast} action={state.toastAction} />
+      <ToastBanner toasts={state.toasts} message={state.toast} action={state.toastAction} />
       <SwUpdateBanner
         visible={store.swUpdatePending}
         onDismiss={store.dismissSwUpdate}

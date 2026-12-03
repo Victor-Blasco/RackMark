@@ -99,8 +99,16 @@ export interface State {
   busy?: 'ai';
   aiJob?: AiJob;
   aiQuota?: AiQuotaStatus;
+  toasts?: ToastItem[];
   toast?: string;
   toastAction?: ToastAction;
+}
+
+/** Elemento individual en la cola visual de notificaciones toast. */
+export interface ToastItem {
+  id: number;
+  message: string;
+  action?: ToastAction;
 }
 
 /** Acción opcional embebida dentro de un toast (p. ej. `Deshacer`). */
