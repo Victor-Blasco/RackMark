@@ -24,10 +24,10 @@ export function LogRecentSessions({ state, routines, sessions, onEditSession, on
 
   return (
     <div class="pt-5 border-t border-white/10 space-y-2">
-      <h3 class="font-bold text-white">Últimas sesiones registradas</h3>
+      <h2 class="font-bold text-white">Últimas sesiones registradas</h2>
       <div class="grid grid-cols-1 gap-x-6 xl:grid-cols-2 divide-y divide-white/10 xl:divide-y-0">
         {sessions.map((s) => {
-          const col = s.day ? routineColor(s.day, state.settings, Math.max(0, routines.indexOf(s.day))) : '#9CA3AF';
+          const col = s.day ? routineColor(s.day, state.settings, Math.max(0, routines.indexOf(s.day))) : 'rgb(var(--c-gray-400))';
           const exSummary = s.exercises.join(', ');
           const day = (s.day ?? 'Libre') as DayName | 'Libre';
           return (
@@ -35,7 +35,10 @@ export function LogRecentSessions({ state, routines, sessions, onEditSession, on
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
                   <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
-                  <span class="font-bold" style={{ color: col }}>{s.day ?? 'Otro'}</span>
+                  <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                    <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                    <span>{s.day ?? 'Otro'}</span>
+                  </span>
                   <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series</span>
                 </div>
                 <div class="text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</div>

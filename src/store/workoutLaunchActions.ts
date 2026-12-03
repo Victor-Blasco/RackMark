@@ -13,6 +13,7 @@ export interface WorkoutLaunchDeps {
   saveDraft: (draft?: LogDraft) => void;
   saveLive: (live?: LiveWorkout) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
+  scrollToTop?: () => void;
 }
 
 /** Tipo de retorno del lanzador de sesiones en vivo y registro manual. */
@@ -96,7 +97,7 @@ export function createWorkoutLaunchActions(deps: WorkoutLaunchDeps) {
       }
       deps.setTab('workout');
       deps.render();
-      if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+      deps.scrollToTop?.();
     },
 
     async openLogDay(day?: DayName) {
@@ -115,7 +116,7 @@ export function createWorkoutLaunchActions(deps: WorkoutLaunchDeps) {
       }
       deps.setTab('log');
       deps.render();
-      if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+      deps.scrollToTop?.();
     },
   };
 }

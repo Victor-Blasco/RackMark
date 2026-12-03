@@ -59,7 +59,7 @@ export function AddRoutineExerciseModal({
       <div class="shrink-0 space-y-3 border-b border-white/10 px-4 pt-4 pb-3 sm:px-5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
-            <h3 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? `Añadir ejercicio a ${routine}`}</h3>
+            <h2 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? `Añadir ejercicio a ${routine}`}</h2>
             <p class="text-xs text-gray-400">
               <span class="tabular-nums">{countLabel ?? `${sourceNames.length} ${sourceNames.length === 1 ? 'ejercicio' : 'ejercicios'} en rutina`}</span>
               {' · '}

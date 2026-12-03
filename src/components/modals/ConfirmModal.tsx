@@ -42,7 +42,7 @@ export function ConfirmModal({
           </div>
         )}
         <div class="min-w-0 flex-1">
-          <h3 id="confirmModalTitle" class="text-base font-extrabold text-white">{title}</h3>
+          <h2 id="confirmModalTitle" class="text-base font-extrabold text-white">{title}</h2>
           <p id="confirmModalDesc" class="mt-1 text-sm text-gray-300 leading-relaxed">{message}</p>
         </div>
       </div>

@@ -37,7 +37,7 @@ export function WorkoutSummaryModal({ summary, routineExNames = [], onAddExtraTo
             <Icon name="check" className="h-6 w-6" />
           </div>
           <div>
-            <h3 id="workoutSummaryTitle" class="text-lg font-extrabold text-white">¡Entreno completado!</h3>
+            <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-white">¡Entreno completado!</h2>
             <p class="text-xs text-gray-400 tabular-nums">{summary.day === 'Libre' ? 'Entreno libre' : summary.day} · {summary.durationMin} min</p>
           </div>
         </div>

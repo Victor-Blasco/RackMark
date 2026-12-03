@@ -22,7 +22,15 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
   const vm = buildAdherenceViewModel(state);
 
   if (vm.isEmpty) {
-    return <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />;
+    return (
+      <div class="space-y-5">
+        <ViewHeader
+          title="Adherencia y bienestar"
+          subtitle="Constancia semanal, cardio, sueño y actividad diaria."
+        />
+        <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />
+      </div>
+    );
   }
 
   return (

@@ -17,11 +17,17 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { getFirestore } from 'firebase/firestore/lite';
+
+const authDomain =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'gymapp-vbg.web.app' || window.location.hostname === 'rackmark.web.app')
+    ? window.location.hostname
+    : 'rackmark.web.app';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyBu-detgpetWeXCyyinNLXmzDR_zDUYF1M',
-  authDomain: 'rackmark.web.app',
+  authDomain,
   projectId: 'gymapp-vbg',
   storageBucket: 'gymapp-vbg.firebasestorage.app',
   messagingSenderId: '205930773826',

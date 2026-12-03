@@ -82,7 +82,7 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings }: Adhe
                   ? 'border text-white/80 opacity-45 font-bold'
                   : c.inMonth
                     ? 'text-gray-200 hover:bg-white/[0.06]'
-                    : 'text-gray-400/60';
+                    : 'text-gray-400';
               return (
                 <button
                   key={c.iso}

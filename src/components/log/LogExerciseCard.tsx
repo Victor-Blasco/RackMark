@@ -62,10 +62,10 @@ export function LogExerciseCard({ ei, total, exercise: ex, ctx, actions, onMoveE
       />
 
       <div>
-        <div class="flex items-center gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-          <span class="w-9 shrink-0 text-center">Tipo</span>
-          <span class="flex-1 text-center">{colWeightLabel}</span>
-          <span class="flex-1 text-center">Reps</span>
+        <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+          <span class="w-11 shrink-0 text-center">Tipo</span>
+          <span class="flex-[1.15] text-center">{colWeightLabel}</span>
+          <span class="flex-[0.95] text-center">Reps</span>
           <span class="hidden sm:block w-16 shrink-0 text-center">Desc (s)</span>
           <span class="hidden sm:block w-12 shrink-0 text-center cursor-help" title="Reps que te guardaste sin llegar al fallo (0 = al fallo)">RIR</span>
           <span class="w-11 shrink-0 text-center">OK</span>

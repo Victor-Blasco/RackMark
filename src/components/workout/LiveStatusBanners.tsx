@@ -1,4 +1,4 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ExerciseCompletionSummary } from '../../store/workoutSelectors';
 import { Icon } from '../common/Icon';
 
@@ -25,19 +25,28 @@ const TONE_CLS: Record<ExerciseCompletionSummary['tone'], string> = {
 
 /** Pop-up flotante con resumen y comparativa que se cierra automáticamente a los 5 segundos. */
 export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAddExtraSet, onDismiss }: PrevCompletedBannerProps) {
+  const [hovering, setHovering] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  const paused = hovering || focusWithin;
+
   useEffect(() => {
+    if (paused) return;
     const t = window.setTimeout(onDismiss, 5000);
     return () => window.clearTimeout(t);
-  }, [prevIdx, prevName, onDismiss]);
+  }, [prevIdx, prevName, paused, onDismiss]);
 
   return (
     <div
-      role="status"
-      aria-live="polite"
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
+      onFocusIn={() => setFocusWithin(true)}
+      onFocusOut={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
+      }}
       class="toast-in fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[24rem] z-40 rounded-2xl border border-emeraldGreen/45 bg-modalDark p-4 shadow-2xl space-y-2.5"
     >
       <div class="flex items-start justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-2">
+        <div role="status" aria-live="polite" class="flex min-w-0 items-center gap-2">
           <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraldGreen/20 text-emeraldGreen">
             <Icon name="check" className="h-4 w-4" />
           </span>

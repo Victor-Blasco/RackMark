@@ -23,7 +23,7 @@ interface LogExerciseHeaderProps {
 }
 
 const HEADER_ICON_BTN =
-  'flex h-11 w-9 sm:h-9 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const MENU_ITEM =
   'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 

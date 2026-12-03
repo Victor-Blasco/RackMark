@@ -1,4 +1,4 @@
-import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore/lite';
 import { fs } from './firebase';
 
 /** Máximo diario de informes del Coach IA por usuario (reinicio a las 00:00 UTC). */

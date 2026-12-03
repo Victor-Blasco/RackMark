@@ -32,6 +32,7 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
   const [hrvRaw, setHrvRaw] = useState(() => (existing?.hrv != null ? String(existing.hrv) : ''));
   const [rhrRaw, setRhrRaw] = useState(() => (existing?.rhr != null ? String(existing.rhr) : ''));
   const [extraOpen, setExtraOpen] = useState(() => Boolean(existing?.hrv != null || existing?.rhr != null));
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const row = wellbeing.find((w) => w.date === date);
@@ -42,11 +43,13 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
     setHrvRaw(row?.hrv != null ? String(row.hrv) : '');
     setRhrRaw(row?.rhr != null ? String(row.rhr) : '');
     setExtraOpen(Boolean(row?.hrv != null || row?.rhr != null));
+    setError(null);
   }, [date, wellbeing]);
 
   const updateTimes = (nextBed: string, nextWake: string) => {
     setBedTime(nextBed);
     setWakeTime(nextWake);
+    setError(null);
     const diff = diffSleepMinutes(nextBed, nextWake);
     if (diff != null) {
       setHoursRaw(String(Math.round((diff / 60) * 10) / 10));
@@ -56,13 +59,33 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
   const handleSubmit = async (e: Event) => {
     e.preventDefault();
     const hours = parseDecimal(hoursRaw);
-    const sleepMin = hours != null && hours > 0 && hours <= 24 ? Math.round(hours * 60) : undefined;
+    if (hoursRaw.trim() !== '' && (hours == null || hours <= 0 || hours > 24)) {
+      setError('Las horas de sueño deben estar entre 0,1 y 24 h.');
+      return;
+    }
     const stepsNum = parseDecimal(stepsRaw);
-    const steps = stepsNum != null && stepsNum > 0 && stepsNum <= 200000 ? Math.round(stepsNum) : undefined;
+    if (stepsRaw.trim() !== '' && (stepsNum == null || stepsNum <= 0 || stepsNum > 200000)) {
+      setError('Los pasos diarios deben estar entre 1 y 200.000.');
+      return;
+    }
     const hrvNum = parseDecimal(hrvRaw);
-    const hrv = hrvNum != null && hrvNum > 0 && hrvNum <= 300 ? Math.round(hrvNum) : undefined;
+    if (hrvRaw.trim() !== '' && (hrvNum == null || hrvNum <= 0 || hrvNum > 300)) {
+      setExtraOpen(true);
+      setError('El HRV debe estar entre 1 y 300 ms.');
+      return;
+    }
     const rhrNum = parseDecimal(rhrRaw);
-    const rhr = rhrNum != null && rhrNum >= 25 && rhrNum <= 220 ? Math.round(rhrNum) : undefined;
+    if (rhrRaw.trim() !== '' && (rhrNum == null || rhrNum < 25 || rhrNum > 220)) {
+      setExtraOpen(true);
+      setError('La FC en reposo debe estar entre 25 y 220 lpm.');
+      return;
+    }
+
+    setError(null);
+    const sleepMin = hours != null ? Math.round(hours * 60) : undefined;
+    const steps = stepsNum != null ? Math.round(stepsNum) : undefined;
+    const hrv = hrvNum != null ? Math.round(hrvNum) : undefined;
+    const rhr = rhrNum != null ? Math.round(rhrNum) : undefined;
 
     const ok = await onSave({
       date,
@@ -112,7 +135,10 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
             placeholder="Ej. 7,5"
             class={`${INP_CLS} tabular-nums`}
             value={hoursRaw}
-            onInput={(e) => setHoursRaw(e.currentTarget.value)}
+            onInput={(e) => {
+              setHoursRaw(e.currentTarget.value);
+              if (error) setError(null);
+            }}
           />
         </div>
         <div>
@@ -124,13 +150,16 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
             placeholder="Ej. 9200"
             class={`${INP_CLS} tabular-nums`}
             value={stepsRaw}
-            onInput={(e) => setStepsRaw(e.currentTarget.value)}
+            onInput={(e) => {
+              setStepsRaw(e.currentTarget.value);
+              if (error) setError(null);
+            }}
           />
         </div>
       </div>
 
       {extraOpen && (
-        <div class="grid grid-cols-2 gap-3 sm:max-w-sm pt-2 border-t border-white/5">
+        <div id="wb-extra-fields" class="grid grid-cols-2 gap-3 sm:max-w-sm pt-2 border-t border-white/5">
           <div>
             <label class="lbl" for="wb-hrv">HRV (ms, opc.)</label>
             <input
@@ -140,7 +169,10 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
               placeholder="Ej. 62"
               class={`${INP_CLS} tabular-nums`}
               value={hrvRaw}
-              onInput={(e) => setHrvRaw(e.currentTarget.value)}
+              onInput={(e) => {
+                setHrvRaw(e.currentTarget.value);
+                if (error) setError(null);
+              }}
             />
           </div>
           <div>
@@ -152,15 +184,22 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
               placeholder="Ej. 52"
               class={`${INP_CLS} tabular-nums`}
               value={rhrRaw}
-              onInput={(e) => setRhrRaw(e.currentTarget.value)}
+              onInput={(e) => {
+                setRhrRaw(e.currentTarget.value);
+                if (error) setError(null);
+              }}
             />
           </div>
         </div>
       )}
 
+      {error && <p role="alert" class="text-xs font-medium text-rose-300">{error}</p>}
+
       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
         <button
           type="button"
+          aria-expanded={extraOpen ? 'true' : 'false'}
+          aria-controls="wb-extra-fields"
           class="min-h-[44px] sm:min-h-[34px] rounded-lg px-2 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => setExtraOpen((v) => !v)}
         >

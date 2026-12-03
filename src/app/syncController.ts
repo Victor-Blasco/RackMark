@@ -1,4 +1,5 @@
 import { clearSyncJob, loadSyncJob, saveSyncJob, wipeAll } from '../lib/db';
+import { DEFAULT_SETTINGS } from '../lib/seed';
 import {
   clearSyncMeta,
   hasUnsyncedChanges,
@@ -27,6 +28,10 @@ export interface SyncControllerHooks {
   onSessionReset?: () => void;
 }
 
+export interface RunSyncOptions {
+  ignoreBackoff?: boolean;
+}
+
 export interface SyncController {
   cloudLogin: () => Promise<void>;
   cloudEmailLogin: (email: string, password: string) => Promise<boolean>;
@@ -38,7 +43,7 @@ export interface SyncController {
   cloudLogout: () => Promise<void>;
   cloudDeleteAccount: () => Promise<void>;
   wipe: () => Promise<void>;
-  runSync: (showToast?: boolean) => Promise<void>;
+  runSync: (showToast?: boolean, opts?: RunSyncOptions) => Promise<void>;
   queueSync: () => void;
   initAuth: () => Promise<() => void>;
   getLastSyncAt: () => number | undefined;
@@ -93,13 +98,13 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     const delay = Math.max(0, at - Date.now());
     syncRetryTimer = setTimeout(() => {
       syncRetryTimer = undefined;
-      if (isOnline() && isVerifiedUser(ctx.state.user)) void runSync(false);
+      if (isOnline() && !ctx.state.demoMode && isVerifiedUser(ctx.state.user)) void runSync(false);
     }, delay);
   }
 
-  async function runSync(showToast = false): Promise<void> {
+  async function runSync(showToast = false, opts?: RunSyncOptions): Promise<void> {
     const S = ctx.state;
-    if (!isVerifiedUser(S.user)) return;
+    if (S.demoMode || !isVerifiedUser(S.user)) return;
     if (syncInFlight) {
       syncPending = true;
       return;
@@ -108,6 +113,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     const exec = (async () => {
       let runningJob: SyncJob | undefined;
       try {
+        if (syncJobWrite) await syncJobWrite;
         let previousJob: SyncJob | undefined;
         try {
           previousJob = await loadSyncJob();
@@ -115,7 +121,8 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
           if (showToast) ctx.toast(`No se pudo preparar la sincronización: ${humanizeError(e)}`);
           return;
         }
-        if (!showToast && previousJob?.status === 'error' && previousJob.nextAttemptAt && previousJob.nextAttemptAt > Date.now()) {
+        if (!showToast && !opts?.ignoreBackoff && previousJob?.status === 'error' && previousJob.nextAttemptAt && previousJob.nextAttemptAt > Date.now()) {
+          scheduleSyncRetry(previousJob.nextAttemptAt);
           return;
         }
         const initialUid = S.user?.uid;
@@ -224,15 +231,17 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     await exec;
     if (syncPending) {
       syncPending = false;
-      if (isVerifiedUser(ctx.state.user) && isOnline()) void runSync(false);
+      if (!ctx.state.demoMode && isVerifiedUser(ctx.state.user) && isOnline()) void runSync(false);
     }
   }
 
   function queueSync(): void {
     ctx.render();
+    if (ctx.state.demoMode) return;
     const now = Date.now();
     syncJobWrite = (syncJobWrite ?? Promise.resolve())
       .then(async () => {
+        if (ctx.state.demoMode) return;
         const existing = await loadSyncJob();
         if (existing?.status === 'running') return;
         const pendingJob: SyncJob = {
@@ -258,7 +267,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   }
 
   async function resumeSyncJob(): Promise<void> {
-    if (syncResumeAttempted || !isVerifiedUser(ctx.state.user)) return;
+    if (syncResumeAttempted || ctx.state.demoMode || !isVerifiedUser(ctx.state.user)) return;
     syncResumeAttempted = true;
     const job = await loadSyncJob();
     if (!job) return;
@@ -269,6 +278,9 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     if (job.status === 'pending' || job.status === 'running' || (job.status === 'error' && (!job.nextAttemptAt || job.nextAttemptAt <= Date.now()))) {
       await runSync(false);
     } else {
+      if (job.nextAttemptAt && job.nextAttemptAt > Date.now()) {
+        scheduleSyncRetry(job.nextAttemptAt);
+      }
       ctx.toast(`La sincronización anterior falló: ${job.error ?? 'puedes reintentarlo.'}`);
     }
   }
@@ -281,6 +293,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       if (redir.error) ctx.toast(`No se pudo completar el acceso con Google: ${redir.error}`);
       return fb.subscribeAuth((user) => {
         const S = ctx.state;
+        if (S.demoMode) return;
         const wasReady = Boolean(S.authReady);
         const changed = user?.uid !== S.user?.uid || user?.emailVerified !== S.user?.emailVerified;
         const verified = isVerifiedUser(user);
@@ -308,6 +321,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   async function clearLocalSession(S: AppContext['state']): Promise<void> {
     if (syncPromise) await syncPromise;
+    if (syncJobWrite) await syncJobWrite;
     await wipeAll();
     clearSyncMeta();
     hooks?.onSessionReset?.();
@@ -321,6 +335,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   }
 
   const cloudLogin = async (): Promise<void> => {
+    if (ctx.state.demoMode) return;
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -333,6 +348,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudEmailLogin = async (email: string, password: string): Promise<boolean> => {
+    if (ctx.state.demoMode) return false;
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -346,6 +362,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudEmailSignUp = async (email: string, password: string, displayName: string): Promise<boolean> => {
+    if (ctx.state.demoMode) return false;
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -364,6 +381,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudResetPassword = async (email: string): Promise<boolean> => {
+    if (ctx.state.demoMode) return false;
     try {
       const fb = await loadFirebase();
       await fb.resetPasswordEmail(email);
@@ -376,6 +394,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudResendVerification = async (): Promise<void> => {
+    if (ctx.state.demoMode) return;
     try {
       const fb = await loadFirebase();
       await fb.resendVerificationEmail();
@@ -386,6 +405,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudCheckEmailVerified = async (): Promise<void> => {
+    if (ctx.state.demoMode) return;
     try {
       const fb = await loadFirebase();
       const user = await fb.reloadCurrentUser();
@@ -405,10 +425,11 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudLogout = async (): Promise<void> => {
     const S = ctx.state;
+    if (S.demoMode) return;
     clearSyncTimers();
     syncPending = false;
     if (syncPromise) await syncPromise;
-    if (isVerifiedUser(S.user) && isOnline() && hasUnsyncedChanges()) await runSync(false);
+    if (isVerifiedUser(S.user) && isOnline() && hasUnsyncedChanges()) await runSync(false, { ignoreBackoff: true });
     if (
       hasUnsyncedChanges() &&
       !(await ctx.askConfirm({
@@ -432,7 +453,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const cloudDeleteAccount = async (): Promise<void> => {
     const S = ctx.state;
-    if (!S.user) return;
+    if (S.demoMode || !S.user) return;
     if (
       !(await ctx.askConfirm({
         title: 'Eliminar cuenta permanentemente',
@@ -473,9 +494,11 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
 
   const wipe = async (): Promise<void> => {
     const S = ctx.state;
-    const msg = S.user
-      ? 'Se borrarán todos los datos de este dispositivo y de tu nube conectada. Esta acción es irreversible.'
-      : 'Se borrarán todos los datos almacenados en este dispositivo. Esta acción es irreversible.';
+    const msg = S.demoMode
+      ? 'Se borrarán todos los datos de la sesión demo actual en memoria.'
+      : S.user
+        ? 'Se borrarán todos los datos de este dispositivo y de tu nube conectada. Esta acción es irreversible.'
+        : 'Se borrarán todos los datos almacenados en este dispositivo. Esta acción es irreversible.';
     if (
       !(await ctx.askConfirm({
         title: 'Borrar todos los datos',
@@ -489,14 +512,30 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     try {
       clearSyncTimers();
       syncPending = false;
+      if (S.demoMode) {
+        S.strength = [];
+        S.cardio = [];
+        S.measures = [];
+        S.wellbeing = [];
+        S.settings = structuredClone(DEFAULT_SETTINGS);
+        ctx.clearActiveWorkouts();
+        resetSessionUiState(S);
+        await ctx.reload();
+        ctx.render();
+        ctx.toast('Datos demo borrados.');
+        return;
+      }
       if (syncPromise) await syncPromise;
+      if (syncJobWrite) await syncJobWrite;
       await wipeAll();
       markWipePending();
       ctx.clearActiveWorkouts();
       resetSessionUiState(S);
       await ctx.reload();
       ctx.render();
-      queueSync();
+      if (isVerifiedUser(ctx.state.user)) {
+        queueSync();
+      }
       ctx.toast('Datos borrados.');
     } catch (e) {
       ctx.toast(`No se pudieron borrar los datos: ${humanizeError(e)}`);
@@ -517,6 +556,6 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     runSync,
     queueSync,
     initAuth,
-    getLastSyncAt: () => loadSyncMeta().lastSyncAt,
+    getLastSyncAt: () => (ctx.state.demoMode ? undefined : loadSyncMeta().lastSyncAt),
   };
 }

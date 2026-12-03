@@ -62,7 +62,7 @@ export function AuthModal({
       <div class="p-5 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h3 id="authModalTitle" class="text-base font-extrabold text-white">{copy.title}</h3>
+            <h2 id="authModalTitle" class="text-base font-extrabold text-white">{copy.title}</h2>
             <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">{copy.subtitle}</p>
           </div>
           <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>

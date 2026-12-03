@@ -58,16 +58,24 @@ export function ExercisePickerSheet({
 
   useEffect(() => {
     const prevFocused = document.activeElement as HTMLElement | null;
-    searchRef.current?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && hasCurrentRef.current) { e.preventDefault(); onCloseRef.current(); }
+      if (e.key === 'Escape' && hasCurrentRef.current) {
+        e.preventDefault();
+        onCloseRef.current();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      if (prevFocused?.isConnected && prevFocused !== document.body) prevFocused.focus({ preventScroll: true });
+      if (prevFocused?.isConnected && prevFocused !== document.body) {
+        prevFocused.focus({ preventScroll: true });
+      }
     };
   }, []);
+
+  useEffect(() => {
+    searchRef.current?.focus({ preventScroll: true });
+  }, [mode, currentExName]);
 
   const onSearchKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown' && options.length) {

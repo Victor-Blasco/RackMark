@@ -67,7 +67,7 @@ export function DayMobileAccordion({
                 type="button"
                 aria-expanded={open ? 'true' : 'false'}
                 aria-controls={`day-mob-panel-${idx}`}
-                class="min-w-0 flex-1 text-left flex items-center justify-between gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="min-h-[44px] min-w-0 flex-1 text-left flex items-center justify-between gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onSelectEx(open ? '__closed__' : x.name)}
               >
                 <div class="min-w-0 space-y-0.5">
@@ -95,8 +95,10 @@ export function DayMobileAccordion({
                 ) : null}
                 <button
                   type="button"
+                  aria-expanded={open ? 'true' : 'false'}
+                  aria-controls={`day-mob-panel-${idx}`}
                   aria-label={`${open ? 'Contraer' : 'Expandir'} ${x.name}`}
-                  class="flex h-11 w-9 items-center justify-center rounded-lg text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => onSelectEx(open ? '__closed__' : x.name)}
                 >
                   <Icon name="caretDown" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180 text-white' : ''}`} />

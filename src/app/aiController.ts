@@ -33,10 +33,13 @@ const createAiJobId = (): string =>
 export function createAiController(deps: AiControllerDeps): AiController {
   let lastAiAt = 0;
   let aiResumeAttempted = false;
+  let aiLocked = false;
 
-  async function runAiJob(job: AiJob): Promise<void> {
+  async function runAiJob(job: AiJob, alreadyLocked = false): Promise<void> {
     const S = deps.state;
-    if (S.busy) return;
+    if (!alreadyLocked && (S.demoMode || aiLocked || S.busy)) return;
+    aiLocked = true;
+    S.busy = 'ai';
     const startedAt = Date.now();
     const running: AiJob = {
       ...job,
@@ -47,14 +50,13 @@ export function createAiController(deps: AiControllerDeps): AiController {
       error: undefined,
     };
     try {
-      await saveAiJob(running);
-    } catch (e) {
-      deps.toast(`No se pudo guardar el estado del informe: ${humanizeError(e)}`);
-      return;
-    }
-    S.aiJob = running;
-    S.busy = 'ai';
-    try {
+      try {
+        await saveAiJob(running);
+      } catch (e) {
+        deps.toast(`No se pudo guardar el estado del informe: ${humanizeError(e)}`);
+        return;
+      }
+      S.aiJob = running;
       deps.render();
       const { generateAnalysisFromPayload } = await import('../lib/ai');
       const result = await generateAnalysisFromPayload(running.payload, running.tone);
@@ -82,13 +84,14 @@ export function createAiController(deps: AiControllerDeps): AiController {
       }
       deps.toast(`Error de IA: ${message}`);
     } finally {
+      aiLocked = false;
       S.busy = undefined;
       deps.render();
     }
   }
 
   async function resumeAiJob(): Promise<void> {
-    if (aiResumeAttempted || !deps.state.user?.emailVerified) return;
+    if (aiResumeAttempted || deps.state.demoMode || !deps.state.user?.emailVerified || aiLocked || deps.state.busy) return;
     aiResumeAttempted = true;
     const job = await loadAiJob();
     if (!job) return;
@@ -135,7 +138,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
 
   const refreshQuota = async (): Promise<void> => {
     const user = deps.state.user;
-    if (!user?.emailVerified) return;
+    if (deps.state.demoMode || !user?.emailVerified) return;
     try {
       const { fetchAiQuota } = await loadAiQuota();
       deps.state.aiQuota = await fetchAiQuota(user.uid);
@@ -147,6 +150,10 @@ export function createAiController(deps: AiControllerDeps): AiController {
 
   const runAi = async (): Promise<void> => {
     const S = deps.state;
+    if (S.demoMode) {
+      deps.toast('El Coach IA requiere una cuenta verificada (sal del modo demo).');
+      return;
+    }
     if (!S.user) {
       deps.toast('Inicia sesión para generar análisis con IA.');
       return;
@@ -160,46 +167,62 @@ export function createAiController(deps: AiControllerDeps): AiController {
       deps.toast(`Espera ${waitSec}s antes de generar otro análisis.`);
       return;
     }
-    if (S.busy) return;
-    if (!(await reserveQuota(S.user.uid))) return;
-    let buildPayload: typeof import('../lib/ai').buildPayload;
+    if (aiLocked || S.busy) return;
+    aiLocked = true;
+    S.busy = 'ai';
+    deps.render();
+    let handedOff = false;
     try {
-      ({ buildPayload } = await import('../lib/ai'));
-    } catch (e) {
-      deps.toast(`No se pudo cargar el módulo IA: ${humanizeError(e)}`);
-      return;
-    }
-    const now = Date.now();
-    const job: AiJob = {
-      id: createAiJobId(),
-      status: 'pending',
-      tone: S.settings.aiTone === 'simple' ? 'simple' : 'technical',
-      payload: buildPayload(S.analysis, S.measures, S.settings, S.cardio, S.wellbeing),
-      createdAt: now,
-      updatedAt: now,
-      attempts: 0,
-    };
-    S.aiJob = job;
-    try {
+      const { buildPayload } = await import('../lib/ai');
+      const now = Date.now();
+      const job: AiJob = {
+        id: createAiJobId(),
+        status: 'pending',
+        tone: S.settings.aiTone === 'simple' ? 'simple' : 'technical',
+        payload: buildPayload(S.analysis, S.measures, S.settings, S.cardio, S.wellbeing),
+        createdAt: now,
+        updatedAt: now,
+        attempts: 0,
+      };
       await saveAiJob(job);
+      S.aiJob = job;
+      if (!(await reserveQuota(S.user.uid))) {
+        try {
+          await clearAiJob();
+        } catch {
+          /* si falla limpiar el job pendiente, se mantiene */
+        }
+        S.aiJob = undefined;
+        return;
+      }
+      lastAiAt = now;
+      handedOff = true;
+      await runAiJob(job, true);
     } catch (e) {
-      S.aiJob = undefined;
-      deps.toast(`No se pudo guardar el estado del informe: ${humanizeError(e)}`);
-      return;
+      if (!handedOff) {
+        deps.toast(`No se pudo iniciar el informe IA: ${humanizeError(e)}`);
+      }
+    } finally {
+      if (!handedOff) {
+        aiLocked = false;
+        S.busy = undefined;
+        deps.render();
+      }
     }
-    lastAiAt = now;
-    await runAiJob(job);
   };
 
   const retryAi = async (): Promise<void> => {
-    if (deps.state.busy || !deps.state.user?.emailVerified) return;
+    const S = deps.state;
+    if (S.demoMode || aiLocked || S.busy || !S.user?.emailVerified) return;
+    aiLocked = true;
+    S.busy = 'ai';
+    deps.render();
+    let handedOff = false;
     try {
-      const job = deps.state.aiJob ?? await loadAiJob();
+      const job = S.aiJob ?? await loadAiJob();
       if (job?.status !== 'error') return;
-      if (!(await reserveQuota(deps.state.user.uid))) return;
       const now = Date.now();
-      lastAiAt = now;
-      await runAiJob({
+      const resetJob: AiJob = {
         ...job,
         status: 'pending',
         createdAt: now,
@@ -208,17 +231,39 @@ export function createAiController(deps: AiControllerDeps): AiController {
         error: undefined,
         startedAt: undefined,
         finishedAt: undefined,
-      });
+      };
+      await saveAiJob(resetJob);
+      S.aiJob = resetJob;
+      if (!(await reserveQuota(S.user.uid))) {
+        try {
+          await saveAiJob(job);
+          S.aiJob = job;
+        } catch {
+          /* se conserva el job recuperable */
+        }
+        return;
+      }
+      lastAiAt = now;
+      handedOff = true;
+      await runAiJob(resetJob, true);
     } catch (e) {
-      deps.toast(`No se pudo reintentar el informe IA: ${humanizeError(e)}`);
+      if (!handedOff) {
+        deps.toast(`No se pudo reintentar el informe IA: ${humanizeError(e)}`);
+      }
+    } finally {
+      if (!handedOff) {
+        aiLocked = false;
+        S.busy = undefined;
+        deps.render();
+      }
     }
   };
 
   const dismissAi = async (): Promise<void> => {
     const S = deps.state;
-    if (S.busy) return;
+    if (aiLocked || S.busy) return;
     try {
-      await clearAiJob();
+      if (!S.demoMode) await clearAiJob();
       S.aiJob = undefined;
       deps.render();
     } catch (e) {

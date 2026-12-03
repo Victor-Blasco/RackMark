@@ -353,8 +353,9 @@ describe('P1 analytics, trends & empty states', () => {
 describe('calculadora nutricional', () => {
   it('calcula TMB, TDEE, objetivos, macros y reparto por comidas', () => {
     const result = calculateNutrition(70, 15, 1.65, 225, 2.2, 1, 4);
-    expect(result.bmr).toBeGreaterThan(1000);
-    expect(result.target).toBe(result.tdee + 225);
+    expect(result.bmr).toBe(1655);
+    expect(result.tdee).toBe(2731);
+    expect(result.target).toBe(2956);
     expect(result.proteinG).toBe(154);
     expect(result.fatG).toBe(70);
     expect(result.perMeal.proteinG).toBe(39);
@@ -471,7 +472,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     // Proyección semanal respeta suelo 1000 kcal
     const lowCal = calculateNutrition(45, 25, 1.55, -2000);
     expect(lowCal.target).toBe(1000);
-    expect(lowCal.weeklyProjectionKg).toBeGreaterThan(-((lowCal.tdee - 1000) / 7700 * 7) - 0.01);
+    expect(lowCal.weeklyProjectionKg).toBeCloseTo(-0.64, 2);
 
     // profileActions limpia override goal/act de calcDraft
     const profileActions = createProfileActions({ getState: () => state, persist: async () => {}, render: () => {}, toast: () => {} });

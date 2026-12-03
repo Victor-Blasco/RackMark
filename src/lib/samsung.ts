@@ -278,6 +278,15 @@ export function importSamsungInWorker(files: File[]): Promise<SamsungImport> {
       cleanup();
       reject(new Error(ev.message || 'Error al procesar los archivos de Samsung Health'));
     };
-    worker.postMessage(files);
+    worker.onmessageerror = () => {
+      cleanup();
+      reject(new Error('No se pudieron leer los datos devueltos por el procesador.'));
+    };
+    try {
+      worker.postMessage(files);
+    } catch (err) {
+      cleanup();
+      reject(err instanceof Error ? err : new Error('No se pudieron enviar los archivos al procesador.'));
+    }
   });
 }

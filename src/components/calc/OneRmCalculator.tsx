@@ -48,7 +48,7 @@ export function OneRmCalculator({
   onUpdateField,
 }: OneRmCalculatorProps) {
   return (
-    <div class="pb-5 border-b border-white/10 lg:border-b-0 lg:pb-0 lg:border-r lg:border-white/10 lg:pr-6 space-y-3">
+    <div class="border-t border-white/10 pt-6 lg:border-t-0 lg:pt-0 lg:border-l lg:border-white/10 lg:pl-6 space-y-3">
       <div>
         <h2 class="font-bold text-white">Calculadora de fuerza máxima (1RM)</h2>
         <p class="text-xs text-gray-400 mt-0.5">

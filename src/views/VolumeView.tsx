@@ -36,7 +36,15 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
   }, [vm.weeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
 
   if (!vm.hasStrength) {
-    return <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />;
+    return (
+      <div class="space-y-5">
+        <ViewHeader
+          title="Volumen semanal"
+          subtitle="Series efectivas por grupo muscular y tendencia histórica."
+        />
+        <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />
+      </div>
+    );
   }
 
   return (
@@ -92,10 +100,12 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         <div
           ref={scrollRef}
           tabIndex={0}
+          role="region"
           aria-label="Series efectivas por músculo y semana"
           class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
         >
           <table class="w-full text-center text-xs sm:text-sm border-collapse">
+            <caption class="sr-only">Series efectivas por músculo y semana</caption>
             <thead class="text-xs text-gray-400">
               <tr>
                 <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">

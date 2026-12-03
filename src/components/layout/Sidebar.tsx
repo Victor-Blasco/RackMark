@@ -96,7 +96,7 @@ export function Sidebar({
             {onNewRoutine && (
               <button type="button" class="nav-item text-gray-300" onClick={onNewRoutine}>
                 <Icon name="plus" className="h-4 w-4" />
-                <span>+ Nueva rutina</span>
+                <span>Nueva rutina</span>
               </button>
             )}
             <button type="button" aria-current={state.tab === 'plan' && activePlanTab === 'exercises' ? 'page' : undefined} class={`nav-item ${state.tab === 'plan' && activePlanTab === 'exercises' ? 'nav-item-on' : ''}`} onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}>

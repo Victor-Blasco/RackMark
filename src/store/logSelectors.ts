@@ -58,6 +58,7 @@ export function initLogDraft(
         done: s.r > 0,
         ...(s.rir != null ? { rir: s.rir } : {}),
         ...(s.restSec != null ? { restSec: s.restSec } : {}),
+        ...(s.kind ? { kind: s.kind } : {}),
       })),
     );
     if (r.note?.trim()) cur.notes.push(r.note.trim());

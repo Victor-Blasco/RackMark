@@ -1,9 +1,8 @@
 import { epley, findAnalyzedExercise } from '../lib/analysis';
-import { deleteMany, putMany } from '../lib/db';
 import { isValidIsoDate, norm } from '../lib/seed';
-import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
+import { persistRecords, removeRecords } from './demoSafeStorage';
 import { isCompletedSet } from './draftSetHelpers';
 
 /** Parámetros para persistir una sesión completada en IndexedDB y cola de sync. */
@@ -86,12 +85,10 @@ export async function persistCompletedSession(
         (r.id.startsWith('manual-') && r.sessionId === legacySid && (r.day ?? 'Libre') === opts.day),
     );
     if (oldRows.length) {
-      await deleteMany('strength', oldRows.map((r) => r.id));
-      markBucketDeletes('strength', oldRows.map((r) => ({ key: r.id, date: r.date })));
+      await removeRecords(state, 'strength', oldRows.map((r) => ({ key: r.id, date: r.date })));
     }
   }
-  await putMany('strength', rows);
-  markBucketUpserts('strength', rows);
+  await persistRecords(state, 'strength', rows);
   return rows.length;
 }
 

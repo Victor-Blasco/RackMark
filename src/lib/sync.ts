@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore/lite';
 import type { DataKind, DataRecord, Settings } from '../types';
 import { deleteKey, getAll, loadSettings, putMany, sanitizeDataRecord, sanitizeSettings, saveSettings, wipeAll } from './db';
 import { fs } from './firebase';
@@ -309,7 +309,7 @@ async function handleRemoteWipe(
 ): Promise<SyncReport> {
   await wipeAll();
   clearLocalDrafts();
-  await saveSettings(sanitizeSettings(remoteSettings.data));
+  await saveSettings(remoteSettings.data);
   const nextMeta = emptyMeta(uid);
   nextMeta.remoteUpdated.settings = remoteSettings.updatedAt;
   nextMeta.lastSyncAt = now;
@@ -336,15 +336,16 @@ async function syncSettingsDoc(
     return { direction: 'pushed', conflict: false };
   }
   if (isFirstSync || remoteSettings.updatedAt > (meta.remoteUpdated.settings ?? 0)) {
-    const cleanRemote = sanitizeSettings(remoteSettings.data);
+    const cleanRemote = remoteSettings.data;
     const hadLocalDirty = (meta.settingsDirtyAt ?? 0) > 0;
     const nextSettings = hadLocalDirty ? mergeSyncSettings(localSettings, cleanRemote) : cleanRemote;
     await saveSettings(nextSettings);
     let conflict = false;
     if (hadLocalDirty) {
       conflict = true;
-      if (JSON.stringify(stripUndefined(nextSettings)) !== JSON.stringify(stripUndefined(cleanRemote))) {
-        await setDoc(settingsRef, { data: stripUndefined(nextSettings), updatedAt: now } satisfies RemoteSettingsDoc);
+      const cleanNext = stripUndefined(nextSettings);
+      if (JSON.stringify(cleanNext) !== JSON.stringify(stripUndefined(cleanRemote))) {
+        await setDoc(settingsRef, { data: cleanNext, updatedAt: now } satisfies RemoteSettingsDoc);
         meta.remoteUpdated.settings = now;
       } else {
         meta.remoteUpdated.settings = remoteSettings.updatedAt;
@@ -421,7 +422,7 @@ async function syncDataBuckets(
       } else {
         toWriteRemote.push({
           id: bId,
-          doc: { kind, items: stripUndefined(res.merged), deleted: res.deleted, updatedAt: now },
+          doc: { kind, items: res.merged, deleted: res.deleted, updatedAt: now },
         });
         meta.remoteUpdated[bId] = now;
         pushedBuckets++;
@@ -466,14 +467,18 @@ export async function syncWithCloud(uid: string): Promise<SyncReport> {
   const remoteSettings: RemoteSettingsDoc | null =
     rawRemoteSettings && typeof rawRemoteSettings === 'object'
       ? {
-          data: rawRemoteSettings.data as Settings,
+          data: sanitizeSettings(rawRemoteSettings.data),
           updatedAt: typeof rawRemoteSettings.updatedAt === 'number' && Number.isFinite(rawRemoteSettings.updatedAt) ? rawRemoteSettings.updatedAt : 0,
           ...(typeof rawRemoteSettings.wipedAt === 'number' && Number.isFinite(rawRemoteSettings.wipedAt) ? { wipedAt: rawRemoteSettings.wipedAt } : {}),
         }
       : null;
 
-  if (meta.pendingWipeAt && (!remoteSettings || meta.pendingWipeAt >= remoteSettings.updatedAt)) {
-    return handlePendingWipe(meta, settingsRef, bucketsSnap.docs, now, syncStartedAt, accountSwitched);
+  if (meta.pendingWipeAt) {
+    if (!remoteSettings || meta.pendingWipeAt >= remoteSettings.updatedAt) {
+      return handlePendingWipe(meta, settingsRef, bucketsSnap.docs, now, syncStartedAt, accountSwitched);
+    }
+    meta.pendingWipeAt = undefined;
+    saveSyncMeta(meta);
   }
   if (
     remoteSettings?.wipedAt &&

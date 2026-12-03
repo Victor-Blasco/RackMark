@@ -3,8 +3,6 @@ import { moveItem } from '../ui/reorder';
 import { mapDraftEx, mapDraftSet } from './logInputActions';
 import type { ToastAction } from './types';
 
-export { mapDraftEx, mapDraftSet };
-
 /**
  * Crea las acciones inmutables sobre series y orden de ejercicios para `Registrar hecho`.
  *

@@ -1,6 +1,6 @@
 import { MEASURE_FIELDS } from '../types';
 import type {
-  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, RoutineEx, RoutineMeta, Settings, StrengthRow, SyncJob,
+  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, Settings, StrengthRow, SyncJob,
 } from '../types';
 import { DEFAULT_SETTINGS, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, UNSAFE_KEYS } from './seed';
 
@@ -27,9 +27,13 @@ function pickFiniteNums<T extends object>(src: Record<string, unknown>, keys: (k
 function sanitizeStringMap(raw: unknown, maxEntries = MAX_AUX_MAP_ENTRIES): Record<string, string> {
   if (!isObj(raw)) return {};
   const out: Record<string, string> = {};
+  let count = 0;
   for (const [k, v] of Object.entries(raw)) {
-    if (Object.keys(out).length >= maxEntries) break;
-    if (!UNSAFE_KEYS.has(k) && typeof v === 'string') out[k] = v;
+    if (count >= maxEntries) break;
+    if (!UNSAFE_KEYS.has(k) && typeof v === 'string') {
+      if (!(k in out)) count++;
+      out[k] = v;
+    }
   }
   return out;
 }
@@ -50,7 +54,17 @@ function open(): Promise<IDBDatabase> {
         if (!db.objectStoreNames.contains('wellbeing')) db.createObjectStore('wellbeing', { keyPath: 'date' });
         if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
       };
-      rq.onsuccess = () => res(rq.result);
+      rq.onsuccess = () => {
+        const db = rq.result;
+        db.onversionchange = () => {
+          db.close();
+          dbp = null;
+        };
+        db.onclose = () => {
+          dbp = null;
+        };
+        res(db);
+      };
       rq.onerror = () => {
         dbp = null;
         rej(rq.error);
@@ -165,6 +179,36 @@ export async function clearSyncJob(): Promise<void> {
   await wrap((await tx('kv', 'readwrite')).delete(SYNC_JOB_KEY));
 }
 
+const SAMSUNG_TELEMETRY_KEYS = [
+  'sleepScore', 'sleepEff', 'remMin', 'deepMin', 'physRec',
+  'mentalRec', 'stepKm', 'activeMin', 'stepKcal', 'energyScore',
+] as const;
+
+/** Combina los campos editables del formulario con la telemetría Samsung previa del día. */
+export function buildSavedWellbeing(existing: DailyWellbeing | undefined, entry: DailyWellbeing): DailyWellbeing {
+  const next: DailyWellbeing = { date: entry.date };
+  if (existing) {
+    for (const k of SAMSUNG_TELEMETRY_KEYS) {
+      if (existing[k] !== undefined) next[k] = existing[k];
+    }
+  }
+  if (entry.sleepMin !== undefined) next.sleepMin = entry.sleepMin;
+  if (entry.bedTime !== undefined) next.bedTime = entry.bedTime;
+  if (entry.wakeTime !== undefined) next.wakeTime = entry.wakeTime;
+  if (entry.steps !== undefined) next.steps = entry.steps;
+  if (entry.hrv !== undefined) next.hrv = entry.hrv;
+  if (entry.rhr !== undefined) next.rhr = entry.rhr;
+  return next;
+}
+
+/** Guarda un registro manual de bienestar conservando la telemetría Samsung previa y sobrescribiendo los campos editables. */
+export async function saveWellbeing(entry: DailyWellbeing): Promise<DailyWellbeing> {
+  const existing = (await wrap((await tx('wellbeing', 'readonly')).get(entry.date))) as DailyWellbeing | undefined;
+  const saved = buildSavedWellbeing(existing, entry);
+  await putMany('wellbeing', [saved]);
+  return saved;
+}
+
 export async function mergeWellbeing(items: DailyWellbeing[]): Promise<DailyWellbeing[]> {
   if (!items.length) return [];
   const existing = new Map((await getAll<DailyWellbeing>('wellbeing')).map((w) => [w.date, w]));
@@ -214,10 +258,12 @@ function sanitizeProfile(raw: unknown, base: Settings['profile']): void {
 function sanitizeRoutines(raw: unknown): Record<DayName, RoutineEx[]> | null {
   if (!isObj(raw)) return null;
   const cleanRoutines: Record<DayName, RoutineEx[]> = {};
+  let count = 0;
   for (const [rawDay, list] of Object.entries(raw)) {
     const day = rawDay.trim();
     if (!day || day.length > 40 || UNSAFE_KEYS.has(day) || !Array.isArray(list)) continue;
-    if (Object.keys(cleanRoutines).length >= 20) break;
+    if (count >= 20) break;
+    if (!(day in cleanRoutines)) count++;
     cleanRoutines[day] = list.flatMap((ex): RoutineEx[] => {
       if (!isObj(ex) || typeof ex.name !== 'string' || !ex.name.trim()) return [];
       const sets = fin(ex.sets);
@@ -232,16 +278,17 @@ function sanitizeRoutines(raw: unknown): Record<DayName, RoutineEx[]> | null {
       }];
     });
   }
-  return Object.keys(cleanRoutines).length > 0 ? cleanRoutines : null;
+  return count > 0 ? cleanRoutines : null;
 }
 
 function sanitizeRoutineMeta(raw: unknown): Record<DayName, RoutineMeta> | null {
   if (!isObj(raw)) return null;
   const cleanMeta: Record<DayName, RoutineMeta> = {};
+  let count = 0;
   for (const [rawDay, val] of Object.entries(raw)) {
     const day = rawDay.trim();
     if (!day || day.length > 40 || UNSAFE_KEYS.has(day) || !isObj(val)) continue;
-    if (Object.keys(cleanMeta).length >= 20) break;
+    if (count >= 20) break;
     const meta: RoutineMeta = {};
     if (typeof val.color === 'string' && HEX_COLOR_RE.test(val.color)) {
       const up = val.color.toUpperCase();
@@ -253,7 +300,10 @@ function sanitizeRoutineMeta(raw: unknown): Record<DayName, RoutineMeta> | null 
       const rounded = Math.round(freq);
       if (rounded >= 0 && rounded <= 7) meta.freq = rounded;
     }
-    if (meta.color || meta.sub || meta.freq !== undefined) cleanMeta[day] = meta;
+    if (meta.color || meta.sub || meta.freq !== undefined) {
+      if (!(day in cleanMeta)) count++;
+      cleanMeta[day] = meta;
+    }
   }
   return cleanMeta;
 }
@@ -270,13 +320,15 @@ function sanitizePhases(raw: unknown): Settings['phases'] | null {
 function sanitizeAiResult(raw: unknown): AiResult | undefined {
   if (!isObj(raw) || !isValidIsoDate(raw.date) || !isObj(raw.byExercise)) return undefined;
   const byExercise: Record<string, AiEntry> = {};
+  let count = 0;
   for (const [k, v] of Object.entries(raw.byExercise)) {
-    if (Object.keys(byExercise).length >= MAX_AUX_MAP_ENTRIES) break;
+    if (count >= MAX_AUX_MAP_ENTRIES) break;
     if (UNSAFE_KEYS.has(k) || !isObj(v)) continue;
     const entry: AiEntry = {};
     if (typeof v.status === 'string') entry.status = v.status.slice(0, 500);
     if (typeof v.prescription === 'string') entry.prescription = v.prescription.slice(0, 1000);
     if (typeof v.biomech === 'string') entry.biomech = v.biomech.slice(0, 1000);
+    if (!(k in byExercise)) count++;
     byExercise[k] = entry;
   }
   const ai: AiResult = { date: raw.date, byExercise };
@@ -314,10 +366,12 @@ export function sanitizeSettings(raw: unknown): Settings {
   base.notes = { ...base.notes, ...sanitizeStringMap(raw.notes) };
 
   if (isObj(raw.muscles)) {
+    let muscleCount = Object.keys(base.muscles).length;
     for (const [k, v] of Object.entries(raw.muscles)) {
-      if (Object.keys(base.muscles).length >= MAX_AUX_MAP_ENTRIES) break;
+      if (muscleCount >= MAX_AUX_MAP_ENTRIES) break;
       if (UNSAFE_KEYS.has(k) || !isObj(v) || typeof v.p !== 'string' || !Array.isArray(v.s)) continue;
       const sec = v.s.filter((item): item is string => typeof item === 'string');
+      if (!(k in base.muscles)) muscleCount++;
       base.muscles[k] = { p: v.p, s: sec } satisfies MuscleMap;
     }
   }
@@ -334,13 +388,17 @@ export function sanitizeSettings(raw: unknown): Settings {
 
   if (isObj(raw.loadTypes)) {
     const cleanLoadTypes: Record<string, 'external' | 'weighted' | 'assisted'> = {};
+    let loadTypeCount = 0;
     for (const [k, v] of Object.entries(raw.loadTypes)) {
-      if (Object.keys(cleanLoadTypes).length >= MAX_AUX_MAP_ENTRIES) break;
+      if (loadTypeCount >= MAX_AUX_MAP_ENTRIES) break;
       const nk = norm(k.slice(0, 80));
       if (!nk || UNSAFE_KEYS.has(nk)) continue;
-      if (v === 'external' || v === 'weighted' || v === 'assisted') cleanLoadTypes[nk] = v;
+      if (v === 'external' || v === 'weighted' || v === 'assisted') {
+        if (!(nk in cleanLoadTypes)) loadTypeCount++;
+        cleanLoadTypes[nk] = v;
+      }
     }
-    if (Object.keys(cleanLoadTypes).length) base.loadTypes = cleanLoadTypes;
+    if (loadTypeCount > 0) base.loadTypes = cleanLoadTypes;
   }
 
   const phases = sanitizePhases(raw.phases);
@@ -355,6 +413,31 @@ export function sanitizeSettings(raw: unknown): Settings {
 }
 
 const MEASURE_KEYS = MEASURE_FIELDS.map((f) => f.key);
+
+/** Cotas fisiológicas válidas para métricas corporales y perímetros. */
+export const MEASURE_BOUNDS: Record<NumericMeasureKey, [number, number]> = {
+  weight: [20, 400],
+  bf: [1, 75],
+  muscle: [5, 250],
+  waist: [10, 250],
+  torso: [10, 250],
+  shoulders: [10, 250],
+  glute: [10, 250],
+  armL: [10, 250],
+  armR: [10, 250],
+  thighL: [10, 250],
+  thighR: [10, 250],
+  kneeL: [10, 250],
+  kneeR: [10, 250],
+  calfL: [10, 250],
+  calfR: [10, 250],
+};
+
+/** Comprueba si una métrica corporal está dentro de su rango válido. */
+export function inMeasureBounds(key: NumericMeasureKey, val: number): boolean {
+  const [min, max] = MEASURE_BOUNDS[key];
+  return Number.isFinite(val) && val >= min && val <= max;
+}
 
 function sanitizeStrengthRow(r: unknown): StrengthRow | null {
   if (!isObj(r) || typeof r.id !== 'string' || !r.id || !isValidIsoDate(r.date) || typeof r.ref !== 'string' || !r.ref || !Array.isArray(r.sets)) return null;
@@ -406,7 +489,10 @@ function sanitizeCardioRow(r: unknown): CardioRow | null {
 function sanitizeMeasureRow(r: unknown): Measure | null {
   if (!isObj(r) || !isValidIsoDate(r.date)) return null;
   const m: Measure = { date: r.date };
-  pickFiniteNums(r, MEASURE_KEYS, m);
+  for (const k of MEASURE_KEYS) {
+    const n = fin(r[k]);
+    if (n !== undefined && inMeasureBounds(k, n)) m[k] = n;
+  }
   if (typeof r.note === 'string') m.note = r.note;
   return m;
 }

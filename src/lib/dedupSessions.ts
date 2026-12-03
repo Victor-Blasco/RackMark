@@ -1,5 +1,5 @@
 import type { StrengthRow } from '../types';
-import type { State } from '../ui/shared';
+import type { Analysis, Session } from './analysis';
 
 export interface DuplicateSessionItem {
   id: string;
@@ -20,9 +20,12 @@ export interface DuplicateSessionGroup {
 }
 
 /** Detecta días con 2 o más sesiones distintas de la misma rutina (`date + day`). */
-export function findDuplicateSessionGroups(state: State): DuplicateSessionGroup[] {
+export function findDuplicateSessionGroups(
+  input: Session[] | { analysis?: Pick<Analysis, 'sessions'> },
+): DuplicateSessionGroup[] {
+  const sessions = Array.isArray(input) ? input : (input.analysis?.sessions ?? []);
   const groups = new Map<string, DuplicateSessionItem[]>();
-  for (const s of state.analysis?.sessions ?? []) {
+  for (const s of sessions) {
     if (!s.day) continue;
     const key = `${s.date}|${s.day}`;
     const list = groups.get(key) ?? [];

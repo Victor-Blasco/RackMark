@@ -1,6 +1,14 @@
+import type { RefObject } from 'preact';
+import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { SetKind } from '../../types';
 
 interface SetTypePopoverProps {
+  /** Indica si el popover está visible. */
+  open?: boolean;
+  /** Referencia al botón disparador para anclar el popover en la capa superior. */
+  triggerRef: RefObject<HTMLElement | null>;
+  /** Cierra el popover tras light-dismiss, `Escape` o selección. */
+  onClose: () => void;
   /** Tipo actual de la serie (`'S'` si no está definido). */
   kind: SetKind;
   /** Número de la siguiente drop en caso de añadir una desde una fila `D`. */
@@ -17,12 +25,33 @@ const OPT_CLS =
   'min-h-[44px] sm:min-h-[38px] w-full flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Popover contextual para elegir tipo de serie (`S`, `W`, `F`) o encadenar subseries `↳ D`. */
-export function SetTypePopover({ kind, nextDropNum, onSelectKind, onAddDrop, onRemoveDrop }: SetTypePopoverProps) {
+export function SetTypePopover({
+  open = true,
+  triggerRef,
+  onClose,
+  kind,
+  nextDropNum,
+  onSelectKind,
+  onAddDrop,
+  onRemoveDrop,
+}: SetTypePopoverProps) {
+  const { popoverRef, popoverStyle } = useViewportPopover({
+    open,
+    triggerRef,
+    onClose,
+    align: 'start',
+  });
+
+  if (!open) return null;
+
   return (
     <div
+      ref={popoverRef}
+      popover="auto"
       role="menu"
       aria-label="Tipo de serie"
-      class="origin-top-left popover-in absolute left-0 top-12 z-30 w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      style={popoverStyle}
+      class="popover-floating origin-top-left popover-in w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       {kind === 'D' ? (
         <>

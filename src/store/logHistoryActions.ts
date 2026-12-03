@@ -1,7 +1,6 @@
-import { deleteMany } from '../lib/db';
-import { markBucketDeletes } from '../lib/syncMeta';
 import type { DayName, LogDraft } from '../types';
 import type { State } from '../ui/shared';
+import { removeRecords } from './demoSafeStorage';
 import { manualSessionId } from './exerciseCatalog';
 import { initLogDraft } from './logSelectors';
 import { persistCompletedSession } from './sessionPersistence';
@@ -16,6 +15,7 @@ export interface LogHistoryDeps {
   queueSync: () => void;
   toast: (msg: string) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
+  scrollToTop?: () => void;
 }
 
 /**
@@ -74,7 +74,7 @@ export function createLogHistoryActions(
       if (!(await confirmSwitchDraft(nextDay, date, sessionId || undefined))) return;
       deps.commitDraft(initLogDraft(deps.getState(), nextDay, date, sessionId || undefined));
       if (deps.getState().tab !== 'log') deps.setTab('log');
-      if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+      deps.scrollToTop?.();
     },
 
     async deleteHistorySession(sessionId: string, date: string) {
@@ -95,8 +95,7 @@ export function createLogHistoryActions(
         ? latestState.strength.filter((r) => r.sessionId === sessionId)
         : latestState.strength.filter((r) => r.date === date);
       if (!freshToDel.length) return;
-      await deleteMany('strength', freshToDel.map((r) => r.id));
-      markBucketDeletes('strength', freshToDel.map((r) => ({ key: r.id, date: r.date })));
+      await removeRecords(latestState, 'strength', freshToDel.map((r) => ({ key: r.id, date: r.date })));
       await deps.reload();
       const curDraft = deps.getState().logDraft;
       const editingDeleted = curDraft && (sessionId ? curDraft.sessionId === sessionId : curDraft.date === date);

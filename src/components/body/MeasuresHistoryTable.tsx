@@ -1,5 +1,5 @@
-import { useState } from 'preact/hooks';
-import { useDismissibleMenu } from '../../hooks/useDismissibleMenu';
+import { useRef, useState } from 'preact/hooks';
+import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { Measure, MEASURE_FIELDS } from '../../types';
 import { fmtDate, r1 } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -7,24 +7,34 @@ import { SegmentedControl } from '../common/SegmentedControl';
 import { MeasuresHistoryMobileList } from './MeasuresHistoryMobileList';
 
 const MENU_ITEM =
-  'min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 interface MeasureRowActionsProps {
+  /** Fecha ISO de la medición asociada a la fila. */
   date: string;
-  openUp: boolean;
+  /** Abre la medición en el formulario de edición. */
   onEdit: () => void;
+  /** Solicita borrar la medición. */
   onDelete: () => void;
 }
 
-function MeasureRowActions({ date, openUp, onEdit, onDelete }: MeasureRowActionsProps) {
-  const { open, setOpen, triggerRef, menuRef } = useDismissibleMenu();
+function MeasureRowActions({ date, onEdit, onDelete }: MeasureRowActionsProps) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const { popoverRef, popoverStyle } = useViewportPopover({
+    open,
+    triggerRef,
+    onClose: () => setOpen(false),
+    align: 'end',
+  });
+
   const act = (fn: () => void) => {
     setOpen(false);
     fn();
   };
 
   return (
-    <div ref={menuRef} class="relative inline-flex justify-end">
+    <div class="inline-flex justify-end">
       <button
         ref={triggerRef}
         type="button"
@@ -38,9 +48,12 @@ function MeasureRowActions({ date, openUp, onEdit, onDelete }: MeasureRowActions
       </button>
       {open && (
         <div
+          ref={popoverRef}
+          popover="auto"
           role="menu"
           aria-label={`Acciones de ${fmtDate(date)}`}
-          class={`popover-in absolute right-0 z-30 w-40 rounded-xl border border-white/10 bg-modalDark p-1.5 shadow-2xl space-y-0.5 ${openUp ? 'bottom-9 origin-bottom-right' : 'top-9 origin-top-right'}`}
+          style={popoverStyle}
+          class="popover-floating origin-top-right popover-in w-40 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
         >
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => act(onEdit)}>
             <Icon name="edit" className="h-3.5 w-3.5 text-blue-300" /> Editar
@@ -137,8 +150,14 @@ export function MeasuresHistoryTable({
             onEditMeasure={onEditMeasure}
             onDeleteMeasure={onDeleteMeasure}
           />
-          <div class={`relative hidden md:block overflow-x-auto ${desktopCols.length > 5 ? 'scroll-fade-right pr-4' : ''}`}>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Historial de mediciones corporales"
+            class={`relative hidden md:block overflow-x-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${desktopCols.length > 5 ? 'scroll-fade-right pr-4' : ''}`}
+          >
             <table class="w-full text-right text-sm border-collapse">
+              <caption class="sr-only">Historial de mediciones corporales</caption>
               <thead class="text-xs uppercase text-gray-400">
                 <tr>
                   <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">Fecha</th>
@@ -151,10 +170,9 @@ export function MeasuresHistoryTable({
                 </tr>
               </thead>
               <tbody>
-                {measuresDesc.map((m, idx) => {
+                {measuresDesc.map((m) => {
                   const isActive = m.date === activeDate;
                   const stickyCls = isActive ? 'bg-cardDark border-l-2 border-l-electricBlue pl-2' : 'bg-bgDark';
-                  const openUp = measuresDesc.length > 2 && idx >= measuresDesc.length - 2;
                   return (
                     <tr key={m.date} class={`border-t border-gray-800 tabular-nums ${isActive ? 'bg-cardDark' : 'hover:bg-white/[0.02]'}`}>
                       <td class={`sticky left-0 z-10 py-2 pr-3 text-left font-medium text-gray-200 whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))] ${stickyCls}`}>
@@ -176,7 +194,6 @@ export function MeasuresHistoryTable({
                       <td class="pl-2 text-right whitespace-nowrap">
                         <MeasureRowActions
                           date={m.date}
-                          openUp={openUp}
                           onEdit={() => onEditMeasure(m.date)}
                           onDelete={() => onDeleteMeasure(m.date)}
                         />

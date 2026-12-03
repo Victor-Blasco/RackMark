@@ -92,7 +92,7 @@ export function PlanMergeSection({
               <button
                 type="button"
                 aria-expanded={aliasesOpen ? 'true' : 'false'}
-                class="flex min-h-[40px] items-center gap-2 text-xs font-semibold text-gray-300 hover:text-white"
+                class="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-gray-300 hover:text-white"
                 onClick={() => setAliasesOpen((v) => !v)}
               >
                 <Icon name={aliasesOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5 text-gray-400" />

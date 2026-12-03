@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { buildMonthGrid, formatMonthTitle, type CalendarGridDay } from '../../store/adherenceCalendar';
 import { buildPhaseAnalytics } from '../../store/phaseSelectors';
 import type { DateBounds, State } from '../../ui/shared';
@@ -20,6 +20,7 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const vm = useMemo(() => buildPhaseAnalytics(state, selectedId), [state, selectedId]);
   const [monthIdx, setMonthIdx] = useState(vm.defaultMonthIdx);
+  const tablistRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMonthIdx(vm.defaultMonthIdx);
@@ -27,6 +28,20 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
 
   const activeYm = vm.months[Math.min(monthIdx, Math.max(0, vm.months.length - 1))] ?? vm.today.slice(0, 7);
   const prevYm = monthIdx > 0 ? vm.months[monthIdx - 1] : undefined;
+
+  const onTabKeyDown = (e: KeyboardEvent, idx: number) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) || !vm.blocks.length) return;
+    e.preventDefault();
+    const nextIdx = e.key === 'ArrowRight'
+      ? (idx + 1) % vm.blocks.length
+      : e.key === 'ArrowLeft'
+        ? (idx - 1 + vm.blocks.length) % vm.blocks.length
+        : e.key === 'Home' ? 0 : vm.blocks.length - 1;
+    const nextBlock = vm.blocks[nextIdx];
+    if (!nextBlock) return;
+    setSelectedId(nextBlock.id);
+    tablistRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIdx]?.focus();
+  };
 
   const renderPhaseDay = (c: CalendarGridDay, colIdx: number) => {
     const phase = vm.phaseForDate(c.iso);
@@ -52,7 +67,7 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
         aria-label={`${c.iso}${phase ? ` · ${phase.name}` : ''}${trained ? ' · Entrenado' : ''}`}
         onClick={() => phase && setSelectedId(phase.id)}
         style={bgStyle}
-        class={`flex min-h-[38px] flex-col items-center justify-center gap-0.5 text-xs tabular-nums transition-colors ${roundCls} ${c.inMonth ? (phase ? 'text-white font-semibold' : 'text-gray-300') : 'text-gray-400/50'} ${c.isToday ? 'underline decoration-electricBlue underline-offset-2' : ''}`}
+        class={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-xs tabular-nums transition-colors ${roundCls} ${c.inMonth ? (phase ? 'text-white font-semibold' : 'text-gray-300') : 'text-gray-400'} ${c.isToday ? 'underline decoration-electricBlue underline-offset-2' : ''}`}
       >
         <span>{c.dayNum}</span>
         <span class={`h-1 w-1 rounded-full ${trained ? 'bg-white/80' : 'bg-transparent'}`} aria-hidden="true" />
@@ -67,16 +82,18 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
           <h2 class="text-base font-bold text-white">Fases del entrenamiento</h2>
           <p class="text-xs text-gray-400">{vm.active.name} · {vm.rangeLabel}</p>
         </div>
-        <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Fases configuradas">
-          {vm.blocks.map((b) => {
+        <div ref={tablistRef} class="flex flex-wrap gap-1.5" role="tablist" aria-label="Fases configuradas">
+          {vm.blocks.map((b, idx) => {
             const on = b.id === vm.active.id;
             return (
               <button
                 key={b.id}
                 type="button"
                 role="tab"
+                tabIndex={on ? 0 : -1}
                 aria-selected={on ? 'true' : 'false'}
                 onClick={() => setSelectedId(b.id)}
+                onKeyDown={(e) => onTabKeyDown(e, idx)}
                 class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${on ? 'border-white/30 bg-cardDark text-white' : 'border-white/10 text-gray-400 hover:text-white'}`}
               >
                 <span class="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} aria-hidden="true" />

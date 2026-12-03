@@ -86,7 +86,15 @@ export function ExerciseCard({
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}
             </span>
-            <button ref={triggerRef} type="button" aria-haspopup="menu" aria-expanded={menuOpen ? 'true' : 'false'} aria-label={`Opciones de ${ex.name}`} class="flex h-11 w-9 sm:h-9 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => setMenuOpen((o) => !o)}>
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen ? 'true' : 'false'}
+              aria-label={`Opciones de ${ex.name}`}
+              class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => setMenuOpen((o) => !o)}
+            >
               <Icon name="dotsVertical" className="h-4 w-4" />
             </button>
             {menuOpen && (
@@ -135,10 +143,10 @@ export function ExerciseCard({
       </div>
 
       <div>
-        <div class="flex items-center gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-          <span class="w-9 shrink-0 text-center">Tipo</span>
-          <span class="flex-1 text-center">{colWeightLabel}</span>
-          <span class="flex-1 text-center">Reps</span>
+        <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+          <span class="w-11 shrink-0 text-center">Tipo</span>
+          <span class="flex-[1.15] text-center">{colWeightLabel}</span>
+          <span class="flex-[0.95] text-center">Reps</span>
           <span class="w-12 sm:w-20 shrink-0 text-center">OK</span>
         </div>
         <div class="divide-y divide-white/10 border-y border-white/10">
@@ -149,7 +157,26 @@ export function ExerciseCard({
             for (let j = si; j >= 0 && ex.sets[j].kind === 'D'; j--) dropIdx++;
             const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
             return (
-              <SetRow key={si} setIndex={si} tagLabel={tagLabel} nextDropNum={dropIdx + 1} canDelete={ex.sets.length > 1} set={s} targetRestSec={targetRestSec} showDetails={showDetails} onStepWeight={(d) => actions.stepWeight(curIdx, si, d)} onWeightChange={(raw, fin) => actions.updateWeight(curIdx, si, raw, fin)} onStepReps={(d) => actions.stepReps(curIdx, si, d)} onRepsChange={(raw, fin) => actions.updateReps(curIdx, si, raw, fin)} onToggleDone={() => actions.toggleSet(curIdx, si)} onRirChange={(raw) => actions.updateRir(curIdx, si, raw)} onRestChange={(raw) => actions.updateRest(curIdx, si, raw)} onSelectKind={(k) => actions.setSetKind(curIdx, si, k)} onAddDrop={() => actions.addDropSet(curIdx, si)} onRemoveDrop={() => actions.delSet(curIdx, si)} />
+              <SetRow
+                key={si}
+                setIndex={si}
+                tagLabel={tagLabel}
+                nextDropNum={dropIdx + 1}
+                canDelete={ex.sets.length > 1}
+                set={s}
+                targetRestSec={targetRestSec}
+                showDetails={showDetails}
+                onStepWeight={(d) => actions.stepWeight(curIdx, si, d)}
+                onWeightChange={(raw, fin) => actions.updateWeight(curIdx, si, raw, fin)}
+                onStepReps={(d) => actions.stepReps(curIdx, si, d)}
+                onRepsChange={(raw, fin) => actions.updateReps(curIdx, si, raw, fin)}
+                onToggleDone={() => actions.toggleSet(curIdx, si)}
+                onRirChange={(raw) => actions.updateRir(curIdx, si, raw)}
+                onRestChange={(raw) => actions.updateRest(curIdx, si, raw)}
+                onSelectKind={(k) => actions.setSetKind(curIdx, si, k)}
+                onAddDrop={() => actions.addDropSet(curIdx, si)}
+                onRemoveDrop={() => actions.delSet(curIdx, si)}
+              />
             );
           })}
         </div>
@@ -161,16 +188,51 @@ export function ExerciseCard({
       <div class="space-y-2 pt-1">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-3">
-            <button type="button" class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => actions.addSet(curIdx)}>+ Añadir serie</button>
-            {ex.sets.length > 1 && <button type="button" class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => actions.delSet(curIdx, ex.sets.length - 1)}>− Quitar serie</button>}
+            <button
+              type="button"
+              class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => actions.addSet(curIdx)}
+            >
+              + Añadir serie
+            </button>
+            {ex.sets.length > 1 && (
+              <button
+                type="button"
+                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                onClick={() => actions.delSet(curIdx, ex.sets.length - 1)}
+              >
+                − Quitar serie
+              </button>
+            )}
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" aria-expanded={showDetails ? 'true' : 'false'} class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`} onClick={() => setShowDetails((v) => !v)}>RIR · Desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}</button>
-            <button type="button" aria-expanded={noteOpen ? 'true' : 'false'} class={`${PILL_BTN} ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`} onClick={() => setNoteOpen((v) => !v)}>{hasNote ? 'Nota de hoy' : '+ Nota de hoy'}</button>
+            <button
+              type="button"
+              aria-expanded={showDetails ? 'true' : 'false'}
+              class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              onClick={() => setShowDetails((v) => !v)}
+            >
+              RIR · Desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
+            </button>
+            <button
+              type="button"
+              aria-expanded={noteOpen ? 'true' : 'false'}
+              class={`${PILL_BTN} ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              onClick={() => setNoteOpen((v) => !v)}
+            >
+              {hasNote ? 'Nota de hoy' : '+ Nota de hoy'}
+            </button>
           </div>
         </div>
         <Collapsible open={noteOpen} keepMounted>
-          <input class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" enterKeyHint="done" value={ex.note} placeholder="Nota de hoy (sensaciones, ajustes)…" aria-label={`Nota para ${ex.name}`} onInput={(e) => actions.updateNote(curIdx, e.currentTarget.value)} />
+          <input
+            class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            enterKeyHint="done"
+            value={ex.note}
+            placeholder="Nota de hoy (sensaciones, ajustes)…"
+            aria-label={`Nota para ${ex.name}`}
+            onInput={(e) => actions.updateNote(curIdx, e.currentTarget.value)}
+          />
         </Collapsible>
       </div>
       <ExerciseHistoryDrawer open={historyOpen} exName={ex.name} hist={ctx.hist} onClose={() => setHistoryOpen(false)} />

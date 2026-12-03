@@ -52,7 +52,7 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
 
       <div class="border-t border-white/10 pt-3 space-y-3">
         <div>
-          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-300">Medición inicial (hoy)</h4>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Medición inicial (hoy)</h3>
           <p class="text-[11px] text-gray-400">Si rellenas tu peso actual guardaremos automáticamente tu primer registro en Cuerpo.</p>
         </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">

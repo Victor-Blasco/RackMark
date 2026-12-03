@@ -1,9 +1,10 @@
-import { deleteKey, mergeWellbeing, putMany } from '../lib/db';
+import { buildSavedWellbeing, saveWellbeing as saveWellbeingDb } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
-import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
+import { markBucketUpserts } from '../lib/syncMeta';
 import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type DailyWellbeing } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { parseMeasureFormData } from './bodySelectors';
+import { persistRecords, removeRecords } from './demoSafeStorage';
 import { createProfileActions } from './profileActions';
 import type { ConfirmModalOpts } from './types';
 
@@ -89,8 +90,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         deps.toast(parsed.error);
         return;
       }
-      await putMany('measures', [parsed.measure]);
-      markBucketUpserts('measures', [parsed.measure]);
+      await persistRecords(S, 'measures', [parsed.measure]);
       resetMeasureDraft(parsed.date);
       await deps.reload();
       deps.render();
@@ -114,8 +114,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         danger: true,
       });
       if (!ok) return;
-      await deleteKey('measures', date);
-      markBucketDeletes('measures', [{ key: date, date }]);
+      await removeRecords(state(), 'measures', [{ key: date, date }]);
       await deps.reload();
       deps.render();
       deps.queueSync();
@@ -142,8 +141,14 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         deps.toast('Introduce al menos horas de sueño, horario o pasos.');
         return false;
       }
-      const merged = await mergeWellbeing([entry]);
-      markBucketUpserts('wellbeing', merged);
+      const S = state();
+      if (S.demoMode) {
+        const existing = S.wellbeing.find((w) => w.date === entry.date);
+        await persistRecords(S, 'wellbeing', [buildSavedWellbeing(existing, entry)]);
+      } else {
+        const saved = await saveWellbeingDb(entry);
+        markBucketUpserts('wellbeing', [saved]);
+      }
       await deps.reload();
       deps.render();
       deps.queueSync();
@@ -160,8 +165,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         danger: true,
       });
       if (!ok) return false;
-      await deleteKey('wellbeing', date);
-      markBucketDeletes('wellbeing', [{ key: date, date }]);
+      await removeRecords(state(), 'wellbeing', [{ key: date, date }]);
       await deps.reload();
       deps.render();
       deps.queueSync();

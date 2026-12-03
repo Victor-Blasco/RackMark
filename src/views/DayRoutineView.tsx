@@ -53,9 +53,37 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
     </Collapsible>
   );
 
+  const header = (
+    <DayRoutineHeader
+      day={day}
+      dayColor={vm.dayColor}
+      sessCount={vm.sess.length}
+      lastSess={vm.lastS}
+      bounds={vm.bounds}
+      hasFilter={vm.hasFilter}
+      customRange={state.customRanges?.[day]}
+      unmappedCount={state.analysis.unmapped.length}
+      organizeOpen={organizeOpen}
+      simOpen={simOpen}
+      showingExtra={vm.showingExtra}
+      primaryCount={vm.primary.length}
+      extraCount={vm.extraAll.length}
+      onOpenUnmapped={plan.openUnmapped}
+      onToggleOrganize={() => setOrganizeOpen((v) => !v)}
+      onToggleSim={() => setSimOpen((v) => !v)}
+      onOpenLog={() => plan.openLog(day)}
+      onStartWorkout={() => plan.startWorkout(day)}
+      onSetScope={(s) => plan.setDayScope(day, s)}
+      onSelectRange={(k) => plan.setRange(day, k)}
+      onChangeFrom={(val) => plan.setCustomRangeDate(day, 'from', val)}
+      onChangeTo={(val) => plan.setCustomRangeDate(day, 'to', val)}
+    />
+  );
+
   if (vm.isEmpty) {
     return (
       <div class="space-y-4">
+        {header}
         <div class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
           <p>Esta rutina aún no tiene ejercicios asignados.</p>
           <div class="flex flex-wrap gap-2">
@@ -73,30 +101,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
 
   return (
     <div class="space-y-5">
-      <DayRoutineHeader
-        day={day}
-        dayColor={vm.dayColor}
-        sessCount={vm.sess.length}
-        lastSess={vm.lastS}
-        bounds={vm.bounds}
-        hasFilter={vm.hasFilter}
-        customRange={state.customRanges?.[day]}
-        unmappedCount={state.analysis.unmapped.length}
-        organizeOpen={organizeOpen}
-        simOpen={simOpen}
-        showingExtra={vm.showingExtra}
-        primaryCount={vm.primary.length}
-        extraCount={vm.extraAll.length}
-        onOpenUnmapped={plan.openUnmapped}
-        onToggleOrganize={() => setOrganizeOpen((v) => !v)}
-        onToggleSim={() => setSimOpen((v) => !v)}
-        onOpenLog={() => plan.openLog(day)}
-        onStartWorkout={() => plan.startWorkout(day)}
-        onSetScope={(s) => plan.setDayScope(day, s)}
-        onSelectRange={(k) => plan.setRange(day, k)}
-        onChangeFrom={(val) => plan.setCustomRangeDate(day, 'from', val)}
-        onChangeTo={(val) => plan.setCustomRangeDate(day, 'to', val)}
-      />
+      {header}
 
       {organizeBar}
 

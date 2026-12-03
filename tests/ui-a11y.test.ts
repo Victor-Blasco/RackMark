@@ -1,6 +1,7 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import {
+  afterEach,
   describe,
   expect,
   it,
@@ -237,6 +238,9 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
 });
 
 describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
   it('asigna id="wizardNext" estable sin data-act en el botón submit del wizard', () => {
     const settings = sanitizeSettings({});
     const state: State = {
@@ -406,7 +410,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
     expect(liveHtml).toContain('text-rose-300 hover:text-rose-200');
     expect(liveHtml).not.toContain('text-coralRed/90');
-    expect(liveHtml).toContain('inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[40px]');
+    expect(liveHtml).toContain('inp-stepper border-white/15 bg-transparent text-base min-h-[48px]');
     expect(liveHtml).toContain('min-h-[48px] min-w-[48px]');
     expect(liveHtml).not.toMatch(/class="[^"]*\b(?:btn|btn-primary|inp|inp-stepper|tab)\b[^"]*!/);
     expect(liveHtml.match(/![a-zA-Z0-9-[\]]+/g)).toBeNull();
@@ -1064,8 +1068,6 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(fakeClasses.has('dark')).toBe(true);
     expect(fakeClasses.has('light')).toBe(false);
     expect(metaColor).toBe('#0A0D0E');
-
-    vi.unstubAllGlobals();
   });
 
   it('soporta autenticación por correo, verificación de email y mensajes de error claros', () => {

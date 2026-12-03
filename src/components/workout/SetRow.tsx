@@ -1,4 +1,4 @@
-import { useDismissibleMenu } from '../../hooks/useDismissibleMenu';
+import { useRef, useState } from 'preact/hooks';
 import type { SetKind, SetRec } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -6,27 +6,44 @@ import { StepperInput } from '../common/StepperInput';
 import { SetTypePopover } from './SetTypePopover';
 
 interface SetRowProps {
+  /** Índice base 0 de la serie dentro del ejercicio. */
   setIndex: number;
+  /** Etiqueta de tipo y numeración visible (`S1`, `W`, `F2`, `↳D1`). */
   tagLabel: string;
+  /** Índice de la siguiente drop en caso de encadenar desde una fila `D`. */
   nextDropNum: number;
+  /** Indica si la serie puede eliminarse. */
   canDelete: boolean;
+  /** Datos de la serie actual. */
   set: SetRec;
+  /** Descanso objetivo del ejercicio en segundos. */
   targetRestSec: number;
+  /** Muestra los campos secundarios de RIR y descanso real. */
   showDetails: boolean;
+  /** Ajusta el peso sumando o restando un delta. */
   onStepWeight: (delta: number) => void;
+  /** Actualiza el peso al escribir o confirmar al perder foco. */
   onWeightChange: (raw: string, finalize: boolean) => void;
+  /** Ajusta las repeticiones sumando o restando un delta. */
   onStepReps: (delta: number) => void;
+  /** Actualiza las repeticiones al escribir o confirmar al perder foco. */
   onRepsChange: (raw: string, finalize: boolean) => void;
+  /** Alterna el estado completado de la serie. */
   onToggleDone: () => void;
+  /** Actualiza el valor de RIR de la serie. */
   onRirChange: (raw: string) => void;
+  /** Actualiza el descanso real en segundos de la serie. */
   onRestChange: (raw: string) => void;
+  /** Cambia el tipo de serie (`S`, `W`, `F`). */
   onSelectKind: (kind: SetKind) => void;
+  /** Añade una subserie drop inmediatamente debajo. */
   onAddDrop: () => void;
+  /** Elimina la subserie drop actual. */
   onRemoveDrop: () => void;
 }
 
 const STEP_BTN =
-  'flex min-h-[48px] sm:min-h-[44px] w-9 min-[390px]:w-11 sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex min-h-[48px] sm:min-h-[44px] min-w-[40px] min-[390px]:min-w-[44px] sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const EXTRA_INP =
   'min-h-[44px] sm:min-h-0 rounded-lg border border-white/15 bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-xs font-semibold tabular-nums text-white focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
@@ -55,7 +72,8 @@ export function SetRow({
 }: SetRowProps) {
   const n = setIndex + 1;
   const kind: SetKind = s.kind ?? 'S';
-  const { open, setOpen, triggerRef, menuRef } = useDismissibleMenu();
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const tagCls = kind === 'W'
     ? 'border-amberGold/50 text-amberGold bg-amberGold/10'
     : kind === 'D'
@@ -67,22 +85,27 @@ export function SetRow({
           : 'border-white/15 text-gray-300';
 
   return (
-    <div class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${open ? 'z-30' : kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}>
-      <div class="flex items-center gap-1.5">
-        <div class="relative shrink-0" ref={menuRef}>
+    <div
+      class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}
+    >
+      <div class="flex items-center gap-1 min-[390px]:gap-1.5">
+        <div class="shrink-0">
           <button
             ref={triggerRef}
             type="button"
             aria-haspopup="menu"
             aria-expanded={open ? 'true' : 'false'}
             aria-label={`Serie ${n} (${tagLabel})${s.done ? ' · Hecha' : ''} · Cambiar tipo`}
-            class={`flex min-h-[48px] sm:min-h-[44px] min-w-[36px] px-1 items-center justify-center rounded-lg border text-[11px] font-extrabold tabular-nums transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${tagCls}`}
+            class={`flex min-h-[48px] sm:min-h-[44px] min-w-[44px] w-11 px-1 items-center justify-center rounded-lg border text-[11px] font-extrabold tabular-nums transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${tagCls}`}
             onClick={() => setOpen((v) => !v)}
           >
             {tagLabel}
           </button>
           {open && (
             <SetTypePopover
+              open={open}
+              triggerRef={triggerRef}
+              onClose={() => setOpen(false)}
               kind={kind}
               nextDropNum={nextDropNum}
               onSelectKind={(k) => { setOpen(false); onSelectKind(k); }}
@@ -93,19 +116,39 @@ export function SetRow({
         </div>
 
         <StepperInput
-          label="Peso (kg)" labelClass="sr-only" wrapClass="flex-1 min-w-0"
-          value={s.w} step="0.5" inputMode="decimal" inputAria={`Peso kg serie ${n}`} delta={2.5}
-          decAria={`Restar 2,5 kg serie ${n}`} incAria={`Sumar 2,5 kg serie ${n}`} btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[40px] px-0.5"
-          onStep={onStepWeight} onInputValue={(raw) => onWeightChange(raw, false)} onBlurValue={(raw) => onWeightChange(raw, true)}
+          label="Peso (kg)"
+          labelClass="sr-only"
+          wrapClass="flex-[1.15] min-w-0"
+          value={s.w}
+          step="0.5"
+          inputMode="decimal"
+          inputAria={`Peso kg serie ${n}`}
+          delta={2.5}
+          decAria={`Restar 2,5 kg serie ${n}`}
+          incAria={`Sumar 2,5 kg serie ${n}`}
+          btnClass={STEP_BTN}
+          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[44px] px-0.5"
+          onStep={onStepWeight}
+          onInputValue={(raw) => onWeightChange(raw, false)}
+          onBlurValue={(raw) => onWeightChange(raw, true)}
         />
 
         <StepperInput
-          label="Reps" labelClass="sr-only" wrapClass="flex-1 min-w-0"
-          value={s.r} step="1" inputMode="numeric" inputAria={`Repeticiones serie ${n}`} delta={1}
-          decAria={`Restar 1 repetición serie ${n}`} incAria={`Sumar 1 repetición serie ${n}`} btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[40px] px-0.5"
-          onStep={onStepReps} onInputValue={(raw) => onRepsChange(raw, false)} onBlurValue={(raw) => onRepsChange(raw, true)}
+          label="Reps"
+          labelClass="sr-only"
+          wrapClass="flex-[0.95] min-w-0"
+          value={s.r}
+          step="1"
+          inputMode="numeric"
+          inputAria={`Repeticiones serie ${n}`}
+          delta={1}
+          decAria={`Restar 1 repetición serie ${n}`}
+          incAria={`Sumar 1 repetición serie ${n}`}
+          btnClass={STEP_BTN}
+          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[26px] sm:min-w-[36px] px-0 sm:px-0.5"
+          onStep={onStepReps}
+          onInputValue={(raw) => onRepsChange(raw, false)}
+          onBlurValue={(raw) => onRepsChange(raw, true)}
         />
 
         <button
@@ -125,11 +168,35 @@ export function SetRow({
         <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-0.5 text-xs text-gray-400">
           <label class="inline-flex items-center gap-1.5">
             <span title="Repeticiones en reserva">RIR</span>
-            <input class={`${EXTRA_INP} w-12`} type="number" step="1" min="0" max="10" inputMode="numeric" enterKeyHint="done" value={s.rir ?? ''} placeholder="—" aria-label={`RIR de serie ${n}`} onInput={(e) => onRirChange(e.currentTarget.value)} />
+            <input
+              class={`${EXTRA_INP} w-12`}
+              type="number"
+              step="1"
+              min="0"
+              max="10"
+              inputMode="numeric"
+              enterKeyHint="done"
+              value={s.rir ?? ''}
+              placeholder="—"
+              aria-label={`RIR de serie ${n}`}
+              onInput={(e) => onRirChange(e.currentTarget.value)}
+            />
           </label>
           <label class="inline-flex items-center gap-1.5">
             <span title="Descanso real en esta serie (se rellena solo al usar el reloj)">Desc. real</span>
-            <input class={`${EXTRA_INP} w-16`} type="number" step="5" min="0" max="1800" inputMode="numeric" enterKeyHint="done" value={s.restSec ?? ''} placeholder={String(targetRestSec)} aria-label={`Descanso en segundos serie ${n}`} onInput={(e) => onRestChange(e.currentTarget.value)} />
+            <input
+              class={`${EXTRA_INP} w-16`}
+              type="number"
+              step="5"
+              min="0"
+              max="1800"
+              inputMode="numeric"
+              enterKeyHint="done"
+              value={s.restSec ?? ''}
+              placeholder={String(targetRestSec)}
+              aria-label={`Descanso en segundos serie ${n}`}
+              onInput={(e) => onRestChange(e.currentTarget.value)}
+            />
             <span>s</span>
           </label>
         </div>

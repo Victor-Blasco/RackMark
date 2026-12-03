@@ -22,6 +22,7 @@ export interface LogActionDeps {
   openNoteModal: (exName: string) => void;
   onStartLiveTab: () => void;
   onOpenExercisePicker: () => void;
+  scrollToTop?: () => void;
 }
 
 /** Tipo de retorno completo de las acciones de `Registrar hecho`. */

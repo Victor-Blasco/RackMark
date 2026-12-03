@@ -16,7 +16,7 @@ interface AdherenceDayDetailProps {
 export function AdherenceDayDetail({ selectedIso, dayAct }: AdherenceDayDetailProps) {
   return (
     <div class="lg:col-span-5 border-t border-white/10 pt-3 lg:border-t-0 lg:border-l lg:border-white/10 lg:pl-5 lg:pt-0 space-y-2.5">
-      <h3 class="text-sm font-bold text-white capitalize">{formatDayHeading(selectedIso)}</h3>
+      <h2 class="text-sm font-bold text-white capitalize">{formatDayHeading(selectedIso)}</h2>
       {dayAct ? (
         <div class="divide-y divide-white/10">
           {dayAct.strength.map((s, idx) => (

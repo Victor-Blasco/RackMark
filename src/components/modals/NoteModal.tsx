@@ -35,7 +35,7 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
       >
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <h3 id="noteModalTitle" class="text-base font-extrabold text-white">Nota fija del ejercicio</h3>
+            <h2 id="noteModalTitle" class="text-base font-extrabold text-white">Nota fija del ejercicio</h2>
             <p class="text-xs text-gray-400 truncate" title={exName}>{exName}</p>
           </div>
           <button type="button" aria-label="Cerrar modal" class="icon-btn" onClick={onClose}>

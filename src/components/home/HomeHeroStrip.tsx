@@ -42,7 +42,11 @@ export function HomeHeroStrip({
     <section class="pb-5 border-b border-white/10 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums" style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D`, color: lastDayHex }}>
+          <div
+            class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
+            style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
+          >
+            <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
             {lastBadge}
           </div>
           <div class="min-w-0">

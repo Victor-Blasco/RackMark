@@ -23,6 +23,7 @@ export interface WorkoutActionDeps {
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
   showSummary: (summary: WorkoutSummary) => void;
+  scrollToTop?: () => void;
 }
 
 /** Tipo de retorno completo de las acciones de `En vivo`. */
@@ -47,7 +48,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       pickerMode: undefined,
       exMenuOpen: undefined,
     });
-    if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+    deps.scrollToTop?.();
   };
 
   const getExRestSec = (live: LiveWorkout, ei: number) => {
@@ -59,13 +60,13 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
   return {
     ...createWorkoutRestActions(getLive, deps.commitLive),
-    ...createWorkoutSetActions(getLive, deps.saveLiveOnly, deps.commitLive, deps.toast, getExRestSec),
+    ...createWorkoutSetActions(getLive, deps.saveLiveOnly, deps.commitLive, deps.toast, getExRestSec, deps.scrollToTop),
     ...createWorkoutPickerActions(deps.getState, getLive, deps.commitLive, deps.toast, deps.askConfirm),
     selectExercise,
 
     start(day: DayName | 'Libre' = 'Libre') {
       deps.commitLive(initLiveWorkout(deps.getState(), day));
-      if (typeof window !== 'undefined') window.scrollTo?.(0, 0);
+      deps.scrollToTop?.();
     },
 
     async discard() {

@@ -1,8 +1,7 @@
-import { putMany } from '../lib/db';
 import { ROUTINE_COLORS, norm } from '../lib/seed';
-import { markBucketUpserts } from '../lib/syncMeta';
 import type { DayName, RoutineEx } from '../types';
 import { routineNames, type State } from '../ui/shared';
+import { persistRecords } from './demoSafeStorage';
 import { allExerciseNames } from './exerciseCatalog';
 import { RESERVED_ROUTINE_NORMS } from './navigation';
 
@@ -142,9 +141,8 @@ export function createPlanModalActions(deps: PlanModalDeps) {
           deps.syncWorkoutRoutineNames(oldName, rawName);
           const migrated = S.strength.filter((r) => r.day === oldName).map((r) => ({ ...r, day: rawName }));
           if (migrated.length) {
-            await putMany('strength', migrated);
-            markBucketUpserts('strength', migrated);
-            S.strength = S.strength.map((r) => (r.day === oldName ? { ...r, day: rawName } : r));
+            await persistRecords(S, 'strength', migrated);
+            if (!S.demoMode) S.strength = S.strength.map((r) => (r.day === oldName ? { ...r, day: rawName } : r));
           }
         }
         S.activeModal = null;

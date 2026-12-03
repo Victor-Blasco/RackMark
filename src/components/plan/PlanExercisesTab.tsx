@@ -33,7 +33,14 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
             {[...state.analysis.unmapped].sort((a, b) => b.last.localeCompare(a.last)).map((u) => (
               <div key={u.ref} class="flex items-center gap-2 text-sm">
                 <span class="w-40 shrink-0 tabular-nums text-gray-400">{u.ref} · {u.n}× · {fmtDate(u.last)}</span>
-                <input class="inp" list="exnames" enterKeyHint="done" placeholder="Nombre del ejercicio…" aria-label={`Nombre para ${u.ref}`} onChange={(e) => void actions.assignRefName(u.ref, e.currentTarget.value)} />
+                <input
+                  class="inp"
+                  list="exnames"
+                  enterKeyHint="done"
+                  placeholder="Nombre del ejercicio…"
+                  aria-label={`Nombre para ${u.ref}`}
+                  onChange={(e) => void actions.assignRefName(u.ref, e.currentTarget.value)}
+                />
               </div>
             ))}
           </div>
@@ -79,11 +86,22 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
           </div>
           {facets.length > 0 && (
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
-              <button type="button" aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'} class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`} onClick={() => actions.setExerciseMapMuscle(undefined)}>
+              <button
+                type="button"
+                aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'}
+                class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                onClick={() => actions.setExerciseMapMuscle(undefined)}
+              >
                 Todos
               </button>
               {facets.map((f) => (
-                <button key={f.name} type="button" aria-pressed={state.exerciseMapMuscle === f.name ? 'true' : 'false'} class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.exerciseMapMuscle === f.name ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`} onClick={() => actions.setExerciseMapMuscle(f.name)}>
+                <button
+                  key={f.name}
+                  type="button"
+                  aria-pressed={state.exerciseMapMuscle === f.name ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.exerciseMapMuscle === f.name ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                  onClick={() => actions.setExerciseMapMuscle(f.name)}
+                >
                   {f.name} <span class="tabular-nums text-[11px]">{f.count}</span>
                 </button>
               ))}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { zipSync, strToU8 } from 'fflate';
+import { zipSync } from 'fflate';
 import { resolveAiQuota } from '../src/lib/aiQuota';
 import { analyze, isoWeekStart, weeklyVolume } from '../src/lib/analysis';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
@@ -112,9 +112,13 @@ describe('security hardening', () => {
     const fakeFile = new File([bigData], 'export.zip', { type: 'application/zip' });
     await expect(importSamsungFiles([fakeFile])).rejects.toThrow(/demasiado grande/i);
 
-    // ZIP con bomba simulada dentro de archivo coincidente (> 150 MB descomprimido)
-    const zipped = zipSync({ 'com.samsung.shealth.exercise.2026.csv': strToU8('header\ncol\n') });
-    expect(zipped.byteLength).toBeGreaterThan(0);
+    // ZIP con bomba simulada dentro de archivo coincidente (> 105 MB descomprimido)
+    const bombPayload = new Uint8Array(105 * 1024 * 1024);
+    const zipped = zipSync({ 'com.samsung.shealth.exercise.2026.csv': bombPayload });
+    expect(zipped.byteLength).toBeLessThan(1024 * 1024);
+    await expect(
+      importSamsungFiles([new File([new Uint8Array(zipped)], 'bomb.zip', { type: 'application/zip' })]),
+    ).rejects.toThrow(/demasiado grande al descomprimir/i);
   });
 
   it('rechaza fechas imposibles, filas sin series en parseBackup y sanea IA / límites Firestore', () => {

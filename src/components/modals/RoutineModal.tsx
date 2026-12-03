@@ -52,7 +52,7 @@ export function RoutineModal({ mode, initialName, initialSub, initialColor, onSa
       >
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 id="rtModalTitle" class="text-base font-extrabold text-white">{isEdit ? 'Editar rutina' : 'Nueva rutina personalizada'}</h3>
+            <h2 id="rtModalTitle" class="text-base font-extrabold text-white">{isEdit ? 'Editar rutina' : 'Nueva rutina personalizada'}</h2>
             <p class="text-xs text-gray-400">
               {isEdit ? 'Cambia el nombre, subtítulo o color identificativo.' : 'Crea un día o bloque propio (ej. Torso A, Full Body, Brazo…).'}
             </p>

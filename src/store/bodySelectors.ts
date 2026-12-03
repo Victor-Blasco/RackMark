@@ -1,3 +1,4 @@
+import { MEASURE_BOUNDS, inMeasureBounds } from '../lib/db';
 import { isValidIsoDate, parseDecimal } from '../lib/seed';
 import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
 import { inRange, r1, resolveRange, todayIso, type State } from '../ui/shared';
@@ -136,14 +137,19 @@ export function parseMeasureFormData(
   const existing = existingByDate(date);
   const measure: Measure = { date };
   let metricCount = 0;
-  for (const { key } of MEASURE_FIELDS) {
-    const val = fd.has(key)
-      ? parseDecimal(String(fd.get(key) ?? ''))
-      : typeof existing?.[key] === 'number'
-        ? existing[key]
-        : undefined;
-    if (val != null) {
-      measure[key] = val;
+  for (const { key, label, unit } of MEASURE_FIELDS) {
+    if (fd.has(key)) {
+      const val = parseDecimal(String(fd.get(key) ?? ''));
+      if (val != null) {
+        if (!inMeasureBounds(key, val)) {
+          const [min, max] = MEASURE_BOUNDS[key];
+          return { error: `Valor fuera de rango para ${label} (${min}–${max} ${unit}).` };
+        }
+        measure[key] = val;
+        metricCount++;
+      }
+    } else if (typeof existing?.[key] === 'number' && inMeasureBounds(key, existing[key])) {
+      measure[key] = existing[key];
       metricCount++;
     }
   }

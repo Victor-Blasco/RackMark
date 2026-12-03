@@ -1,4 +1,5 @@
-import { useEffect } from 'preact/hooks';
+import { useRef } from 'preact/hooks';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { isWorkSet, type ExStats } from '../../lib/analysis';
 import { r1, short } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -29,12 +30,8 @@ const bestRm = (hist: ExStats | undefined, minReps: number): number | null => {
  * Panel rápido de historial en `En vivo`: bottom sheet en móvil y drawer lateral derecho en escritorio.
  */
 export function ExerciseHistoryDrawer({ open, exName, hist, onClose }: ExerciseHistoryDrawerProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open, onClose);
 
   if (!open) return null;
 
@@ -44,16 +41,21 @@ export function ExerciseHistoryDrawer({ open, exName, hist, onClose }: ExerciseH
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`Historial de ${exName}`}
-      class="backdrop-in fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end bg-black/60 backdrop-blur-[1px]"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      aria-labelledby="exerciseHistoryTitle"
+      class="fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end"
     >
-      <div class="toast-in w-full max-h-[82dvh] lg:max-h-none lg:h-full lg:w-[400px] overflow-y-auto rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl space-y-4">
+      <div
+        class="backdrop-in fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        aria-hidden="true"
+        onClick={onClose}
+      />
+      <div class="relative z-10 toast-in w-full max-h-[82dvh] lg:max-h-none lg:h-full lg:w-[400px] overflow-y-auto rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl space-y-4">
         <div class="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
           <div class="min-w-0">
-            <h3 class="text-base font-extrabold text-white truncate">Historial · {exName}</h3>
+            <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">Historial · {exName}</h2>
             <p class="text-xs text-gray-400">Mejores marcas y últimas {recent.length} sesiones</p>
           </div>
           <button type="button" aria-label="Cerrar historial" class="icon-btn shrink-0" onClick={onClose}>

@@ -15,6 +15,9 @@ interface PlanSidebarWidgetsProps {
   inline?: boolean;
 }
 
+/**
+ * Panel lateral o embebido de frecuencia semanal por rutina y simulador de volumen muscular.
+ */
 export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgetsProps) {
   const { plan } = useAppStore();
   const [openMuscle, setOpenMuscle] = useState<string | null>(null);
@@ -30,7 +33,7 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
   const card = (
     <div class="rounded-2xl border border-white/10 bg-cardDark p-4 space-y-3">
       <div class="flex items-baseline justify-between gap-2">
-        <h3 class="text-sm font-bold text-white">Simulador de volumen semanal</h3>
+        <h2 class="text-sm font-bold text-white">Simulador de volumen semanal</h2>
         <span class="tabular-nums text-xs font-semibold text-gray-400">
           {totalWeeklySessions} d/sem · {totalPlannedSets} {totalPlannedSets === 1 ? 'serie' : 'series'}
         </span>

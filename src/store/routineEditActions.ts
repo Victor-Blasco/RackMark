@@ -47,7 +47,8 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
 
   const changeRowNum = async (day: string, idx: number, field: 'sets' | 'reps', raw: string) => {
     if (!state().settings.routines[day]?.[idx]) return;
-    const val = Math.max(1, +raw || 1);
+    const max = field === 'sets' ? 20 : 100;
+    const val = Math.max(1, Math.min(max, Math.round(Number(raw) || 1)));
     await updateRoutineRows(day, (list) => list.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
   };
 

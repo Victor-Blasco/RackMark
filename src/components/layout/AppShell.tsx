@@ -86,7 +86,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
               <span class="text-blue-200">
                 <strong class="font-bold">Modo demo interactivo</strong> · Datos de ejemplo en memoria (no modifica tu cuenta).
               </span>
-              <button type="button" class="btn-sm min-h-[36px]" onClick={store.exitDemoMode}>
+              <button type="button" class="btn-sm" onClick={store.exitDemoMode}>
                 Salir de demo
               </button>
             </div>

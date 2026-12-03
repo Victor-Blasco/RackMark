@@ -53,7 +53,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
     <div class={embedded ? 'border-t border-white/10 bg-embedDark p-4 space-y-4' : 'rounded-2xl border border-white/10 bg-cardDark p-4 sm:p-5 space-y-5'}>
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          {!embedded && <h3 class="text-lg font-extrabold text-white">{e.name}</h3>}
+          {!embedded && <h2 class="text-lg font-extrabold text-white">{e.name}</h2>}
           <div class={`flex flex-wrap items-center gap-x-2 gap-y-1 ${embedded ? '' : 'mt-1'}`}>
             <StatusInline stats={e} aiStatus={aiAdvice?.status} />
             <button

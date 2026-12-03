@@ -63,12 +63,25 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
         </div>
         <div class="flex shrink-0 items-center gap-2">
           {state.authReady && !state.user && (
-            <button type="button" disabled={state.syncing} aria-label="Iniciar sesión" title="Iniciar sesión" class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={onCloudLogin}>
+            <button
+              type="button"
+              disabled={state.syncing}
+              aria-label="Iniciar sesión"
+              title="Iniciar sesión"
+              class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={onCloudLogin}
+            >
               <Icon name="login" className="h-3.5 w-3.5" />
               <span>Entrar</span>
             </button>
           )}
-          <button type="button" aria-label="Cuenta y ajustes" aria-current={inSystem ? 'page' : undefined} class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`} onClick={() => onSelectTab('settings')}>
+          <button
+            type="button"
+            aria-label="Cuenta y ajustes"
+            aria-current={inSystem ? 'page' : undefined}
+            class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`}
+            onClick={() => onSelectTab('settings')}
+          >
             <Icon name="gear" className="h-5 w-5" />
           </button>
         </div>
@@ -77,7 +90,14 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
       {inRoutineBar && (
         <div role="tablist" aria-label="Rutinas" class="mt-2 flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-borderDark/80 bg-navDark p-1">
           {rNames.map((id, idx) => (
-            <button key={id} type="button" role="tab" aria-selected={state.tab === id} class={`flex min-h-[44px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.tab === id ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`} onClick={() => onSelectTab(id)}>
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={state.tab === id}
+              class={`flex min-h-[44px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.tab === id ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
+              onClick={() => onSelectTab(id)}
+            >
               <span class="h-2 w-2 rounded-full" style={{ backgroundColor: routineColor(id, state.settings, idx) }} />
               <span>{id}</span>
             </button>

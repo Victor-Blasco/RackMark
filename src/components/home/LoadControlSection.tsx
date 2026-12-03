@@ -110,7 +110,10 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
               >
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span style={{ color: c }} class="min-w-[3rem] max-w-[6.5rem] shrink-0 truncate text-xs font-extrabold uppercase tracking-wide">{d}</span>
+                    <span class="inline-flex min-w-[3rem] max-w-[6.5rem] shrink-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-white">
+                      <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
+                      <span class="truncate">{d}</span>
+                    </span>
                     <span class="truncate text-[15px] font-semibold text-white" title={e.name}>{e.name}</span>
                   </div>
                   <span class="shrink-0 rounded-md bg-white/[0.06] px-2 py-0.5 tabular-nums text-[13px] font-semibold text-gray-200">
@@ -127,11 +130,12 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
 
           <div class="hidden md:block overflow-x-auto">
             <table class="table-fixed w-full text-left text-sm">
+              <caption class="sr-only">Progreso por ejercicio</caption>
               <thead class="text-xs uppercase text-gray-400 border-b border-white/15">
                 <tr>
-                  <th class="w-[40%] py-2.5 pr-3">Ejercicio</th>
-                  <th class="w-[34%] pr-3">Última sesión</th>
-                  <th class="w-[26%]">Estado</th>
+                  <th scope="col" class="w-[40%] py-2.5 pr-3">Ejercicio</th>
+                  <th scope="col" class="w-[34%] pr-3">Última sesión</th>
+                  <th scope="col" class="w-[26%]">Estado</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/10">
@@ -140,24 +144,21 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
                   return (
                     <tr
                       key={`${d}|${e.name}`}
-                      class="cursor-pointer hover:bg-white/[0.03] transition-colors"
-                      onClick={() => onOpenDetail(d, e.name)}
+                      class="hover:bg-white/[0.03] transition-colors"
                     >
                       <td class="py-3 pr-3">
                         <button
                           type="button"
                           class="block w-full truncate text-left font-semibold text-white hover:text-blue-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                           title={e.name}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            onOpenDetail(d, e.name);
-                          }}
+                          onClick={() => onOpenDetail(d, e.name)}
                         >
                           {e.name}
                         </button>
-                        <div class="mt-0.5 truncate text-xs text-gray-400 tabular-nums">
-                          <span style={{ color: c }} class="font-bold">{d}</span>
-                          {e.target ? ` · Obj. ${e.target.sets}×${e.target.reps}` : ''}
+                        <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-gray-400 tabular-nums">
+                          <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
+                          <span class="font-bold text-white">{d}</span>
+                          {e.target ? <span>· Obj. {e.target.sets}×{e.target.reps}</span> : null}
                         </div>
                       </td>
                       <td class="py-3 pr-3">

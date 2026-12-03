@@ -68,7 +68,7 @@ export function MacroDistributionPanel({ nutrition, carbWarning }: MacroDistribu
   return (
     <div id="nuMacros">
       <div class="space-y-3 border-t border-white/10 pt-3">
-        <div class="flex h-2 overflow-hidden rounded-full bg-white/5" aria-label="Distribución de macros">
+        <div role="img" class="flex h-2 overflow-hidden rounded-full bg-white/5" aria-label="Distribución de macros">
           <span class="h-full bg-emeraldGreen" style={{ width: `${nutrition.proteinPct}%` }} />
           <span class="h-full bg-amberGold" style={{ width: `${nutrition.fatPct}%` }} />
           <span class="h-full bg-electricBlue" style={{ width: `${nutrition.carbsPct}%` }} />

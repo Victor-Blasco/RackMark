@@ -1,5 +1,4 @@
 import {
-  deleteMany,
   exportBackup,
   importBackup,
   mergeWellbeing,
@@ -13,9 +12,10 @@ import { exportStrengthCsv } from '../lib/exportCsv';
 import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
-import { markBucketDeletes, markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
-import type { AiTone, ThemeMode } from '../types';
+import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
+import type { AiTone, DailyWellbeing, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
+import { persistRecords, persistSettingsState, removeRecords } from './demoSafeStorage';
 import { humanizeError } from './types';
 
 const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024;
@@ -56,8 +56,19 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
 
   return {
     async exportBackupFile() {
-      const data = JSON.stringify(await exportBackup());
-      deps.downloadFile?.(`rackmark-backup-${todayIso()}.json`, data, 'application/json');
+      const S = state();
+      const backup = S.demoMode
+        ? {
+            version: 1 as const,
+            exportedAt: new Date().toISOString(),
+            strength: S.strength,
+            cardio: S.cardio,
+            measures: S.measures,
+            wellbeing: S.wellbeing,
+            settings: S.settings,
+          }
+        : await exportBackup();
+      deps.downloadFile?.(`rackmark-backup-${todayIso()}.json`, JSON.stringify(backup), 'application/json');
     },
 
     exportStrengthCsvFile() {
@@ -88,14 +99,25 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
             customNames: { ...S.settings.customNames, ...imp.customNames },
           });
           const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
-          await putMany('strength', mergeRes.toUpsert);
-          await putMany('cardio', imp.cardio);
-          await mergeWellbeing(imp.wellbeing);
-          await saveSettings(S.settings);
-          markBucketUpserts('strength', mergeRes.toUpsert);
-          markBucketUpserts('cardio', imp.cardio);
-          markBucketUpserts('wellbeing', imp.wellbeing);
-          markSettingsDirty();
+          if (S.demoMode) {
+            await persistRecords(S, 'strength', mergeRes.toUpsert);
+            await persistRecords(S, 'cardio', imp.cardio);
+            const existingWb = new Map(S.wellbeing.map((w) => [w.date, w]));
+            const mergedWb = imp.wellbeing.map((item) => {
+              const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as DailyWellbeing;
+              return { ...(existingWb.get(item.date) ?? {}), ...clean };
+            });
+            await persistRecords(S, 'wellbeing', mergedWb);
+          } else {
+            await putMany('strength', mergeRes.toUpsert);
+            await putMany('cardio', imp.cardio);
+            await mergeWellbeing(imp.wellbeing);
+            await saveSettings(S.settings);
+            markBucketUpserts('strength', mergeRes.toUpsert);
+            markBucketUpserts('cardio', imp.cardio);
+            markBucketUpserts('wellbeing', imp.wellbeing);
+            markSettingsDirty();
+          }
           await deps.reload();
           deps.render();
           deps.queueSync();
@@ -128,14 +150,14 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
             deps.toast('No se encontraron filas válidas. Usa fecha DD/MM/AAAA o AAAA-MM-DD y columnas como Fecha, Peso, % Grasa o Cintura.');
             return;
           }
-          await putMany('measures', m.measures);
-          S.settings = sanitizeSettings({
-            ...S.settings,
-            profile: { ...S.settings.profile, ...m.profile },
-          });
-          await saveSettings(S.settings);
-          markBucketUpserts('measures', m.measures);
-          markSettingsDirty();
+          await persistRecords(S, 'measures', m.measures);
+          await persistSettingsState(
+            S,
+            sanitizeSettings({
+              ...S.settings,
+              profile: { ...S.settings.profile, ...m.profile },
+            }),
+          );
           await deps.reload();
           deps.render();
           deps.queueSync();
@@ -143,12 +165,20 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         } else if (kind === 'backup') {
           if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
           const b = parseBackup(await files[0].text());
-          await importBackup(b);
-          markBucketUpserts('strength', b.strength);
-          markBucketUpserts('cardio', b.cardio);
-          markBucketUpserts('measures', b.measures);
-          if (b.wellbeing?.length) markBucketUpserts('wellbeing', b.wellbeing);
-          markSettingsDirty();
+          if (S.demoMode) {
+            S.strength = b.strength ?? [];
+            S.cardio = b.cardio ?? [];
+            S.measures = b.measures ?? [];
+            S.wellbeing = b.wellbeing ?? [];
+            S.settings = sanitizeSettings(b.settings);
+          } else {
+            await importBackup(b);
+            markBucketUpserts('strength', b.strength);
+            markBucketUpserts('cardio', b.cardio);
+            markBucketUpserts('measures', b.measures);
+            if (b.wellbeing?.length) markBucketUpserts('wellbeing', b.wellbeing);
+            markSettingsDirty();
+          }
           await deps.reload();
           deps.render();
           deps.queueSync();
@@ -164,11 +194,9 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       const { toUpsert, toDeleteIds, toDeleteEntries } = buildSessionKeepCleanup(S.strength, groupSessions, keepSessionId);
       if (!toDeleteIds.length) return;
       if (toUpsert.length) {
-        await putMany('strength', toUpsert);
-        markBucketUpserts('strength', toUpsert);
+        await persistRecords(S, 'strength', toUpsert);
       }
-      await deleteMany('strength', toDeleteIds);
-      markBucketDeletes('strength', toDeleteEntries);
+      await removeRecords(S, 'strength', toDeleteEntries);
       await deps.reload();
       deps.render();
       deps.queueSync();

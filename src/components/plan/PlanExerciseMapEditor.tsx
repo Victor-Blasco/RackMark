@@ -70,7 +70,13 @@ export function PlanExerciseMapEditor({
             <input
               id={`ex-rename-${idx}`} type="text" class="inp min-w-0 flex-1" maxLength={80} value={draftName} aria-label={`Nombre de ${item.name}`}
               onInput={(e) => { setDraftName(e.currentTarget.value); if (renameErr) setRenameErr(''); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void submitRename(); } }}
+              onKeyDown={(e) => {
+                if (e.isComposing || e.keyCode === 229) return;
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  void submitRename();
+                }
+              }}
             />
             <button type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] shrink-0" disabled={busy || !draftName.trim() || draftName.trim() === item.name} onClick={() => void submitRename()}>Guardar</button>
           </div>

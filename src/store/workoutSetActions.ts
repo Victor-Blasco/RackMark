@@ -1,4 +1,5 @@
 import type { LiveWorkout, SetKind } from '../types';
+import { isCompletedSet } from './draftSetHelpers';
 import type { ToastAction } from './types';
 import { createWorkoutSetInputs, mapExercise } from './workoutSetInputs';
 import { applyToggleLiveSet } from './workoutSetToggle';
@@ -11,6 +12,7 @@ import { applyToggleLiveSet } from './workoutSetToggle';
  * @param commit - Persiste en `localStorage` y notifica a Preact.
  * @param toast - Muestra avisos al usuario ante validaciones (con acción opcional `Deshacer`).
  * @param getExerciseRestSec - Opcional: resuelve el descanso configurado en la rutina para un ejercicio.
+ * @param scrollToTop - Opcional: desplaza la vista arriba al avanzar de ejercicio.
  * @returns Acciones tipadas para manipular series del ejercicio activo.
  */
 export function createWorkoutSetActions(
@@ -19,6 +21,7 @@ export function createWorkoutSetActions(
   commit: (live?: LiveWorkout) => void,
   toast: (msg: string, action?: ToastAction) => void,
   getExerciseRestSec?: (live: LiveWorkout, ei: number) => number | undefined,
+  scrollToTop?: () => void,
 ) {
   return {
     ...createWorkoutSetInputs(getLive, saveOnly, commit),
@@ -95,7 +98,7 @@ export function createWorkoutSetActions(
       const { nextLive, changed, advanced } = applyToggleLiveSet(live, ei, si, toast, exRest);
       if (!changed) return;
       commit(nextLive);
-      if (advanced && typeof window !== 'undefined') window.scrollTo?.(0, 0);
+      if (advanced) scrollToTop?.();
     },
 
     setSetKind(ei: number, si: number, kind: SetKind) {
@@ -126,7 +129,7 @@ export function createWorkoutSetActions(
         : live.restRef;
       const nextLive = mapExercise({ ...live, restRef: nextRestRef }, ei, (item) => {
         const sets = [...item.sets.slice(0, si + 1), dropSet, ...item.sets.slice(si + 1)];
-        return { ...item, sets, done: sets.every((s) => Boolean(s.done && s.r > 0)) };
+        return { ...item, sets, done: sets.some(isCompletedSet) };
       });
       commit(nextLive);
     },

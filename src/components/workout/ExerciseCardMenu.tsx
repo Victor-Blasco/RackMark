@@ -136,7 +136,7 @@ export function ExerciseCardMenu({
               key={opt.id}
               type="button"
               aria-pressed={loadType === opt.id ? 'true' : 'false'}
-              class={`min-h-[36px] rounded-lg border text-[11px] font-bold transition-colors ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] rounded-lg border text-[11px] font-bold transition-colors ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
               onClick={() => onSetLoadType(opt.id)}
             >
               {opt.label}

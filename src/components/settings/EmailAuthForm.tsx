@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { Icon } from '../common/Icon';
 
 type EmailAuthMode = 'login' | 'signup' | 'reset';
+type ErrorField = 'name' | 'email' | 'password' | null;
 
 interface EmailAuthFormProps {
   /** Deshabilita los controles mientras hay una operación de cuenta en curso. */
@@ -38,19 +40,33 @@ export function EmailAuthForm({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [errorField, setErrorField] = useState<ErrorField>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMode(initialMode);
     setLocalError(null);
+    setErrorField(null);
+    setShowPassword(false);
   }, [initialMode]);
 
   const busy = Boolean(disabled || submitting);
 
+  function clearError() {
+    if (localError) setLocalError(null);
+    if (errorField) setErrorField(null);
+  }
+
   function switchMode(next: EmailAuthMode) {
     setMode(next);
     setLocalError(null);
+    setErrorField(null);
+    setShowPassword(false);
     onModeChange?.(next);
   }
 
@@ -60,17 +76,24 @@ export function EmailAuthForm({
     const cleanEmail = email.trim();
     if (mode === 'signup' && cleanName.length < 2) {
       setLocalError('Introduce tu nombre (al menos 2 caracteres).');
+      setErrorField('name');
+      nameRef.current?.focus();
       return;
     }
     if (!cleanEmail?.includes('@')) {
       setLocalError('Introduce un correo electrónico válido.');
+      setErrorField('email');
+      emailRef.current?.focus();
       return;
     }
     if (mode !== 'reset' && password.length < 6) {
       setLocalError('La contraseña debe tener al menos 6 caracteres.');
+      setErrorField('password');
+      passwordRef.current?.focus();
       return;
     }
     setLocalError(null);
+    setErrorField(null);
     setSubmitting(true);
     try {
       const ok =
@@ -95,13 +118,50 @@ export function EmailAuthForm({
         {mode === 'signup' && (
           <div>
             <label for="email-auth-name" class="block text-xs text-gray-400 mb-1">Nombre</label>
-            <input id="email-auth-name" type="text" autoComplete="name" maxLength={60} placeholder="Tu nombre" class="inp w-full min-h-[44px] text-base sm:text-sm" value={name} disabled={busy} onInput={(e) => setName((e.currentTarget as HTMLInputElement).value)} />
+            <input
+              ref={nameRef}
+              id="email-auth-name"
+              name="name"
+              type="text"
+              autoComplete="name"
+              autoCapitalize="words"
+              maxLength={60}
+              placeholder="Tu nombre"
+              class="inp w-full min-h-[44px] text-base sm:text-sm"
+              value={name}
+              disabled={busy}
+              aria-invalid={localError && errorField === 'name' ? 'true' : undefined}
+              aria-describedby={localError && errorField === 'name' ? 'email-auth-error' : undefined}
+              onInput={(e) => {
+                setName((e.currentTarget as HTMLInputElement).value);
+                clearError();
+              }}
+            />
           </div>
         )}
 
         <div>
           <label for="email-auth-email" class="block text-xs text-gray-400 mb-1">Correo electrónico</label>
-          <input id="email-auth-email" type="email" autoComplete="email" placeholder="tu@correo.com" class="inp w-full min-h-[44px] text-base sm:text-sm" value={email} disabled={busy} onInput={(e) => setEmail((e.currentTarget as HTMLInputElement).value)} />
+          <input
+            ref={emailRef}
+            id="email-auth-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellcheck={false}
+            placeholder="tu@correo.com"
+            class="inp w-full min-h-[44px] text-base sm:text-sm"
+            value={email}
+            disabled={busy}
+            aria-invalid={localError && errorField === 'email' ? 'true' : undefined}
+            aria-describedby={localError && errorField === 'email' ? 'email-auth-error' : undefined}
+            onInput={(e) => {
+              setEmail((e.currentTarget as HTMLInputElement).value);
+              clearError();
+            }}
+          />
         </div>
 
         {mode !== 'reset' && (
@@ -109,12 +169,41 @@ export function EmailAuthForm({
             <label for="email-auth-password" class="block text-xs text-gray-400 mb-1">
               Contraseña {mode === 'signup' ? '(mín. 6 caracteres)' : ''}
             </label>
-            <input id="email-auth-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} placeholder="••••••" class="inp w-full min-h-[44px] text-base sm:text-sm" value={password} disabled={busy} onInput={(e) => setPassword((e.currentTarget as HTMLInputElement).value)} />
+            <div class="relative">
+              <input
+                ref={passwordRef}
+                id="email-auth-password"
+                name="password"
+                type={(showPassword ? 'text' : 'password') as 'password'}
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                minLength={6}
+                placeholder="••••••"
+                class="inp w-full min-h-[44px] pr-12 text-base sm:text-sm"
+                value={password}
+                disabled={busy}
+                aria-invalid={localError && errorField === 'password' ? 'true' : undefined}
+                aria-describedby={localError && errorField === 'password' ? 'email-auth-error' : undefined}
+                onInput={(e) => {
+                  setPassword((e.currentTarget as HTMLInputElement).value);
+                  clearError();
+                }}
+              />
+              <button
+                type="button"
+                aria-pressed={showPassword ? 'true' : 'false'}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                disabled={busy}
+                class="icon-btn absolute right-1 top-1/2 -translate-y-1/2"
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                <Icon name={showPassword ? 'eyeSlash' : 'eye'} className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         )}
       </div>
 
-      {localError && <p role="alert" class="text-xs text-rose-300">{localError}</p>}
+      {localError && <p id="email-auth-error" role="alert" class="text-xs text-rose-300">{localError}</p>}
 
       <button type="submit" class="btn w-full min-h-[44px]" disabled={busy}>
         {submitting ? 'Procesando…' : MODE_LABELS[mode]}

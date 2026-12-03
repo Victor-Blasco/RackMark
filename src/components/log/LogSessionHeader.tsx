@@ -118,17 +118,18 @@ export function LogSessionHeader({
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile sm:flex-wrap pb-0.5 pr-2 sm:pr-0" role="group" aria-label="Rutina de la sesión">
           {[...routines, 'Libre'].map((d, idx) => {
             const on = selectedDay === d;
-            const col = d === 'Libre' ? '#9CA3AF' : routineColor(d, state.settings, idx);
+            const col = d === 'Libre' ? 'rgb(var(--c-gray-400))' : routineColor(d, state.settings, idx);
             return (
               <button
                 key={d}
                 type="button"
                 aria-pressed={on ? 'true' : 'false'}
-                class={`tab shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 ${on ? 'tab-on' : ''}`}
-                style={on && d !== 'Libre' ? { borderColor: col, color: col } : undefined}
+                class={`tab inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 ${on ? 'tab-on text-white' : ''}`}
+                style={on && d !== 'Libre' ? { borderColor: col } : undefined}
                 onClick={() => onSelectDay(d)}
               >
-                {d}
+                <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                <span>{d}</span>
               </button>
             );
           })}

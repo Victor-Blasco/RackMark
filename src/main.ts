@@ -16,7 +16,7 @@ import type { ConfirmModalOpts, ToastAction } from './store/types';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
 import { createWorkoutLaunchActions } from './store/workoutLaunchActions';
-import type { CardioRow, DailyWellbeing, DayName, Measure, StrengthRow } from './types';
+import type { CardioRow, DailyWellbeing, DayName, LiveWorkout, LogDraft, Measure, StrengthRow } from './types';
 import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
@@ -42,6 +42,7 @@ const initialTab = () => {
   }
 };
 
+const isDemoUrl = () => new URLSearchParams(location.search).get('demo') === '1';
 const initialSettings = structuredClone(DEFAULT_SETTINGS);
 const S: State = {
   tab: initialTab(),
@@ -54,8 +55,15 @@ const S: State = {
   sel: {},
   perimeter: 'arms',
   muscleSel: 'Pecho',
-  logDraft: loadDraft(),
-  liveWorkout: loadLive(),
+  logDraft: isDemoUrl() ? undefined : loadDraft(),
+  liveWorkout: isDemoUrl() ? undefined : loadLive(),
+};
+const scrollToTop = () => window.scrollTo?.(0, 0);
+const saveDraftSafe = (d?: LogDraft) => {
+  if (!S.demoMode) saveDraft(d);
+};
+const saveLiveSafe = (w?: LiveWorkout) => {
+  if (!S.demoMode) saveLive(w);
 };
 let lastRoutine: DayName = 'Push';
 let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'body';
@@ -84,14 +92,20 @@ function setTab(tab: string) {
 }
 
 async function reload() {
-  S.settings = await loadSettings();
+  if (!S.demoMode) {
+    S.settings = await loadSettings();
+    S.aiJob = await loadAiJob();
+    S.syncJob = await loadSyncJob();
+    S.strength = await getAll<StrengthRow>('strength');
+    S.cardio = await getAll<CardioRow>('cardio');
+    S.measures = await getAll<Measure>('measures');
+    S.wellbeing = await getAll<DailyWellbeing>('wellbeing');
+  }
   applyTheme(S.settings.theme ?? 'dark');
-  S.aiJob = await loadAiJob();
-  S.syncJob = await loadSyncJob();
-  S.strength = (await getAll<StrengthRow>('strength')).sort((a, b) => a.ts - b.ts);
-  S.cardio = (await getAll<CardioRow>('cardio')).sort((a, b) => a.ts - b.ts);
-  S.measures = (await getAll<Measure>('measures')).sort((a, b) => a.date.localeCompare(b.date));
-  S.wellbeing = (await getAll<DailyWellbeing>('wellbeing')).sort((a, b) => a.date.localeCompare(b.date));
+  S.strength = [...S.strength].sort((a, b) => a.ts - b.ts);
+  S.cardio = [...S.cardio].sort((a, b) => a.ts - b.ts);
+  S.measures = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
+  S.wellbeing = [...S.wellbeing].sort((a, b) => a.date.localeCompare(b.date));
   S.analysis = analyze(S.strength, S.settings);
   const rNames = routineNames(S.settings);
   if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? 'Push';
@@ -139,11 +153,13 @@ function render() {
 async function persist() {
   S.settings = sanitizeSettings(S.settings);
   applyTheme(S.settings.theme ?? 'dark');
-  await saveSettings(S.settings);
-  markSettingsDirty();
+  if (!S.demoMode) {
+    await saveSettings(S.settings);
+    markSettingsDirty();
+  }
   S.analysis = analyze(S.strength, S.settings);
   render();
-  syncCtrl.queueSync();
+  if (!S.demoMode) syncCtrl.queueSync();
 }
 
 let confirmResolver: ((ok: boolean) => void) | null = null;
@@ -196,9 +212,10 @@ const workoutLaunch = createWorkoutLaunchActions({
   getState: () => S,
   setTab,
   render,
-  saveDraft,
-  saveLive,
+  saveDraft: saveDraftSafe,
+  saveLive: saveLiveSafe,
   askConfirm,
+  scrollToTop,
 });
 
 const ctx: AppContext = {
@@ -229,11 +246,11 @@ const liveActions = createLiveWorkoutActions({
   getState: () => S,
   saveLiveOnly: (live) => {
     S.liveWorkout = live;
-    saveLive(live);
+    saveLiveSafe(live);
   },
   commitLive: (live) => {
     S.liveWorkout = live;
-    saveLive(live);
+    saveLiveSafe(live);
     renderChrome();
   },
   reload,
@@ -259,6 +276,7 @@ const liveActions = createLiveWorkoutActions({
     S.activeModal = { type: 'workoutSummary', summary };
     render();
   },
+  scrollToTop,
 });
 
 const wizardActions = createWizardActions({
@@ -287,11 +305,11 @@ const logActions = createLogWorkoutActions({
   getState: () => S,
   saveDraftOnly: (draft) => {
     S.logDraft = draft;
-    saveDraft(draft);
+    saveDraftSafe(draft);
   },
   commitDraft: (draft) => {
     S.logDraft = draft;
-    saveDraft(draft);
+    saveDraftSafe(draft);
     renderChrome();
   },
   reload,
@@ -305,6 +323,7 @@ const logActions = createLogWorkoutActions({
     S.activeModal = { type: 'logExercisePicker' };
     renderChrome();
   },
+  scrollToTop,
 });
 
 const planActions = createPlanActions({
@@ -327,8 +346,8 @@ const planActions = createPlanActions({
   retryAiAnalysis: () => void aiCtrl.retryAi(),
   dismissAiJob: () => void aiCtrl.dismissAi(),
   openWizard: () => wizardActions.open(),
-  saveDraft,
-  saveLive,
+  saveDraft: saveDraftSafe,
+  saveLive: saveLiveSafe,
 });
 
 const analyticsActions = createAnalyticsActions({
@@ -379,14 +398,19 @@ function handleRestExpire() {
   if (S.tab !== 'workout') toast('Descanso completado · listo para la siguiente serie.');
 }
 
-const isDemoUrl = () => new URLSearchParams(location.search).get('demo') === '1';
-
 async function activateDemoMode() {
   const { buildDemoDataset } = await import('./lib/demoData');
   const demo = buildDemoDataset();
   S.demoMode = true;
   S.user = undefined;
   S.authReady = true;
+  S.logDraft = undefined;
+  S.liveWorkout = undefined;
+  S.activeModal = null;
+  S.syncJob = undefined;
+  S.aiJob = undefined;
+  S.aiQuota = undefined;
+  S.lastSync = undefined;
   S.settings = demo.settings;
   S.strength = demo.strength;
   S.cardio = demo.cardio;
@@ -454,7 +478,7 @@ window.addEventListener('hashchange', () => {
 
 window.addEventListener('online', () => {
   renderChrome();
-  if (!S.demoMode) syncCtrl.queueSync();
+  if (!S.demoMode) void syncCtrl.runSync(false, { ignoreBackoff: true });
 });
 window.addEventListener('offline', () => renderChrome());
 

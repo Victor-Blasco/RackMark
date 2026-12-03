@@ -61,6 +61,7 @@ export function InlineTargetEditor({ exName, sets, reps, restSec, onSave }: Inli
 
   const onKeyDown = (e: KeyboardEvent) => {
     e.stopPropagation();
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       commit();
@@ -75,15 +76,61 @@ export function InlineTargetEditor({ exName, sets, reps, restSec, onSave }: Inli
   };
 
   return (
-    <div class="inline-flex flex-wrap items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
-      <input type="number" min="1" max="20" inputMode="numeric" aria-label={`Series objetivo de ${exName}`} class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-bold tabular-nums" value={setsVal} onInput={(e) => setSetsVal(e.currentTarget.value)} />
+    <div class="inline-flex flex-wrap items-center gap-1 shrink-0" onKeyDown={onKeyDown}>
+      <input
+        type="number"
+        min="1"
+        max="20"
+        inputMode="numeric"
+        aria-label={`Series objetivo de ${exName}`}
+        class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-bold tabular-nums"
+        value={setsVal}
+        onInput={(e) => setSetsVal(e.currentTarget.value)}
+      />
       <span class="text-xs text-gray-400" aria-hidden="true">×</span>
-      <input type="number" min="1" max="60" inputMode="numeric" aria-label={`Repeticiones objetivo de ${exName}`} class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-bold tabular-nums" value={repsVal} onInput={(e) => setRepsVal(e.currentTarget.value)} />
+      <input
+        type="number"
+        min="1"
+        max="60"
+        inputMode="numeric"
+        aria-label={`Repeticiones objetivo de ${exName}`}
+        class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-bold tabular-nums"
+        value={repsVal}
+        onInput={(e) => setRepsVal(e.currentTarget.value)}
+      />
       <span class="text-xs text-gray-400 ml-0.5" aria-hidden="true">·</span>
-      <input type="number" min="0" max="15" inputMode="numeric" placeholder="1" aria-label={`Minutos de descanso de ${exName}`} class="inp min-h-[44px] sm:min-h-[30px] w-10 px-1 py-0 text-center text-base sm:text-xs font-semibold tabular-nums" value={restMin} onInput={(e) => setRestMin(e.currentTarget.value)} />
+      <input
+        type="number"
+        min="0"
+        max="15"
+        inputMode="numeric"
+        placeholder="1"
+        aria-label={`Minutos de descanso de ${exName}`}
+        class="inp min-h-[44px] sm:min-h-[30px] w-10 px-1 py-0 text-center text-base sm:text-xs font-semibold tabular-nums"
+        value={restMin}
+        onInput={(e) => setRestMin(e.currentTarget.value)}
+      />
       <span class="text-xs text-gray-400" aria-hidden="true">:</span>
-      <input type="number" min="0" max="59" step="5" inputMode="numeric" placeholder="30" aria-label={`Segundos de descanso de ${exName}`} class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-semibold tabular-nums" value={restRem} onInput={(e) => setRestRem(e.currentTarget.value)} />
-      <button type="button" aria-label={`Guardar objetivo de ${exName}`} class="btn-primary-sm min-h-[44px] sm:min-h-[30px] px-2.5 text-xs font-bold" onClick={commit}>OK</button>
+      <input
+        type="number"
+        min="0"
+        max="59"
+        step="5"
+        inputMode="numeric"
+        placeholder="30"
+        aria-label={`Segundos de descanso de ${exName}`}
+        class="inp min-h-[44px] sm:min-h-[30px] w-11 px-1 py-0 text-center text-base sm:text-xs font-semibold tabular-nums"
+        value={restRem}
+        onInput={(e) => setRestRem(e.currentTarget.value)}
+      />
+      <button
+        type="button"
+        aria-label={`Guardar objetivo de ${exName}`}
+        class="btn-primary-sm min-h-[44px] sm:min-h-[30px] px-2.5 text-xs font-bold"
+        onClick={commit}
+      >
+        OK
+      </button>
     </div>
   );
 }

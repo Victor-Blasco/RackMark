@@ -53,7 +53,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
       >
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h3 id="exModalTitle" class="text-base font-extrabold text-white">Crear nuevo ejercicio</h3>
+            <h2 id="exModalTitle" class="text-base font-extrabold text-white">Crear nuevo ejercicio</h2>
             <p class="text-xs text-gray-400">Se añadirá a tu biblioteca muscular y podrás asignarlo a una rutina.</p>
           </div>
           <button type="button" aria-label="Cerrar modal" class="icon-btn" onClick={onClose}>

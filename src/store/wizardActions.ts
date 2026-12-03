@@ -1,14 +1,13 @@
-import { putMany, saveSettings } from '../lib/db';
-import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
+import { parseDecimal } from '../lib/seed';
 import type { Measure } from '../types';
 import { todayIso, type State } from '../ui/shared';
+import { persistRecords, persistSettingsState } from './demoSafeStorage';
 import { applyRoutineTemplateToState } from './routineTemplate';
 import {
   createWizardDraft,
   daysActivityFactor,
   goalCalorieDelta,
   goalPhaseName,
-  parseWizardNum,
   resolveWizardPhases,
   type WizardDraft,
 } from './wizardSelectors';
@@ -77,8 +76,8 @@ export function createWizardActions(deps: WizardActionDeps) {
       if (!w) return;
 
       if (w.step === 1) {
-        const age = parseWizardNum(w.age);
-        const height = parseWizardNum(w.height);
+        const age = parseDecimal(w.age);
+        const height = parseDecimal(w.height);
         if (age == null || age < 12 || age > 110) {
           deps.openWizardModal({ ...w, error: 'Introduce una edad válida (12–110 años).' });
           return;
@@ -87,7 +86,7 @@ export function createWizardActions(deps: WizardActionDeps) {
           deps.openWizardModal({ ...w, error: 'Introduce una altura válida (100–250 cm).' });
           return;
         }
-        const weight = w.weight.trim() ? parseWizardNum(w.weight) : undefined;
+        const weight = w.weight.trim() ? parseDecimal(w.weight) : undefined;
         if (weight !== undefined && (weight < 25 || weight > 300)) {
           deps.openWizardModal({ ...w, error: 'Introduce un peso válido (25–300 kg).' });
           return;
@@ -106,12 +105,12 @@ export function createWizardActions(deps: WizardActionDeps) {
         applyRoutineTemplateToState(state, w.templateKey, deps.getLastRoutine, deps.setLastRoutine, deps.syncWorkoutRoutineNames, w.daysPerWeek);
       }
 
-      state.settings = {
+      const nextSettings = {
         ...state.settings,
         profile: {
           sex: w.sex,
-          age: Math.round(parseWizardNum(w.age) || state.settings.profile.age || 25),
-          height: Math.round(parseWizardNum(w.height) || state.settings.profile.height || 170),
+          age: Math.round(parseDecimal(w.age) || state.settings.profile.age || 25),
+          height: Math.round(parseDecimal(w.height) || state.settings.profile.height || 170),
           goal: w.goal,
           experience: w.experience,
           daysPerWeek: w.daysPerWeek,
@@ -122,21 +121,19 @@ export function createWizardActions(deps: WizardActionDeps) {
       };
       state.calcDraft = { ...state.calcDraft, act: daysActivityFactor(w.daysPerWeek), goal: goalCalorieDelta(w.goal) };
 
-      const weightVal = parseWizardNum(w.weight);
-      const bfVal = parseWizardNum(w.bf);
-      const waistVal = parseWizardNum(w.waist);
+      const weightVal = parseDecimal(w.weight);
+      const bfVal = parseDecimal(w.bf);
+      const waistVal = parseDecimal(w.waist);
       if (weightVal != null || bfVal != null || waistVal != null) {
         const m: Measure = { ...(state.measures.find((x) => x.date === today) ?? { date: today }) };
         if (weightVal != null && weightVal >= 20 && weightVal <= 350) m.weight = weightVal;
         if (bfVal != null && bfVal >= 2 && bfVal <= 70) m.bf = bfVal;
         if (waistVal != null && waistVal >= 35 && waistVal <= 220) m.waist = waistVal;
-        await putMany('measures', [m]);
-        markBucketUpserts('measures', [m]);
+        await persistRecords(state, 'measures', [m]);
       }
 
       state.activeModal = null;
-      await saveSettings(state.settings);
-      markSettingsDirty();
+      await persistSettingsState(state, nextSettings);
       await deps.reload();
       deps.render();
       deps.queueSync();

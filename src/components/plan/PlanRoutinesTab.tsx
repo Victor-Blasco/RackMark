@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { musclesOf } from '../../lib/analysis';
-import { ROUTINE_TEMPLATES, norm } from '../../lib/seed';
+import { ROUTINE_COLORS, ROUTINE_TEMPLATES, norm } from '../../lib/seed';
 import type { PlanActions } from '../../store/planActions';
 import { captureFlipRects, playFlipRects } from '../../ui/reorder';
 import { routineColor, routineNames, type State } from '../../ui/shared';
@@ -27,7 +27,7 @@ export function PlanRoutinesTab({ state, actions, onOpenRoutineTab }: PlanRoutin
   const routines = routineNames(s);
   const activeRoutine = state.planRoutine && routines.includes(state.planRoutine) ? state.planRoutine : (routines[0] ?? '');
   const activeIdx = Math.max(0, routines.indexOf(activeRoutine));
-  const col = activeRoutine ? routineColor(activeRoutine, s, activeIdx) : '#3B82F6';
+  const col = activeRoutine ? routineColor(activeRoutine, s, activeIdx) : ROUTINE_COLORS[0];
   const sub = activeRoutine ? s.routineMeta?.[activeRoutine]?.sub : undefined;
   const list = activeRoutine ? (s.routines[activeRoutine] ?? []) : [];
 
@@ -94,8 +94,8 @@ export function PlanRoutinesTab({ state, actions, onOpenRoutineTab }: PlanRoutin
         {activeRoutine && (
           <div key={activeRoutine} id={`plan-routine-${norm(activeRoutine)}`} class="border-b border-white/10 pb-4 scroll-mt-4">
             <div class="mb-1 flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/10">
-              <h3 class="flex items-center gap-2 text-sm font-bold min-w-0" style={{ color: col }}>
-                <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: col }} aria-hidden="true" />
+              <h3 class="flex items-center gap-2 text-sm font-bold text-white min-w-0">
+                <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
                 <span class="truncate">{activeRoutine}</span>
                 {sub && <span class="text-xs font-normal text-gray-400 truncate">· {sub}</span>}
               </h3>

@@ -1,8 +1,8 @@
 import { musclesOf, resolveName } from '../lib/analysis';
-import { deleteKey, putMany } from '../lib/db';
+import { deleteMany, putMany } from '../lib/db';
 import { CATALOG_NORM_SET, isValidIsoDate, norm } from '../lib/seed';
 import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
-import type { LiveWorkout, LogDraft, StrengthRow } from '../types';
+import type { LiveWorkout, LoadType, LogDraft, StrengthRow } from '../types';
 import { fmtDate, type State } from '../ui/shared';
 import { allExerciseNames } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
@@ -17,6 +17,23 @@ export interface CatalogMapDeps {
   saveLive?: (live?: LiveWorkout) => void;
   putStrength?: (rows: StrengthRow[]) => Promise<void>;
   deleteStrength?: (id: string) => Promise<void>;
+  deleteStrengthMany?: (ids: string[]) => Promise<void>;
+}
+
+function migrateLoadTypesKey(
+  loadTypes: State['settings']['loadTypes'],
+  fromNorm: string,
+  toNorm?: string,
+): State['settings']['loadTypes'] {
+  if (!loadTypes) return undefined;
+  const out: Record<string, LoadType> = {};
+  let moved: LoadType | undefined;
+  for (const [k, v] of Object.entries(loadTypes)) {
+    if (norm(k) === fromNorm) moved ??= v;
+    else out[k] = v;
+  }
+  if (toNorm && moved !== undefined && !(toNorm in out)) out[toNorm] = moved;
+  return Object.keys(out).length ? out : undefined;
 }
 
 function omitMatchingEntries<T>(rec: Record<string, T>, matchVal: (val: T, key: string) => boolean): Record<string, T> {
@@ -100,10 +117,13 @@ function buildRenamedSettings(
     }
     nextAi = { ...settings.ai, byExercise: nextByEx };
   }
+  const nextLoadTypes = migrateLoadTypesKey(settings.loadTypes, oldNorm, newNorm);
+  const { loadTypes: _prevLoadTypes, ...settingsBase } = settings;
   const nextSettings: State['settings'] = {
-    ...settings,
+    ...settingsBase,
     routines: nextRoutines, notes: nextNotes, muscles: nextMuscles,
     customNames: nextCustomNames, refNames: nextRefNames, aliases: nextAliases,
+    ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
     ...(nextAi ? { ai: nextAi } : {}),
   };
   if (hiddenSet.size) nextSettings.hiddenExercises = [...hiddenSet];
@@ -118,14 +138,17 @@ function buildDeletedSettings(settings: State['settings'], targetNorm: string): 
   }
   const hiddenSet = new Set((settings.hiddenExercises ?? []).map((h) => norm(h)).filter(Boolean));
   if (CATALOG_NORM_SET.has(targetNorm)) hiddenSet.add(targetNorm);
+  const nextLoadTypes = migrateLoadTypesKey(settings.loadTypes, targetNorm);
+  const { loadTypes: _prevLoadTypes, ...settingsBase } = settings;
   const nextSettings: State['settings'] = {
-    ...settings,
+    ...settingsBase,
     routines: nextRoutines,
     notes: omitMatchingEntries(settings.notes, (_v, k) => norm(k) === targetNorm),
     muscles: omitMatchingEntries(settings.muscles, (_v, k) => norm(k) === targetNorm),
     customNames: omitMatchingEntries(settings.customNames, (v) => norm(v) === targetNorm),
     refNames: omitMatchingEntries(settings.refNames, (v) => norm(v) === targetNorm),
     aliases: omitMatchingEntries(settings.aliases, (v, k) => norm(k) === targetNorm || norm(v) === targetNorm),
+    ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
     ...(settings.ai ? { ai: { ...settings.ai, byExercise: omitMatchingEntries(settings.ai.byExercise, (_v, k) => norm(k) === targetNorm) } } : {}),
   };
   if (hiddenSet.size) nextSettings.hiddenExercises = [...hiddenSet];
@@ -142,7 +165,10 @@ function buildDeletedSettings(settings: State['settings'], targetNorm: string): 
 export function createCatalogMapActions(deps: CatalogMapDeps) {
   const state = () => deps.getState();
   const putStrength = deps.putStrength ?? ((rows: StrengthRow[]) => putMany('strength', rows));
-  const deleteStrength = deps.deleteStrength ?? ((id: string) => deleteKey('strength', id));
+  const deleteStrengthMany = deps.deleteStrengthMany
+    ?? (deps.deleteStrength
+      ? async (ids: string[]) => { for (const id of ids) await deps.deleteStrength!(id); }
+      : (ids: string[]) => deleteMany('strength', ids));
 
   return {
     async assignRefName(ref: string, val: string) {
@@ -205,8 +231,10 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
         return row;
       });
       if (updatedRows.length) {
-        await putStrength(updatedRows);
-        markBucketUpserts('strength', updatedRows);
+        if (!S.demoMode) {
+          await putStrength(updatedRows);
+          markBucketUpserts('strength', updatedRows);
+        }
         S.strength = nextStrength;
       }
 
@@ -268,8 +296,10 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       const curS = state();
       const rowsToDelete = curS.strength.filter((r) => norm(resolveName(r.ref, curS.settings)) === targetNorm);
       if (rowsToDelete.length) {
-        for (const r of rowsToDelete) await deleteStrength(r.id);
-        markBucketDeletes('strength', rowsToDelete.map((r) => ({ key: r.id, date: r.date })));
+        if (!curS.demoMode) {
+          await deleteStrengthMany(rowsToDelete.map((r) => r.id));
+          markBucketDeletes('strength', rowsToDelete.map((r) => ({ key: r.id, date: r.date })));
+        }
         const delIds = new Set(rowsToDelete.map((r) => r.id));
         curS.strength = curS.strength.filter((r) => !delIds.has(r.id));
       }
@@ -347,7 +377,15 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       S.sel = nextSel;
       const rename = <T extends { exercises: { name: string }[] }>(b?: T): T | undefined =>
         b && { ...b, exercises: b.exercises.map((e) => (norm(e.name) === norm(from) ? { ...e, name: target } : e)) };
-      S.settings = { ...S.settings, aliases: nextAliases, routines: nextRoutines, notes: nextNotes };
+      const nextLoadTypes = migrateLoadTypesKey(S.settings.loadTypes, norm(from), norm(target));
+      const { loadTypes: _prevLoadTypes, ...settingsBase } = S.settings;
+      S.settings = {
+        ...settingsBase,
+        aliases: nextAliases,
+        routines: nextRoutines,
+        notes: nextNotes,
+        ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
+      };
       if (S.liveWorkout) {
         S.liveWorkout = rename(S.liveWorkout);
         deps.saveLive?.(S.liveWorkout);
