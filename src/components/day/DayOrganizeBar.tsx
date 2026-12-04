@@ -70,7 +70,7 @@ export function DayOrganizeBar({
           class="text-xs font-semibold text-gray-400 hover:text-white underline-offset-4 hover:underline min-h-[44px] sm:min-h-0 px-1"
           onClick={onOpenCatalog}
         >
-          Catálogo y músculos →
+          Catálogo de ejercicios →
         </button>
       </div>
 

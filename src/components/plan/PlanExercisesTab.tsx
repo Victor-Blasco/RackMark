@@ -49,7 +49,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
       )}
 
       <div class="min-w-0 space-y-3">
-        <div class="space-y-2">
+        <div data-tour="plan-catalog-head" class="space-y-2">
           <div>
             <h2 class="font-bold text-white tabular-nums">Músculos por ejercicio ({allNames.length})</h2>
             <p class="text-xs text-gray-400">Toca un ejercicio para elegir su músculo principal (1 serie) y secundarios (0,5 series c/u).</p>

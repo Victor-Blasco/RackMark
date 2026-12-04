@@ -42,6 +42,10 @@ export type PlanTab = 'routines' | 'exercises' | 'phases';
 export interface TourState {
   stepIdx: number;
   returnTab: string;
+  /** Sesión en vivo previa del usuario, guardada en memoria durante el tour para restaurarla al cerrar. */
+  savedLiveWorkout?: LiveWorkout;
+  /** Pestaña previa de `planTab` para restaurarla al cerrar. */
+  savedPlanTab?: PlanTab;
 }
 
 export interface DateBounds {

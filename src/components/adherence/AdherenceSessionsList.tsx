@@ -45,7 +45,14 @@ export function AdherenceSessionsList({
     if (weekFilter) setFilterId('all');
   }, [rangeLabel, weekFilter]);
 
-  if (!sessions.length) return null;
+  if (!sessions.length) {
+    return (
+      <section id="adherence-sessions" class="space-y-3 scroll-mt-4">
+        <h2 class="font-bold text-white tabular-nums">Sesiones recientes (0)</h2>
+        <p class="text-xs text-gray-400">Todavía no hay sesiones registradas en {rangeLabel}.</p>
+      </section>
+    );
+  }
 
   const activeFilter = filters.some((f) => f.id === filterId) ? filterId : 'all';
   const activeFilterLabel = filters.find((f) => f.id === activeFilter)?.label ?? 'este filtro';

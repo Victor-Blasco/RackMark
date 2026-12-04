@@ -842,7 +842,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(sideHtml).not.toContain('Plan y rutinas');
     expect(sideHtml).not.toContain('Editor de rutinas');
     expect(sideHtml).toContain('Nueva rutina');
-    expect(sideHtml).toContain('Catálogo y músculos');
+    expect(sideHtml).toContain('Ejercicios');
     expect(sideHtml).toContain('Fases del bloque');
     expect(sideHtml).toMatch(/aria-current="page"[^>]*>.*?Fases del bloque/s);
 
@@ -1542,7 +1542,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       }),
     );
     expect(orgHtml).toContain('+ Añadir ejercicio');
-    expect(orgHtml).toContain('Catálogo y músculos →');
+    expect(orgHtml).toContain('Catálogo de ejercicios →');
 
     const simInlineHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
     expect(simInlineHtml).toContain('Simulador de volumen semanal');

@@ -101,7 +101,7 @@ export function Sidebar({
             )}
             <button type="button" aria-current={state.tab === 'plan' && activePlanTab === 'exercises' ? 'page' : undefined} class={`nav-item ${state.tab === 'plan' && activePlanTab === 'exercises' ? 'nav-item-on' : ''}`} onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}>
               <Icon name="barbell" className="h-4 w-4" />
-              <span class="flex-1 truncate text-left">Catálogo y músculos</span>
+              <span class="flex-1 truncate text-left">Ejercicios</span>
               {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
             </button>
           </div>

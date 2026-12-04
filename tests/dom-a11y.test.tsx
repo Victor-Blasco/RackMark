@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastBanner } from '../src/components/common/ToastBanner';
+import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
@@ -378,5 +379,44 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       expect(queryByRole('status')).toBeNull();
       expect(fileInput.disabled).toBe(false);
     });
+  });
+
+  it('AppTourOverlay renderiza máscara SVG redondeada, velo suave 0.45 y anillo sin transition-all', async () => {
+    const target = document.createElement('section');
+    target.setAttribute('data-tour', 'home-main');
+    target.getBoundingClientRect = () =>
+      ({
+        top: 80,
+        left: 24,
+        right: 360,
+        bottom: 240,
+        width: 336,
+        height: 160,
+        x: 24,
+        y: 80,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    document.body.appendChild(target);
+
+    try {
+      const { container } = render(
+        <AppTourOverlay stepIdx={0} onPrev={() => {}} onNext={() => {}} onSkip={() => {}} />,
+      );
+
+      await waitFor(() => {
+        const mask = container.querySelector('svg mask#tour-spotlight-mask');
+        expect(mask).not.toBeNull();
+        const cutout = mask?.querySelector('rect[fill="black"]');
+        expect(cutout?.getAttribute('rx')).toBe('16');
+        expect(cutout?.getAttribute('ry')).toBe('16');
+        const backdrop = container.querySelector('svg rect[mask="url(#tour-spotlight-mask)"]');
+        expect(backdrop?.getAttribute('fill')).toBe('rgba(0, 0, 0, 0.45)');
+        const ring = container.querySelector('.pointer-events-none');
+        expect(ring?.className).not.toContain('transition-all');
+        expect(container.innerHTML).not.toContain('bg-black/75');
+      });
+    } finally {
+      target.remove();
+    }
   });
 });

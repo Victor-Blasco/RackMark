@@ -16,13 +16,13 @@ interface RoutineDayPickerProps {
  */
 export function RoutineDayPicker({ items, onStartWorkout, onGoToLog }: RoutineDayPickerProps) {
   return (
-    <div data-tour="train-picker" class="mx-auto max-w-xl space-y-5 py-1">
+    <div class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
         <h1 class="text-xl font-extrabold text-white">Iniciar entrenamiento</h1>
         <p class="text-sm text-gray-400">Elige qué toca hoy. Verás un ejercicio cada vez con peso, reps y descanso.</p>
       </div>
 
-      <div class="divide-y divide-white/10 border-y border-white/10">
+      <div data-tour="train-picker-list" class="divide-y divide-white/10 border-y border-white/10">
         {items.map((item) => (
           <button
             key={item.day}
@@ -64,6 +64,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog }: RoutineDa
 
       <div class="pt-1 text-center">
         <button
+          data-tour="train-log-btn"
           type="button"
           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onGoToLog}

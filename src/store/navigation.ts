@@ -21,7 +21,7 @@ export const TRAIN_TABS = [
 ];
 
 export const PLAN_TABS: { id: PlanTab; label: string; shortLabel: string; icon: IconName }[] = [
-  { id: 'exercises', label: 'Catálogo y músculos', shortLabel: 'Catálogo', icon: 'barbell' },
+  { id: 'exercises', label: 'Ejercicios', shortLabel: 'Ejercicios', icon: 'barbell' },
   { id: 'phases', label: 'Fases del bloque', shortLabel: 'Fases', icon: 'calendar' },
 ];
 
@@ -55,7 +55,7 @@ export function activeTabTitle(state: State): string {
   if (state.tab === 'workout' && state.liveWorkout) return 'Entreno en vivo';
   if (state.tab === 'plan') {
     if (state.planTab === 'phases') return 'Fases del bloque';
-    if (!state.planTab || state.planTab === 'exercises') return 'Catálogo y músculos';
+    if (!state.planTab || state.planTab === 'exercises') return 'Catálogo de ejercicios';
   }
   return TAB_TITLES[state.tab] ?? (isRoutineTab(state, state.tab) ? `Rutina ${state.tab}` : 'RackMark');
 }

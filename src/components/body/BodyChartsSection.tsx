@@ -62,7 +62,7 @@ export function BodyChartsSection({
   onChangePerimeter,
 }: BodyChartsSectionProps) {
   return (
-    <div class={`grid grid-cols-1 gap-6 ${hasAnyPerim ? 'lg:grid-cols-2' : ''} pb-5 border-b border-white/10`}>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 pb-5 border-b border-white/10">
       <div class="min-w-0 space-y-2">
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-bold text-white tabular-nums">Composición corporal ({compCount} registros)</h2>
@@ -81,39 +81,40 @@ export function BodyChartsSection({
         {compCount > 0 && compCfg ? (
           <div class="chart-box"><ChartCanvas id="c-comp" config={compCfg} /></div>
         ) : (
-          <p class="py-12 text-center text-sm text-gray-400">
-            {totalMeasures > 0
-              ? `Sin mediciones en ${rangeLabel}.`
-              : 'Añade tu peso o % de grasa arriba para ver la evolución.'}
-          </p>
+          <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <p class="text-sm font-semibold text-gray-300">
+              {totalMeasures > 0 ? `Sin datos de composición corporal en ${rangeLabel}` : 'Sin mediciones todavía'}
+            </p>
+            <p class="text-xs text-gray-400">Añade tu peso o % de grasa arriba para ver la evolución.</p>
+          </div>
         )}
       </div>
 
-      {hasAnyPerim && (
-        <div class="min-w-0 space-y-2">
-          <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <h2 class="font-bold text-white">Medidas con cinta (cm)</h2>
-            <select
-              class="inp max-w-full sm:w-auto"
-              aria-label="Grupo de perímetros"
-              value={activePerimeter}
-              onChange={(e) => onChangePerimeter(e.currentTarget.value)}
-            >
-              {Object.entries(PERIM).map(([k, v]) => (
-                <option key={k} value={k} selected={k === activePerimeter}>{v.label}</option>
-              ))}
-            </select>
-          </div>
-          {perimCfg ? (
-            <div class="chart-box"><ChartCanvas id="c-perim" config={perimCfg} /></div>
-          ) : (
-            <p class="py-12 text-center text-sm text-gray-400">
-              Sin registros en {perimeterLabel.toLowerCase()}
-              {hasFilter ? ` (${rangeLabel})` : ''}. Puedes añadir medidas con cinta arriba si las controlas.
-            </p>
-          )}
+      <div class="min-w-0 space-y-2">
+        <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <h2 class="font-bold text-white">Medidas con cinta (cm)</h2>
+          <select
+            class="inp max-w-full sm:w-auto"
+            aria-label="Grupo de perímetros"
+            value={activePerimeter}
+            onChange={(e) => onChangePerimeter(e.currentTarget.value)}
+          >
+            {Object.entries(PERIM).map(([k, v]) => (
+              <option key={k} value={k} selected={k === activePerimeter}>{v.label}</option>
+            ))}
+          </select>
         </div>
-      )}
+        {hasAnyPerim && perimCfg ? (
+          <div class="chart-box"><ChartCanvas id="c-perim" config={perimCfg} /></div>
+        ) : (
+          <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <p class="text-sm font-semibold text-gray-300">
+              Sin datos en {perimeterLabel.toLowerCase()}{hasFilter ? ` (${rangeLabel})` : ''}
+            </p>
+            <p class="text-xs text-gray-400">Puedes añadir medidas con cinta desde el botón superior.</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

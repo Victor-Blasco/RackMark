@@ -6,17 +6,26 @@ import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
 import { TourPromptModal } from '../src/components/modals/TourPromptModal';
 import { loadSettings, wipeAll } from '../src/lib/db';
 import { DEFAULT_SETTINGS } from '../src/lib/seed';
+import { activeTabTitle, PLAN_TABS } from '../src/store/navigation';
 import { createTourActions } from '../src/store/tourActions';
-import { hasSeenTour, TOUR_STEPS, TOUR_STORAGE_KEY } from '../src/store/tourSteps';
+import {
+  buildTourDemoLiveWorkout,
+  hasSeenTour,
+  TOUR_STEPS,
+  TOUR_STORAGE_KEY,
+} from '../src/store/tourSteps';
 import { createWizardActions } from '../src/store/wizardActions';
 import { createWizardDraft } from '../src/store/wizardSelectors';
+import { initLiveWorkout } from '../src/store/workoutSelectors';
 import { AdherenceView } from '../src/views/AdherenceView';
+import { BodyView } from '../src/views/BodyView';
 import { DataView } from '../src/views/DataView';
 import { DayRoutineView } from '../src/views/DayRoutineView';
 import { HomeView } from '../src/views/HomeView';
 import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
 import { PlanView } from '../src/views/PlanView';
 import { SettingsView } from '../src/views/SettingsView';
+import { VolumeView } from '../src/views/VolumeView';
 import { makeTestState } from './helpers/makeState';
 
 function stubMemoryStorage(): Map<string, string> {
@@ -43,41 +52,86 @@ describe('Tutorial guiado interactivo (tour)', () => {
     await wipeAll();
   });
 
-  it('recorre los 6 pasos, resuelve la primera rutina o plan y restaura la pestaña origen', () => {
-    const state = makeTestState({ tab: 'settings', activeModal: { type: 'tourPrompt' } });
+  it('recorre los 9 pasos, activa entreno demo temporal en paso 4, fija planTab en paso 6 y restaura todo al cerrar', () => {
+    const initialLive = initLiveWorkout(makeTestState(), 'Push');
+    const state = makeTestState({
+      tab: 'settings',
+      planTab: 'phases',
+      liveWorkout: initialLive,
+      activeModal: { type: 'tourPrompt' },
+    });
     const tabs: string[] = [];
     const toasts: string[] = [];
-    let renders = 0;
 
     const tour = createTourActions({
       getState: () => state,
       setTab: (tab) => {
         state.tab = tab;
         tabs.push(tab);
-        renders += 1;
       },
-      render: () => {
-        renders += 1;
-      },
+      render: () => {},
       toast: (msg) => toasts.push(msg),
     });
 
     tour.start();
+    expect(TOUR_STEPS).toHaveLength(9);
     expect(state.activeModal).toBeNull();
-    expect(state.tour).toEqual({ stepIdx: 0, returnTab: 'settings' });
+    expect(state.tour?.stepIdx).toBe(0);
+    expect(state.tour?.returnTab).toBe('settings');
+    expect(state.liveWorkout).toBeUndefined();
     expect(state.tab).toBe('home');
 
     tour.prev();
     expect(state.tour?.stepIdx).toBe(0);
 
-    for (let i = 1; i < TOUR_STEPS.length; i += 1) {
+    // Avanzar paso 1 -> 2 -> 3 -> 4 (demoLive)
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(1);
+    expect(state.tab).toBe('workout');
+    expect(state.liveWorkout).toBeUndefined();
+
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(2);
+    expect(state.tab).toBe('workout');
+    expect(state.liveWorkout).toBeUndefined();
+
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(3);
+    expect(state.tab).toBe('workout');
+    expect(state.liveWorkout).toBeDefined();
+    expect(state.liveWorkout?.exercises.length).toBeGreaterThan(0);
+
+    // Paso 5 (rutina) limpia el demoLive temporal
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(4);
+    expect(state.liveWorkout).toBeUndefined();
+
+    // Paso 6 (catálogo) activa planTab = 'exercises'
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(5);
+    expect(state.tab).toBe('plan');
+    expect(state.planTab).toBe('exercises');
+
+    // Avanzar hasta paso 9
+    for (let i = 6; i < TOUR_STEPS.length; i += 1) {
       tour.next();
       expect(state.tour?.stepIdx).toBe(i);
     }
 
     const firstRoutine = Object.keys(state.settings.routines)[0];
-    expect(tabs).toEqual(['home', 'workout', firstRoutine, 'adherence', 'data', 'settings']);
+    expect(tabs).toEqual([
+      'home',
+      'workout',
+      'workout',
+      'workout',
+      firstRoutine,
+      'plan',
+      'adherence',
+      'data',
+      'settings',
+    ]);
 
+    // Retroceder y finalizar restaura tab, liveWorkout y planTab previos
     tour.prev();
     expect(state.tour?.stepIdx).toBe(TOUR_STEPS.length - 2);
     expect(state.tab).toBe('data');
@@ -88,24 +142,27 @@ describe('Tutorial guiado interactivo (tour)', () => {
     tour.next();
     expect(state.tour).toBeUndefined();
     expect(state.tab).toBe('settings');
+    expect(state.liveWorkout).toBe(initialLive);
+    expect(state.planTab).toBe('phases');
     expect(hasSeenTour()).toBe(true);
     expect(toasts.at(-1)).toMatch(/Tutorial completado/);
-    expect(renders).toBeGreaterThan(5);
   });
 
-  it('permite omitir en cualquier momento y sigue rutinas personalizadas', () => {
-    const customSettings = {
+  it('genera sesión demo sintética en memoria si las rutinas están vacías y permite omitir en cualquier momento', () => {
+    const emptyRoutinesSettings = {
       ...structuredClone(DEFAULT_SETTINGS),
-      routines: { Torso: [{ name: 'Press de banca', sets: 4, reps: 8 }] },
-      routineMeta: { Torso: { color: '#2DD4BF' } },
+      routines: { Vacia: [] },
     };
-    const state = makeTestState({ tab: 'body', settings: customSettings });
-    const tabs: string[] = [];
+    const emptyState = makeTestState({ tab: 'body', settings: emptyRoutinesSettings });
+    const demoLive = buildTourDemoLiveWorkout(emptyState);
+    expect(demoLive.day).toBe('Ejemplo');
+    expect(demoLive.exercises[0]?.name).toBe('Press de banca');
 
+    const tabs: string[] = [];
     const tour = createTourActions({
-      getState: () => state,
+      getState: () => emptyState,
       setTab: (tab) => {
-        state.tab = tab;
+        emptyState.tab = tab;
         tabs.push(tab);
       },
       render: () => {},
@@ -113,13 +170,15 @@ describe('Tutorial guiado interactivo (tour)', () => {
     });
 
     tour.start();
-    tour.next();
-    tour.next();
-    expect(tabs.at(-1)).toBe('Torso');
+    tour.next(); // step 2
+    tour.next(); // step 3
+    tour.next(); // step 4 (demoLive con rutina sintética)
+    expect(emptyState.liveWorkout?.day).toBe('Ejemplo');
 
     tour.skip();
-    expect(state.tour).toBeUndefined();
-    expect(state.tab).toBe('body');
+    expect(emptyState.tour).toBeUndefined();
+    expect(emptyState.liveWorkout).toBeUndefined();
+    expect(emptyState.tab).toBe('body');
     expect(hasSeenTour()).toBe(true);
   });
 
@@ -181,10 +240,13 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(state.activeModal).toBeNull();
   });
 
-  it('renderiza TourPromptModal, AppTourOverlay y todas las anclas data-tour en vistas vacías y Ajustes', () => {
+  it('renderiza anclas data-tour, textos renovados, Ejercicios/Catálogo de ejercicios y overlay sin bg-black/75', () => {
+    expect(TOUR_STEPS[7]?.body).toContain('Importa tus datos');
+    expect(PLAN_TABS.find((t) => t.id === 'exercises')?.label).toBe('Ejercicios');
+    expect(activeTabTitle(makeTestState({ tab: 'plan', planTab: 'exercises' }))).toBe('Catálogo de ejercicios');
+
     const promptHtml = renderToString(h(TourPromptModal, { onStartTour: () => {}, onDismiss: () => {} }));
     expect(promptHtml).toContain('¡Perfil listo!');
-    expect(promptHtml).toContain('recorrido rápido');
     expect(promptHtml).toContain('Empezar tour');
     expect(promptHtml).toContain('Ahora no');
 
@@ -194,8 +256,8 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(step0Html).toContain('role="dialog"');
     expect(step0Html).toContain('aria-modal="true"');
     expect(step0Html).toContain(`Paso 1 de ${TOUR_STEPS.length}`);
-    expect(step0Html).toContain('Siguiente');
-    expect(step0Html).toContain('Omitir');
+    expect(step0Html).not.toContain('bg-black/75');
+    expect(step0Html).not.toContain('backdrop-blur');
 
     const lastHtml = renderToString(
       h(AppTourOverlay, {
@@ -208,19 +270,44 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(lastHtml).toContain('Empezar a entrenar');
 
     const emptyState = makeTestState();
+    const demoLiveState = makeTestState({ liveWorkout: buildTourDemoLiveWorkout(emptyState) });
     const homeHtml = renderToString(h(HomeView, { state: emptyState }));
-    const trainHtml = renderToString(h(LiveWorkoutView, { state: emptyState }));
+    const pickerHtml = renderToString(h(LiveWorkoutView, { state: emptyState }));
+    const liveActiveHtml = renderToString(h(LiveWorkoutView, { state: demoLiveState }));
     const routineHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...emptyState, tab: 'Push' } }));
-    const planHtml = renderToString(h(PlanView, { state: emptyState }));
+    const planHtml = renderToString(h(PlanView, { state: emptyState, forcedTab: 'exercises' }));
     const adherenceHtml = renderToString(h(AdherenceView, { state: emptyState }));
     const dataHtml = renderToString(h(DataView, { state: emptyState }));
     const settingsHtml = renderToString(h(SettingsView, { state: emptyState }));
 
     expect(homeHtml).toContain('data-tour="home-main"');
-    expect(trainHtml).toContain('data-tour="train-picker"');
-    expect(routineHtml).toContain('data-tour="routine-main"');
-    expect(planHtml).toContain('data-tour="routine-main"');
+    expect(pickerHtml).toContain('data-tour="train-picker-list"');
+    expect(pickerHtml).toContain('data-tour="train-log-btn"');
+    expect(liveActiveHtml).toContain('data-tour="live-active-ex"');
+    expect(routineHtml).toContain('data-tour="routine-header"');
+    expect(planHtml).toContain('Catálogo de ejercicios');
+    expect(planHtml).toContain('data-tour="plan-catalog-head"');
     expect(adherenceHtml).toContain('data-tour="analytics-main"');
+    expect(adherenceHtml).toContain('+ Añadir sueño / pasos de este día');
+    expect(adherenceHtml).toContain('Media semanal');
+    expect(adherenceHtml).toContain('Sueño medio');
+    expect(adherenceHtml).toContain('Pasos diarios');
+    expect(adherenceHtml).toContain('Sin datos de sueño');
+    expect(adherenceHtml).toContain('Sin datos de pasos');
+    expect(adherenceHtml).toContain('Sesiones recientes (0)');
+    expect(adherenceHtml).not.toContain('<canvas');
+
+    const bodyHtml = renderToString(h(BodyView, { state: emptyState }));
+    expect(bodyHtml).toContain('Composición corporal (0 registros)');
+    expect(bodyHtml).toContain('Medidas con cinta (cm)');
+    expect(bodyHtml).toContain('Sin mediciones todavía');
+    expect(bodyHtml).not.toContain('<canvas');
+
+    const volumeHtml = renderToString(h(VolumeView, { state: emptyState }));
+    expect(volumeHtml).toContain('Rango óptimo');
+    expect(volumeHtml).toContain('Series efectivas por músculo y semana');
+    expect(volumeHtml).toContain('Sin datos de tendencia');
+    expect(volumeHtml).not.toContain('<canvas');
     expect(dataHtml).toContain('data-tour="data-import"');
     expect(settingsHtml).toContain('data-tour="settings-tour"');
     expect(settingsHtml).toContain('Ver tutorial');

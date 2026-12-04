@@ -15,7 +15,7 @@ interface PlanViewProps {
 
 const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
   exercises: {
-    title: 'Catálogo y músculos',
+    title: 'Catálogo de ejercicios',
     desc: 'Gestiona los músculos del catálogo, fusiona variantes y resuelve ejercicios pendientes.',
   },
   phases: {
@@ -39,7 +39,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const meta = HEADER_META[tab];
 
   return (
-    <div data-tour="routine-main" class="space-y-5">
+    <div class="space-y-5">
       {tab === 'routines' && (
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 lg:border-b-0 lg:pb-0">
           <button

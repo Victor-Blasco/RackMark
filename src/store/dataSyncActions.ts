@@ -139,7 +139,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           deps.toast(
             `Importado: ${parts.join(', ')}.${
               unresolvedCustomIds.length
-                ? ` Faltan nombres personalizados para ${unresolvedCustomIds.length} ejercicios. Puedes asignarles nombre desde Catálogo y músculos o volver a exportar el ZIP completo desde Samsung Health.`
+                ? ` Faltan nombres personalizados para ${unresolvedCustomIds.length} ejercicios. Puedes asignarles nombre desde Catálogo de ejercicios o volver a exportar el ZIP completo desde Samsung Health.`
                 : ''
             }`,
           );

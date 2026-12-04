@@ -63,7 +63,7 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
   };
 
   return (
-    <section class="pb-5 border-b border-white/10">
+    <section data-tour="analytics-main" class="pb-5 border-b border-white/10">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <div class="lg:col-span-7 space-y-3">
           <MonthCalendarGrid

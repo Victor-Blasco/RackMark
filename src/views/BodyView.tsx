@@ -69,8 +69,9 @@ export function BodyView({ state: propState }: BodyViewProps) {
           ) : (
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="block text-sm font-semibold text-white">Aún no hay mediciones</span>
-                <span class="block text-xs text-gray-400">Registra peso, % graso o perímetros para seguir tu tendencia.</span>
+                <span class="block text-xs text-gray-400">Último registro</span>
+                <span class="tabular-nums text-lg font-extrabold text-white">—</span>
+                <span class="block text-xs text-gray-400">Sin mediciones aún</span>
               </div>
               <button type="button" class="btn-primary min-h-[44px]" onClick={() => analytics.openMeasureModal()}>
                 + Registrar primera medición

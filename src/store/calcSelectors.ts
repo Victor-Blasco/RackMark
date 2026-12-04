@@ -83,9 +83,12 @@ export function buildCalcViewModel(state: State) {
 
   const actNum = parseFloat(cAct) || 1.55;
   const deltaNum = parseInt(cGoal, 10) || 0;
-  const proteinNum = parseFloat(cProtein) || 2.2;
-  const fatNum = parseFloat(cFat) || 1;
-  const mealsNum = parseInt(cMeals, 10) || 4;
+  const rawProtein = parseFloat(cProtein);
+  const rawFat = parseFloat(cFat);
+  const rawMeals = parseInt(cMeals, 10);
+  const proteinNum = Math.max(1.0, Math.min(2.2, Number.isFinite(rawProtein) ? rawProtein : 2.2));
+  const fatNum = Math.max(0.6, Math.min(1.5, Number.isFinite(rawFat) ? rawFat : 1.0));
+  const mealsNum = [2, 3, 4, 5, 6].includes(rawMeals) ? rawMeals : 4;
   const nutrition = calculateNutrition(w, bf, actNum, deltaNum, proteinNum, fatNum, mealsNum);
   const deltaSign = deltaNum > 0 ? '+' : '';
   const projectionText = formatWeeklyProjection(nutrition.weeklyProjectionKg);

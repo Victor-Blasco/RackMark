@@ -35,23 +35,11 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
     if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
   }, [vm.weeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
 
-  if (!vm.hasStrength) {
-    return (
-      <div class="space-y-5">
-        <ViewHeader
-          title="Volumen semanal"
-          subtitle="Series efectivas por grupo muscular y tendencia histórica."
-        />
-        <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />
-      </div>
-    );
-  }
-
   return (
     <div class="space-y-5">
       <ViewHeader
         title="Volumen semanal"
-        subtitle={`Series efectivas por grupo muscular · ${vm.weeks.length} semanas (${vm.bounds.label}).`}
+        subtitle={`Series efectivas por grupo muscular · ${vm.weeks.length} ${vm.weeks.length === 1 ? 'semana' : 'semanas'} (${vm.bounds.label}).`}
         right={
           <RangePicker
             active={vm.bounds.key}
@@ -62,6 +50,8 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           />
         }
       />
+
+      {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
       <AiInsightBanner
         state={state}
@@ -106,92 +96,106 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo para ver su tendencia o una semana para ver sus sesiones.
           {vm.weeks.length > 5 && ` · Desliza para ver las ${vm.weeks.length} semanas.`}
         </p>
-        <div
-          ref={scrollRef}
-          tabIndex={0}
-          role="region"
-          aria-label="Series efectivas por músculo y semana"
-          class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
-        >
-          <table class="w-full text-center text-xs sm:text-sm border-separate border-spacing-0">
-            <caption class="sr-only">Series efectivas por músculo y semana</caption>
-            <thead class="text-xs text-gray-400">
-              <tr>
-                <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
-                  Músculo
-                </th>
-                {vm.weeks.map((w) => (
-                  <th key={w} scope="col" class="min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
-                    <button
-                      type="button"
-                      aria-label={`${short(w)}${w === vm.curWeek ? ' (en curso)' : ''} · Ver sesiones de esta semana`}
-                      title={`Ver sesiones de la semana del ${short(w)}`}
-                      class="w-full min-h-[44px] sm:min-h-[34px] rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                      onClick={() => analytics.openSessionsFromVolume(w)}
-                    >
-                      <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
-                      {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">En curso</span>}
-                    </button>
+        {vm.weeks.length > 0 ? (
+          <div
+            ref={scrollRef}
+            tabIndex={0}
+            role="region"
+            aria-label="Series efectivas por músculo y semana"
+            class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
+          >
+            <table class="w-full text-center text-xs sm:text-sm border-separate border-spacing-0">
+              <caption class="sr-only">Series efectivas por músculo y semana</caption>
+              <thead class="text-xs text-gray-400">
+                <tr>
+                  <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                    Músculo
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {vm.muscles.map((m) => {
-                const active = m === vm.sel;
-                const activeCls = active
-                  ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
-                  : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
-                return (
-                  <tr key={m}>
-                    <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                  {vm.weeks.map((w) => (
+                    <th key={w} scope="col" class="min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
                       <button
                         type="button"
-                        aria-pressed={active ? 'true' : 'false'}
-                        class={`${MUSCLE_BTN_BASE} ${activeCls}`}
-                        onClick={() => analytics.selectMuscle(m)}
+                        aria-label={`${short(w)}${w === vm.curWeek ? ' (en curso)' : ''} · Ver sesiones de esta semana`}
+                        title={`Ver sesiones de la semana del ${short(w)}`}
+                        class="w-full min-h-[44px] sm:min-h-[34px] rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                        onClick={() => analytics.openSessionsFromVolume(w)}
                       >
-                        {m}
+                        <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
+                        {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">En curso</span>}
                       </button>
                     </th>
-                    {vm.weeks.map((w) => {
-                      const v = vm.vol.get(m)?.get(w) ?? 0;
-                      const isCurrentWeek = w === vm.curWeek;
-                      return (
-                        <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, vm.range.min, vm.range.max)}`}>
-                          {v ? (
-                            <>
-                              {r1(v)}
-                              {!isCurrentWeek && v < vm.range.min && (
-                                <>
-                                  <span class="sr-only"> (bajo)</span>
-                                  <span aria-hidden="true">↓</span>
-                                </>
-                              )}
-                              {v > vm.range.max && (
-                                <>
-                                  <span class="sr-only"> (alto)</span>
-                                  <span aria-hidden="true">↑</span>
-                                </>
-                              )}
-                            </>
-                          ) : (
-                            '·'
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {vm.muscles.map((m) => {
+                  const active = m === vm.sel;
+                  const activeCls = active
+                    ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
+                    : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
+                  return (
+                    <tr key={m}>
+                      <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                        <button
+                          type="button"
+                          aria-pressed={active ? 'true' : 'false'}
+                          class={`${MUSCLE_BTN_BASE} ${activeCls}`}
+                          onClick={() => analytics.selectMuscle(m)}
+                        >
+                          {m}
+                        </button>
+                      </th>
+                      {vm.weeks.map((w) => {
+                        const v = vm.vol.get(m)?.get(w) ?? 0;
+                        const isCurrentWeek = w === vm.curWeek;
+                        return (
+                          <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, vm.range.min, vm.range.max)}`}>
+                            {v ? (
+                              <>
+                                {r1(v)}
+                                {!isCurrentWeek && v < vm.range.min && (
+                                  <>
+                                    <span class="sr-only"> (bajo)</span>
+                                    <span aria-hidden="true">↓</span>
+                                  </>
+                                )}
+                                {v > vm.range.max && (
+                                  <>
+                                    <span class="sr-only"> (alto)</span>
+                                    <span aria-hidden="true">↑</span>
+                                  </>
+                                )}
+                              </>
+                            ) : (
+                              '·'
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div class="rounded-xl border border-dashed border-white/10 min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <p class="text-sm font-semibold text-gray-300">Sin series registradas en {vm.bounds.label}</p>
+            <p class="text-xs text-gray-400">Registra un entreno para ver el volumen efectivo por músculo y semana.</p>
+          </div>
+        )}
       </div>
 
       <div class="space-y-2">
         <h2 class="mb-2 font-bold text-white">Tendencia · {vm.sel}</h2>
-        <div class="chart-box"><ChartCanvas id="c-vol" config={vm.volChartCfg} /></div>
+        {vm.hasStrength && vm.weeks.length > 0 ? (
+          <div class="chart-box"><ChartCanvas id="c-vol" config={vm.volChartCfg} /></div>
+        ) : (
+          <div class="rounded-xl border border-dashed border-white/10 min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <p class="text-sm font-semibold text-gray-300">Sin datos de tendencia para {vm.sel}</p>
+            <p class="text-xs text-gray-400">Cuando registres sesiones verás aquí la evolución semanal.</p>
+          </div>
+        )}
       </div>
     </div>
   );

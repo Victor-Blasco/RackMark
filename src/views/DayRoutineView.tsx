@@ -54,7 +54,8 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
   );
 
   const header = (
-    <DayRoutineHeader
+    <div data-tour="routine-header">
+      <DayRoutineHeader
       day={day}
       dayColor={vm.dayColor}
       sessCount={vm.sess.length}
@@ -78,11 +79,12 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
       onChangeFrom={(val) => plan.setCustomRangeDate(day, 'from', val)}
       onChangeTo={(val) => plan.setCustomRangeDate(day, 'to', val)}
     />
+    </div>
   );
 
   if (vm.isEmpty) {
     return (
-      <div data-tour="routine-main" class="space-y-4">
+      <div class="space-y-4">
         {header}
         <div class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
           <p>Esta rutina aún no tiene ejercicios asignados.</p>
@@ -100,7 +102,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
   }
 
   return (
-    <div data-tour="routine-main" class="space-y-5">
+    <div class="space-y-5">
       {header}
 
       {organizeBar}

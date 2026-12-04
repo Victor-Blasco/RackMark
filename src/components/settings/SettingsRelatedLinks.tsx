@@ -1,7 +1,7 @@
 interface SettingsRelatedLinksProps {
   /** Abre la sección de `Datos y copias`. */
   onOpenData: () => void;
-  /** Abre `Planificación -> Catálogo y músculos`. */
+  /** Abre `Planificación -> Catálogo de ejercicios`. */
   onOpenExercises: () => void;
   /** Abre `Planificación -> Fases del bloque`. */
   onOpenPhases: () => void;
@@ -22,7 +22,7 @@ export function SettingsRelatedLinks({ onOpenData, onOpenExercises, onOpenPhases
       </div>
       <div class="flex items-center justify-between gap-3 py-3">
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-white">Catálogo y músculos</p>
+          <p class="text-sm font-semibold text-white">Catálogo de ejercicios</p>
           <p class="text-xs text-gray-400">Editar ejercicios, alias y grupos musculares.</p>
         </div>
         <button type="button" class="btn-sm shrink-0" onClick={onOpenExercises}>Abrir</button>

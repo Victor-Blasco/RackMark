@@ -30,23 +30,8 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
     return () => cancelAnimationFrame(raf);
   }, [state.adherenceScrollTs]);
 
-  if (vm.isEmpty) {
-    return (
-      <div data-tour="analytics-main" class="space-y-5">
-        <ViewHeader
-          title="Adherencia y bienestar"
-          subtitle="Constancia semanal, cardio, sueño y actividad diaria."
-        />
-        <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />
-      </div>
-    );
-  }
-
   return (
     <div class="space-y-5">
-      <div data-tour="analytics-main" class="space-y-5">
-        {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
-
       <ViewHeader
         title="Adherencia y bienestar"
         subtitle={`Constancia semanal, cardio, sueño y actividad diaria (${vm.bounds.label}).`}
@@ -60,6 +45,8 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
           />
         }
       />
+
+      {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
       <AiInsightBanner
         state={state}
@@ -97,7 +84,6 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
           </div>
         }
       />
-      </div>
 
       <AdherenceCalendar
         calendar={vm.calendar}

@@ -366,7 +366,9 @@ describe('calculadora nutricional', () => {
   it('incluye recomposición y guarda rangos seguros de actividad', () => {
     expect(NUTRITION_PHASES.find((phase) => phase.id === 'recomp')?.delta).toBe(-150);
     expect(ACTIVITY_OPTIONS.map((option) => option.factor)).toEqual([1.55, 1.65, 1.75]);
-    expect(calculateNutrition(70, 15, 99, -500, 2.4, 1.2, 5).target).toBeGreaterThan(0);
+    expect(calculateNutrition(70, 15, 99, -500, 2.2, 1.2, 5).target).toBeGreaterThan(0);
+    expect(calculateNutrition(70, 15, 1.65, 0, 1.0, 0.6, 2).perMeal.proteinG).toBe(35);
+    expect(calculateNutrition(70, 15, 1.65, 0, 2.2, 1.5, 6).perMeal.fatG).toBe(18);
   });
 
   it('recomienda actividad según fuerza reciente y pasos', () => {
@@ -397,6 +399,10 @@ describe('calculadora nutricional', () => {
     expect(html).toContain('aria-label="Fase energética"');
     expect(html).toContain('aria-label="Número de comidas"');
     expect(html).toContain('id="nuMeals"');
+    expect(html).toContain('id="nuProtein" type="range" min="1.0" max="2.2" step="0.1"');
+    expect(html).toContain('id="nuFat" type="range" min="0.6" max="1.5" step="0.1"');
+    expect(html).toContain('>2<');
+    expect(html).toContain('>6<');
     expect(html).toContain('role="radio"');
     expect(html).toContain('whitespace-nowrap');
     expect(html).toContain('items-stretch gap-3');
@@ -748,7 +754,8 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(buildBodyViewModel(activeState).hasAnyPerim).toBe(false);
     const bodyHtml = renderToString(h(BodyView, { state: activeState }));
     expect(bodyHtml.indexOf('+ Registrar peso / medidas de hoy')).toBeLessThan(bodyHtml.indexOf('Composición corporal'));
-    expect(bodyHtml).not.toContain('Medidas con cinta (cm)');
+    expect(bodyHtml).toContain('Medidas con cinta (cm)');
+    expect(bodyHtml).toContain('Sin datos en');
 
     const volHtml = renderToString(h(VolumeView, { state: activeState }));
     expect(volHtml).toContain('En curso');

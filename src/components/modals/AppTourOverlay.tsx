@@ -23,7 +23,7 @@ interface SpotRect {
   vh: number;
 }
 
-const PAD = 8;
+const PAD = 6;
 
 function clampRectToViewport(r: DOMRect, vw: number, vh: number): SpotRect | null {
   if (r.width <= 0 || r.height <= 0) return null;
@@ -58,7 +58,7 @@ function computeCardStyle(rect: SpotRect | null): Record<string, string> {
 }
 
 /**
- * Superposición guiada con spotlight nítido, fondo difuminado y tarjeta flotante accesible.
+ * Superposición guiada con recorte SVG redondeado, velo suave y tarjeta flotante accesible.
  */
 export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverlayProps) {
   const step = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
@@ -85,8 +85,10 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
       if (!el) return false;
       if (scrolledStepRef.current !== step.id) {
         scrolledStepRef.current = step.id;
-        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-        el.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+        const raw = el.getBoundingClientRect();
+        if (raw.top < 16 || raw.bottom > window.innerHeight - 16) {
+          el.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
+        }
         if (!ro && typeof ResizeObserver !== 'undefined') {
           ro = new ResizeObserver(() => updateRect());
           ro.observe(el);
@@ -127,11 +129,9 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
 
     window.addEventListener('resize', scheduleMeasure);
     window.addEventListener('scroll', scheduleMeasure, true);
-    const settleTimer = window.setTimeout(scheduleMeasure, 260);
 
     return () => {
       cancelAnimationFrame(raf);
-      window.clearTimeout(settleTimer);
       ro?.disconnect();
       mo?.disconnect();
       window.removeEventListener('resize', scheduleMeasure);
@@ -141,30 +141,47 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
 
   const cardStyle = computeCardStyle(rect);
   const progressPct = Math.round(((stepIdx + 1) / total) * 100);
-  const rightEdge = rect ? rect.left + rect.width : 0;
-  const bottomEdge = rect ? rect.top + rect.height : 0;
 
   return (
     <div id="app-tour-overlay" class="fixed inset-0 z-[60]">
       {rect ? (
         <>
-          <div aria-hidden="true" class="fixed inset-x-0 top-0 bg-black/75 backdrop-blur-[2px]" style={{ height: `${rect.top}px` }} />
-          <div aria-hidden="true" class="fixed inset-x-0 bottom-0 bg-black/75 backdrop-blur-[2px]" style={{ top: `${bottomEdge}px` }} />
-          <div aria-hidden="true" class="fixed left-0 bg-black/75 backdrop-blur-[2px]" style={{ top: `${rect.top}px`, width: `${rect.left}px`, height: `${rect.height}px` }} />
-          <div aria-hidden="true" class="fixed right-0 bg-black/75 backdrop-blur-[2px]" style={{ top: `${rect.top}px`, left: `${rightEdge}px`, height: `${rect.height}px` }} />
+          <svg aria-hidden="true" class="fixed inset-0 h-full w-full pointer-events-auto">
+            <defs>
+              <mask id="tour-spotlight-mask">
+                <rect width="100%" height="100%" fill="white" />
+                <rect
+                  x={rect.left}
+                  y={rect.top}
+                  width={rect.width}
+                  height={rect.height}
+                  rx={16}
+                  ry={16}
+                  fill="black"
+                />
+              </mask>
+            </defs>
+            <rect
+              width="100%"
+              height="100%"
+              fill="rgba(0, 0, 0, 0.45)"
+              mask="url(#tour-spotlight-mask)"
+            />
+          </svg>
           <div
             aria-hidden="true"
-            class="fixed bg-transparent"
+            class="fixed bg-transparent pointer-events-auto"
             style={{ top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px` }}
           />
           <div
+            key={step.id}
             aria-hidden="true"
-            class="fixed rounded-2xl border-2 border-electricBlue shadow-2xl pointer-events-none transition-all duration-200 motion-reduce:transition-none"
+            class="fixed rounded-2xl border-2 border-electricBlue/85 shadow-lg pointer-events-none popover-in"
             style={{ top: `${rect.top}px`, left: `${rect.left}px`, width: `${rect.width}px`, height: `${rect.height}px` }}
           />
         </>
       ) : (
-        <div aria-hidden="true" class="fixed inset-0 bg-black/75 backdrop-blur-[2px]" />
+        <div aria-hidden="true" class="fixed inset-0 bg-black/45" />
       )}
 
       <div

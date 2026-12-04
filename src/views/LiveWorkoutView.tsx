@@ -45,7 +45,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const secondarySave = vm.allDone || (!vm.currentEx && !pickerOpen);
 
   return (
-    <div data-tour="train-picker" class="mx-auto max-w-xl space-y-3">
+    <div class="mx-auto max-w-xl space-y-3">
       <div>
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
@@ -99,15 +99,17 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       )}
 
       {vm.currentEx && vm.activeCtx && (
-        <ExerciseCard
-          curIdx={vm.curIdx}
-          exercise={vm.currentEx}
-          ctx={vm.activeCtx}
-          targetRestSec={vm.activeRestSec}
-          supersetPartner={vm.supersetPartner}
-          supersetCandidates={vm.supersetCandidates}
-          actions={actions}
-        />
+        <div data-tour="live-active-ex">
+          <ExerciseCard
+            curIdx={vm.curIdx}
+            exercise={vm.currentEx}
+            ctx={vm.activeCtx}
+            targetRestSec={vm.activeRestSec}
+            supersetPartner={vm.supersetPartner}
+            supersetCandidates={vm.supersetCandidates}
+            actions={actions}
+          />
+        </div>
       )}
 
       {vm.total > 1 && (
