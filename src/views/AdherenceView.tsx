@@ -32,7 +32,7 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
 
   if (vm.isEmpty) {
     return (
-      <div class="space-y-5">
+      <div data-tour="analytics-main" class="space-y-5">
         <ViewHeader
           title="Adherencia y bienestar"
           subtitle="Constancia semanal, cardio, sueño y actividad diaria."
@@ -44,7 +44,8 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
 
   return (
     <div class="space-y-5">
-      {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
+      <div data-tour="analytics-main" class="space-y-5">
+        {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
       <ViewHeader
         title="Adherencia y bienestar"
@@ -96,6 +97,7 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
           </div>
         }
       />
+      </div>
 
       <AdherenceCalendar
         calendar={vm.calendar}
@@ -103,17 +105,16 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
         routines={vm.routines}
         settings={state.settings}
         onInspectSession={(id) => openSessionDetail(id)}
+        onOpenWellbeing={(date) => analytics.openWellbeingModal(date)}
       />
 
       <WellbeingSection
         rangeLabel={vm.bounds.label}
-        wellbeing={state.wellbeing}
         wellStats={vm.wellStats}
         sleepChartCfg={vm.sleepChartCfg}
         sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
         stepsChartCfg={vm.stepsChartCfg}
-        onSaveWellbeing={analytics.saveWellbeing}
-        onDeleteWellbeing={analytics.deleteWellbeing}
+        onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
       />
 
       <AdherenceSessionsList

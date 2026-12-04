@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import { AiInsightBanner } from '../components/common/AiInsightBanner';
-import { Collapsible } from '../components/common/Collapsible';
 import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { BodyChartsSection } from '../components/body/BodyChartsSection';
-import { MeasureForm } from '../components/body/MeasureForm';
 import { MeasuresHistoryTable } from '../components/body/MeasuresHistoryTable';
 import { useAppStore } from '../store/appStore';
 import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig } from '../store/bodySelectors';
@@ -16,7 +14,7 @@ interface BodyViewProps {
 }
 
 /**
- * Vista `Cuerpo y medidas`: composición corporal, perímetros, formulario incremental e historial.
+ * Vista `Cuerpo y medidas`: composición corporal, perímetros, gráficas e historial con edición modal.
  */
 export function BodyView({ state: propState }: BodyViewProps) {
   const { state: storeState, plan, analytics } = useAppStore();
@@ -25,11 +23,6 @@ export function BodyView({ state: propState }: BodyViewProps) {
     () => buildBodyViewModel(state),
     [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter],
   );
-  const [formOpen, setFormOpen] = useState(() => vm.ms.length === 0 || Boolean(state.measureDate));
-
-  useEffect(() => {
-    if (vm.ms.length === 0 || state.measureDate || state.measureScrollTs) setFormOpen(true);
-  }, [vm.ms.length, state.measureDate, state.measureScrollTs]);
 
   const compCfg = useMemo(
     () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures),
@@ -60,7 +53,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
         state={state}
         pattern={/composici|cuerpo|antropo/i}
         aside={
-          vm.ms.length > 0 && !formOpen ? (
+          vm.ms.length > 0 ? (
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span class="block text-xs text-gray-400">Último registro</span>
@@ -69,45 +62,23 @@ export function BodyView({ state: propState }: BodyViewProps) {
                   {vm.measuresDesc[0]?.weight != null ? ` · ${r1(vm.measuresDesc[0].weight)} kg` : ''}
                 </span>
               </div>
-              <button type="button" class="btn-primary min-h-[44px]" onClick={() => setFormOpen(true)}>
+              <button type="button" class="btn-primary min-h-[44px]" onClick={() => analytics.openMeasureModal()}>
                 + Registrar peso / medidas de hoy
               </button>
             </div>
-          ) : undefined
-        }
-      />
-
-      <Collapsible open={formOpen}>
-        <div class="space-y-2">
-          {vm.ms.length > 0 && (
-            <div class="flex justify-end">
-              <button
-                type="button"
-                class="min-h-[44px] sm:min-h-[34px] rounded-lg px-2 text-xs font-semibold text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                onClick={() => setFormOpen(false)}
-              >
-                Ocultar formulario
+          ) : (
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="block text-sm font-semibold text-white">Aún no hay mediciones</span>
+                <span class="block text-xs text-gray-400">Registra peso, % graso o perímetros para seguir tu tendencia.</span>
+              </div>
+              <button type="button" class="btn-primary min-h-[44px]" onClick={() => analytics.openMeasureModal()}>
+                + Registrar primera medición
               </button>
             </div>
-          )}
-          <MeasureForm
-            activeDate={vm.activeDate}
-            today={vm.today}
-            currentEntry={vm.currentEntry}
-            basicFields={vm.basicFields}
-            perimOpen={vm.perimOpen}
-            perimGroups={vm.perimGroups}
-            noteValue={vm.noteValue}
-            scrollSignal={state.measureScrollTs}
-            getFieldInputMeta={vm.getFieldInputMeta}
-            onChangeDate={analytics.setMeasureDate}
-            onClearDate={analytics.clearMeasureDate}
-            onTogglePerim={analytics.toggleMeasurePerim}
-            onUpdateDraft={analytics.updateMeasureDraft}
-            onSubmitMeasure={analytics.saveMeasure}
-          />
-        </div>
-      </Collapsible>
+          )
+        }
+      />
 
       <BodyChartsSection
         compCount={vm.compCount}
@@ -133,7 +104,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
         hasFilter={vm.hasFilter}
         rangeLabel={vm.bounds.label}
         tableCols={vm.tableCols}
-        activeDate={vm.activeDate}
+        activeDate={state.activeModal?.type === 'measure' ? vm.activeDate : ''}
         onEditMeasure={analytics.editMeasure}
         onDeleteMeasure={(date) => void analytics.deleteMeasure(date)}
       />

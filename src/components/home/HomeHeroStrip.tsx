@@ -39,7 +39,7 @@ export function HomeHeroStrip({
   const { lastS, hasFilter, bounds, activeDays, weeks, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
 
   return (
-    <section class="pb-5 border-b border-white/10 space-y-4">
+    <section data-tour="home-main" class="pb-5 border-b border-white/10 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
           <div

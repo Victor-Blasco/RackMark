@@ -10,16 +10,28 @@ interface AdherenceDayDetailProps {
   selectedIso: string;
   /** Actividad agrupada de fuerza y cardio para esa fecha (o `undefined`). */
   dayAct?: CalendarDayActivity;
-  /** Abre el modal de desglose muscular y ejercicios de la sesión pulsada. */
+  /** Abre el modal con el desglose muscular y ejercicios de la sesión pulsada. */
   onInspectSession?: (sessionId: string) => void;
+  /** Abre el modal de sueño y pasos preseleccionando la fecha actual del calendario. */
+  onOpenWellbeing?: (date: string) => void;
 }
 
-/** Panel lateral/inferior con el desglose de sesiones de fuerza y cardio del día seleccionado. */
-export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession }: AdherenceDayDetailProps) {
+/** Panel lateral/inferior con el desglose de sesiones de fuerza, cardio y bienestar del día seleccionado. */
+export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOpenWellbeing }: AdherenceDayDetailProps) {
+  const hasTrainings = Boolean(dayAct && (dayAct.strength.length > 0 || dayAct.cardio.length > 0));
+  const wb = dayAct?.wellbeing;
+  const wbParts = wb
+    ? [
+        wb.sleepMin != null ? `Sueño ${r1(wb.sleepMin / 60)} h` : null,
+        wb.steps != null ? `${wb.steps.toLocaleString('es-ES')} pasos` : null,
+        wb.hrv != null ? `HRV ${Math.round(wb.hrv)} ms` : null,
+      ].filter(Boolean)
+    : [];
+
   return (
     <div class="lg:col-span-5 border-t border-white/10 pt-3 lg:border-t-0 lg:border-l lg:border-white/10 lg:pl-5 lg:pt-0 space-y-2.5">
       <h2 class="text-sm font-bold text-white capitalize">{formatDayHeading(selectedIso)}</h2>
-      {dayAct ? (
+      {hasTrainings && dayAct ? (
         <div class="divide-y divide-white/10">
           {dayAct.strength.map((s, idx) => {
             const subParts = [
@@ -78,6 +90,30 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession }: Ad
         </div>
       ) : (
         <p class="py-3 text-xs text-gray-400">Sin entrenamientos registrados este día.</p>
+      )}
+
+      {onOpenWellbeing && (
+        wbParts.length > 0 ? (
+          <button
+            type="button"
+            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border-t border-white/10 pt-2.5 px-1.5 -mx-1.5 text-left text-xs transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            aria-label={`Editar sueño y pasos del ${formatDayHeading(selectedIso)}`}
+            onClick={() => onOpenWellbeing(selectedIso)}
+          >
+            <span class="truncate text-gray-300 tabular-nums">{wbParts.join(' · ')}</span>
+            <span class="shrink-0 font-semibold text-blue-300">Editar</span>
+          </button>
+        ) : (
+          <div class="border-t border-white/10 pt-2">
+            <button
+              type="button"
+              class="min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => onOpenWellbeing(selectedIso)}
+            >
+              + Añadir sueño / pasos de este día
+            </button>
+          </div>
+        )
       )}
     </div>
   );

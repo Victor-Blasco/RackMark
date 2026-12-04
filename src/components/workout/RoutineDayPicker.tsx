@@ -16,7 +16,7 @@ interface RoutineDayPickerProps {
  */
 export function RoutineDayPicker({ items, onStartWorkout, onGoToLog }: RoutineDayPickerProps) {
   return (
-    <div class="mx-auto max-w-xl space-y-5 py-1">
+    <div data-tour="train-picker" class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
         <h1 class="text-xl font-extrabold text-white">Iniciar entrenamiento</h1>
         <p class="text-sm text-gray-400">Elige qué toca hoy. Verás un ejercicio cada vez con peso, reps y descanso.</p>

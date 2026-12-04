@@ -78,6 +78,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     S.ranges = undefined;
     S.customRanges = undefined;
     S.activeModal = null;
+    S.tour = undefined;
     S.aiJob = undefined;
     S.aiQuota = undefined;
     S.syncJob = undefined;
@@ -88,7 +89,6 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     S.showAllExerciseMap = undefined;
     S.mergeFrom = undefined;
     S.mergeTo = undefined;
-    S.measureScrollTs = undefined;
     S.bodyMetric = undefined;
     S.aiTab = undefined;
   }

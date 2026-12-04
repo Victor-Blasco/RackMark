@@ -31,7 +31,7 @@ export function OnboardingHome({
   const onboarded = Boolean(state.settings.onboardingCompleted);
 
   return (
-    <div class="max-w-3xl space-y-6">
+    <div data-tour="home-main" class="max-w-3xl space-y-6">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="space-y-1">
           <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Primeros pasos</span>

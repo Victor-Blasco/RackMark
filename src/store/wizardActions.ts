@@ -3,6 +3,7 @@ import type { Measure } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState } from './demoSafeStorage';
 import { applyRoutineTemplateToState } from './routineTemplate';
+import { hasSeenTour } from './tourSteps';
 import {
   createWizardDraft,
   daysActivityFactor,
@@ -135,6 +136,9 @@ export function createWizardActions(deps: WizardActionDeps) {
       state.activeModal = null;
       await persistSettingsState(state, nextSettings);
       await deps.reload();
+      if (!wasOnboarded && !hasSeenTour()) {
+        state.activeModal = { type: 'tourPrompt' };
+      }
       deps.render();
       deps.queueSync();
       deps.toast('Perfil y plan inicial configurados.');

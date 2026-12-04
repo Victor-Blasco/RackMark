@@ -824,8 +824,9 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(bodyVm.getFieldInputMeta('weight')).toEqual({ value: '78', placeholder: '—', lastLabel: 'Últ: 78' });
     const bodyClosedHtml = renderToString(h(BodyView, { state: base }));
     expect(bodyClosedHtml).toContain('+ Registrar peso / medidas de hoy');
-    const bodyHtml = renderToString(h(BodyView, { state: { ...base, measureDate: today } }));
-    expect(bodyHtml).toContain('Referencia rápida: Cintura a la altura del ombligo');
+    const measureModalHtml = renderToString(h(ModalHost, { state: { ...base, measureDate: today, activeModal: { type: 'measure', date: today } } }));
+    expect(measureModalHtml).toContain('Referencia rápida: Cintura a la altura del ombligo');
+    expect(measureModalHtml).toContain('id="measure-modal"');
 
     // B: Unificar con placeholders claros y vista previa + plantilla CSV
     const planExHtml = renderToString(h(PlanView, { state: { ...base, tab: 'plan', planTab: 'exercises', mergeFrom: 'Sóleo Sentado', mergeTo: 'Elevación de gemelos sentado' } }));

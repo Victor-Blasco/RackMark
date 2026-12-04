@@ -82,7 +82,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
 
   if (vm.isEmpty) {
     return (
-      <div class="space-y-4">
+      <div data-tour="routine-main" class="space-y-4">
         {header}
         <div class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
           <p>Esta rutina aún no tiene ejercicios asignados.</p>
@@ -100,7 +100,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
   }
 
   return (
-    <div class="space-y-5">
+    <div data-tour="routine-main" class="space-y-5">
       {header}
 
       {organizeBar}

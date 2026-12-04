@@ -22,7 +22,7 @@ interface SettingsViewProps {
  * Vista `Cuenta y ajustes`: acordeones en escritorio e índice con subpantallas en móvil.
  */
 export function SettingsView({ state: propState }: SettingsViewProps) {
-  const { state: storeState, unsynced, plan, analytics, dataSync, setTab } = useAppStore();
+  const { state: storeState, unsynced, plan, analytics, dataSync, tour, setTab } = useAppStore();
   const state = propState ?? storeState;
   const [openPc, setOpenPc] = useState<SettingsSecId | null>(null);
   const [mobSub, setMobSub] = useState<SettingsSecId | null>(null);
@@ -142,29 +142,44 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
       </div>
 
       {!activeMobSec && (
-        <footer class="pt-5 max-w-3xl flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
-          <span class="tabular-nums font-medium text-gray-300">
-            RackMark v{typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.1.0'}
-          </span>
-          <span aria-hidden="true">·</span>
-          <a
-            href="https://github.com/Victor-Blasco/RackMark/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
-          >
-            Novedades (Changelog)
-          </a>
-          <span aria-hidden="true">·</span>
-          <a
-            href="/privacidad"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
-          >
-            Privacidad
-          </a>
-        </footer>
+        <>
+          <div data-tour="settings-tour" class="max-w-3xl flex flex-wrap items-center justify-between gap-4 py-4 border-b border-white/10">
+            <div>
+              <h2 class="font-bold text-white">Tutorial guiado</h2>
+              <p class="text-xs text-gray-400 mt-0.5">Recorre las pantallas principales paso a paso cuando quieras.</p>
+            </div>
+            <button
+              type="button"
+              class="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white hover:border-electricBlue/50 hover:text-electricBlue transition-colors"
+              onClick={() => tour.start()}
+            >
+              Ver tutorial
+            </button>
+          </div>
+          <footer class="pt-5 max-w-3xl flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
+            <span class="tabular-nums font-medium text-gray-300">
+              RackMark v{typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '1.1.0'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/Victor-Blasco/RackMark/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+            >
+              Novedades (Changelog)
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/privacidad"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+            >
+              Privacidad
+            </a>
+          </footer>
+        </>
       )}
     </div>
   );

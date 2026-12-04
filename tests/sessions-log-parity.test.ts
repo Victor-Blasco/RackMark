@@ -1,10 +1,12 @@
 import { h } from 'preact';
 import renderToString from 'preact-render-to-string';
 import { describe, expect, it, vi } from 'vitest';
+import { ModalHost } from '../src/components/modals/ModalHost';
 import { SessionDetailModal } from '../src/components/modals/SessionDetailModal';
 import { ExerciseCardMenu } from '../src/components/workout/ExerciseCardMenu';
 import { analyze, loadTypeOf } from '../src/lib/analysis';
 import { sanitizeSettings } from '../src/lib/db';
+import { todayIso } from '../src/lib/seed';
 import { createAnalyticsActions } from '../src/store/analyticsActions';
 import { createLogWorkoutActions } from '../src/store/logActions';
 import { initLogDraft } from '../src/store/logSelectors';
@@ -279,5 +281,61 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(menuHtml).toContain('popover="auto"');
     expect(menuHtml).toContain('role="menuitemradio"');
     expect(menuHtml).toContain('aria-checked="true"');
+  });
+
+  it('abre MeasureModal y WellbeingModal vía analyticsActions, valida inline y enlaza bienestar desde el calendario', async () => {
+    const today = todayIso();
+    const state = makeBaseState([
+      {
+        id: 's1',
+        sessionId: 'sess-cal',
+        ts: 1,
+        date: today,
+        ref: 'name:Press de banca',
+        day: 'Push',
+        sets: [{ w: 80, r: 10 }],
+      },
+    ]);
+    state.wellbeing = [{ date: today, sleepMin: 450, steps: 9100 }];
+    const render = vi.fn();
+    const toast = vi.fn();
+    const analytics = createAnalyticsActions({
+      getState: () => state,
+      persist: async () => {},
+      reload: async () => {},
+      render,
+      queueSync: vi.fn(),
+      toast,
+      askConfirm: async () => true,
+    });
+
+    analytics.editMeasure('2026-11-20');
+    expect(state.measureDate).toBe('2026-11-20');
+    expect(state.activeModal).toEqual({ type: 'measure', date: '2026-11-20' });
+    const measureModalHtml = renderToString(h(ModalHost, { state }));
+    expect(measureModalHtml).toContain('id="measure-modal"');
+    expect(measureModalHtml).toContain('Actualizar medición');
+    expect(measureModalHtml).toContain('Cancelar');
+
+    // Validación inline sin cerrar el modal cuando faltan métricas numéricas
+    const emptyFd = new FormData();
+    emptyFd.set('date', '2026-11-21');
+    const err = await analytics.saveMeasure(emptyFd);
+    expect(err).toContain('Introduce al menos una métrica');
+    expect(state.activeModal?.type).toBe('measure');
+
+    analytics.openWellbeingModal(today);
+    expect(state.activeModal).toEqual({ type: 'wellbeing', date: today });
+    const wellbeingModalHtml = renderToString(h(ModalHost, { state }));
+    expect(wellbeingModalHtml).toContain('id="wellbeing-modal"');
+    expect(wellbeingModalHtml).toContain('Editar sueño y pasos');
+    expect(wellbeingModalHtml).toContain(`value="${today}"`);
+    expect(wellbeingModalHtml).toContain('Borrar día');
+
+    // Adherencia incluye resumen clicable de bienestar en AdherenceDayDetail y sin form inline
+    const adhHtml = renderToString(h(AdherenceView, { state: { ...state, tab: 'adherence' } }));
+    expect(adhHtml).toContain('Editar sueño y pasos del');
+    expect(adhHtml).toContain('Sueño 7,5 h · 9100 pasos');
+    expect(adhHtml).not.toContain('id="f-wellbeing"');
   });
 });

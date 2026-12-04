@@ -19,6 +19,7 @@ const PlanView = lazy(() => import('../../views/PlanView').then((m) => ({ defaul
 const SettingsView = lazy(() => import('../../views/SettingsView').then((m) => ({ default: m.SettingsView })));
 const VolumeView = lazy(() => import('../../views/VolumeView').then((m) => ({ default: m.VolumeView })));
 const ModalHost = lazy(() => import('../modals/ModalHost').then((m) => ({ default: m.ModalHost })));
+const AppTourOverlay = lazy(() => import('../modals/AppTourOverlay').then((m) => ({ default: m.AppTourOverlay })));
 
 interface AppShellProps {
   /** Se ejecuta una vez cuando el temporizador global de descanso llega a cero. */
@@ -113,6 +114,16 @@ export function AppShell({ onRestExpire }: AppShellProps) {
       {hasAnyModal && (
         <Suspense fallback={null}>
           <ModalHost />
+        </Suspense>
+      )}
+      {state.tour && (
+        <Suspense fallback={null}>
+          <AppTourOverlay
+            stepIdx={state.tour.stepIdx}
+            onPrev={store.tour.prev}
+            onNext={store.tour.next}
+            onSkip={store.tour.skip}
+          />
         </Suspense>
       )}
       <ToastBanner toasts={state.toasts} message={state.toast} action={state.toastAction} />

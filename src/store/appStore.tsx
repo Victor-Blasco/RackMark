@@ -6,6 +6,7 @@ import type { AnalyticsActions } from './analyticsActions';
 import type { DataSyncActions } from './dataSyncActions';
 import type { LogWorkoutActions } from './logActions';
 import type { PlanActions } from './planActions';
+import type { TourActions } from './tourActions';
 import type { WizardActions } from './wizardActions';
 import type { LiveWorkoutActions } from './workoutActions';
 
@@ -53,6 +54,8 @@ export interface AppStoreValue {
   plan: PlanActions;
   /** Acciones del asistente inicial de bienvenida. */
   wizard: WizardActions;
+  /** Acciones del tutorial guiado interactivo con spotlight. */
+  tour: TourActions;
   /** Acciones de `Cuerpo`, `Volumen`, `Calculadoras` y perfil del atleta. */
   analytics: AnalyticsActions;
   /** Acciones de `Datos y copias`, cuenta Google y preferencias IA. */
@@ -85,6 +88,7 @@ const DEFAULT_STORE: AppStoreValue = {
   log: noopProxy<LogWorkoutActions>(),
   plan: noopProxy<PlanActions>(),
   wizard: noopProxy<WizardActions>(),
+  tour: noopProxy<TourActions>(),
   analytics: noopProxy<AnalyticsActions>(),
   dataSync: noopProxy<DataSyncActions>(),
 };

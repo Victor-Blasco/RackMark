@@ -84,25 +84,41 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       deps.render();
     },
 
-    async saveMeasure(fd: FormData) {
+    openMeasureModal(date?: string) {
+      const valid = date && isValidIsoDate(date) ? date : undefined;
+      resetMeasureDraft(valid);
+      state().activeModal = { type: 'measure', date: valid };
+      deps.render();
+    },
+
+    openWellbeingModal(date?: string) {
+      const valid = date && isValidIsoDate(date) ? date : undefined;
+      state().activeModal = { type: 'wellbeing', date: valid };
+      deps.render();
+    },
+
+    async saveMeasure(fd: FormData): Promise<string | undefined> {
       const S = state();
       const parsed = parseMeasureFormData(fd, (date) => S.measures.find((x) => x.date === date));
       if ('error' in parsed) {
         deps.toast(parsed.error);
-        return;
+        return parsed.error;
       }
       await persistRecords(S, 'measures', [parsed.measure]);
-      resetMeasureDraft(parsed.date);
+      resetMeasureDraft(undefined);
+      if (S.activeModal?.type === 'measure') S.activeModal = null;
       await deps.reload();
       deps.render();
       deps.queueSync();
       deps.toast('Medición guardada.');
+      return undefined;
     },
 
     editMeasure(date: string) {
       if (!date) return;
-      resetMeasureDraft(date);
-      state().measureScrollTs = Date.now();
+      const valid = isValidIsoDate(date) ? date : undefined;
+      resetMeasureDraft(valid);
+      state().activeModal = { type: 'measure', date: valid };
       deps.render();
     },
 

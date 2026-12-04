@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Measure, NumericMeasureKey } from '../../types';
 import { fmtDate } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -20,8 +20,6 @@ interface MeasureFormProps {
   perimGroups: { title: string; fields: MeasureFieldDef[] }[];
   /** Valor actual de la nota de medición. */
   noteValue: string;
-  /** Marca temporal emitida al pulsar editar en el historial para desplazar el formulario a la vista. */
-  scrollSignal?: number;
   /** Resuelve valor actual, placeholder y referencia previa de cada campo métrico. */
   getFieldInputMeta: (key: NumericMeasureKey) => { value: string; placeholder: string; lastLabel?: string };
   /** Cambia la fecha activa del formulario. */
@@ -32,77 +30,138 @@ interface MeasureFormProps {
   onTogglePerim: () => void;
   /** Actualiza el borrador en memoria al escribir en cualquier campo. */
   onUpdateDraft: (field: string, value: string) => void;
-  /** Guarda la medición combinando los campos enviados con los ya existentes en esa fecha. */
-  onSubmitMeasure: (fd: FormData) => void | Promise<void>;
+  /** Guarda la medición y devuelve mensaje de error si falla la validación. */
+  onSubmitMeasure: (fd: FormData) => string | undefined | Promise<string | undefined>;
+  /** Cierra el modal sin guardar cambios. */
+  onClose: () => void;
 }
 
-/** Formulario de alta y edición incremental de medidas antropométricas y perímetros. */
+/** Formulario modal de alta y edición incremental de medidas antropométricas y perímetros. */
 export function MeasureForm(props: MeasureFormProps) {
-  const { activeDate, today, currentEntry, basicFields, perimOpen, perimGroups, noteValue, scrollSignal, getFieldInputMeta, onChangeDate, onClearDate, onTogglePerim, onUpdateDraft, onSubmitMeasure } = props;
-  const formRef = useRef<HTMLFormElement>(null);
+  const {
+    activeDate,
+    today,
+    currentEntry,
+    basicFields,
+    perimOpen,
+    perimGroups,
+    noteValue,
+    getFieldInputMeta,
+    onChangeDate,
+    onClearDate,
+    onTogglePerim,
+    onUpdateDraft,
+    onSubmitMeasure,
+    onClose,
+  } = props;
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!scrollSignal) return;
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    formRef.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  }, [scrollSignal]);
+    setError(null);
+  }, [activeDate]);
+
+  const handleFieldUpdate = (field: string, value: string) => {
+    if (error) setError(null);
+    onUpdateDraft(field, value);
+  };
 
   return (
     <form
-      ref={formRef}
       id="f-measure"
-      class="pb-5 border-b border-white/10 space-y-4"
+      class="flex min-h-0 flex-1 flex-col"
       onSubmit={(e) => {
         e.preventDefault();
-        void onSubmitMeasure(new FormData(e.currentTarget));
+        setError(null);
+        void Promise.resolve(onSubmitMeasure(new FormData(e.currentTarget)))
+          .then((err) => {
+            if (typeof err === 'string' && err) setError(err);
+          })
+          .catch(() => setError('No se pudo guardar la medición. Inténtalo de nuevo.'));
       }}
     >
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="font-bold text-white">Añadir / editar medición</h2>
+      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
+        <div class="min-w-0 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="measureModalTitle" class="text-base font-extrabold text-white">
+              {currentEntry ? `Editar medición · ${fmtDate(activeDate)}` : 'Añadir medición'}
+            </h2>
+            {currentEntry && activeDate !== today && (
+              <button type="button" class="btn-sm min-h-[44px] sm:min-h-[30px]" onClick={onClearDate}>
+                Ir a hoy
+              </button>
+            )}
+          </div>
           <p class="text-xs text-gray-400">
-            Rellena solo lo que hayas medido hoy (el resto se muestra como referencia). Si guardas otro dato en la misma fecha, se combina sin borrar los anteriores.
+            Rellena solo lo que hayas medido (el resto queda como referencia y se combina por fecha).
           </p>
         </div>
-        {currentEntry && (
-          <div class="flex items-center gap-2">
-            <span class="rounded-full border border-electricBlue/40 bg-electricBlue/15 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-blue-200">
-              Editando {fmtDate(activeDate)}
-            </span>
-            {activeDate !== today && <button type="button" class="btn-sm" onClick={onClearDate}>Ir a hoy</button>}
-          </div>
-        )}
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <label class="block">
-          <span class="lbl">Fecha</span>
-          <input class="inp tabular-nums" type="date" name="date" value={activeDate} required onChange={(e) => onChangeDate(e.currentTarget.value)} />
-        </label>
-        {basicFields.map((f) => {
-          const meta = getFieldInputMeta(f.key);
-          return <MeasureFieldInput key={f.key} field={f} value={meta.value} placeholder={meta.placeholder} lastLabel={meta.lastLabel} onUpdateDraft={onUpdateDraft} />;
-        })}
-        <label class="col-span-2 sm:col-span-1 lg:col-span-1 block">
-          <span class="lbl">Nota (opcional)</span>
-          <input class="inp" name="note" enterKeyHint="done" value={noteValue} placeholder="p. ej. en ayunas…" onInput={(e) => onUpdateDraft('note', e.currentTarget.value)} />
-        </label>
-      </div>
-
-      <div>
-        <button type="button" aria-expanded={perimOpen ? 'true' : 'false'} aria-controls="measure-perim-panel" class="btn-sm" onClick={onTogglePerim}>
-          {perimOpen ? '− Ocultar perímetros con cinta' : '+ Añadir perímetros con cinta (opcional)'}
+        <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
+          <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
 
-      <Collapsible open={perimOpen} keepMounted>
-        <div id="measure-perim-panel">
-          <MeasurePerimGroups groups={perimGroups} getFieldInputMeta={getFieldInputMeta} onUpdateDraft={onUpdateDraft} />
-        </div>
-      </Collapsible>
+      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        {error && (
+          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+            {error}
+          </p>
+        )}
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button class="btn-primary" type="submit">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <label class="block">
+            <span class="lbl">Fecha</span>
+            <input class="inp tabular-nums" type="date" name="date" value={activeDate} required onChange={(e) => onChangeDate(e.currentTarget.value)} />
+          </label>
+          {basicFields.map((f) => {
+            const meta = getFieldInputMeta(f.key);
+            return (
+              <MeasureFieldInput
+                key={f.key}
+                field={f}
+                value={meta.value}
+                placeholder={meta.placeholder}
+                lastLabel={meta.lastLabel}
+                onUpdateDraft={handleFieldUpdate}
+              />
+            );
+          })}
+          <label class="col-span-2 sm:col-span-1 block">
+            <span class="lbl">Nota (opcional)</span>
+            <input
+              class="inp"
+              name="note"
+              enterKeyHint="done"
+              value={noteValue}
+              placeholder="p. ej. en ayunas…"
+              onInput={(e) => handleFieldUpdate('note', e.currentTarget.value)}
+            />
+          </label>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            aria-expanded={perimOpen ? 'true' : 'false'}
+            aria-controls="measure-perim-panel"
+            class="btn-sm min-h-[44px] sm:min-h-[36px]"
+            onClick={onTogglePerim}
+          >
+            {perimOpen ? '− Ocultar perímetros con cinta' : '+ Añadir perímetros con cinta (opcional)'}
+          </button>
+        </div>
+
+        <Collapsible open={perimOpen} keepMounted>
+          <div id="measure-perim-panel">
+            <MeasurePerimGroups groups={perimGroups} getFieldInputMeta={getFieldInputMeta} onUpdateDraft={handleFieldUpdate} />
+          </div>
+        </Collapsible>
+      </div>
+
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
+        <button type="button" class="btn min-h-[44px]" onClick={onClose}>
+          Cancelar
+        </button>
+        <button class="btn-primary min-h-[44px]" type="submit">
           <Icon name="save" className="h-4 w-4" /> {currentEntry ? 'Actualizar medición' : 'Guardar medición'}
         </button>
       </div>

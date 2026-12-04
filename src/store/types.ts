@@ -38,6 +38,12 @@ export interface WorkoutSummary {
 /** Subpestañas disponibles dentro de `Planificación`. */
 export type PlanTab = 'routines' | 'exercises' | 'phases';
 
+/** Estado del tutorial interactivo con spotlight. */
+export interface TourState {
+  stepIdx: number;
+  returnTab: string;
+}
+
 export interface DateBounds {
   key: RangeKey;
   from: string | null;
@@ -69,7 +75,6 @@ export interface State {
   measureDate?: string;
   measurePerimOpen?: boolean;
   measureDraft?: Record<string, string>;
-  measureScrollTs?: number;
   bodyMetric?: 'weight' | 'muscle';
   calcDraft?: {
     w?: string;
@@ -84,6 +89,7 @@ export interface State {
     meals?: string;
   };
   activeModal?: ActiveModal;
+  tour?: TourState;
   exerciseMapSearch?: string;
   exerciseMapMuscle?: string;
   showAllExerciseMap?: boolean;
@@ -140,7 +146,10 @@ export type ActiveModal =
   | { type: 'mergeExercisePicker'; slot: 'from' | 'to' }
   | { type: 'routine'; mode: 'create' | 'edit'; oldName?: string; name: string; sub: string; color: string }
   | { type: 'note'; exName: string; value: string }
+  | { type: 'measure'; date?: string }
+  | { type: 'wellbeing'; date?: string }
   | { type: 'sessionDetail'; sessionId: string }
+  | { type: 'tourPrompt' }
   | { type: 'workoutSummary'; summary: WorkoutSummary };
 
 const ERROR_PATTERNS: [RegExp, string][] = [

@@ -39,7 +39,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const meta = HEADER_META[tab];
 
   return (
-    <div class="space-y-5">
+    <div data-tour="routine-main" class="space-y-5">
       {tab === 'routines' && (
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 lg:border-b-0 lg:pb-0">
           <button

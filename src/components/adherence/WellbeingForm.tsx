@@ -3,25 +3,28 @@ import { parseDecimal } from '../../lib/seed';
 import { diffSleepMinutes, HHMM_RE } from '../../lib/wellbeing';
 import type { DailyWellbeing } from '../../types';
 import { todayIso } from '../../ui/shared';
+import { Icon } from '../common/Icon';
 
 interface WellbeingFormProps {
+  /** Fecha inicial opcional al abrir desde un día concreto del calendario. */
+  initialDate?: string;
   /** Registros diarios existentes para precargar el formulario al cambiar de fecha. */
   wellbeing: DailyWellbeing[];
   /** Guarda o fusiona el registro diario de sueño y pasos. */
   onSave: (entry: DailyWellbeing) => Promise<boolean>;
   /** Elimina el registro de la fecha seleccionada previa confirmación. */
   onDelete: (date: string) => Promise<boolean>;
-  /** Cierra el formulario desplegable. */
+  /** Cierra el modal sin guardar cambios. */
   onCancel: () => void;
 }
 
 const INP_CLS = 'inp min-h-[44px] text-base sm:text-sm';
 
 /**
- * Formulario compacto y desplegable para registrar sueño, horarios, pasos y biometría opcional.
+ * Formulario modal para registrar sueño, horarios, pasos y biometría opcional.
  */
-export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: WellbeingFormProps) {
-  const [date, setDate] = useState(() => todayIso());
+export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCancel }: WellbeingFormProps) {
+  const [date, setDate] = useState(() => initialDate || todayIso());
   const existing = wellbeing.find((w) => w.date === date);
   const [bedTime, setBedTime] = useState(() => existing?.bedTime ?? '');
   const [wakeTime, setWakeTime] = useState(() => existing?.wakeTime ?? '');
@@ -33,6 +36,10 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
   const [rhrRaw, setRhrRaw] = useState(() => (existing?.rhr != null ? String(existing.rhr) : ''));
   const [extraOpen, setExtraOpen] = useState(() => Boolean(existing?.hrv != null || existing?.rhr != null));
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDate(initialDate || todayIso());
+  }, [initialDate]);
 
   useEffect(() => {
     const row = wellbeing.find((w) => w.date === date);
@@ -100,123 +107,150 @@ export function WellbeingForm({ wellbeing, onSave, onDelete, onCancel }: Wellbei
   };
 
   return (
-    <form class="space-y-3 py-4 border-b border-white/10" onSubmit={(e) => void handleSubmit(e)}>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div class="col-span-2 sm:col-span-1">
-          <label class="lbl" for="wb-date">Fecha</label>
-          <input id="wb-date" type="date" class={INP_CLS} value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+    <form id="f-wellbeing" class="flex min-h-0 flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
+      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
+        <div class="min-w-0">
+          <h2 id="wellbeingModalTitle" class="text-base font-extrabold text-white">
+            {existing ? 'Editar sueño y pasos' : 'Registrar sueño y pasos'}
+          </h2>
+          <p class="text-xs text-gray-400">Registra duración o horarios de sueño, pasos diarios y biometría opcional.</p>
         </div>
-        <div>
-          <label class="lbl" for="wb-bed">Acostarse</label>
-          <input
-            id="wb-bed"
-            type="time"
-            class={INP_CLS}
-            value={bedTime}
-            onInput={(e) => updateTimes(e.currentTarget.value, wakeTime)}
-          />
-        </div>
-        <div>
-          <label class="lbl" for="wb-wake">Despertarse</label>
-          <input
-            id="wb-wake"
-            type="time"
-            class={INP_CLS}
-            value={wakeTime}
-            onInput={(e) => updateTimes(bedTime, e.currentTarget.value)}
-          />
-        </div>
-        <div>
-          <label class="lbl" for="wb-hours">Sueño (h)</label>
-          <input
-            id="wb-hours"
-            type="text"
-            inputMode="decimal"
-            placeholder="Ej. 7,5"
-            class={`${INP_CLS} tabular-nums`}
-            value={hoursRaw}
-            onInput={(e) => {
-              setHoursRaw(e.currentTarget.value);
-              if (error) setError(null);
-            }}
-          />
-        </div>
-        <div>
-          <label class="lbl" for="wb-steps">Pasos</label>
-          <input
-            id="wb-steps"
-            type="text"
-            inputMode="numeric"
-            placeholder="Ej. 9200"
-            class={`${INP_CLS} tabular-nums`}
-            value={stepsRaw}
-            onInput={(e) => {
-              setStepsRaw(e.currentTarget.value);
-              if (error) setError(null);
-            }}
-          />
-        </div>
+        <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onCancel}>
+          <Icon name="close" className="h-4 w-4" />
+        </button>
       </div>
 
-      {extraOpen && (
-        <div id="wb-extra-fields" class="grid grid-cols-2 gap-3 sm:max-w-sm pt-2 border-t border-white/5">
+      <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+        {error && (
+          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+            {error}
+          </p>
+        )}
+
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div class="col-span-2 sm:col-span-1">
+            <label class="lbl" for="wb-date">Fecha</label>
+            <input id="wb-date" type="date" class={INP_CLS} value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+          </div>
           <div>
-            <label class="lbl" for="wb-hrv">HRV (ms, opc.)</label>
+            <label class="lbl" for="wb-bed">Acostarse</label>
             <input
-              id="wb-hrv"
+              id="wb-bed"
+              type="time"
+              class={INP_CLS}
+              value={bedTime}
+              onInput={(e) => updateTimes(e.currentTarget.value, wakeTime)}
+            />
+          </div>
+          <div>
+            <label class="lbl" for="wb-wake">Despertarse</label>
+            <input
+              id="wb-wake"
+              type="time"
+              class={INP_CLS}
+              value={wakeTime}
+              onInput={(e) => updateTimes(bedTime, e.currentTarget.value)}
+            />
+          </div>
+          <div>
+            <label class="lbl" for="wb-hours">Sueño (h)</label>
+            <input
+              id="wb-hours"
               type="text"
-              inputMode="numeric"
-              placeholder="Ej. 62"
+              inputMode="decimal"
+              placeholder="Ej. 7,5"
               class={`${INP_CLS} tabular-nums`}
-              value={hrvRaw}
+              value={hoursRaw}
               onInput={(e) => {
-                setHrvRaw(e.currentTarget.value);
+                setHoursRaw(e.currentTarget.value);
                 if (error) setError(null);
               }}
             />
           </div>
           <div>
-            <label class="lbl" for="wb-rhr">FC reposo (lpm, opc.)</label>
+            <label class="lbl" for="wb-steps">Pasos</label>
             <input
-              id="wb-rhr"
+              id="wb-steps"
               type="text"
               inputMode="numeric"
-              placeholder="Ej. 52"
+              placeholder="Ej. 9200"
               class={`${INP_CLS} tabular-nums`}
-              value={rhrRaw}
+              value={stepsRaw}
               onInput={(e) => {
-                setRhrRaw(e.currentTarget.value);
+                setStepsRaw(e.currentTarget.value);
                 if (error) setError(null);
               }}
             />
           </div>
         </div>
-      )}
 
-      {error && <p role="alert" class="text-xs font-medium text-rose-300">{error}</p>}
+        <div>
+          <button
+            type="button"
+            aria-expanded={extraOpen ? 'true' : 'false'}
+            aria-controls="wb-extra-fields"
+            class="btn-sm min-h-[44px] sm:min-h-[36px]"
+            onClick={() => setExtraOpen((v) => !v)}
+          >
+            {extraOpen ? '− Ocultar HRV / FC' : '+ HRV / FC reposo (opcional)'}
+          </button>
+        </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <button
-          type="button"
-          aria-expanded={extraOpen ? 'true' : 'false'}
-          aria-controls="wb-extra-fields"
-          class="min-h-[44px] sm:min-h-[34px] rounded-lg px-2 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          onClick={() => setExtraOpen((v) => !v)}
-        >
-          {extraOpen ? '− Ocultar HRV / FC' : '+ HRV / FC reposo (opcional)'}
-        </button>
-        <div class="flex flex-wrap items-center gap-2">
+        {extraOpen && (
+          <div id="wb-extra-fields" class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <div>
+              <label class="lbl" for="wb-hrv">HRV (ms, opc.)</label>
+              <input
+                id="wb-hrv"
+                type="text"
+                inputMode="numeric"
+                placeholder="Ej. 62"
+                class={`${INP_CLS} tabular-nums`}
+                value={hrvRaw}
+                onInput={(e) => {
+                  setHrvRaw(e.currentTarget.value);
+                  if (error) setError(null);
+                }}
+              />
+            </div>
+            <div>
+              <label class="lbl" for="wb-rhr">FC reposo (lpm, opc.)</label>
+              <input
+                id="wb-rhr"
+                type="text"
+                inputMode="numeric"
+                placeholder="Ej. 52"
+                class={`${INP_CLS} tabular-nums`}
+                value={rhrRaw}
+                onInput={(e) => {
+                  setRhrRaw(e.currentTarget.value);
+                  if (error) setError(null);
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
+        <div>
           {existing && (
             <button
               type="button"
-              class="btn-sm btn-danger"
+              class="btn btn-danger min-h-[44px]"
               onClick={() => void onDelete(date).then((ok) => { if (ok) onCancel(); })}
             >
-              Borrar día
+              <Icon name="trash" className="h-4 w-4" /> Borrar día
             </button>
           )}
-          <button type="button" class="btn-sm" onClick={onCancel}>Cancelar</button>
-          <button type="submit" class="btn-primary min-h-[44px] sm:min-h-[36px]">Guardar día</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" class="btn min-h-[44px]" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button type="submit" class="btn-primary min-h-[44px]">
+            <Icon name="save" className="h-4 w-4" /> Guardar día
+          </button>
         </div>
       </div>
     </form>

@@ -19,6 +19,8 @@ interface ModalShellProps {
   closeOnBackdrop?: boolean;
   /** Clases de anchura, borde y relleno del panel modal. */
   panelClass?: string;
+  /** Si es `true` (defecto) el panel entero hace scroll; `false` delega el scroll al cuerpo interior para fijar cabecera/pie. */
+  scrollInside?: boolean;
   /** Referencia opcional al contenedor raíz para consultas DOM del llamador. */
   dialogRef?: RefObject<HTMLDivElement | null>;
   /** Se ejecuta al pulsar Escape o hacer clic en el fondo (si aplica). */
@@ -39,6 +41,7 @@ export function ModalShell({
   backdropClass = '',
   closeOnBackdrop = true,
   panelClass = 'max-w-md border-white/10 p-5 space-y-4',
+  scrollInside = true,
   dialogRef: externalRef,
   onClose,
   children,
@@ -83,7 +86,7 @@ export function ModalShell({
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <div class={`relative z-10 my-auto max-h-full w-full overflow-y-auto rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${panelClass}`}>
+      <div class={`relative z-10 my-auto max-h-full w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}>
         {children}
       </div>
     </div>

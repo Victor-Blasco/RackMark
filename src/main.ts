@@ -12,6 +12,8 @@ import { createDataSyncActions } from './store/dataSyncActions';
 import { createLogWorkoutActions } from './store/logActions';
 import { ANALYTICS_IDS, FIXED_TAB_IDS, isRoutineTab, isValidTab } from './store/navigation';
 import { createPlanActions } from './store/planActions';
+import { createTourActions } from './store/tourActions';
+import { markTourSeen } from './store/tourSteps';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
@@ -223,6 +225,14 @@ function askConfirm(opts: ConfirmModalOpts): Promise<boolean> {
 
 function closeModal() {
   if (!S.activeModal || S.activeModal.type === 'confirm') return;
+  if (S.activeModal.type === 'measure') {
+    S.measureDate = undefined;
+    S.measureDraft = undefined;
+    S.measurePerimOpen = undefined;
+  }
+  if (S.activeModal.type === 'tourPrompt') {
+    markTourSeen();
+  }
   S.activeModal = null;
   renderChrome();
 }
@@ -344,6 +354,13 @@ const wizardActions = createWizardActions({
   },
 });
 
+const tourActions = createTourActions({
+  getState: () => S,
+  setTab: navigateTab,
+  render: renderChrome,
+  toast,
+});
+
 const logActions = createLogWorkoutActions({
   getState: () => S,
   saveDraftOnly: (draft) => {
@@ -452,6 +469,7 @@ async function activateDemoMode() {
   S.logDraft = undefined;
   S.liveWorkout = undefined;
   S.activeModal = null;
+  S.tour = undefined;
   S.syncJob = undefined;
   S.aiJob = undefined;
   S.aiQuota = undefined;
@@ -511,6 +529,7 @@ function RootShell() {
     log: logActions,
     plan: planActions,
     wizard: wizardActions,
+    tour: tourActions,
     analytics: analyticsActions,
     dataSync: dataSyncActions,
   };

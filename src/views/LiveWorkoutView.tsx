@@ -45,7 +45,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const secondarySave = vm.allDone || (!vm.currentEx && !pickerOpen);
 
   return (
-    <div class="mx-auto max-w-xl space-y-3">
+    <div data-tour="train-picker" class="mx-auto max-w-xl space-y-3">
       <div>
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}

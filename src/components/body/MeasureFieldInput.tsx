@@ -18,7 +18,7 @@ interface MeasureFieldInputProps {
 /** Campo numérico compacto para peso, porcentaje graso o perímetro corporal. */
 export function MeasureFieldInput({ field, value, placeholder, lastLabel, onUpdateDraft }: MeasureFieldInputProps) {
   return (
-    <label class="block">
+    <label class="flex flex-col justify-end">
       <span class="lbl flex items-baseline justify-between gap-1">
         <span>{field.label} ({field.unit})</span>
         {lastLabel && <span class="text-[10px] font-normal text-gray-400 tabular-nums">{lastLabel}</span>}

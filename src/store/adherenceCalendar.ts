@@ -29,11 +29,18 @@ export interface CalendarCardioItem {
   avgHr?: number;
 }
 
+export interface CalendarWellbeingSummary {
+  sleepMin?: number;
+  steps?: number;
+  hrv?: number;
+}
+
 export interface CalendarDayActivity {
   iso: string;
   inBounds: boolean;
   strength: CalendarStrengthItem[];
   cardio: CalendarCardioItem[];
+  wellbeing?: CalendarWellbeingSummary;
   primaryColor?: string;
   primaryLabel?: string;
   multi: boolean;
@@ -116,6 +123,12 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
   }
   for (const c of state.cardio) {
     ensure(c.date).cardio.push({ durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
+  }
+  for (const w of state.wellbeing) {
+    if (w.sleepMin == null && w.steps == null && w.hrv == null && w.rhr == null) continue;
+    const act = byDate[w.date] ?? { iso: w.date, inBounds: inRange(w.date, bounds), strength: [], cardio: [], multi: false };
+    act.wellbeing = { sleepMin: w.sleepMin, steps: w.steps, hrv: w.hrv };
+    byDate[w.date] = act;
   }
   for (const act of Object.values(byDate)) {
     const firstStr = act.strength.find((x) => x.day !== 'Otro entrenamiento') ?? act.strength[0];

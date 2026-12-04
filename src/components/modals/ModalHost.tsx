@@ -1,4 +1,5 @@
 import { useAppStore } from '../../store/appStore';
+import { buildBodyViewModel } from '../../store/bodySelectors';
 import { buildSessionDetail } from '../../store/sessionDetailSelectors';
 import { resolveActiveModal } from '../../store/types';
 import { routineNames, type State } from '../../ui/shared';
@@ -6,9 +7,12 @@ import { AuthModal } from './AuthModal';
 import { ConfirmModal } from './ConfirmModal';
 import { ExerciseModal } from './ExerciseModal';
 import { ExercisePickerModals } from './ExercisePickerModals';
+import { MeasureModal } from './MeasureModal';
 import { NoteModal } from './NoteModal';
 import { RoutineModal } from './RoutineModal';
 import { SessionDetailModal } from './SessionDetailModal';
+import { TourPromptModal } from './TourPromptModal';
+import { WellbeingModal } from './WellbeingModal';
 import { WizardModal } from './WizardModal';
 import { WorkoutSummaryModal } from './WorkoutSummaryModal';
 
@@ -61,12 +65,43 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+    case 'measure': {
+      const measureState = modal.date && !state.measureDate ? { ...state, measureDate: modal.date } : state;
+      return (
+        <MeasureModal
+          vm={buildBodyViewModel(measureState)}
+          onChangeDate={store.analytics.setMeasureDate}
+          onClearDate={store.analytics.clearMeasureDate}
+          onTogglePerim={store.analytics.toggleMeasurePerim}
+          onUpdateDraft={store.analytics.updateMeasureDraft}
+          onSubmitMeasure={store.analytics.saveMeasure}
+          onClose={store.closeModal}
+        />
+      );
+    }
+    case 'wellbeing':
+      return (
+        <WellbeingModal
+          initialDate={modal.date}
+          wellbeing={state.wellbeing}
+          onSave={store.analytics.saveWellbeing}
+          onDelete={store.analytics.deleteWellbeing}
+          onClose={store.closeModal}
+        />
+      );
     case 'sessionDetail':
       return (
         <SessionDetailModal
           detail={buildSessionDetail(state, modal.sessionId)}
           onEditSession={(id, date, day) => void store.log.editHistorySession(id, date, day)}
           onClose={store.closeModal}
+        />
+      );
+    case 'tourPrompt':
+      return (
+        <TourPromptModal
+          onStartTour={store.tour.start}
+          onDismiss={store.tour.dismissPrompt}
         />
       );
     case 'workoutSummary':

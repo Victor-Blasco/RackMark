@@ -42,7 +42,7 @@ export function DataImportSection({
 
   return (
     <>
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-white/10">
+      <div data-tour="data-import" class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-white/10">
         <div class="space-y-3 pb-5 border-b border-white/10 xl:pb-0 xl:border-b-0 xl:border-r xl:border-white/10 xl:pr-6">
           <div>
             <h2 class="font-bold text-white">Samsung Health</h2>

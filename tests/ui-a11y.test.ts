@@ -759,9 +759,9 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(currentTab).toBe('plan');
     expect(baseState.planTab).toBe('routines');
 
-    // 7. Animaciones colapsables presentes en MeasureForm (abierto cuando se edita) y DayRoutineView
-    const bodyHtml = renderToString(h(BodyView, { state: { ...baseState, measureDate: '2026-11-15' } }));
-    expect(bodyHtml).toContain('grid-rows-[0fr]');
+    // 7. Animaciones colapsables presentes en MeasureModal (vía ModalHost) y DayRoutineView
+    const measureModalHtml = renderToString(h(ModalHost, { state: { ...baseState, measureDate: '2026-11-15', activeModal: { type: 'measure', date: '2026-11-15' } } }));
+    expect(measureModalHtml).toContain('grid-rows-[0fr]');
 
     // 8. Gráfica de cargas sin e1RM ni switch, con leyenda Peso máx + Kilos totales y tooltip mínimo
     const chartCfg = exerciseChartConfig(

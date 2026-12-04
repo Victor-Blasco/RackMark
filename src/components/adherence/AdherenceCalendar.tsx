@@ -23,6 +23,8 @@ interface AdherenceCalendarProps {
   settings: Settings;
   /** Abre el modal con el desglose muscular al pulsar una sesión del día seleccionado. */
   onInspectSession?: (sessionId: string) => void;
+  /** Abre el modal de sueño y pasos para la fecha seleccionada. */
+  onOpenWellbeing?: (date: string) => void;
 }
 
 const pickInitialDay = (ym: string, cal: AdherenceCalendarData): string => {
@@ -34,7 +36,7 @@ const pickInitialDay = (ym: string, cal: AdherenceCalendarData): string => {
 /**
  * Calendario mensual interactivo de adherencia con navegación por meses dentro del periodo y detalle diario.
  */
-export function AdherenceCalendar({ calendar, bounds, routines, settings, onInspectSession }: AdherenceCalendarProps) {
+export function AdherenceCalendar({ calendar, bounds, routines, settings, onInspectSession, onOpenWellbeing }: AdherenceCalendarProps) {
   const [monthYm, setMonthYm] = useState(calendar.defaultMonth);
   const [selectedIso, setSelectedIso] = useState(() => pickInitialDay(calendar.defaultMonth, calendar));
   const monthsKey = calendar.months.join(',');
@@ -89,7 +91,7 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
                 <button
                   key={c.iso}
                   type="button"
-                  aria-label={`${formatDayHeading(c.iso)}: ${act ? act.primaryLabel : 'Sin sesiones'}`}
+                  aria-label={`${formatDayHeading(c.iso)}: ${act?.primaryLabel ?? 'Sin sesiones'}`}
                   aria-pressed={isSelected ? 'true' : 'false'}
                   onClick={() => setSelectedIso(c.iso)}
                   class="relative flex min-h-[44px] flex-col items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
@@ -126,7 +128,7 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
           </div>
         </div>
 
-        <AdherenceDayDetail selectedIso={selectedIso} dayAct={calendar.byDate[selectedIso]} onInspectSession={onInspectSession} />
+        <AdherenceDayDetail selectedIso={selectedIso} dayAct={calendar.byDate[selectedIso]} onInspectSession={onInspectSession} onOpenWellbeing={onOpenWellbeing} />
       </div>
     </section>
   );

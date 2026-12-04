@@ -1,18 +1,13 @@
 import type { ChartConfiguration } from 'chart.js';
 import { useState } from 'preact/hooks';
 import type { WellbeingSummaryStats } from '../../lib/wellbeing';
-import type { DailyWellbeing } from '../../types';
 import { r1 } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
-import { Collapsible } from '../common/Collapsible';
 import { SegmentedControl } from '../common/SegmentedControl';
-import { WellbeingForm } from './WellbeingForm';
 
 interface WellbeingSectionProps {
   /** Etiqueta del rango temporal activo (`1M`, `3M`, etc.). */
   rangeLabel: string;
-  /** Registros de bienestar completos para precargar el formulario. */
-  wellbeing: DailyWellbeing[];
   /** Métricas agregadas de sueño, horarios, pasos y HRV del rango activo. */
   wellStats: WellbeingSummaryStats;
   /** Gráfica lineal de duración de sueño + referencia 7h + HRV opcional. */
@@ -21,10 +16,8 @@ interface WellbeingSectionProps {
   sleepScheduleChartCfg: ChartConfiguration<'bar'> | null;
   /** Gráfica de barras de pasos diarios con media del periodo. */
   stepsChartCfg: ChartConfiguration | null;
-  /** Guarda o actualiza un registro diario de bienestar. */
-  onSaveWellbeing: (entry: DailyWellbeing) => Promise<boolean>;
-  /** Elimina un registro diario de bienestar. */
-  onDeleteWellbeing: (date: string) => Promise<boolean>;
+  /** Abre el modal de registro o edición diaria de sueño y pasos. */
+  onOpenWellbeingModal: (date?: string) => void;
 }
 
 const SLEEP_MODES: ReadonlyArray<{ id: 'duration' | 'schedule'; label: string }> = [
@@ -33,19 +26,16 @@ const SLEEP_MODES: ReadonlyArray<{ id: 'duration' | 'schedule'; label: string }>
 ];
 
 /**
- * Sección de sueño, horarios y pasos en `Adherencia`: formulario rápido + 4 KPIs planos + gráficas.
+ * Sección de sueño, horarios y pasos en `Adherencia`: acceso modal + 4 KPIs planos + gráficas.
  */
 export function WellbeingSection({
   rangeLabel,
-  wellbeing,
   wellStats,
   sleepChartCfg,
   sleepScheduleChartCfg,
   stepsChartCfg,
-  onSaveWellbeing,
-  onDeleteWellbeing,
+  onOpenWellbeingModal,
 }: WellbeingSectionProps) {
-  const [formOpen, setFormOpen] = useState(false);
   const [sleepMode, setSleepMode] = useState<'duration' | 'schedule'>('duration');
   const activeSleepCfg = sleepMode === 'schedule' && sleepScheduleChartCfg ? sleepScheduleChartCfg : sleepChartCfg;
   const hasAnyWellbeing = Boolean(sleepChartCfg || sleepScheduleChartCfg || stepsChartCfg);
@@ -59,22 +49,12 @@ export function WellbeingSection({
         </div>
         <button
           type="button"
-          class="btn-sm btn-accent sm:text-sm"
-          aria-expanded={formOpen ? 'true' : 'false'}
-          onClick={() => setFormOpen((v) => !v)}
+          class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] sm:text-sm"
+          onClick={() => onOpenWellbeingModal()}
         >
-          {formOpen ? 'Cerrar registro' : '+ Registrar sueño / pasos'}
+          + Registrar sueño / pasos
         </button>
       </div>
-
-      <Collapsible open={formOpen}>
-        <WellbeingForm
-          wellbeing={wellbeing}
-          onSave={onSaveWellbeing}
-          onDelete={onDeleteWellbeing}
-          onCancel={() => setFormOpen(false)}
-        />
-      </Collapsible>
 
       {hasAnyWellbeing ? (
         <>
