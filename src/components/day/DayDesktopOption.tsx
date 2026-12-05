@@ -61,7 +61,7 @@ export function DayDesktopOption({
     <div
       data-sort-item
       data-sort-key={x.name}
-      class={`w-full rounded-2xl border p-3.5 transition-colors space-y-2 ${sel ? 'border-electricBlue bg-electricBlue/10' : 'border-white/10 bg-cardDark hover:border-white/25'}`}
+      class={`group w-full px-4 py-3.5 transition-colors space-y-2 first:rounded-t-2xl last:rounded-b-2xl ${sel ? 'bg-electricBlue/10 shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'hover:bg-white/[0.03]'}`}
     >
       <div
         id={`day-opt-${idx}`}
@@ -90,6 +90,7 @@ export function DayDesktopOption({
             sets={rRow.sets}
             reps={rRow.reps}
             restSec={rRow.restSec}
+            subtle={!sel}
             onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)}
           />
         ) : (

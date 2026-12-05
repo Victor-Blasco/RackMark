@@ -804,7 +804,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(bodyEmptyHtml).not.toContain('abajo');
 
     const settingsHtml2 = renderToString(h(SettingsView, { state }));
-    expect(settingsHtml2).toContain('Fases del bloque');
+    expect(settingsHtml2).toContain('>Fases<');
 
     const dayHtml2 = renderToString(h(DayRoutineView, { day: 'Push', state }));
     expect(dayHtml2).toContain('Pulso medio');

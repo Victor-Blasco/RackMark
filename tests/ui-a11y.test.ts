@@ -94,10 +94,11 @@ describe('Bloque 2 tokens, contraste y accesibilidad', () => {
 
     try {
       const homeHtml = renderToString(h(HomeView, { state }));
+      expect(homeHtml).toContain('<h1 class="text-lg font-extrabold text-white">Resumen</h1>');
+      expect(homeHtml).toContain('aria-label="Filtro temporal"');
+      expect(homeHtml).not.toContain('Periodo de análisis');
       expect(homeHtml).toContain('% Grasa');
-      expect(homeHtml).toContain('text-amberGold');
       expect(homeHtml).toContain('Pulso');
-      expect(homeHtml).toContain('text-cyan-300');
       expect(homeHtml).not.toContain('text-coralRed');
       expect(homeHtml).not.toContain('#0D1320');
       expect(homeHtml).not.toContain('text-gray-500');
@@ -835,11 +836,12 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(adhHtml).toContain('divide-y divide-white/10');
     expect(adhHtml).toContain('aria-label="Filtrar sesiones recientes"');
 
-    // 3. Plan → Ejercicios: sin text-gray-500, selects con max-w-full, filtros lg:sticky y chips >= 44px
+    // 3. Plan → Ejercicios: sin text-gray-500, selects con max-w-full, sin doble scroll interno y chips >= 44px
     const planExHtml = renderToString(h(PlanView, { state: { ...base, tab: 'plan', planTab: 'exercises' } }));
     expect(planExHtml).not.toContain('text-gray-500');
     expect(planExHtml).toContain('max-w-full items-center justify-between');
-    expect(planExHtml).toContain('overflow-y-auto');
+    expect(planExHtml).not.toContain('overflow-y-auto');
+    expect(planExHtml).toContain('btn-primary-sm');
     expect(planExHtml).toContain('min-h-[44px] sm:min-h-[34px]');
 
     const pickerHtml = renderToString(h(ModalHost, { state: { ...base, activeModal: { type: 'routineExercisePicker', routine: 'Push' } } }));

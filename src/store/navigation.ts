@@ -6,7 +6,7 @@ export const ANALYTICS_TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'body', label: 'Cuerpo', icon: 'body' },
   { id: 'volume', label: 'Volumen', icon: 'chart' },
   { id: 'adherence', label: 'Adherencia', icon: 'calendar' },
-  { id: 'phases', label: 'Fases del bloque', icon: 'calendar' },
+  { id: 'phases', label: 'Fases', icon: 'calendar' },
   { id: 'calc', label: 'Calculadoras', icon: 'calc' },
 ];
 
@@ -22,7 +22,7 @@ export const TRAIN_TABS = [
 
 export const PLAN_TABS: { id: PlanTab; label: string; shortLabel: string; icon: IconName }[] = [
   { id: 'exercises', label: 'Ejercicios', shortLabel: 'Ejercicios', icon: 'barbell' },
-  { id: 'phases', label: 'Fases del bloque', shortLabel: 'Fases', icon: 'calendar' },
+  { id: 'phases', label: 'Fases', shortLabel: 'Fases', icon: 'calendar' },
 ];
 
 export const TAB_TITLES: Record<string, string> = {
@@ -33,7 +33,7 @@ export const TAB_TITLES: Record<string, string> = {
   body: 'Cuerpo',
   volume: 'Volumen',
   adherence: 'Adherencia',
-  phases: 'Fases del bloque',
+  phases: 'Fases',
   calc: 'Calculadoras',
   data: 'Datos e importación',
   settings: 'Cuenta y ajustes',
@@ -54,7 +54,7 @@ export const isValidTab = (state: State, tab: string): boolean => FIXED_TAB_IDS.
 export function activeTabTitle(state: State): string {
   if (state.tab === 'workout' && state.liveWorkout) return 'Entreno en vivo';
   if (state.tab === 'plan') {
-    if (state.planTab === 'phases') return 'Fases del bloque';
+    if (state.planTab === 'phases') return 'Fases';
     if (!state.planTab || state.planTab === 'exercises') return 'Catálogo de ejercicios';
   }
   return TAB_TITLES[state.tab] ?? (isRoutineTab(state, state.tab) ? `Rutina ${state.tab}` : 'RackMark');

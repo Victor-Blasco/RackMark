@@ -79,10 +79,24 @@ export function exerciseChartConfig(sessions: ExSession[], color: string): Chart
       animation: { duration: 320, easing: 'easeOutCubic' },
       interaction: { mode: 'index', intersect: false },
       scales: {
-        y: { position: 'left', display: 'auto' },
-        y1: { position: 'right', display: 'auto', grid: { drawOnChartArea: false } },
+        y: {
+          position: 'left',
+          display: 'auto',
+          ticks: {
+            callback: (v) => (allBw ? String(Math.round(Number(v))) : r1(Number(v))),
+          },
+        },
+        y1: {
+          position: 'right',
+          display: 'auto',
+          grid: { drawOnChartArea: false },
+          ticks: {
+            callback: (v) => Math.round(Number(v)).toLocaleString('es-ES'),
+          },
+        },
       },
       plugins: {
+        legend: { align: 'end', labels: { padding: 14 } },
         tooltip: {
           callbacks: {
             title: (items) => {

@@ -76,7 +76,9 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
               onChange={setFilter}
             />
           )}
-          <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>+ Registrar entreno</button>
+          {rows.length === 0 && (
+            <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>+ Registrar entreno</button>
+          )}
         </div>
       </div>
 

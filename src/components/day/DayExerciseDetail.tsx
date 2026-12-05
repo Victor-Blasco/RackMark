@@ -2,7 +2,7 @@ import type { ChartConfiguration } from 'chart.js';
 import { useEffect, useState } from 'preact/hooks';
 import { describeStatus, type ExStats } from '../../lib/analysis';
 import type { AiEntry } from '../../types';
-import { fmtDate, short } from '../../ui/shared';
+import { fmtDate, r1, short } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -44,8 +44,8 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const prescLabel = aiAdvice?.prescription && aiDate ? `Próxima sesión · IA (${short(aiDate)})` : 'Próxima sesión';
   const maxVol = e.n ? Math.round(Math.max(...e.sessions.map((s) => s.volume))) : 0;
   const kpis = [
-    { lbl: 'Peso máx', val: e.n ? `${e.maxWeight} kg` : '—', cls: 'text-white' },
-    { lbl: 'Kilos totales máx', val: e.n ? `${maxVol} kg` : '—', cls: 'text-white' },
+    { lbl: 'Peso máx', val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-white' },
+    { lbl: 'Kilos totales máx', val: e.n ? `${maxVol.toLocaleString('es-ES')} kg` : '—', cls: 'text-white' },
     { lbl: 'Pulso medio', val: e.avgHr ? `${e.avgHr} lpm` : '—', cls: 'text-cyan-300' },
   ];
 

@@ -2,6 +2,7 @@ import type { ExStats } from '../lib/analysis';
 import { norm } from '../lib/seed';
 import type { DayName } from '../types';
 import { findAiExercise, inRange, isAiFreshForEx, resolveRange, routineColor, routineNames, type State } from '../ui/shared';
+import { chartAccentColor } from '../ui/theme';
 import { exerciseChartConfig, filterExByRange } from './homeSelectors';
 
 /**
@@ -79,13 +80,14 @@ export function buildDayRoutineViewModel(state: State, day: DayName) {
     : undefined;
   const mobileCur = rawSel === '__closed__' ? undefined : desktopCur;
 
+  const chartColor = chartAccentColor();
   const desktopEx = desktopCur ? allPool.find((x) => x.name === desktopCur) : undefined;
   const desktopChartCfg =
-    desktopEx?.sessions.length ? exerciseChartConfig(desktopEx.sessions, dayColor) : null;
+    desktopEx?.sessions.length ? exerciseChartConfig(desktopEx.sessions, chartColor) : null;
 
   const mobileEx = mobileCur ? allPool.find((x) => x.name === mobileCur) : undefined;
   const mobileChartCfg =
-    mobileEx?.sessions.length ? exerciseChartConfig(mobileEx.sessions, dayColor) : null;
+    mobileEx?.sessions.length ? exerciseChartConfig(mobileEx.sessions, chartColor) : null;
 
   const sess = hasFilter ? sessAll.filter((x) => inRange(x.date, bounds)) : sessAll;
   const lastS = sess[sess.length - 1];

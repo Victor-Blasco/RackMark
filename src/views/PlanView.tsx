@@ -19,7 +19,7 @@ const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
     desc: 'Gestiona los músculos del catálogo, fusiona variantes y resuelve ejercicios pendientes.',
   },
   phases: {
-    title: 'Fases del bloque',
+    title: 'Fases',
     desc: 'Analiza peso, constancia, volumen y fuerza por etapa de volumen, definición o mantenimiento.',
   },
   routines: {
@@ -29,7 +29,7 @@ const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
 };
 
 /**
- * Vista compartida para Catálogo muscular, Fases del bloque y editor de rutinas.
+ * Vista compartida para Catálogo de ejercicios, Fases y editor de rutinas.
  */
 export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const { state: storeState, lastRoutine, plan: actions, setTab } = useAppStore();
@@ -52,20 +52,20 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
         </div>
       )}
 
-      <div class="sr-only lg:not-sr-only lg:block pb-4 border-b border-white/10">
-        <h1 class="text-lg font-extrabold text-white">{meta.title}</h1>
-        <p class="text-xs text-gray-400">{meta.desc}</p>
-      </div>
+      {tab === 'routines' && (
+        <div class="sr-only lg:not-sr-only lg:block pb-4 border-b border-white/10">
+          <h1 class="text-lg font-extrabold text-white">{meta.title}</h1>
+          <p class="text-xs text-gray-400">{meta.desc}</p>
+        </div>
+      )}
 
       {tab === 'exercises' ? (
         <PlanExercisesTab state={state} allNames={allNames} actions={actions} />
       ) : tab === 'phases' ? (
-        <div class="space-y-6">
-          <PhaseAnalyticsPanel state={state} />
-          <div class="pt-4 border-t border-white/10">
-            <PlanPhasesSection phases={state.settings.phases} onAddPhase={actions.addPhase} onDeletePhase={actions.deletePhase} />
-          </div>
-        </div>
+        <PhaseAnalyticsPanel
+          state={state}
+          managePhases={<PlanPhasesSection phases={state.settings.phases} onAddPhase={actions.addPhase} onDeletePhase={actions.deletePhase} />}
+        />
       ) : (
         <PlanRoutinesTab state={state} actions={actions} onOpenRoutineTab={setTab} />
       )}

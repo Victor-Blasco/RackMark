@@ -3,7 +3,7 @@ interface SettingsRelatedLinksProps {
   onOpenData: () => void;
   /** Abre `Planificación -> Catálogo de ejercicios`. */
   onOpenExercises: () => void;
-  /** Abre `Planificación -> Fases del bloque`. */
+  /** Abre `Planificación -> Fases`. */
   onOpenPhases: () => void;
 }
 
@@ -29,7 +29,7 @@ export function SettingsRelatedLinks({ onOpenData, onOpenExercises, onOpenPhases
       </div>
       <div class="flex items-center justify-between gap-3 py-3">
         <div class="min-w-0">
-          <p class="text-sm font-semibold text-white">Fases del bloque</p>
+          <p class="text-sm font-semibold text-white">Fases</p>
           <p class="text-xs text-gray-400">Etapas de volumen, definición y mantenimiento.</p>
         </div>
         <button type="button" class="btn-sm shrink-0" onClick={onOpenPhases}>Abrir</button>

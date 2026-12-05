@@ -105,11 +105,13 @@ export function buildAdherenceViewModel(state: State) {
     }
   }
   if (hasHrv) {
+    const hrvColor = hasSleepHours ? '#94A3A8' : chartAccentColor();
     sleepDatasets.push({
       label: 'HRV (ms)',
       data: wellScope.map((w) => w.hrv ?? null),
-      borderColor: '#22C55E',
-      backgroundColor: '#22C55E',
+      borderColor: hrvColor,
+      backgroundColor: hrvColor,
+      ...(hasSleepHours ? { borderWidth: 1.75 } : { borderWidth: 2.5 }),
       yAxisID: hasSleepHours ? 'y1' : 'y',
       tension: 0.25,
       spanGaps: true,

@@ -40,7 +40,7 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
   const subTabs = inAnalyticsBar
     ? ANALYTICS_TABS.map((a) => ({
         id: a.id,
-        label: a.label === 'Calculadoras' ? 'Calc.' : a.label === 'Fases del bloque' ? 'Fases' : a.label,
+        label: a.label === 'Calculadoras' ? 'Calc.' : a.label,
       }))
     : inSystem
       ? SYSTEM_TABS

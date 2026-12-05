@@ -1,14 +1,18 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { buildMonthGrid, formatMonthTitle, type CalendarGridDay } from '../../store/adherenceCalendar';
 import { buildPhaseAnalytics } from '../../store/phaseSelectors';
 import type { DateBounds, State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { MonthCalendarGrid } from '../common/MonthCalendarGrid';
+import { ViewHeader } from '../common/ViewHeader';
 import { PhaseKpiRow } from './PhaseKpiRow';
 
 interface PhaseAnalyticsPanelProps {
   /** Estado global con fases, fuerza, cardio y medidas. */
   state: State;
+  /** Bloque opcional de gestión de fases mostrado en la segunda columna en escritorio. */
+  managePhases?: ComponentChildren;
 }
 
 const EMPTY_BOUNDS: DateBounds = { key: 'Todo', from: null, to: null, label: 'Todo' };
@@ -16,7 +20,7 @@ const EMPTY_BOUNDS: DateBounds = { key: 'Todo', from: null, to: null, label: 'To
 /**
  * Análisis visual de fases: chips con color sobrio, calendario *lowkey* con bandas translúcidas y 4 KPIs neutros.
  */
-export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
+export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanelProps) {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const vm = useMemo(() => buildPhaseAnalytics(state, selectedId), [state, selectedId]);
   const [monthIdx, setMonthIdx] = useState(vm.defaultMonthIdx);
@@ -77,32 +81,32 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
 
   return (
     <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
-        <div>
-          <h2 class="text-base font-bold text-white">Fases del entrenamiento</h2>
-          <p class="text-xs text-gray-400">{vm.active.name} · {vm.rangeLabel}</p>
-        </div>
-        <div ref={tablistRef} class="flex flex-wrap gap-1.5" role="tablist" aria-label="Fases configuradas">
-          {vm.blocks.map((b, idx) => {
-            const on = b.id === vm.active.id;
-            return (
-              <button
-                key={b.id}
-                type="button"
-                role="tab"
-                tabIndex={on ? 0 : -1}
-                aria-selected={on ? 'true' : 'false'}
-                onClick={() => setSelectedId(b.id)}
-                onKeyDown={(e) => onTabKeyDown(e, idx)}
-                class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${on ? 'border-white/30 bg-cardDark text-white' : 'border-white/10 text-gray-400 hover:text-white'}`}
-              >
-                <span class="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} aria-hidden="true" />
-                <span>{b.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <ViewHeader
+        title="Fases"
+        subtitle={`${vm.active.name} · ${vm.rangeLabel}`}
+        right={
+          <div ref={tablistRef} class="flex flex-wrap gap-1.5" role="tablist" aria-label="Fases configuradas">
+            {vm.blocks.map((b, idx) => {
+              const on = b.id === vm.active.id;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  role="tab"
+                  tabIndex={on ? 0 : -1}
+                  aria-selected={on ? 'true' : 'false'}
+                  onClick={() => setSelectedId(b.id)}
+                  onKeyDown={(e) => onTabKeyDown(e, idx)}
+                  class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${on ? 'border-white/30 bg-cardDark text-white' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                >
+                  <span class="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} aria-hidden="true" />
+                  <span>{b.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        }
+      />
 
       <div class="pb-4 border-b border-white/10 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -127,6 +131,31 @@ export function PhaseAnalyticsPanel({ state }: PhaseAnalyticsPanelProps) {
       </div>
 
       <PhaseKpiRow vm={vm} />
+
+      {(vm.lifts.length > 0 || managePhases) && (
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 pt-4 border-t border-white/10 items-start">
+          <div class={managePhases ? 'lg:col-span-6 space-y-2' : 'lg:col-span-12 space-y-2'}>
+            <h2 class="text-sm font-bold text-white">Progreso en {vm.active.name}</h2>
+            {vm.lifts.length > 0 ? (
+              <div class="divide-y divide-white/10 border-y border-white/10">
+                {vm.lifts.map((l) => (
+                  <div key={l.name} class="flex items-center justify-between gap-4 py-2.5 text-xs sm:text-sm">
+                    <span class="text-gray-200 truncate">{l.name}</span>
+                    <span class={`shrink-0 tabular-nums font-bold ${l.deltaPct > 1 ? 'text-emerald-300' : l.deltaPct < -1 ? 'text-rose-300' : 'text-gray-300'}`}>{l.label}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p class="py-3 text-xs text-gray-400">Sin ejercicios con suficientes sesiones comparables en esta fase.</p>
+            )}
+          </div>
+          {managePhases && (
+            <div class="lg:col-span-6 lg:border-l lg:border-white/10 lg:pl-6">
+              {managePhases}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

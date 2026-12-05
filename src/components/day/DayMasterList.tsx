@@ -87,7 +87,7 @@ export function DayMasterList(props: DayMasterListProps) {
       <div class="hidden lg:grid lg:grid-cols-12 lg:gap-5 xl:gap-6 lg:items-start">
         <div
           ref={listRef}
-          class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-2xl"
+          class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 rounded-2xl border border-white/10 bg-cardDark divide-y divide-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           role="listbox"
           aria-orientation="vertical"
           aria-label={`Ejercicios de ${day}`}

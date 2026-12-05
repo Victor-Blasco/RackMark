@@ -22,9 +22,9 @@ export function PlanPhasesSection({ phases, onAddPhase, onDeletePhase }: PlanPha
   const sorted = [...phases].sort((a, b) => a.start.localeCompare(b.start));
 
   return (
-    <div class="max-w-2xl space-y-5">
+    <div class="space-y-4">
       <div>
-        <h2 class="text-base font-bold text-white">Fases nutricionales y de entrenamiento</h2>
+        <h2 class="text-sm font-bold text-white">Fases nutricionales y de entrenamiento</h2>
         <p class="text-xs text-gray-400">Permite contextualizar la evolución del peso y el informe de IA según la etapa (definición, mantenimiento, volumen…).</p>
       </div>
       {sorted.length === 0 ? (

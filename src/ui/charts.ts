@@ -35,6 +35,13 @@ function syncChartThemeDefaults(): void {
   Chart.defaults.borderColor = isLight ? 'rgba(15, 23, 26, 0.08)' : 'rgba(238, 243, 245, 0.07)';
 }
 
+function formatChartTick(v: unknown): string {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v ?? '');
+  if (Number.isInteger(n)) return n.toLocaleString('es-ES');
+  return (Math.round(n * 100) / 100).toString().replace('.', ',');
+}
+
 /** Añade offset, ticks legibles en móvil, leyenda compacta y puntos adaptativos sin pisar opciones explícitas. */
 export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguration {
   syncChartThemeDefaults();
@@ -63,13 +70,19 @@ export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguratio
     for (const k of yKeys) {
       const yScale = scales[k] ?? {};
       const yTicks = (yScale.ticks as Record<string, unknown> | undefined) ?? {};
-      scales[k] = { offset: true, ...yScale, ticks: { maxTicksLimit: 6, font: { size: 11 }, ...yTicks } };
+      scales[k] = {
+        offset: true,
+        ...yScale,
+        ticks: { maxTicksLimit: 6, font: { size: 11 }, callback: formatChartTick, ...yTicks },
+      };
     }
   } else if (cfg.type === 'bar') {
     const xScale = scales.x ?? {};
     const xTicks = (xScale.ticks as Record<string, unknown> | undefined) ?? {};
     scales.x = { ...xScale, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6, font: { size: 10 }, ...xTicks } };
-    scales.y = { beginAtZero: true, grace: '8%', ...scales.y };
+    const yScale = scales.y ?? {};
+    const yTicks = (yScale.ticks as Record<string, unknown> | undefined) ?? {};
+    scales.y = { beginAtZero: true, grace: '8%', ...yScale, ticks: { callback: formatChartTick, ...yTicks } };
   }
 
   const nextDatasets = cfg.type === 'line'

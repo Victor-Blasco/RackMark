@@ -843,8 +843,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(sideHtml).not.toContain('Editor de rutinas');
     expect(sideHtml).toContain('Nueva rutina');
     expect(sideHtml).toContain('Ejercicios');
-    expect(sideHtml).toContain('Fases del bloque');
-    expect(sideHtml).toMatch(/aria-current="page"[^>]*>.*?Fases del bloque/s);
+    expect(sideHtml).toContain('>Fases<');
+    expect(sideHtml).toMatch(/aria-current="page"[^>]*>.*?Fases/s);
 
     // 4. PlanView: muestra solo la rutina activa en routines, Plantillas desplegable y fases en planTab: 'phases'
     const planPush = renderToString(h(PlanView, { state: { ...baseState, tab: 'plan', planTab: 'routines', planRoutine: 'Push' } }));
@@ -1894,7 +1894,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(vm.avgStrengthPct).toBeGreaterThan(0);
 
     const html = renderToString(h(PhaseAnalyticsPanel, { state }));
-    expect(html).toContain('Fases del entrenamiento');
+    expect(html).toContain('>Fases<');
     expect(html).toContain('Peso y cintura');
     expect(html).toContain('Constancia');
     expect(html).toContain('Volumen semanal');

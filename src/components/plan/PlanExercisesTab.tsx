@@ -2,6 +2,7 @@ import type { PlanActions } from '../../store/planActions';
 import { getExerciseMapData, getExerciseMapFacets } from '../../store/planSelectors';
 import { fmtDate, type State } from '../../ui/shared';
 import { SearchInput } from '../common/SearchInput';
+import { ViewHeader } from '../common/ViewHeader';
 import { PlanExerciseMapList } from './PlanExerciseMapList';
 import { PlanMergeSection } from './PlanMergeSection';
 
@@ -49,27 +50,31 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
       )}
 
       <div class="min-w-0 space-y-3">
-        <div data-tour="plan-catalog-head" class="space-y-2">
-          <div>
-            <h2 class="font-bold text-white tabular-nums">Músculos por ejercicio ({allNames.length})</h2>
-            <p class="text-xs text-gray-400">Toca un ejercicio para elegir su músculo principal (1 serie) y secundarios (0,5 series c/u).</p>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span id="exercise-map-count" aria-live="polite" class="text-xs text-gray-400 tabular-nums">{mapRes.countText}</span>
-            <div class="flex flex-wrap items-center gap-2">
-              {hiddenCount > 0 && (
-                <button type="button" class="btn-sm" onClick={() => void actions.restoreDefaultExercises()}>
-                  Restaurar predeterminados ({hiddenCount})
+        <div data-tour="plan-catalog-head">
+          <ViewHeader
+            title={`Catálogo de ejercicios (${allNames.length})`}
+            subtitle={
+              <>
+                Toca un ejercicio para elegir su músculo principal (1 serie) y secundarios (0,5 series c/u) ·{' '}
+                <span id="exercise-map-count" aria-live="polite" class="tabular-nums">{mapRes.countText}</span>
+              </>
+            }
+            right={
+              <div class="flex flex-wrap items-center gap-2">
+                {hiddenCount > 0 && (
+                  <button type="button" class="btn-sm" onClick={() => void actions.restoreDefaultExercises()}>
+                    Restaurar predeterminados ({hiddenCount})
+                  </button>
+                )}
+                <button type="button" class="btn-sm" onClick={actions.toggleExerciseMapAll}>
+                  {state.showAllExerciseMap ? 'Solo en uso' : 'Ver catálogo completo'}
                 </button>
-              )}
-              <button type="button" class="btn-sm" onClick={actions.toggleExerciseMapAll}>
-                {state.showAllExerciseMap ? 'Solo en uso' : 'Ver catálogo completo'}
-              </button>
-              <button type="button" class="btn-sm btn-accent" onClick={() => actions.openExerciseModal()}>
-                + Nuevo ejercicio
-              </button>
-            </div>
-          </div>
+                <button type="button" class="btn-primary-sm" onClick={() => actions.openExerciseModal()}>
+                  + Nuevo ejercicio
+                </button>
+              </div>
+            }
+          />
         </div>
 
         <div class="space-y-2 pb-1">

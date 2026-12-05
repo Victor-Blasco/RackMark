@@ -24,7 +24,7 @@ export function PlanExerciseMapList({ items, onRename, onDelete, onChangePrimary
   }
 
   return (
-    <div class="max-h-[58dvh] sm:max-h-[560px] overflow-y-auto overscroll-contain pr-1 border-y border-white/10">
+    <div class="border-y border-white/10">
       <div class="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-8 items-start">
         {items.map((item, idx) => (
           <PlanExerciseMapRow

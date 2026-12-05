@@ -92,7 +92,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
               </button>
             </div>
           )}
-          {['home', 'calc', 'settings'].includes(state.tab) && (
+          {(['calc', 'settings'].includes(state.tab) || (state.tab === 'home' && !state.strength.length && !state.cardio.length)) && (
             <h1 class="sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white">{activeTabTitle(state)}</h1>
           )}
           <Suspense fallback={<div class="py-12 text-center text-xs text-gray-400">Cargando vista…</div>}>

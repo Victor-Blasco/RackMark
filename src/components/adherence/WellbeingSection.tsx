@@ -61,7 +61,7 @@ export function WellbeingSection({
           <span class="tabular-nums text-xl font-extrabold text-white">
             {wellStats.avgSleepHours != null ? `${r1(wellStats.avgSleepHours)} h` : '—'}
           </span>
-          <span class={`block text-xs tabular-nums ${wellStats.sleepDays > 0 ? 'text-emerald-300' : 'text-gray-400'}`}>
+          <span class="block text-xs tabular-nums text-gray-400">
             {wellStats.sleepDays > 0 ? `${wellStats.nightsAtLeast7h}/${wellStats.sleepDays} noches ≥ 7 h` : 'Sin datos de sueño'}
           </span>
         </div>
@@ -79,7 +79,7 @@ export function WellbeingSection({
           <span class="tabular-nums text-xl font-extrabold text-white">
             {wellStats.avgSteps != null ? wellStats.avgSteps.toLocaleString('es-ES') : '—'}
           </span>
-          <span class={`block text-xs tabular-nums ${wellStats.stepDays > 0 ? 'text-emerald-300' : 'text-gray-400'}`}>
+          <span class="block text-xs tabular-nums text-gray-400">
             {wellStats.stepDays > 0 ? `${wellStats.daysAtLeast8k}/${wellStats.stepDays} días ≥ 8.000` : 'Sin datos de pasos'}
           </span>
         </div>
