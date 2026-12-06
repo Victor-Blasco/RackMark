@@ -1,13 +1,21 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 import { resolveLandingRedirect } from '../src/landingRedirect';
 import { formatTimer, remainingSeconds } from '../src/landingTraining';
 
 const root = resolve(import.meta.dirname, '..');
 
-function extractScriptTags(html: string): string[] {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map((m) => `${m[1]}::${m[2].trim()}`);
+function extractScriptTags(html: string): Array<{ src: string | null; body: string }> {
+  const win = new Window();
+  win.document.write(html);
+  const scripts = [...win.document.querySelectorAll('script')].map((el) => ({
+    src: el.getAttribute('src'),
+    body: (el.textContent ?? '').trim(),
+  }));
+  void win.close();
+  return scripts;
 }
 
 describe('landing redirect logic', () => {
@@ -57,9 +65,8 @@ describe('landing & PWA shell contracts', () => {
       const scripts = extractScriptTags(html);
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {
-        const [attrs, body] = entry.split('::');
-        expect(attrs).toMatch(/\bsrc=/);
-        expect(body).toBe('');
+        expect(entry.src).toBeTruthy();
+        expect(entry.body).toBe('');
       }
     }
   });

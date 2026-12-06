@@ -20,7 +20,7 @@ function fieldFor(h: string): NumericMeasureKey | null {
 
 const num = (v: string | undefined): number | undefined => {
   if (v == null) return undefined;
-  const s = v.trim().replace('%', '').replace(',', '.');
+  const s = v.trim().replaceAll('%', '').replace(',', '.');
   if (!s) return undefined;
   const n = Number(s);
   return Number.isFinite(n) ? n : undefined;
