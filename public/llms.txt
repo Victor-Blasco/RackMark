@@ -1,9 +1,10 @@
 # RackMark
 
-> Aplicación web progresiva (PWA) para el seguimiento de entrenamientos de fuerza, rutinas personalizadas, volumen semanal, progreso físico y sincronización con Samsung Health.
+> Diario de entrenamiento de fuerza para registrar series con una mano, medir tu progresión y cruzar cargas con peso corporal, sueño y recuperación, usable sin cobertura y con sincronización opcional.
 
 ## Recursos principales
 
-- [Aplicación web](https://rackmark.web.app/): PWA principal de seguimiento de fuerza, rutinas y analítica.
-- [Modo demo interactivo](https://rackmark.web.app/?demo=1): Prueba completa con datos ficticios sin necesidad de crear cuenta.
-- [Política de privacidad](https://rackmark.web.app/privacidad): Información sobre datos personales, almacenamiento local/nube y aviso de uso.
+- [Página de inicio](https://rackmark.web.app/): Presentación de RackMark, simulador interactivo y acceso rápido.
+- [Aplicación web](https://rackmark.web.app/app): Aplicación principal de seguimiento de fuerza, rutinas y analítica.
+- [Demo interactiva](https://rackmark.web.app/app?demo=1): Prueba completa con datos de ejemplo sin necesidad de crear cuenta.
+- [Política de privacidad](https://rackmark.web.app/privacidad): Información sobre datos personales, almacenamiento local y en la nube.
