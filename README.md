@@ -46,6 +46,15 @@
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center">
+      <strong>Rutina y progresión (móvil)</strong><br /><br />
+      <img src="docs/screenshots/demo-routine-mobile.png" alt="RackMark Rutina en móvil" width="240" />
+    </td>
+  </tr>
+</table>
+
 ## Funcionalidades principales
 
 - **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, cronómetro de descanso manual/automático, notas por sesión o fijas y resumen al completar.
