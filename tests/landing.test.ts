@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APP_USED_KEY, markAppUsed, readAppUsed, resolveLandingRedirect } from '../src/landingRedirect';
+import { resolveLandingRedirect } from '../src/landingRedirect';
 import { formatTimer, remainingSeconds } from '../src/landingTraining';
 
 const root = resolve(import.meta.dirname, '..');
@@ -11,47 +11,21 @@ function extractScriptTags(html: string): string[] {
 }
 
 describe('landing redirect logic', () => {
-  it('stays on landing for first-time browser visits', () => {
-    expect(resolveLandingRedirect({ search: '', isStandalone: false, hasUsedApp: false })).toBeNull();
+  it('always stays on landing in normal browser tabs', () => {
+    expect(resolveLandingRedirect({ search: '', isStandalone: false })).toBeNull();
   });
 
-  it('redirects returning users or standalone PWA launches to /app', () => {
-    expect(resolveLandingRedirect({ search: '', isStandalone: false, hasUsedApp: true })).toBe('/app');
-    expect(resolveLandingRedirect({ search: '', isStandalone: true, hasUsedApp: false })).toBe('/app');
+  it('redirects standalone PWA launches to /app', () => {
+    expect(resolveLandingRedirect({ search: '', isStandalone: true })).toBe('/app');
   });
 
   it('forwards ?demo=1 directly to /app?demo=1', () => {
-    expect(resolveLandingRedirect({ search: '?demo=1', isStandalone: false, hasUsedApp: false })).toBe('/app?demo=1');
-    expect(resolveLandingRedirect({ search: '?demo=1', isStandalone: true, hasUsedApp: true })).toBe('/app?demo=1');
+    expect(resolveLandingRedirect({ search: '?demo=1', isStandalone: false })).toBe('/app?demo=1');
+    expect(resolveLandingRedirect({ search: '?demo=1', isStandalone: true })).toBe('/app?demo=1');
   });
 
-  it('respects ?landing=1 escape hatch even for returning or standalone users', () => {
-    expect(resolveLandingRedirect({ search: '?landing=1', isStandalone: true, hasUsedApp: true })).toBeNull();
-  });
-
-  it('marks and reads rackmark_used safely in storage', () => {
-    const store = new Map<string, string>();
-    const storage = {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => {
-        store.set(k, v);
-      },
-    };
-    expect(readAppUsed(storage)).toBe(false);
-    markAppUsed(storage);
-    expect(store.get(APP_USED_KEY)).toBe('1');
-    expect(readAppUsed(storage)).toBe(true);
-
-    const brokenStorage = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('blocked');
-      },
-    };
-    expect(() => markAppUsed(brokenStorage)).not.toThrow();
-    expect(readAppUsed(brokenStorage)).toBe(false);
+  it('respects ?landing=1 escape hatch even in standalone mode', () => {
+    expect(resolveLandingRedirect({ search: '?landing=1', isStandalone: true })).toBeNull();
   });
 });
 

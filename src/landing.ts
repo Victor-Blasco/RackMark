@@ -1,13 +1,13 @@
 import './landing.css';
-import { readAppUsed, resolveLandingRedirect } from './landingRedirect';
+import { resolveLandingRedirect } from './landingRedirect';
 import { formatTimer, remainingSeconds } from './landingTraining';
 
 const isStandalone =
-  typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+  (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
+  (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 const redirectTarget = resolveLandingRedirect({
   search: window.location.search,
   isStandalone,
-  hasUsedApp: readAppUsed(),
 });
 
 if (redirectTarget) {

@@ -27,7 +27,6 @@ import { applyTheme, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, maybeOpenInitialWizard, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
 import { createSyncController } from './app/syncController';
-import { markAppUsed } from './landingRedirect';
 
 let swUpdatePending = false;
 const updateSW = registerSW({
@@ -582,7 +581,6 @@ function scheduleAuthInit(): void {
 if (isDemoUrl()) {
   void activateDemoMode();
 } else {
-  markAppUsed();
   reload()
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
