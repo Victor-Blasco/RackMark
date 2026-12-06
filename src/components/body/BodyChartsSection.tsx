@@ -60,8 +60,8 @@ export function BodyChartsSection({
 }: BodyChartsSectionProps) {
   return (
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 pb-5 border-b border-white/10">
-      <div class="min-w-0 space-y-2">
-        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0 flex flex-col gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 sm:min-h-[38px]">
           <h2 class="font-bold text-white tabular-nums">Composición corporal ({compCount} registros)</h2>
           {hasCompWeight && hasCompMuscle && (
             <SegmentedControl
@@ -76,9 +76,9 @@ export function BodyChartsSection({
         </div>
         {compVerdict && <p class="text-xs font-semibold text-gray-200 num-col">{compVerdict}</p>}
         {compCount > 0 && compCfg ? (
-          <div class="chart-box"><ChartCanvas id="c-comp" config={compCfg} /></div>
+          <div class="chart-box mt-auto"><ChartCanvas id="c-comp" config={compCfg} /></div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="mt-auto rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
               {totalMeasures > 0 ? `Sin datos de composición corporal en ${rangeLabel}` : 'Sin mediciones todavía'}
             </p>
@@ -87,8 +87,8 @@ export function BodyChartsSection({
         )}
       </div>
 
-      <div class="min-w-0 space-y-2">
-        <div class="mb-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div class="min-w-0 flex flex-col gap-2">
+        <div class="flex flex-col gap-2 sm:min-h-[38px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <h2 class="font-bold text-white">Medidas con cinta (cm)</h2>
           <select
             class="inp max-w-full sm:w-auto"
@@ -102,9 +102,9 @@ export function BodyChartsSection({
           </select>
         </div>
         {perimCfg ? (
-          <div class="chart-box"><ChartCanvas id="c-perim" config={perimCfg} /></div>
+          <div class="chart-box mt-auto"><ChartCanvas id="c-perim" config={perimCfg} /></div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="mt-auto rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
               Sin datos en {perimeterLabel.toLowerCase()}{hasFilter ? ` (${rangeLabel})` : ''}
             </p>
