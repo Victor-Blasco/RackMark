@@ -70,7 +70,7 @@ export function buildVolumeViewModel(state: State) {
     summaryText = `${prefix}: ${optCount} de ${trained.length} grupos en rango óptimo (${range.min}–${range.max})`;
     if (lowMuscles.length) summaryText += ` · por debajo: ${lowMuscles.slice(0, 4).join(', ')}${lowMuscles.length > 4 ? '…' : ''}`;
     if (highMuscles.length) summaryText += ` · muy alto: ${highMuscles.join(', ')}`;
-    summaryText += '.';
+    if (!summaryText.endsWith('…')) summaryText += '.';
   }
   const sel = state.muscleSel || 'Pecho';
   const volChartCfg: ChartConfiguration<'bar'> = {

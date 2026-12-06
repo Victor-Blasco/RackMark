@@ -14,8 +14,6 @@ interface BodyChartsSectionProps {
   activeCompMode: 'weight' | 'muscle';
   /** Veredicto de 1 línea para composición corporal. */
   compVerdict?: string;
-  /** Indica si existe al menos un registro de perímetros con cinta en el historial. */
-  hasAnyPerim: boolean;
   /** Configuración de Chart.js para composición corporal o `null`. */
   compCfg: ChartConfiguration<'line'> | null;
   /** Configuración de Chart.js para el grupo de perímetros activo o `null`. */
@@ -50,7 +48,6 @@ export function BodyChartsSection({
   hasCompMuscle,
   activeCompMode,
   compVerdict,
-  hasAnyPerim,
   compCfg,
   perimCfg,
   activePerimeter,
@@ -81,7 +78,7 @@ export function BodyChartsSection({
         {compCount > 0 && compCfg ? (
           <div class="chart-box"><ChartCanvas id="c-comp" config={compCfg} /></div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
               {totalMeasures > 0 ? `Sin datos de composición corporal en ${rangeLabel}` : 'Sin mediciones todavía'}
             </p>
@@ -104,10 +101,10 @@ export function BodyChartsSection({
             ))}
           </select>
         </div>
-        {hasAnyPerim && perimCfg ? (
+        {perimCfg ? (
           <div class="chart-box"><ChartCanvas id="c-perim" config={perimCfg} /></div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="rounded-xl border border-dashed border-white/10 h-[240px] sm:h-[280px] lg:h-[340px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
               Sin datos en {perimeterLabel.toLowerCase()}{hasFilter ? ` (${rangeLabel})` : ''}
             </p>

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { Measure, MEASURE_FIELDS } from '../../types';
-import { fmtDate, r1 } from '../../ui/shared';
+import { fmtDate } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { MeasuresHistoryMobileList } from './MeasuresHistoryMobileList';
@@ -188,7 +188,7 @@ export function MeasuresHistoryTable({
                       </td>
                       {desktopCols.map((f) => (
                         <td key={f.key} class="px-2.5 py-2 whitespace-nowrap font-medium text-gray-100 tabular-nums">
-                          {typeof m[f.key] === 'number' ? r1(m[f.key] as number) : '—'}
+                          {typeof m[f.key] === 'number' ? (m[f.key] as number).toFixed(1).replace('.', ',') : '—'}
                         </td>
                       ))}
                       <td class="pl-2 text-right whitespace-nowrap">

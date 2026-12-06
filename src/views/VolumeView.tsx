@@ -17,7 +17,7 @@ const MUSCLE_BTN_BASE =
 
 function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number): string {
   if (v === 0) return 'text-gray-400';
-  if (v < min) return isCurrentWeek ? 'text-gray-300' : 'text-coralRed';
+  if (v < min) return isCurrentWeek ? 'text-gray-300' : 'text-coralRed/80';
   if (v <= max) return 'text-emeraldGreen';
   return 'text-amberGold';
 }
@@ -91,10 +91,10 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           </button>
         </div>
         <p class="mb-2 text-xs text-gray-400">
-          Principal = 1 · Apoyo = 0,5. <span class="text-coralRed">&lt;{vm.range.min}↓ bajo</span> ·{' '}
-          <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> · <span class="text-amberGold">&gt;{vm.range.max}↑ alto</span>
-          {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo para ver su tendencia o una semana para ver sus sesiones.
-          {vm.weeks.length > 5 && ` · Desliza para ver las ${vm.weeks.length} semanas.`}
+          Principal = 1 · Apoyo = 0,5 · <span class="text-coralRed/80">&lt;{vm.range.min} bajo</span> ·{' '}
+          <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> · <span class="text-amberGold">&gt;{vm.range.max} alto</span>
+          {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo o una semana para inspeccionar.
+          {vm.weeks.length > 5 && <span class="lg:hidden"> · Desliza para ver las {vm.weeks.length} semanas.</span>}
         </p>
         {vm.weeks.length > 0 ? (
           <div
@@ -108,16 +108,16 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
               <caption class="sr-only">Series efectivas por músculo y semana</caption>
               <thead class="text-xs text-gray-400">
                 <tr>
-                  <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                  <th scope="col" class="sticky left-0 z-10 align-top bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                     Músculo
                   </th>
                   {vm.weeks.map((w) => (
-                    <th key={w} scope="col" class="min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
+                    <th key={w} scope="col" class="align-top min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
                       <button
                         type="button"
                         aria-label={`${short(w)}${w === vm.curWeek ? ' (en curso)' : ''} · Ver sesiones de esta semana`}
                         title={`Ver sesiones de la semana del ${short(w)}`}
-                        class="w-full min-h-[44px] sm:min-h-[34px] rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                        class="flex w-full min-h-[44px] sm:min-h-[34px] flex-col items-center justify-start rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                         onClick={() => analytics.openSessionsFromVolume(w)}
                       >
                         <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
@@ -153,18 +153,8 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                             {v ? (
                               <>
                                 {r1(v)}
-                                {!isCurrentWeek && v < vm.range.min && (
-                                  <>
-                                    <span class="sr-only"> (bajo)</span>
-                                    <span aria-hidden="true">↓</span>
-                                  </>
-                                )}
-                                {v > vm.range.max && (
-                                  <>
-                                    <span class="sr-only"> (alto)</span>
-                                    <span aria-hidden="true">↑</span>
-                                  </>
-                                )}
+                                {!isCurrentWeek && v < vm.range.min && <span class="sr-only"> (bajo)</span>}
+                                {v > vm.range.max && <span class="sr-only"> (alto)</span>}
                               </>
                             ) : (
                               '·'

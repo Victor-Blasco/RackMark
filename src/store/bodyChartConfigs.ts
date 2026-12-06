@@ -100,21 +100,26 @@ export function buildCompChartConfig(
   };
 }
 
-/** Construye la configuración del gráfico de perímetros según el grupo activo en `state.perimeter`. */
-export function buildPerimChartConfig(state: State, msInRange?: Measure[]): ChartConfiguration<'line'> | null {
+/** Construye la configuración del gráfico de perímetros según el grupo activo o indicado. */
+export function buildPerimChartConfig(
+  state: State,
+  msInRange?: Measure[],
+  perimeterKey?: string,
+): ChartConfiguration<'line'> | null {
   const list = msInRange ?? (() => {
     const bounds = resolveRange(state, 'body', 'Todo');
     const hasFilter = Boolean(bounds.from || bounds.to);
     return hasFilter ? state.measures.filter((m) => inRange(m.date, bounds)) : state.measures;
   })();
-  const pk = PERIM[state.perimeter] ?? PERIM.arms;
+  const pk = PERIM[perimeterKey ?? state.perimeter] ?? PERIM.arms;
   const perimRows = list.filter((m) => pk.keys.some((k) => m[k] != null));
   if (!perimRows.length) return null;
+  const activeKeys = pk.keys.filter((k) => perimRows.some((m) => m[k] != null));
   return {
     type: 'line',
     data: {
       labels: perimRows.map((m) => short(m.date)),
-      datasets: pk.keys.map((k, i) => ({
+      datasets: activeKeys.map((k, i) => ({
         label: MEASURE_LABEL.get(k) ?? k,
         data: perimRows.map((m) => m[k] ?? null),
         borderColor: PAL[i],

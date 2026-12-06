@@ -1,11 +1,11 @@
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { AiInsightBanner } from '../components/common/AiInsightBanner';
 import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { BodyChartsSection } from '../components/body/BodyChartsSection';
 import { MeasuresHistoryTable } from '../components/body/MeasuresHistoryTable';
 import { useAppStore } from '../store/appStore';
-import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig } from '../store/bodySelectors';
+import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig, PERIM } from '../store/bodySelectors';
 import { r1, short, type State } from '../ui/shared';
 
 interface BodyViewProps {
@@ -19,18 +19,22 @@ interface BodyViewProps {
 export function BodyView({ state: propState }: BodyViewProps) {
   const { state: storeState, plan, analytics } = useAppStore();
   const state = propState ?? storeState;
+  const [pickedPerim, setPickedPerim] = useState(false);
   const vm = useMemo(
     () => buildBodyViewModel(state),
     [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter],
   );
+  const currentPerimHasData = vm.msInRange.some((m) => vm.pk.keys.some((k) => m[k] != null));
+  const effectivePerimeter = pickedPerim || currentPerimHasData ? state.perimeter : vm.defaultPerimeter;
+  const effectivePk = PERIM[effectivePerimeter] ?? vm.pk;
 
   const compCfg = useMemo(
     () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures),
     [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode],
   );
   const perimCfg = useMemo(
-    () => buildPerimChartConfig(state, vm.msInRange),
-    [state.measures, vm.bounds.from, vm.bounds.to, state.perimeter],
+    () => buildPerimChartConfig(state, vm.msInRange, effectivePerimeter),
+    [state.measures, vm.bounds.from, vm.bounds.to, effectivePerimeter],
   );
 
   return (
@@ -87,16 +91,18 @@ export function BodyView({ state: propState }: BodyViewProps) {
         hasCompMuscle={vm.hasCompMuscle}
         activeCompMode={vm.activeCompMode}
         compVerdict={vm.compVerdict}
-        hasAnyPerim={vm.hasAnyPerim}
         compCfg={compCfg}
         perimCfg={perimCfg}
-        activePerimeter={state.perimeter}
-        perimeterLabel={vm.pk.label}
+        activePerimeter={effectivePerimeter}
+        perimeterLabel={effectivePk.label}
         totalMeasures={vm.ms.length}
         hasFilter={vm.hasFilter}
         rangeLabel={vm.bounds.label}
         onChangeCompMode={analytics.setBodyMetric}
-        onChangePerimeter={analytics.setPerimeter}
+        onChangePerimeter={(p) => {
+          setPickedPerim(true);
+          analytics.setPerimeter(p);
+        }}
       />
 
       <MeasuresHistoryTable

@@ -71,6 +71,9 @@ export function buildBodyViewModel(state: State) {
   const compVerdict = buildCompVerdict(comp, activeCompMode);
 
   const pk = PERIM[state.perimeter] ?? PERIM.arms;
+  const defaultPerimeter = Object.entries(PERIM).find(([, def]) =>
+    msInRange.some((m) => def.keys.some((k) => m[k] != null)),
+  )?.[0] ?? 'arms';
   const basicFields = MEASURE_FIELDS.filter((f) => BASIC_MEASURE_KEYS.includes(f.key));
   const hasAnyPerim = ms.some((m) => PERIM_ALL_KEYS.some((k) => m[k] != null));
   const hasPerimsInCurrent = Boolean(currentEntry && PERIM_ALL_KEYS.some((k) => currentEntry[k] != null));
@@ -111,6 +114,7 @@ export function buildBodyViewModel(state: State) {
     activeCompMode,
     compVerdict,
     hasAnyPerim,
+    defaultPerimeter,
     pk,
     basicFields,
     perimOpen,
