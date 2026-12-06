@@ -41,13 +41,17 @@
 
 <table>
   <tr>
-    <td width="50%" valign="top" align="center">
+    <td width="33%" valign="top" align="center">
       <strong>Entreno en vivo (móvil)</strong><br /><br />
-      <img src="docs/screenshots/demo-live-mobile.png" alt="RackMark Entreno en vivo en móvil" width="240" />
+      <img src="docs/screenshots/demo-live-mobile.png" alt="RackMark Entreno en vivo en móvil" width="220" />
     </td>
-    <td width="50%" valign="top" align="center">
+    <td width="33%" valign="top" align="center">
       <strong>Rutina y progresión (móvil)</strong><br /><br />
-      <img src="docs/screenshots/demo-routine-mobile.png" alt="RackMark Rutina en móvil" width="240" />
+      <img src="docs/screenshots/demo-routine-mobile.png" alt="RackMark Rutina en móvil" width="220" />
+    </td>
+    <td width="33%" valign="top" align="center">
+      <strong>Planificador nutricional (móvil)</strong><br /><br />
+      <img src="docs/screenshots/demo-calc-mobile.png" alt="RackMark Planificador nutricional en móvil" width="220" />
     </td>
   </tr>
 </table>
