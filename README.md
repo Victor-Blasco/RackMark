@@ -22,18 +22,11 @@
 
 <table>
   <tr>
-    <td width="68%" valign="top">
+    <td colspan="2" valign="top">
       <strong>Resumen en escritorio</strong> (KPIs, Coach IA y gráficas de progresión)<br /><br />
       <img src="docs/screenshots/demo-home-desktop.png" alt="RackMark Resumen en escritorio" />
     </td>
-    <td width="32%" valign="top" align="center">
-      <strong>Entreno en vivo (móvil)</strong><br /><br />
-      <img src="docs/screenshots/demo-live-mobile.png" alt="RackMark Entreno en vivo en móvil" width="240" />
-    </td>
   </tr>
-</table>
-
-<table>
   <tr>
     <td width="50%" valign="top">
       <strong>Adherencia, calendario y recuperación (HRV / sueño)</strong><br /><br />
@@ -48,7 +41,11 @@
 
 <table>
   <tr>
-    <td align="center">
+    <td width="50%" valign="top" align="center">
+      <strong>Entreno en vivo (móvil)</strong><br /><br />
+      <img src="docs/screenshots/demo-live-mobile.png" alt="RackMark Entreno en vivo en móvil" width="240" />
+    </td>
+    <td width="50%" valign="top" align="center">
       <strong>Rutina y progresión (móvil)</strong><br /><br />
       <img src="docs/screenshots/demo-routine-mobile.png" alt="RackMark Rutina en móvil" width="240" />
     </td>
