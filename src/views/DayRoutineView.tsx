@@ -49,6 +49,8 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
         onEditRoutine={() => plan.openRoutineModalEdit(day)}
         onDeleteRoutine={() => void plan.removeRoutineDay(day)}
         onOpenCatalog={() => plan.openPlanTab('exercises')}
+        simOpen={simOpen}
+        onToggleSim={() => setSimOpen((v) => !v)}
       />
     </Collapsible>
   );
@@ -65,13 +67,11 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
       customRange={state.customRanges?.[day]}
       unmappedCount={state.analysis.unmapped.length}
       organizeOpen={organizeOpen}
-      simOpen={simOpen}
       showingExtra={vm.showingExtra}
       primaryCount={vm.primary.length}
       extraCount={vm.extraAll.length}
       onOpenUnmapped={plan.openUnmapped}
       onToggleOrganize={() => setOrganizeOpen((v) => !v)}
-      onToggleSim={() => setSimOpen((v) => !v)}
       onOpenLog={() => plan.openLog(day)}
       onStartWorkout={() => plan.startWorkout(day)}
       onSetScope={(s) => plan.setDayScope(day, s)}

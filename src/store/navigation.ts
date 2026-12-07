@@ -55,7 +55,7 @@ export function activeTabTitle(state: State): string {
   if (state.tab === 'workout' && state.liveWorkout) return 'Entreno en vivo';
   if (state.tab === 'plan') {
     if (state.planTab === 'phases') return 'Fases';
-    if (!state.planTab || state.planTab === 'exercises') return 'Catálogo de ejercicios';
+    if (!state.planTab || state.planTab === 'exercises') return 'Ejercicios';
   }
   return TAB_TITLES[state.tab] ?? (isRoutineTab(state, state.tab) ? `Rutina ${state.tab}` : 'RackMark');
 }

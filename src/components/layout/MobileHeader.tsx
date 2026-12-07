@@ -109,7 +109,7 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
             class={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inCatalog ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
             onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}
           >
-            <span>Catálogo</span>
+            <span>Ejercicios</span>
             {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
           </button>
         </div>

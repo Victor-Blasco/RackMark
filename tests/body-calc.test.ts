@@ -598,10 +598,11 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(bodyHtml).toContain('relative hidden md:block overflow-x-auto');
     expect(bodyHtml).not.toContain('table-fixed');
 
-    // 2. Volumen: rango 6M renderiza todas las semanas (~26) sin recorte móvil y con columna Músculo fija
+    // 2. Volumen: rango 6M muestra por defecto las últimas 6 semanas y ofrece ampliar con columna Músculo fija
     const volHtml = renderToString(h(VolumeView, { state: { ...base, tab: 'volume' } }));
     const thCount = (volHtml.match(/<th scope="col"/g) ?? []).length;
-    expect(thCount).toBeGreaterThan(20);
+    expect(thCount).toBe(7);
+    expect(volHtml).toContain('Ver todas las semanas');
     expect(volHtml).toContain('sticky left-0 z-10 bg-bgDark');
     expect(volHtml).toContain('relative overflow-x-auto');
     expect(volHtml).not.toContain('hidden md:block');
@@ -814,12 +815,12 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(adhVm.targetDays).toBe(2);
     expect(adhVm.streak).toBe(3);
 
-    // 4. Cuerpo colapsa MeasureForm si hay registros previos y lo sitúa antes de gráficas; Volumen etiqueta En curso; Plan ligero usa 6-16
+    // 4. Cuerpo oculta el bloque vacío de cinta métrica cuando no hay perímetros; Volumen etiqueta En curso; Plan ligero usa 6-16
     expect(buildBodyViewModel(activeState).hasAnyPerim).toBe(false);
     const bodyHtml = renderToString(h(BodyView, { state: activeState }));
     expect(bodyHtml.indexOf('+ Registrar peso / medidas de hoy')).toBeLessThan(bodyHtml.indexOf('Composición corporal'));
-    expect(bodyHtml).toContain('Medidas con cinta (cm)');
-    expect(bodyHtml).toContain('Sin datos en');
+    expect(bodyHtml).not.toContain('Sin datos en');
+    expect(bodyHtml).toContain('Las gráficas de medidas con cinta');
 
     const volHtml = renderToString(h(VolumeView, { state: activeState }));
     expect(volHtml).toContain('En curso');
@@ -890,11 +891,18 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(simState.calcDraft?.bodyW).toBeUndefined();
     expect(buildCalcViewModel(simState).w).toBe(78);
 
-    // A2: placeholder '—' y lastLabel fuera + guía de perímetros en Cuerpo (abierto al editar y colapsado por defecto con registros)
+    // A2: placeholder '—' y lastLabel fuera + guía de perímetros en Cuerpo + toggle opcional de % Grasa
     const bodyVm = buildBodyViewModel(base);
     expect(bodyVm.getFieldInputMeta('weight')).toEqual({ value: '78', placeholder: '—', lastLabel: 'Últ: 78' });
+    expect(bodyVm.hasCompBf).toBe(true);
+    const compDefaultCfg = buildCompChartConfig(bodyVm.msInRange, 'weight', base.measures, { includeBf: false });
+    expect(compDefaultCfg?.data.datasets.map((d) => d.label)).toEqual(['Tendencia 7d (kg)', 'Peso diario (kg)']);
     const bodyClosedHtml = renderToString(h(BodyView, { state: base }));
     expect(bodyClosedHtml).toContain('+ Registrar peso / medidas de hoy');
+    expect(bodyClosedHtml).toContain('+ % Grasa');
+    const waistOnlyState: State = { ...base, measures: [{ date: today, weight: 78, waist: 80 }] };
+    expect(buildBodyViewModel(waistOnlyState).hasAnyPerimChart).toBe(true);
+    expect(renderToString(h(BodyView, { state: waistOnlyState }))).toContain('Medidas con cinta (cm)');
     const measureModalHtml = renderToString(h(ModalHost, { state: { ...base, measureDate: today, activeModal: { type: 'measure', date: today } } }));
     expect(measureModalHtml).toContain('Referencia rápida: Cintura a la altura del ombligo');
     expect(measureModalHtml).toContain('id="measure-modal"');
@@ -907,16 +915,29 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(dataHtml).toContain('Descargar plantilla CSV');
     expect(dataHtml).toContain('Samsung Health → Ajustes');
 
-    // C: HRV/VO2, notas diferenciadas y texto suavizado de volumen
+    // C: Constancia en dos secciones (entrenos sin VO2 vs sueño con HRV), sin HRV oculto y texto de volumen con explicación
     const adhHtml = renderToString(h(AdherenceView, { state: { ...base, tab: 'adherence' } }));
-    expect(adhHtml).toContain('HRV (variabilidad cardíaca)');
-    expect(adhHtml).toContain('VO2 máx: capacidad aeróbica estimada');
+    expect(adhHtml).toContain('Calendario y entrenos');
+    expect(adhHtml).toContain('Sueño y actividad');
+    expect(adhHtml).not.toContain('VO2');
+    const adhWellHtml = renderToString(h(AdherenceView, { state: { ...base, tab: 'adherence' }, initialSection: 'wellbeing' }));
+    expect(adhWellHtml).toContain('Sueño y recuperación · HRV');
+    expect(adhWellHtml).toContain('HRV (variabilidad cardíaca)');
+    const adhNoHrvHtml = renderToString(
+      h(AdherenceView, {
+        state: { ...base, tab: 'adherence', wellbeing: [{ date: today, sleepMin: 450, rhr: 54, steps: 8000 }] },
+        initialSection: 'wellbeing',
+      }),
+    );
+    expect(adhNoHrvHtml).not.toContain('Sueño y recuperación · HRV');
+    expect(adhNoHrvHtml).toContain('Pulsaciones en reposo');
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...base, tab: 'log', logDraft: initLogDraft(base, 'Push', today) } }));
     expect(logHtml).toContain('Nota de hoy');
     const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...base, tab: 'Push' } }));
-    expect(dayHtml).toContain('Nota fija');
+    expect(dayHtml).toContain('Mis notas');
     expect(dayHtml).toContain('Nota de la última sesión:');
     const volHtml = renderToString(h(VolumeView, { state: { ...base, tab: 'volume' } }));
+    expect(volHtml).toContain('¿Cómo se cuentan?');
     expect(volHtml).toContain('Principal = 1 · Apoyo = 0,5');
   });
 

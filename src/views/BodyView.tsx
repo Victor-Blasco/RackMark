@@ -20,6 +20,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
   const { state: storeState, plan, analytics } = useAppStore();
   const state = propState ?? storeState;
   const [pickedPerim, setPickedPerim] = useState(false);
+  const [showBf, setShowBf] = useState(false);
   const vm = useMemo(
     () => buildBodyViewModel(state),
     [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter],
@@ -29,8 +30,8 @@ export function BodyView({ state: propState }: BodyViewProps) {
   const effectivePk = PERIM[effectivePerimeter] ?? vm.pk;
 
   const compCfg = useMemo(
-    () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures),
-    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode],
+    () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures, { includeBf: showBf || (!vm.hasCompWeight && !vm.hasCompMuscle) }),
+    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode, showBf, vm.hasCompWeight, vm.hasCompMuscle],
   );
   const perimCfg = useMemo(
     () => buildPerimChartConfig(state, vm.msInRange, effectivePerimeter),
@@ -41,7 +42,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
     <div class="space-y-5">
       <ViewHeader
         title="Cuerpo y medidas"
-        subtitle={`Peso con media móvil de 7 días, composición corporal y perímetros${vm.hasFilter ? ` · ${vm.bounds.label}` : ''}.`}
+        subtitle={`Peso con tendencia de 7 días, composición corporal y perímetros${vm.hasFilter ? ` · ${vm.bounds.label}` : ''}.`}
         right={
           <RangePicker
             active={vm.bounds.key}
@@ -89,12 +90,16 @@ export function BodyView({ state: propState }: BodyViewProps) {
         compCount={vm.compCount}
         hasCompWeight={vm.hasCompWeight}
         hasCompMuscle={vm.hasCompMuscle}
+        hasCompBf={vm.hasCompBf}
+        showBf={showBf}
+        onToggleBf={() => setShowBf((v) => !v)}
         activeCompMode={vm.activeCompMode}
         compVerdict={vm.compVerdict}
         compCfg={compCfg}
         perimCfg={perimCfg}
         activePerimeter={effectivePerimeter}
         perimeterLabel={effectivePk.label}
+        hasAnyPerim={vm.hasAnyPerimChart}
         totalMeasures={vm.ms.length}
         hasFilter={vm.hasFilter}
         rangeLabel={vm.bounds.label}

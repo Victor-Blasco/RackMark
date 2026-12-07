@@ -25,15 +25,17 @@ export function buildCompChartConfig(
   msInRange: Measure[],
   mode: 'weight' | 'muscle' = 'weight',
   allMeasures?: Measure[],
-  opts?: { includeMuscle?: boolean },
+  opts?: { includeMuscle?: boolean; includeBf?: boolean },
 ): ChartConfiguration<'line'> | null {
   const includeMuscle = opts?.includeMuscle ?? true;
+  const includeBf = opts?.includeBf ?? true;
   const comp = msInRange.filter((m) => m.weight != null || m.bf != null || (includeMuscle && m.muscle != null));
   if (!comp.length) return null;
   const hasWeight = comp.some((m) => m.weight != null);
   const hasMuscle = includeMuscle && comp.some((m) => m.muscle != null);
   const hasBf = comp.some((m) => m.bf != null);
   const showMuscle = (mode === 'muscle' && hasMuscle) || (!hasWeight && hasMuscle);
+  const showBf = hasBf && (includeBf || (!hasWeight && !hasMuscle));
   const datasets: ChartConfiguration<'line'>['data']['datasets'] = [];
 
   if (showMuscle) {
@@ -75,7 +77,7 @@ export function buildCompChartConfig(
     );
   }
 
-  if (hasBf) {
+  if (showBf) {
     datasets.push({
       label: '% Grasa',
       data: comp.map((m) => m.bf ?? null),
@@ -87,7 +89,7 @@ export function buildCompChartConfig(
     });
   }
 
-  const hasDualY = (hasWeight || hasMuscle) && hasBf;
+  const hasDualY = (hasWeight || hasMuscle) && showBf;
   return {
     type: 'line',
     data: { labels: comp.map((m) => short(m.date)), datasets },

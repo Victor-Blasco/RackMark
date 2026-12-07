@@ -784,7 +784,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const singleExDraft = { ...initLogDraft(state, 'Push', today), exercises: [initLogDraft(state, 'Push', today).exercises[0]] };
     const logHtml2 = renderToString(h(LogWorkoutView, { state: { ...state, tab: 'log', logDraft: singleExDraft } }));
     expect(logHtml2.match(/RIR: reps en reserva \(0 = al fallo · 2 = te guardas 2\)/g)?.length).toBe(1);
-    expect(logHtml2).toContain('Nota fija:');
+    expect(logHtml2).toContain('Mis notas:');
     expect(logHtml2).not.toContain('href="#log-add-section"');
     expect(logHtml2).toContain('+ Añadir ejercicio (');
 

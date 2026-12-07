@@ -15,7 +15,7 @@ interface AdherenceSessionRowProps {
 const sessionMeta = (item: AdherenceSessionItem): string => {
   const parts = item.kind === 'strength'
     ? [item.durMin ? `${Math.round(item.durMin)} min` : null, item.avgHr ? `${Math.round(item.avgHr)} lpm` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null]
-    : [item.avgHr ? `${Math.round(item.avgHr)} lpm` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null, item.vo2 ? `VO2 ${r1(item.vo2)}` : null];
+    : [item.avgHr ? `${Math.round(item.avgHr)} lpm` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null];
   return parts.filter(Boolean).join(' · ');
 };
 
@@ -76,7 +76,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
           <span class="shrink-0 text-xs sm:text-sm text-gray-300 tabular-nums">{fmtDate(item.date)}</span>
         </div>
         {meta && (
-          <p class="pl-[18px] text-xs text-gray-400 tabular-nums" title={item.vo2 ? 'VO2 máx: capacidad aeróbica estimada (más alto = mejor resistencia)' : undefined}>{meta}</p>
+          <p class="pl-[18px] text-xs text-gray-400 tabular-nums">{meta}</p>
         )}
       </div>
 

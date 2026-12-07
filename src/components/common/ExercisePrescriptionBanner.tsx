@@ -49,7 +49,7 @@ export function ExercisePrescriptionBanner({
       ) : null}
       {fixedNote && (
         <p class="text-gray-300">
-          <span class="font-semibold text-white">Nota fija:</span> {fixedNote}
+          <span class="font-semibold text-white">Mis notas:</span> {fixedNote}
         </p>
       )}
     </div>

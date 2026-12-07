@@ -84,15 +84,19 @@ export function DayDesktopOption({
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-1.5">
-        {rRow && onUpdateTarget ? (
-          <InlineTargetEditor
-            exName={x.name}
-            sets={rRow.sets}
-            reps={rRow.reps}
-            restSec={rRow.restSec}
-            subtle={!sel}
-            onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)}
-          />
+        {rRow ? (
+          organizeMode && onUpdateTarget ? (
+            <InlineTargetEditor
+              exName={x.name}
+              sets={rRow.sets}
+              reps={rRow.reps}
+              restSec={rRow.restSec}
+              subtle={!sel}
+              onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)}
+            />
+          ) : (
+            <span class="text-xs text-gray-400 tabular-nums">{rRow.sets}×{rRow.reps}</span>
+          )
         ) : (
           <div class="flex items-center gap-1.5">
             <span class="text-xs text-gray-400 tabular-nums">{x.n} ses.</span>

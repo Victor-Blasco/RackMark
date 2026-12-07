@@ -81,9 +81,13 @@ export function DayMobileAccordion({
                 </span>
               </button>
               <div class="shrink-0 flex items-center gap-1">
-                {rRow && onUpdateTarget ? (
-                  <InlineTargetEditor exName={x.name} sets={rRow.sets} reps={rRow.reps} restSec={rRow.restSec} onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)} />
-                ) : !rRow && onAddToRoutine ? (
+                {rRow ? (
+                  organizeMode && onUpdateTarget ? (
+                    <InlineTargetEditor exName={x.name} sets={rRow.sets} reps={rRow.reps} restSec={rRow.restSec} onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)} />
+                  ) : (
+                    <span class="text-xs font-medium text-gray-400 tabular-nums px-1">{rRow.sets}×{rRow.reps}</span>
+                  )
+                ) : onAddToRoutine ? (
                   <button
                     type="button"
                     aria-label={`Añadir ${x.name} a la rutina`}

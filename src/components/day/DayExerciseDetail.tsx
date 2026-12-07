@@ -45,7 +45,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const maxVol = e.n ? Math.round(Math.max(...e.sessions.map((s) => s.volume))) : 0;
   const kpis = [
     { lbl: 'Peso máx', val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-white' },
-    { lbl: 'Kilos totales máx', val: e.n ? `${maxVol.toLocaleString('es-ES')} kg` : '—', cls: 'text-white' },
+    { lbl: 'Máximo total en un día', val: e.n ? `${maxVol.toLocaleString('es-ES')} kg` : '—', cls: 'text-white' },
     { lbl: 'Pulso medio', val: e.avgHr ? `${e.avgHr} lpm` : '—', cls: 'text-cyan-300' },
   ];
 
@@ -72,7 +72,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn-sm btn-accent" onClick={onStartWorkout}>Entrenar hoy</button>
-          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="edit" className="h-3.5 w-3.5" /> Nota fija</button>
+          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="edit" className="h-3.5 w-3.5" /> Mis notas</button>
         </div>
       </div>
 
@@ -110,10 +110,10 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
         </p>
       )}
       {userNote && (
-        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-white">Nota fija:</span> {userNote}</p>
+        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-white">Mis notas:</span> {userNote}</p>
       )}
       {aiBiomech && aiBiomech !== userNote && (
-        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed"><span class="font-semibold text-gray-200">Biomecánica (IA):</span> {aiBiomech}</p>
+        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed"><span class="font-semibold text-gray-200">Consejo de técnica:</span> {aiBiomech}</p>
       )}
 
       {recent.length > 0 && (

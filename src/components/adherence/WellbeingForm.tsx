@@ -84,7 +84,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
     const rhrNum = parseDecimal(rhrRaw);
     if (rhrRaw.trim() !== '' && (rhrNum == null || rhrNum < 25 || rhrNum > 220)) {
       setExtraOpen(true);
-      setError('La FC en reposo debe estar entre 25 y 220 lpm.');
+      setError('Las pulsaciones en reposo deben estar entre 25 y 220 lpm.');
       return;
     }
 
@@ -113,7 +113,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
           <h2 id="wellbeingModalTitle" class="text-base font-extrabold text-white">
             {existing ? 'Editar sueño y pasos' : 'Registrar sueño y pasos'}
           </h2>
-          <p class="text-xs text-gray-400">Registra duración o horarios de sueño, pasos diarios y biometría opcional.</p>
+          <p class="text-xs text-gray-400">Si indicas acostarte y despertarte, las horas de sueño se calculan solas.</p>
         </div>
         <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onCancel}>
           <Icon name="close" className="h-4 w-4" />
@@ -192,14 +192,17 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             class="btn-sm min-h-[44px] sm:min-h-[36px]"
             onClick={() => setExtraOpen((v) => !v)}
           >
-            {extraOpen ? '− Ocultar HRV / FC' : '+ HRV / FC reposo (opcional)'}
+            {extraOpen ? '− Ocultar datos de reloj' : '+ Datos de reloj (HRV / pulsaciones)'}
           </button>
         </div>
 
         {extraOpen && (
           <div id="wb-extra-fields" class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+            <p class="col-span-2 text-xs text-gray-400">
+              Datos opcionales que suelen medir los relojes inteligentes o pulseras de actividad.
+            </p>
             <div>
-              <label class="lbl" for="wb-hrv">HRV (ms, opc.)</label>
+              <label class="lbl" for="wb-hrv">Recuperación · HRV (ms)</label>
               <input
                 id="wb-hrv"
                 type="text"
@@ -214,7 +217,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
               />
             </div>
             <div>
-              <label class="lbl" for="wb-rhr">FC reposo (lpm, opc.)</label>
+              <label class="lbl" for="wb-rhr">Pulsaciones en reposo (lpm)</label>
               <input
                 id="wb-rhr"
                 type="text"

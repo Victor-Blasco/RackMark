@@ -784,7 +784,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(cleanHomeHtml).not.toContain('Métrica de progresión');
     const cleanDayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: baseState }));
     expect(cleanDayHtml).not.toContain('e1RM');
-    expect(cleanDayHtml).toContain('Kilos totales máx');
+    expect(cleanDayHtml).toContain('Máximo total en un día');
   });
 
   it('corrige Bloque 2: reduced-motion, contraste AA, overflow responsive, tactilidad y decimales en español', () => {
@@ -1194,9 +1194,11 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
         onEditRoutine: () => {},
         onDeleteRoutine: () => {},
         onOpenCatalog: () => {},
+        simOpen: false,
+        onToggleSim: () => {},
       }),
     );
-    expect(orgHtml).toContain('Editar rutina');
+    expect(orgHtml).toContain('Renombrar / color');
 
     let live = {
       ...initLiveWorkout(baseState, 'Push'),

@@ -38,6 +38,7 @@ export function WellbeingSection({
 }: WellbeingSectionProps) {
   const [sleepMode, setSleepMode] = useState<'duration' | 'schedule'>('duration');
   const activeSleepCfg = sleepMode === 'schedule' && sleepScheduleChartCfg ? sleepScheduleChartCfg : sleepChartCfg;
+  const hasHrv = wellStats.avgHrv != null;
 
   return (
     <section class="space-y-4 pb-5 border-b border-white/10">
@@ -84,17 +85,17 @@ export function WellbeingSection({
           </span>
         </div>
         <div>
-          <span class="block text-xs text-gray-400">HRV · FC reposo</span>
+          <span class="block text-xs text-gray-400">Recuperación y pulso</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
             {wellStats.avgHrv != null ? `${wellStats.avgHrv} ms` : wellStats.avgRhr != null ? `${wellStats.avgRhr} lpm` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
             {wellStats.avgHrv != null && wellStats.avgRhr != null
-              ? `FC basal ${wellStats.avgRhr} lpm`
+              ? `En reposo: ${wellStats.avgRhr} lpm`
               : wellStats.avgHrv != null
-                ? 'Variabilidad nocturna'
+                ? 'Variabilidad nocturna (HRV)'
                 : wellStats.avgRhr != null
-                  ? 'Frecuencia cardíaca basal'
+                  ? 'Pulsaciones en reposo'
                   : 'Opcional (reloj o manual)'}
           </span>
         </div>
@@ -104,11 +105,15 @@ export function WellbeingSection({
         <div class="min-w-0 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-white">Sueño y recuperación · HRV ({rangeLabel})</h3>
+              <h3 class="font-bold text-white">
+                {hasHrv ? `Sueño y recuperación · HRV (${rangeLabel})` : `Sueño (${rangeLabel})`}
+              </h3>
               <p class="text-xs text-gray-400 mt-0.5">
                 {sleepMode === 'schedule' && sleepScheduleChartCfg
                   ? 'Ventana de sueño por noche (en ámbar: acostarse tras las 00:30).'
-                  : 'HRV (variabilidad cardíaca): valores más altos suelen indicar mejor recuperación · línea en 7 h.'}
+                  : hasHrv
+                    ? 'HRV (variabilidad cardíaca): valores más altos suelen indicar mejor recuperación · línea en 7 h.'
+                    : 'Horas dormidas por noche · línea discontinua en 7 h.'}
               </p>
             </div>
             {sleepScheduleChartCfg && (

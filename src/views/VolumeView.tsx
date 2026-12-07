@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { ChartCanvas } from '../components/common/ChartCanvas';
+import { Collapsible } from '../components/common/Collapsible';
+import { Icon } from '../components/common/Icon';
 import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useAppStore } from '../store/appStore';
@@ -29,11 +31,19 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
   const { state: storeState, plan, analytics, setTab } = useAppStore();
   const state = propState ?? storeState;
   const vm = buildVolumeViewModel(state);
+  const [showAllWeeks, setShowAllWeeks] = useState(false);
+  const [showAllMuscles, setShowAllMuscles] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const visibleWeeks = showAllWeeks || vm.weeks.length <= 6 ? vm.weeks : vm.weeks.slice(-6);
+  const activeMuscles = vm.muscles.filter((m) => visibleWeeks.some((w) => (vm.vol.get(m)?.get(w) ?? 0) > 0));
+  const hasInactiveMuscles = activeMuscles.length > 0 && activeMuscles.length < vm.muscles.length;
+  const visibleMuscles = showAllMuscles || !hasInactiveMuscles ? vm.muscles : activeMuscles;
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
-  }, [vm.weeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
+  }, [visibleWeeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
 
   return (
     <div class="space-y-5">
@@ -90,13 +100,60 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
             Ver sesiones →
           </button>
         </div>
-        <p class="mb-2 text-xs text-gray-400">
-          Principal = 1 · Apoyo = 0,5 · <span class="text-coralRed/80">&lt;{vm.range.min} bajo</span> ·{' '}
-          <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> · <span class="text-amberGold">&gt;{vm.range.max} alto</span>
-          {vm.range.isLightPlan && ' (plan ligero)'}. Toca un músculo o una semana para inspeccionar.
-          {vm.weeks.length > 5 && <span class="lg:hidden"> · Desliza para ver las {vm.weeks.length} semanas.</span>}
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              <span class="text-coralRed/80">&lt;{vm.range.min} bajo</span> ·{' '}
+              <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> ·{' '}
+              <span class="text-amberGold">&gt;{vm.range.max} alto</span>
+              {vm.range.isLightPlan && ' (plan ligero)'}
+            </span>
+            <button
+              type="button"
+              aria-expanded={helpOpen ? 'true' : 'false'}
+              aria-controls="volume-help"
+              class="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => setHelpOpen((v) => !v)}
+            >
+              <Icon name="info" className="h-3.5 w-3.5" />
+              <span>¿Cómo se cuentan?</span>
+            </button>
+          </div>
+          {(vm.weeks.length > 6 || hasInactiveMuscles) && (
+            <div class="flex flex-wrap items-center gap-1.5">
+              {vm.weeks.length > 6 && (
+                <button
+                  type="button"
+                  aria-pressed={showAllWeeks ? 'true' : 'false'}
+                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
+                  onClick={() => setShowAllWeeks((v) => !v)}
+                >
+                  {showAllWeeks ? 'Ver últimas 6 semanas' : `Ver todas las semanas (${vm.weeks.length})`}
+                </button>
+              )}
+              {hasInactiveMuscles && (
+                <button
+                  type="button"
+                  aria-pressed={showAllMuscles ? 'true' : 'false'}
+                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
+                  onClick={() => setShowAllMuscles((v) => !v)}
+                >
+                  {showAllMuscles ? 'Solo músculos trabajados' : `Ver todos los músculos (${vm.muscles.length})`}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <p class="text-xs text-gray-400">
+          Toca un músculo para ver su gráfica abajo · Toca una semana para abrir sus sesiones.
+          {visibleWeeks.length > 5 && <span class="lg:hidden"> · Desliza para ver las {visibleWeeks.length} semanas.</span>}
         </p>
-        {vm.weeks.length > 0 ? (
+        <Collapsible id="volume-help" open={helpOpen} keepMounted>
+          <p class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300 leading-relaxed">
+            Cada serie suma 1 al músculo principal y 0,5 a los músculos de apoyo (Principal = 1 · Apoyo = 0,5). Así evitamos contar doble los músculos que solo ayudan en un ejercicio.
+          </p>
+        </Collapsible>
+        {visibleWeeks.length > 0 ? (
           <div
             ref={scrollRef}
             tabIndex={0}
@@ -111,7 +168,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                   <th scope="col" class="sticky left-0 z-10 align-top bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                     Músculo
                   </th>
-                  {vm.weeks.map((w) => (
+                  {visibleWeeks.map((w) => (
                     <th key={w} scope="col" class="align-top min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
                       <button
                         type="button"
@@ -128,7 +185,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                 </tr>
               </thead>
               <tbody>
-                {vm.muscles.map((m) => {
+                {visibleMuscles.map((m) => {
                   const active = m === vm.sel;
                   const activeCls = active
                     ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
@@ -145,7 +202,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                           {m}
                         </button>
                       </th>
-                      {vm.weeks.map((w) => {
+                      {visibleWeeks.map((w) => {
                         const v = vm.vol.get(m)?.get(w) ?? 0;
                         const isCurrentWeek = w === vm.curWeek;
                         return (

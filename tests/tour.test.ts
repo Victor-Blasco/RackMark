@@ -243,7 +243,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
   it('renderiza anclas data-tour, textos renovados, Ejercicios/Catálogo de ejercicios y overlay sin bg-black/75', () => {
     expect(TOUR_STEPS[7]?.body).toContain('Importa tus datos');
     expect(PLAN_TABS.find((t) => t.id === 'exercises')?.label).toBe('Ejercicios');
-    expect(activeTabTitle(makeTestState({ tab: 'plan', planTab: 'exercises' }))).toBe('Catálogo de ejercicios');
+    expect(activeTabTitle(makeTestState({ tab: 'plan', planTab: 'exercises' }))).toBe('Ejercicios');
 
     const promptHtml = renderToString(h(TourPromptModal, { onStartTour: () => {}, onDismiss: () => {} }));
     expect(promptHtml).toContain('¡Perfil listo!');
@@ -285,21 +285,26 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(pickerHtml).toContain('data-tour="train-log-btn"');
     expect(liveActiveHtml).toContain('data-tour="live-active-ex"');
     expect(routineHtml).toContain('data-tour="routine-header"');
-    expect(planHtml).toContain('Catálogo de ejercicios');
+    expect(planHtml).toContain('Ejercicios');
     expect(planHtml).toContain('data-tour="plan-catalog-head"');
     expect(adherenceHtml).toContain('data-tour="analytics-main"');
     expect(adherenceHtml).toContain('+ Añadir sueño / pasos de este día');
+    expect(adherenceHtml).toContain('Calendario y entrenos');
+    expect(adherenceHtml).toContain('Sueño y actividad');
     expect(adherenceHtml).toContain('Media semanal');
-    expect(adherenceHtml).toContain('Sueño medio');
-    expect(adherenceHtml).toContain('Pasos diarios');
-    expect(adherenceHtml).toContain('Sin datos de sueño');
-    expect(adherenceHtml).toContain('Sin datos de pasos');
     expect(adherenceHtml).toContain('Sesiones recientes (0)');
     expect(adherenceHtml).not.toContain('<canvas');
 
+    const adherenceWellHtml = renderToString(h(AdherenceView, { state: emptyState, initialSection: 'wellbeing' }));
+    expect(adherenceWellHtml).toContain('Sueño medio');
+    expect(adherenceWellHtml).toContain('Pasos diarios');
+    expect(adherenceWellHtml).toContain('Sin datos de sueño');
+    expect(adherenceWellHtml).toContain('Sin datos de pasos');
+    expect(adherenceWellHtml).not.toContain('<canvas');
+
     const bodyHtml = renderToString(h(BodyView, { state: emptyState }));
     expect(bodyHtml).toContain('Composición corporal (0 registros)');
-    expect(bodyHtml).toContain('Medidas con cinta (cm)');
+    expect(bodyHtml).toContain('Las gráficas de medidas con cinta');
     expect(bodyHtml).toContain('Sin mediciones todavía');
     expect(bodyHtml).not.toContain('<canvas');
 

@@ -208,7 +208,7 @@ export function ExerciseCardMenu({
         </>
       )}
       <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenFixedNote}>
-        <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" /> Nota fija (siempre)
+        <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" /> Mis notas (siempre)
       </button>
       <div class="border-t border-white/10 pt-1.5 mt-1 px-1.5 pb-1">
         <span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Tipo de carga</span>

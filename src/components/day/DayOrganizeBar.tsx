@@ -20,6 +20,10 @@ interface DayOrganizeBarProps {
   onDeleteRoutine: () => void;
   /** Abre la herramienta avanzada de catálogo y fusiones. */
   onOpenCatalog: () => void;
+  /** Estado abierto/cerrado del simulador de volumen semanal. */
+  simOpen: boolean;
+  /** Alterna el simulador de volumen semanal. */
+  onToggleSim: () => void;
 }
 
 /**
@@ -34,6 +38,8 @@ export function DayOrganizeBar({
   onEditRoutine,
   onDeleteRoutine,
   onOpenCatalog,
+  simOpen,
+  onToggleSim,
 }: DayOrganizeBarProps) {
   const [tplOpen, setTplOpen] = useState(false);
 
@@ -57,7 +63,15 @@ export function DayOrganizeBar({
             + Nueva rutina
           </button>
           <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onEditRoutine}>
-            <Icon name="edit" className="h-3.5 w-3.5" /> Editar rutina
+            <Icon name="edit" className="h-3.5 w-3.5" /> Renombrar / color
+          </button>
+          <button
+            type="button"
+            aria-pressed={simOpen ? 'true' : 'false'}
+            class={`btn-sm min-h-[44px] sm:min-h-[34px] ${simOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : ''}`}
+            onClick={onToggleSim}
+          >
+            {simOpen ? 'Ocultar volumen' : 'Ver volumen'}
           </button>
           {routineCount > 1 && (
             <button type="button" class="btn-danger btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onDeleteRoutine}>
@@ -70,7 +84,7 @@ export function DayOrganizeBar({
           class="text-xs font-semibold text-gray-400 hover:text-white underline-offset-4 hover:underline min-h-[44px] sm:min-h-0 px-1"
           onClick={onOpenCatalog}
         >
-          Catálogo de ejercicios →
+          Ejercicios →
         </button>
       </div>
 

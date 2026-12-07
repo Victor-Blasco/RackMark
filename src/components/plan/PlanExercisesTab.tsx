@@ -52,7 +52,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
       <div class="min-w-0 space-y-3">
         <div data-tour="plan-catalog-head">
           <ViewHeader
-            title={`Catálogo de ejercicios (${allNames.length})`}
+            title={`Ejercicios (${allNames.length})`}
             subtitle={
               <>
                 Toca un ejercicio para elegir su músculo principal (1 serie) y secundarios (0,5 series c/u) ·{' '}

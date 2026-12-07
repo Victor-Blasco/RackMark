@@ -1,9 +1,10 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { AdherenceCalendar } from '../components/adherence/AdherenceCalendar';
 import { AdherenceSessionsList } from '../components/adherence/AdherenceSessionsList';
 import { WellbeingSection } from '../components/adherence/WellbeingSection';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { RangePicker } from '../components/common/RangePicker';
+import { SegmentedControl } from '../components/common/SegmentedControl';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { buildAdherenceViewModel } from '../store/adherenceSelectors';
 import { useAppStore } from '../store/appStore';
@@ -12,18 +13,27 @@ import { r1, type State } from '../ui/shared';
 interface AdherenceViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
   state?: State;
+  /** Sección inicial activa (`workouts` o `wellbeing`). */
+  initialSection?: 'workouts' | 'wellbeing';
 }
+
+const ADHERENCE_SECTIONS: ReadonlyArray<{ id: 'workouts' | 'wellbeing'; label: string }> = [
+  { id: 'workouts', label: 'Calendario y entrenos' },
+  { id: 'wellbeing', label: 'Sueño y actividad' },
+];
 
 /**
  * Vista `Adherencia y bienestar`: constancia semanal, cardio, sueño, HRV y pasos diarios.
  */
-export function AdherenceView({ state: propState }: AdherenceViewProps) {
+export function AdherenceView({ state: propState, initialSection = 'workouts' }: AdherenceViewProps) {
   const { state: storeState, plan, log, analytics, setTab, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
   const vm = buildAdherenceViewModel(state);
+  const [section, setSection] = useState<'workouts' | 'wellbeing'>(initialSection);
 
   useEffect(() => {
     if (!state.adherenceScrollTs) return;
+    setSection('workouts');
     const raf = requestAnimationFrame(() => {
       document.getElementById('adherence-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -46,72 +56,83 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
         }
       />
 
-      {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
-
-      <AiInsightBanner
-        state={state}
-        pattern={/recuperaci|sueñ|suen|neat|card/i}
-        aside={
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <span class="block text-xs text-gray-400">
-                {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
-              </span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
-              <span class="block text-xs text-gray-400">
-                {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
-              </span>
-            </div>
-            <div>
-              <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
-              <span class="block text-xs text-gray-400">semanas completas</span>
-            </div>
-            <div>
-              <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">
-                {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
-              </span>
-              <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
-            </div>
-            <div>
-              <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
-              <span class="block text-xs tabular-nums text-gray-400">
-                {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
-              </span>
-            </div>
-          </div>
-        }
+      <SegmentedControl
+        options={ADHERENCE_SECTIONS}
+        value={section}
+        ariaLabel="Sección de constancia y sueño"
+        onChange={setSection}
       />
 
-      <AdherenceCalendar
-        calendar={vm.calendar}
-        bounds={vm.bounds}
-        routines={vm.routines}
-        settings={state.settings}
-        onInspectSession={(id) => openSessionDetail(id)}
-        onOpenWellbeing={(date) => analytics.openWellbeingModal(date)}
-      />
+      {section === 'workouts' ? (
+        <>
+          {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
-      <WellbeingSection
-        rangeLabel={vm.bounds.label}
-        wellStats={vm.wellStats}
-        sleepChartCfg={vm.sleepChartCfg}
-        sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
-        stepsChartCfg={vm.stepsChartCfg}
-        onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
-      />
+          <AiInsightBanner
+            state={state}
+            pattern={/recuperaci|sueñ|suen|neat|card/i}
+            aside={
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <span class="block text-xs text-gray-400">
+                    {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
+                  </span>
+                  <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
+                  <span class="block text-xs text-gray-400">
+                    {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
+                  </span>
+                </div>
+                <div>
+                  <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
+                  <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
+                  <span class="block text-xs text-gray-400">semanas completas</span>
+                </div>
+                <div>
+                  <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
+                  <span class="tabular-nums text-xl font-extrabold text-white">
+                    {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
+                  </span>
+                  <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
+                </div>
+                <div>
+                  <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
+                  <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
+                  <span class="block text-xs tabular-nums text-gray-400">
+                    {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
+                  </span>
+                </div>
+              </div>
+            }
+          />
 
-      <AdherenceSessionsList
-        sessions={vm.recentSessions}
-        filters={vm.sessionFilters}
-        rangeLabel={vm.bounds.label}
-        weekFilter={state.adherenceWeekFilter}
-        onClearWeekFilter={() => analytics.clearAdherenceWeekFilter()}
-        onInspectSession={(id) => openSessionDetail(id)}
-        onOpenStrengthSession={(id, date, day) => void log.editHistorySession(id, date, day)}
-      />
+          <AdherenceCalendar
+            calendar={vm.calendar}
+            bounds={vm.bounds}
+            routines={vm.routines}
+            settings={state.settings}
+            onInspectSession={(id) => openSessionDetail(id)}
+            onOpenWellbeing={(date) => analytics.openWellbeingModal(date)}
+          />
+
+          <AdherenceSessionsList
+            sessions={vm.recentSessions}
+            filters={vm.sessionFilters}
+            rangeLabel={vm.bounds.label}
+            weekFilter={state.adherenceWeekFilter}
+            onClearWeekFilter={() => analytics.clearAdherenceWeekFilter()}
+            onInspectSession={(id) => openSessionDetail(id)}
+            onOpenStrengthSession={(id, date, day) => void log.editHistorySession(id, date, day)}
+          />
+        </>
+      ) : (
+        <WellbeingSection
+          rangeLabel={vm.bounds.label}
+          wellStats={vm.wellStats}
+          sleepChartCfg={vm.sleepChartCfg}
+          sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
+          stepsChartCfg={vm.stepsChartCfg}
+          onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
+        />
+      )}
     </div>
   );
 }

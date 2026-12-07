@@ -67,6 +67,7 @@ export function buildBodyViewModel(state: State) {
   const comp = msInRange.filter((m) => m.weight != null || m.bf != null || m.muscle != null);
   const hasCompWeight = comp.some((m) => m.weight != null);
   const hasCompMuscle = comp.some((m) => m.muscle != null);
+  const hasCompBf = comp.some((m) => m.bf != null);
   const activeCompMode: 'weight' | 'muscle' = state.bodyMetric === 'muscle' && hasCompMuscle ? 'muscle' : 'weight';
   const compVerdict = buildCompVerdict(comp, activeCompMode);
 
@@ -76,6 +77,7 @@ export function buildBodyViewModel(state: State) {
   )?.[0] ?? 'arms';
   const basicFields = MEASURE_FIELDS.filter((f) => BASIC_MEASURE_KEYS.includes(f.key));
   const hasAnyPerim = ms.some((m) => PERIM_ALL_KEYS.some((k) => m[k] != null));
+  const hasAnyPerimChart = ms.some((m) => Object.values(PERIM).some((def) => def.keys.some((k) => m[k] != null)));
   const hasPerimsInCurrent = Boolean(currentEntry && PERIM_ALL_KEYS.some((k) => currentEntry[k] != null));
   const perimOpen = state.measurePerimOpen ?? hasPerimsInCurrent;
   const perimGroups = PERIM_GROUPS.map((g) => ({
@@ -111,9 +113,11 @@ export function buildBodyViewModel(state: State) {
     compCount: comp.length,
     hasCompWeight,
     hasCompMuscle,
+    hasCompBf,
     activeCompMode,
     compVerdict,
     hasAnyPerim,
+    hasAnyPerimChart,
     defaultPerimeter,
     pk,
     basicFields,

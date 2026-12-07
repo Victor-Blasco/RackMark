@@ -20,6 +20,7 @@ import { WizardModal } from '../src/components/modals/WizardModal';
 import { PlanCatalogList } from '../src/components/plan/PlanCatalogList';
 import { PhaseAnalyticsPanel } from '../src/components/plan/PhaseAnalyticsPanel';
 import { PlanSidebarWidgets } from '../src/components/plan/PlanSidebarWidgets';
+import { DayMasterList } from '../src/components/day/DayMasterList';
 import { DayOrganizeBar } from '../src/components/day/DayOrganizeBar';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
@@ -724,7 +725,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       }),
     );
     expect(headPush).toContain('aria-label="Rutinas"');
-    expect(headPush).toContain('Catálogo');
+    expect(headPush).toContain('Ejercicios');
     expect(headPush).not.toContain('>Plan</button>');
 
     const headPlan = renderToString(
@@ -1529,9 +1530,32 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(vm.primary.map((e) => e.name)).toEqual(['Press inclinado con mancuernas', 'Press de banca']);
 
     const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state }));
-    expect(dayHtml).toContain('Organizar');
-    expect(dayHtml).toContain('Ver volumen');
-    expect(dayHtml).toContain('Editar series y reps objetivo de Press de banca: 3×8');
+    expect(dayHtml).toContain('Editar rutina');
+    expect(dayHtml).not.toContain('Ver volumen');
+    expect(dayHtml).not.toContain('Editar series y reps objetivo de Press de banca: 3×8');
+    expect(dayHtml).toContain('3×8');
+
+    const editMasterHtml = renderToString(
+      h(DayMasterList, {
+        day: 'Push',
+        exercises: vm.visibleList,
+        routineRows: settings.routines.Push,
+        organizeMode: true,
+        desktopCur: vm.desktopCur,
+        mobileCur: vm.mobileCur,
+        desktopEx: vm.desktopEx,
+        desktopChartCfg: vm.desktopChartCfg,
+        mobileChartCfg: vm.mobileChartCfg,
+        rangeLabel: vm.rangeLabel,
+        userNotes: {},
+        aiFor: vm.aiFor,
+        onSelectEx: () => {},
+        onStartWorkout: () => {},
+        onEditNote: () => {},
+        onUpdateTarget: () => {},
+      }),
+    );
+    expect(editMasterHtml).toContain('Editar series y reps objetivo de Press de banca: 3×8');
 
     const orgHtml = renderToString(
       h(DayOrganizeBar, {
@@ -1543,10 +1567,14 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onEditRoutine: () => {},
         onDeleteRoutine: () => {},
         onOpenCatalog: () => {},
+        simOpen: false,
+        onToggleSim: () => {},
       }),
     );
     expect(orgHtml).toContain('+ Añadir ejercicio');
-    expect(orgHtml).toContain('Catálogo de ejercicios →');
+    expect(orgHtml).toContain('Ver volumen');
+    expect(orgHtml).toContain('Renombrar / color');
+    expect(orgHtml).toContain('Ejercicios →');
 
     const simInlineHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
     expect(simInlineHtml).toContain('Simulador de volumen semanal');

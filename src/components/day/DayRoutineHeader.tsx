@@ -13,13 +13,11 @@ interface DayRoutineHeaderProps {
   customRange?: { from?: string; to?: string };
   unmappedCount: number;
   organizeOpen: boolean;
-  simOpen: boolean;
   showingExtra: boolean;
   primaryCount: number;
   extraCount: number;
   onOpenUnmapped: () => void;
   onToggleOrganize: () => void;
-  onToggleSim: () => void;
   onOpenLog: () => void;
   onStartWorkout: () => void;
   onSetScope: (scope: 'routine' | 'extra') => void;
@@ -31,8 +29,8 @@ interface DayRoutineHeaderProps {
 /** Cabecera de `Rutina` con resumen de última sesión, botones rápidos y filtros. */
 export function DayRoutineHeader({
   day, dayColor, sessCount, lastSess, bounds, hasFilter, customRange, unmappedCount,
-  organizeOpen, simOpen, showingExtra, primaryCount, extraCount,
-  onOpenUnmapped, onToggleOrganize, onToggleSim, onOpenLog, onStartWorkout, onSetScope,
+  organizeOpen, showingExtra, primaryCount, extraCount,
+  onOpenUnmapped, onToggleOrganize, onOpenLog, onStartWorkout, onSetScope,
   onSelectRange, onChangeFrom, onChangeTo,
 }: DayRoutineHeaderProps) {
   return (
@@ -62,15 +60,7 @@ export function DayRoutineHeader({
             class={`btn-sm sm:text-sm ${organizeOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : ''}`}
             onClick={onToggleOrganize}
           >
-            <Icon name="edit" className="h-3.5 w-3.5" /> {organizeOpen ? 'Listo ✓' : 'Organizar'}
-          </button>
-          <button
-            type="button"
-            aria-pressed={simOpen ? 'true' : 'false'}
-            class={`btn-sm sm:text-sm ${simOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : ''}`}
-            onClick={onToggleSim}
-          >
-            {simOpen ? 'Ocultar volumen' : 'Ver volumen'}
+            <Icon name="edit" className="h-3.5 w-3.5" /> {organizeOpen ? 'Listo ✓' : 'Editar rutina'}
           </button>
           <button type="button" class="btn-sm sm:text-sm" onClick={onOpenLog}>Registrar hecho</button>
           <button type="button" class="btn-primary-sm flex-1 sm:flex-initial sm:text-sm whitespace-nowrap" onClick={onStartWorkout}>

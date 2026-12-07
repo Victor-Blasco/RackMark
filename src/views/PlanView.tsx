@@ -15,7 +15,7 @@ interface PlanViewProps {
 
 const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
   exercises: {
-    title: 'Catálogo de ejercicios',
+    title: 'Ejercicios',
     desc: 'Gestiona los músculos del catálogo, fusiona variantes y resuelve ejercicios pendientes.',
   },
   phases: {
