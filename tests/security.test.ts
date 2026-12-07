@@ -61,8 +61,7 @@ describe('security hardening', () => {
     expect(parsed.strength[0].sets).toEqual([{ w: 80, r: 8 }]);
     expect(parsed.measures).toEqual([{ date: '2026-11-13', weight: 75.5 }]);
     expect(parsed.wellbeing).toEqual([{ date: '2026-11-13', steps: 9000 }]);
-    expect(parsed.settings.profile.age).toBeGreaterThan(0);
-    expect(Number.isFinite(parsed.settings.profile.age)).toBe(true);
+    expect(parsed.settings.profile.age).toBeUndefined();
     expect(parsed.settings.profile.height).toBe(178);
     expect(Object.hasOwn(parsed.settings.notes, '__proto__')).toBe(false);
   });
@@ -158,7 +157,7 @@ describe('security hardening', () => {
         byExercise: {},
       },
     });
-    expect(s.profile.sex.length).toBeLessThanOrEqual(64);
+    expect((s.profile.sex ?? '').length).toBeLessThanOrEqual(64);
     expect(s.phases.length).toBeLessThanOrEqual(100);
     expect((s.ai?.summary ?? '').length).toBeLessThanOrEqual(20000);
     expect(s.ai?.overview?.highlights).toEqual([]);

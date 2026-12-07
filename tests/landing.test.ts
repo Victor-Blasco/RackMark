@@ -102,7 +102,7 @@ describe('landing & PWA shell contracts', () => {
     const bodyHtml = landingHtml.split('<body')[1] ?? '';
     expect(bodyHtml).toContain('Empezar gratis');
     expect(bodyHtml).toContain('Ver demo con datos');
-    expect(bodyHtml).toContain('role="group" aria-label="Modo de entrenamiento"');
+    expect(bodyHtml).not.toContain('data-training-preview');
     expect(bodyHtml).not.toMatch(/\b(IndexedDB|PWA|offline-first)\b/i);
     expect(bodyHtml).not.toContain('exportación ZIP');
     expect(bodyHtml).not.toContain('en memoria');

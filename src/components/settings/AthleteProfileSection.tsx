@@ -58,7 +58,8 @@ export function AthleteProfileSection({
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label class="block">
           <span class="lbl">Sexo</span>
-          <select class="inp" value={profile.sex} onChange={(e) => onChangeSex(e.currentTarget.value)}>
+          <select class="inp" value={profile.sex ?? ''} onChange={(e) => onChangeSex(e.currentTarget.value)}>
+            <option value="" selected={!profile.sex}>Sin definir</option>
             <option value="hombre" selected={profile.sex === 'hombre'}>Hombre</option>
             <option value="mujer" selected={profile.sex === 'mujer'}>Mujer</option>
             {customSex && <option value={profile.sex} selected>{profile.sex}</option>}
@@ -73,7 +74,8 @@ export function AthleteProfileSection({
             enterKeyHint="done"
             min="12"
             max="110"
-            value={profile.age}
+            placeholder="Ej. 25"
+            value={profile.age ?? ''}
             onChange={(e) => onChangeAge(e.currentTarget.value)}
           />
         </label>
@@ -86,7 +88,8 @@ export function AthleteProfileSection({
             enterKeyHint="done"
             min="100"
             max="250"
-            value={profile.height}
+            placeholder="Ej. 170"
+            value={profile.height ?? ''}
             onChange={(e) => onChangeHeight(e.currentTarget.value)}
           />
         </label>

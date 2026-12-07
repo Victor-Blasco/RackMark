@@ -179,9 +179,9 @@ export type TrainingGoal = 'bulk' | 'cut' | 'recomp' | 'strength';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
 
 export interface AthleteProfile {
-  sex: string;
-  age: number;
-  height: number;
+  sex?: string;
+  age?: number;
+  height?: number;
   goal?: TrainingGoal;
   experience?: ExperienceLevel;
   daysPerWeek?: number;

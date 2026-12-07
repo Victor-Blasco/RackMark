@@ -402,7 +402,7 @@ export const DEFAULT_SETTINGS: Settings = {
   customNames: {}, refNames: {}, aliases: {},
   muscles: {}, notes: {},
   phases: [],
-  profile: { sex: 'hombre', age: 25, height: 170 },
+  profile: {},
   aiTone: 'simple',
   theme: 'dark',
 };
