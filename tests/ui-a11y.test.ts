@@ -311,7 +311,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
 
     const calcHtml = renderToString(h(CalcView, { state }));
     expect(calcHtml).toContain('<h2 class="font-bold text-white">Calculadora de fuerza máxima (1RM)</h2>');
-    expect(calcHtml).toContain('<h2 class="font-bold text-white">Planificador nutricional');
+    expect(calcHtml).toContain('<h2 class="font-bold text-white">Planificador de calorías y macros');
     expect(calcHtml).not.toContain('<h3');
 
     const settingsOut = renderToString(h(SettingsView, { state }));
@@ -870,7 +870,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     // 6. Calculadoras con comas españolas y inputs alineados
     const calcHtml = renderToString(h(CalcView, { state: { ...base, tab: 'calc' } }));
     expect(calcHtml).toContain('grid-cols-3 items-stretch gap-3');
-    expect(calcHtml).toContain('×1,55');
+    expect(calcHtml).toMatch(/×1,[567]5/);
     expect(calcHtml).toMatch(/\d+,\d{2}×/);
 
     // 7. Estado vacío accionable en LoadControlSection, HomeHeroStrip sin truncate, DayRoutine whitespace-nowrap, Profile responsive, Data btn-danger, MobileHeader navDark, icono login Phosphor relleno

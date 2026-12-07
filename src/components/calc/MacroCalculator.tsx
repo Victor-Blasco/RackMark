@@ -1,7 +1,10 @@
+import { useState } from 'preact/hooks';
 import type { NutritionResult } from '../../lib/nutrition';
 import { r1 } from '../../ui/shared';
-import { SegmentedControl } from '../common/SegmentedControl';
-import { MacroPhaseSelectors } from './MacroPhaseSelectors';
+import { Collapsible } from '../common/Collapsible';
+import { Icon } from '../common/Icon';
+import { MacroAdvancedSection } from './MacroAdvancedSection';
+import { MacroBasicSelectors } from './MacroPhaseSelectors';
 import { CalorieSummaryCard, MacroDistributionPanel } from './MacroResultsPanel';
 
 interface MacroCalculatorProps {
@@ -47,107 +50,82 @@ interface MacroCalculatorProps {
   onResetBody: () => void;
 }
 
-const MEAL_OPTIONS = ['2', '3', '4', '5', '6'].map((id) => ({ id, label: id }));
-
-const MACRO_SLIDERS = [
-  { id: 'nuProtein', field: 'protein' as const, label: 'Proteína', min: 1.0, max: 2.2, fallback: 2.2 },
-  { id: 'nuFat', field: 'fat' as const, label: 'Grasas', min: 0.6, max: 1.5, fallback: 1.0 },
-];
-
-const clampStep = (raw: string, min: number, max: number, fallback: number): number => {
-  const n = parseFloat(raw);
-  const base = Number.isFinite(n) ? n : fallback;
-  return Math.round(Math.max(min, Math.min(max, base)) * 10) / 10;
-};
-
 /**
- * Planificador calórico y reparto de macronutrientes basado en Katch-McArdle.
+ * Planificador calórico y reparto de macronutrientes con revelación progresiva en 2 capas.
  */
 export function MacroCalculator({
-  w, bf, ffm, cBodyW, cBodyBf, hasBodyOverride, usingSampleMeasures,
+  w, ffm, cBodyW, cBodyBf, hasBodyOverride, usingSampleMeasures,
   cAct, cGoal, cProtein, cFat, cMeals, recommendedAct, nutrition, deltaNum, deltaSign, projectionText, carbWarning, onUpdateField, onResetBody,
 }: MacroCalculatorProps) {
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
   return (
     <div class="min-w-0 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 class="font-bold text-white">Planificador nutricional (<span class="tabular-nums">{r1(w)} kg · {r1(bf)}%</span> grasa)</h2>
+          <h2 class="font-bold text-white">Planificador de calorías y macros</h2>
           <p class={`text-xs mt-0.5 ${usingSampleMeasures && !hasBodyOverride ? 'text-amberGold' : 'text-gray-400'}`}>
             {hasBodyOverride
-              ? `Simulación temporal · masa magra estimada ${r1(ffm)} kg`
+              ? `Simulación temporal (${r1(w)} kg).`
               : usingSampleMeasures
-                ? 'Valores de ejemplo: edita peso o % grasa abajo para simular.'
-                : `Calculado con tu última medición (masa magra ${r1(ffm)} kg).`}
+                ? 'Valores de ejemplo: ajusta tu peso abajo para calcularlo.'
+                : `Calculado con tu último peso (${r1(w)} kg).`}
           </p>
         </div>
         {hasBodyOverride && (
-          <button type="button" class="btn-sm text-xs" onClick={onResetBody}>Usar mi última medida</button>
+          <button type="button" class="btn-sm min-h-[44px] sm:min-h-0 text-xs" onClick={onResetBody}>Usar mi última medida</button>
         )}
       </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <label class="block">
-          <span class="lbl">Peso simulación (kg)</span>
-          <input class="inp tabular-nums font-medium" inputMode="decimal" enterKeyHint="next" value={cBodyW} aria-label="Peso de simulación en kg" onInput={(e) => onUpdateField('bodyW', e.currentTarget.value)} />
-        </label>
-        <label class="block">
-          <span class="lbl">% Grasa simulación</span>
-          <input class="inp tabular-nums font-medium" inputMode="decimal" enterKeyHint="done" value={cBodyBf} aria-label="Porcentaje de grasa de simulación" onInput={(e) => onUpdateField('bodyBf', e.currentTarget.value)} />
-        </label>
-      </div>
+      <label class="block">
+        <span class="lbl">Tu peso (kg)</span>
+        <input
+          class="inp tabular-nums font-medium"
+          inputMode="decimal"
+          enterKeyHint="done"
+          value={cBodyW}
+          aria-label="Peso de simulación en kg"
+          onInput={(e) => onUpdateField('bodyW', e.currentTarget.value)}
+        />
+      </label>
 
-      <MacroPhaseSelectors cAct={cAct} cGoal={cGoal} recommendedAct={recommendedAct} onUpdateField={onUpdateField} />
-
-      <input type="hidden" id="nuMeals" value={cMeals} />
+      <MacroBasicSelectors cAct={cAct} cGoal={cGoal} recommendedAct={recommendedAct} onUpdateField={onUpdateField} />
 
       <CalorieSummaryCard nutrition={nutrition} deltaNum={deltaNum} deltaSign={deltaSign} projectionText={projectionText} />
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {MACRO_SLIDERS.map((s) => {
-          const val = clampStep(s.field === 'protein' ? cProtein : cFat, s.min, s.max, s.fallback);
-          return (
-            <label key={s.id} for={s.id} class="block space-y-1.5">
-              <div class="flex items-baseline justify-between gap-2">
-                <span class="lbl mb-0">{s.label}</span>
-                <span class="tabular-nums text-sm font-extrabold text-white">{r1(val)} g/kg</span>
-              </div>
-              <div class="flex min-h-[44px] items-center">
-                <input
-                  id={s.id}
-                  type="range"
-                  min={s.min.toFixed(1)}
-                  max={s.max.toFixed(1)}
-                  step="0.1"
-                  value={val.toFixed(1)}
-                  aria-label={`${s.label} en gramos por kg`}
-                  aria-valuetext={`${r1(val)} gramos por kilogramo`}
-                  class="w-full h-2 cursor-pointer accent-electricBlue rounded-lg touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  onInput={(e) => onUpdateField(s.field, e.currentTarget.value)}
-                />
-              </div>
-              <div class="flex justify-between text-[11px] text-gray-400 tabular-nums" aria-hidden="true">
-                <span>{r1(s.min)} g/kg</span>
-                <span>{r1(s.max)} g/kg</span>
-              </div>
-            </label>
-          );
-        })}
-      </div>
-
-      <div class="space-y-2">
-        <span class="lbl">Reparto por comidas</span>
-        <SegmentedControl
-          role="radiogroup"
-          options={MEAL_OPTIONS}
-          value={cMeals}
-          ariaLabel="Número de comidas"
-          className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1"
-          buttonClassName="min-h-[44px] min-w-[44px] px-3.5 sm:px-4 text-sm font-bold"
-          onChange={(val) => onUpdateField('meals', val)}
-        />
-      </div>
-
       <MacroDistributionPanel nutrition={nutrition} carbWarning={carbWarning} />
+
+      <div>
+        <button
+          type="button"
+          aria-expanded={advancedOpen ? 'true' : 'false'}
+          aria-controls="calc-advanced-panel"
+          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          onClick={() => setAdvancedOpen((v) => !v)}
+        >
+          <span class="min-w-0">
+            <span class="block text-xs font-bold text-white">Ajustes avanzados</span>
+            <span class="block truncate text-[11px] text-gray-400">% grasa · ritmo · macros · comidas · TMB/TDEE</span>
+          </span>
+          <Icon name={advancedOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
+        </button>
+
+        <Collapsible open={advancedOpen} keepMounted>
+          <div id="calc-advanced-panel" class="pt-3">
+            <MacroAdvancedSection
+              cBodyBf={cBodyBf}
+              cAct={cAct}
+              cGoal={cGoal}
+              cProtein={cProtein}
+              cFat={cFat}
+              cMeals={cMeals}
+              ffm={ffm}
+              nutrition={nutrition}
+              onUpdateField={onUpdateField}
+            />
+          </div>
+        </Collapsible>
+      </div>
     </div>
   );
 }

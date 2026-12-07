@@ -1,7 +1,14 @@
 import { ACTIVITY_OPTIONS, NUTRITION_PHASES } from '../../lib/nutrition';
 
 const ACT_BTN_BASE = 'min-h-[44px] rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+const GOAL_BTN_BASE = 'min-h-[44px] rounded-xl border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const PHASE_BTN_BASE = 'min-h-[44px] rounded-xl border px-2 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+
+const BASIC_GOALS = [
+  { id: 'lose', label: 'Perder grasa', defaultDelta: '-350', matches: (d: number) => d < 0 },
+  { id: 'maintain', label: 'Mantener', defaultDelta: '0', matches: (d: number) => d === 0 },
+  { id: 'gain', label: 'Ganar músculo', defaultDelta: '225', matches: (d: number) => d > 0 },
+] as const;
 
 function phaseDeltaColor(delta: number): string {
   if (delta > 0) return 'text-emerald-300';
@@ -9,7 +16,7 @@ function phaseDeltaColor(delta: number): string {
   return 'text-gray-400';
 }
 
-interface MacroPhaseSelectorsProps {
+interface MacroBasicSelectorsProps {
   /** Factor de actividad seleccionado. */
   cAct: string;
   /** Ajuste calórico seleccionado (`delta`). */
@@ -21,9 +28,11 @@ interface MacroPhaseSelectorsProps {
 }
 
 /**
- * Selectores de factor de actividad semanal y fase energética del planificador nutricional.
+ * Selectores esenciales en primer plano: actividad semanal y objetivo en 3 opciones claras.
  */
-export function MacroPhaseSelectors({ cAct, cGoal, recommendedAct, onUpdateField }: MacroPhaseSelectorsProps) {
+export function MacroBasicSelectors({ cAct, cGoal, recommendedAct, onUpdateField }: MacroBasicSelectorsProps) {
+  const goalNum = Number(cGoal) || 0;
+
   return (
     <>
       <div class="space-y-2">
@@ -50,7 +59,7 @@ export function MacroPhaseSelectors({ cAct, cGoal, recommendedAct, onUpdateField
                     </span>
                   )}
                 </span>
-                <span class="mt-0.5 block text-[11px] text-gray-400">{option.subtitle} · ×{option.factor.toFixed(2).replace('.', ',')}</span>
+                <span class="mt-0.5 block text-[11px] text-gray-400">{option.subtitle}</span>
               </button>
             );
           })}
@@ -58,32 +67,73 @@ export function MacroPhaseSelectors({ cAct, cGoal, recommendedAct, onUpdateField
       </div>
 
       <div class="space-y-2">
-        <span class="lbl">Fase energética</span>
-        <div role="radiogroup" aria-label="Fase energética" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {NUTRITION_PHASES.map((phase) => {
-            const active = Number(cGoal) === phase.delta;
+        <span class="lbl">Tu objetivo</span>
+        <div role="radiogroup" aria-label="Objetivo principal" class="grid grid-cols-3 gap-2">
+          {BASIC_GOALS.map((goal) => {
+            const active = goal.matches(goalNum);
             const cls = active
               ? 'border-electricBlue bg-electricBlue/15 text-blue-200'
               : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white';
             return (
               <button
-                key={phase.id}
+                key={goal.id}
                 type="button"
                 role="radio"
                 tabIndex={active ? 0 : -1}
                 aria-checked={active ? 'true' : 'false'}
-                class={`${PHASE_BTN_BASE} ${cls}`}
-                onClick={() => onUpdateField('goal', String(phase.delta))}
+                class={`${GOAL_BTN_BASE} ${cls}`}
+                onClick={() => {
+                  if (!active) onUpdateField('goal', goal.defaultDelta);
+                }}
               >
-                <span class="block text-xs font-bold">{phase.label}</span>
-                <span class={`mt-0.5 block tabular-nums text-[11px] ${phaseDeltaColor(phase.delta)}`}>
-                  {phase.shortLabel} kcal
-                </span>
+                <span class="block text-xs font-bold leading-tight">{goal.label}</span>
               </button>
             );
           })}
         </div>
       </div>
     </>
+  );
+}
+
+interface MacroFinePhaseSelectorProps {
+  /** Ajuste calórico seleccionado (`delta`). */
+  cGoal: string;
+  /** Actualiza la fase energética exacta. */
+  onUpdateField: (field: 'goal', val: string) => void;
+}
+
+/**
+ * Selector fino de ritmo calórico (6 fases) mostrado dentro de `Ajustes avanzados`.
+ */
+export function MacroFinePhaseSelector({ cGoal, onUpdateField }: MacroFinePhaseSelectorProps) {
+  return (
+    <div class="space-y-2">
+      <span class="lbl">Ritmo exacto (fase energética)</span>
+      <div role="radiogroup" aria-label="Fase energética" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {NUTRITION_PHASES.map((phase) => {
+          const active = Number(cGoal) === phase.delta;
+          const cls = active
+            ? 'border-electricBlue bg-electricBlue/15 text-blue-200'
+            : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white';
+          return (
+            <button
+              key={phase.id}
+              type="button"
+              role="radio"
+              tabIndex={active ? 0 : -1}
+              aria-checked={active ? 'true' : 'false'}
+              class={`${PHASE_BTN_BASE} ${cls}`}
+              onClick={() => onUpdateField('goal', String(phase.delta))}
+            >
+              <span class="block text-xs font-bold">{phase.label}</span>
+              <span class={`mt-0.5 block tabular-nums text-[11px] ${phaseDeltaColor(phase.delta)}`}>
+                {phase.shortLabel} kcal
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

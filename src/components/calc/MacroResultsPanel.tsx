@@ -19,7 +19,7 @@ interface CalorieSummaryCardProps {
 }
 
 /**
- * Resumen de calorías objetivo, TMB y TDEE estimado.
+ * Tarjeta protagonista con las calorías diarias recomendadas para el objetivo elegido.
  */
 export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionText }: CalorieSummaryCardProps) {
   return (
@@ -27,8 +27,8 @@ export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionT
       <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span class="block text-xs text-gray-400">Calorías objetivo</span>
-            <span class="tabular-nums text-3xl font-extrabold text-white">
+            <span class="block text-xs text-gray-400">Para tu objetivo, come al día</span>
+            <span class="tabular-nums text-3xl font-extrabold text-electricBlue">
               {nutrition.target} <span class="text-base font-bold text-gray-300">kcal</span>
             </span>
           </div>
@@ -37,16 +37,6 @@ export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionT
               {deltaSign}{deltaNum} kcal/día
             </span>
             <span class="mt-1 block text-xs text-gray-400">{projectionText} estimado</span>
-          </div>
-        </div>
-        <div class="mt-3 grid grid-cols-2 divide-x divide-white/10 border-t border-white/10 pt-3 text-center">
-          <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Gasto en reposo (TMB)</span>
-            <span class="tabular-nums text-lg sm:text-xl font-extrabold text-white">{nutrition.bmr} kcal</span>
-          </div>
-          <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Gasto diario total (TDEE)</span>
-            <span class="tabular-nums text-lg sm:text-xl font-extrabold text-electricBlue">{nutrition.tdee} kcal</span>
           </div>
         </div>
       </div>
@@ -62,7 +52,7 @@ interface MacroDistributionPanelProps {
 }
 
 /**
- * Desglose diario y por comida de proteína, grasas y carbohidratos.
+ * Desglose diario de proteína, grasas y carbohidratos.
  */
 export function MacroDistributionPanel({ nutrition, carbWarning }: MacroDistributionPanelProps) {
   return (
@@ -75,11 +65,11 @@ export function MacroDistributionPanel({ nutrition, carbWarning }: MacroDistribu
         </div>
         <div class="grid grid-cols-3 divide-x divide-white/10 text-center">
           <div class="px-2">
-            <span class="block text-[11px] tabular-nums text-gray-400">Proteína {r1(nutrition.proteinPerKg)} g/kg</span>
+            <span class="block text-[11px] tabular-nums text-gray-400">Proteína ({r1(nutrition.proteinPerKg)} g/kg)</span>
             <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emerald-300">{nutrition.proteinG} g</span>
           </div>
           <div class="px-2">
-            <span class="block text-[11px] tabular-nums text-gray-400">Grasas {r1(nutrition.fatPerKg)} g/kg</span>
+            <span class="block text-[11px] tabular-nums text-gray-400">Grasas ({r1(nutrition.fatPerKg)} g/kg)</span>
             <span class="tabular-nums text-lg sm:text-xl font-extrabold text-amberGold">{nutrition.fatG} g</span>
           </div>
           <div class="px-2">
@@ -95,21 +85,62 @@ export function MacroDistributionPanel({ nutrition, carbWarning }: MacroDistribu
             Proteína y grasas superan el objetivo: baja uno de los ajustes antes de definir carbohidratos.
           </p>
         )}
-        <div class="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 py-2 text-center">
-          <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Por comida · Proteína</span>
-            <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emerald-300">{nutrition.perMeal.proteinG} g</span>
-          </div>
-          <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Por comida · Grasas</span>
-            <span class="tabular-nums text-lg sm:text-xl font-extrabold text-amberGold">{nutrition.perMeal.fatG} g</span>
-          </div>
-          <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Por comida · Carbos</span>
-            <span class="tabular-nums text-lg sm:text-xl font-extrabold text-blue-300">{nutrition.perMeal.carbsG} g</span>
-          </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Desglose por comida mostrado dentro de `Ajustes avanzados`.
+ */
+export function PerMealMacrosCard({ nutrition }: { nutrition: NutritionResult }) {
+  return (
+    <div class="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 py-2 text-center">
+      <div class="px-2">
+        <span class="block text-[11px] text-gray-400">Por comida · Proteína</span>
+        <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emerald-300">{nutrition.perMeal.proteinG} g</span>
+      </div>
+      <div class="px-2">
+        <span class="block text-[11px] text-gray-400">Por comida · Grasas</span>
+        <span class="tabular-nums text-lg sm:text-xl font-extrabold text-amberGold">{nutrition.perMeal.fatG} g</span>
+      </div>
+      <div class="px-2">
+        <span class="block text-[11px] text-gray-400">Por comida · Carbos</span>
+        <span class="tabular-nums text-lg sm:text-xl font-extrabold text-blue-300">{nutrition.perMeal.carbsG} g</span>
+      </div>
+    </div>
+  );
+}
+
+interface NutritionMetabolicDetailsProps {
+  /** Resultado completo calculado con Katch-McArdle. */
+  nutrition: NutritionResult;
+  /** Factor de actividad seleccionado. */
+  cAct: string;
+  /** Masa libre de grasa estimada en kg. */
+  ffm: number;
+}
+
+/**
+ * Detalle técnico de TMB, TDEE y factor de actividad dentro de `Ajustes avanzados`.
+ */
+export function NutritionMetabolicDetails({ nutrition, cAct, ffm }: NutritionMetabolicDetailsProps) {
+  const actLabel = (parseFloat(cAct) || 1.55).toFixed(2).replace('.', ',');
+  return (
+    <div class="space-y-2 border-t border-white/10 pt-3">
+      <div class="grid grid-cols-2 divide-x divide-white/10 text-center">
+        <div class="px-2">
+          <span class="block text-[11px] text-gray-400">Gasto en reposo (TMB)</span>
+          <span class="tabular-nums text-base sm:text-lg font-extrabold text-white">{nutrition.bmr} kcal</span>
+        </div>
+        <div class="px-2">
+          <span class="block text-[11px] text-gray-400">Gasto diario total (TDEE)</span>
+          <span class="tabular-nums text-base sm:text-lg font-extrabold text-white">{nutrition.tdee} kcal</span>
         </div>
       </div>
+      <p class="text-center text-[11px] tabular-nums text-gray-400">
+        Factor de actividad ×{actLabel} · masa magra estimada {r1(ffm)} kg
+      </p>
     </div>
   );
 }

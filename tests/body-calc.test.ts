@@ -396,7 +396,14 @@ describe('calculadora nutricional', () => {
       muscleSel: 'Pecho',
     } as State;
     const html = renderToString(h(CalcView, { state }));
+    expect(html).toContain('aria-label="Elegir calculadora"');
     expect(html).toContain('aria-label="Factor de actividad"');
+    expect(html).toContain('aria-label="Objetivo principal"');
+    expect(html).toContain('Perder grasa');
+    expect(html).toContain('Mantener');
+    expect(html).toContain('Ganar músculo');
+    expect(html).toContain('Para tu objetivo, come al día');
+    expect(html).toContain('Ajustes avanzados');
     expect(html).toContain('aria-label="Fase energética"');
     expect(html).toContain('aria-label="Número de comidas"');
     expect(html).toContain('id="nuMeals"');
@@ -826,8 +833,8 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(calcVm.bf).toBe(12);
     expect(calcVm.hasBodyOverride).toBe(true);
     const calcHtml = renderToString(h(CalcView, { state: simState }));
-    expect(calcHtml).toContain('Peso simulación (kg)');
-    expect(calcHtml).toContain('% Grasa simulación');
+    expect(calcHtml).toContain('Tu peso (kg)');
+    expect(calcHtml).toContain('% Grasa estimado');
     expect(calcHtml).toContain('Usar mi última medida');
 
     const calcActions = createProfileActions({ getState: () => simState, persist: async () => {}, render: () => {}, toast: () => {} });
