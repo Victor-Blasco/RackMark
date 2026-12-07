@@ -1,4 +1,4 @@
-import { currentPhase } from '../lib/analysis';
+import { currentPhase, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, diffIsoDays } from '../lib/seed';
 import type { AiTone, DayName, Measure } from '../types';
 import {
@@ -17,6 +17,7 @@ import {
   type State,
 } from '../ui/shared';
 import { buildAiReportViewModel } from './aiReportSelectors';
+import { suggestedNextRoutine } from './workoutSelectors';
 import {
   STATUS_STYLE,
   aiStepLabel,
@@ -98,7 +99,7 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
   const rhrMain = mean(wScope.map((w) => w.rhr));
   const hrvMain = mean(wScope.map((w) => w.hrv));
   const val = rhrMain != null ? `${Math.round(rhrMain)} lpm` : hrForce != null ? `${Math.round(hrForce)} lpm` : '—';
-  const sub = hrvMain != null ? ` · HRV ${Math.round(hrvMain)}` : hrForce != null && rhrMain != null ? ` · fuerza ${Math.round(hrForce)}` : '';
+  const sub = hrvMain != null ? ` · recup. ${Math.round(hrvMain)} ms` : hrForce != null && rhrMain != null ? ` · fuerza ${Math.round(hrForce)}` : '';
   return { lbl: `Pulso (${scopeLbl})`, val, sub, cls: 'text-cyan-300' };
 }
 
@@ -125,6 +126,10 @@ export function buildHomeViewModel(state: State) {
   const ex = homeExercises(state);
   const cur = state.sel.home && state.analysis.exercises.has(state.sel.home) ? state.sel.home : ex[0]?.name;
   const routines = routineNames(state.settings);
+  const nextRoutine = suggestedNextRoutine(state, routines);
+  const weekStart = isoWeekStart(todayIso());
+  const sessionsThisWeek = new Set(sessAll.filter((s) => s.date >= weekStart).map((s) => s.date)).size;
+  const targetDaysPerWeek = state.settings.profile.daysPerWeek ?? Math.max(3, routines.length || 3);
   const rows = routines.flatMap((d, idx) =>
     (state.analysis.byDay[d] ?? []).map((e) => {
       const filtered = filterExByRange(e, bounds);
@@ -147,6 +152,9 @@ export function buildHomeViewModel(state: State) {
     lastS,
     activeDays,
     weeks,
+    nextRoutine,
+    sessionsThisWeek,
+    targetDaysPerWeek,
     phase,
     lastDayHex: lastS?.day ? routineColor(lastS.day, state.settings, Math.max(0, routines.indexOf(lastS.day))) : '#3B82F6',
     lastBadge: lastS ? routineShort(lastS.day ?? 'Sesión') : '—',

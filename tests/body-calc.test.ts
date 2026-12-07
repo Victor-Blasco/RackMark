@@ -768,7 +768,36 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     };
     const homeVm = buildHomeViewModel(activeState);
     expect(homeVm.hasFilter).toBe(true);
+    expect(homeVm.nextRoutine).toBe('Pull');
+    expect(homeVm.sessionsThisWeek).toBe(1);
+    expect(homeVm.targetDaysPerWeek).toBe(2);
     expect(homeVm.rows.find((r) => r.e.name === 'Press de banca')?.aiStatus).toBe('Listo para subir');
+
+    const home1mHtml = renderToString(h(HomeView, { state: activeState }));
+    expect(home1mHtml).toContain('Esta semana: 1/2 días · 1 en 1M');
+
+    const homeTodoHtml = renderToString(
+      h(HomeView, { state: { ...activeState, ranges: { home: 'Todo' } } }),
+    );
+    expect(homeTodoHtml).toContain('Hoy te toca: Pull');
+    expect(homeTodoHtml).toContain('Esta semana: 1/2 días');
+    expect(homeTodoHtml).toContain('Ver análisis completo');
+
+    const twoRoutineStrength = [
+      { id: 's0', sessionId: 'sess-0', ts: Date.now() - 2 * 864e5, date: daysAgoIso(2), ref: 'name:Dominadas', day: 'Pull' as const, sets: [{ w: 0, r: 10, done: true }] },
+      ...strength,
+    ];
+    const multiHomeHtml = renderToString(
+      h(HomeView, {
+        state: {
+          ...activeState,
+          ranges: { home: 'Todo' },
+          strength: twoRoutineStrength,
+          analysis: analyze(twoRoutineStrength, settings),
+        },
+      }),
+    );
+    expect(multiHomeHtml).toContain('Hoy · Pull (1)');
     const dayVm = buildDayRoutineViewModel(activeState, 'Push');
     expect(dayVm.hasFilter).toBe(true);
     expect(dayVm.aiFor(dayVm.primary[0])?.prescription).toBe('Sube a 82,5 kg');

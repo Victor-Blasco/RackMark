@@ -15,7 +15,7 @@ export interface LoadControlRow {
   aiStatus?: string;
 }
 
-type LoadFilter = 'all' | 'action';
+type LoadFilter = 'today' | 'action' | 'all';
 
 const isActionRow = (r: LoadControlRow): boolean =>
   r.e.statusColor === 'coralRed' ||
@@ -26,6 +26,8 @@ const isActionRow = (r: LoadControlRow): boolean =>
 interface LoadControlSectionProps {
   /** Filas de ejercicios analizados agrupados por día de rutina. */
   rows: LoadControlRow[];
+  /** Rutina sugerida para hoy, usada para enfocar la tabla por defecto. */
+  suggestedDay?: string;
   /** Abre la vista de detalle de una rutina en un ejercicio concreto. */
   onOpenDetail: (day: DayName, exName: string) => void;
   /** Abre la vista `Registrar hecho`. */
@@ -35,17 +37,32 @@ interface LoadControlSectionProps {
 /**
  * Sección inferior de `Resumen` con tabla de escritorio y listado móvil de progresión.
  */
-export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlSectionProps) {
+export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }: LoadControlSectionProps) {
+  const todayRows = suggestedDay ? rows.filter((r) => r.d === suggestedDay) : [];
+  const hasToday = todayRows.length > 0 && todayRows.length < rows.length;
   const [legendOpen, setLegendOpen] = useState(false);
-  const [filter, setFilter] = useState<LoadFilter>('all');
+  const [filter, setFilter] = useState<LoadFilter>(hasToday ? 'today' : 'all');
 
   const actionCount = rows.filter(isActionRow).length;
-  const showFilter = rows.length > 0 && actionCount > 0 && actionCount < rows.length;
-  const visibleRows = showFilter && filter === 'action' ? rows.filter(isActionRow) : rows;
+  const hasAction = actionCount > 0 && actionCount < rows.length;
   const filterOpts: ReadonlyArray<{ id: LoadFilter; label: string }> = [
+    ...(hasToday ? [{ id: 'today' as const, label: `Hoy · ${suggestedDay} (${todayRows.length})` }] : []),
+    ...(hasAction ? [{ id: 'action' as const, label: `Subir o ajustar (${actionCount})` }] : []),
     { id: 'all', label: `Todos (${rows.length})` },
-    { id: 'action', label: `Subir o ajustar (${actionCount})` },
   ];
+  const showFilter = rows.length > 0 && filterOpts.length > 1;
+  const activeFilter: LoadFilter =
+    filter === 'today' && hasToday
+      ? 'today'
+      : filter === 'action' && hasAction
+        ? 'action'
+        : 'all';
+  const visibleRows =
+    activeFilter === 'today'
+      ? todayRows
+      : activeFilter === 'action'
+        ? rows.filter(isActionRow)
+        : rows;
 
   return (
     <section class="space-y-3">
@@ -68,7 +85,7 @@ export function LoadControlSection({ rows, onOpenDetail, onGoLog }: LoadControlS
           {showFilter && (
             <SegmentedControl
               options={filterOpts}
-              value={filter}
+              value={activeFilter}
               ariaLabel="Filtrar ejercicios por estado"
               variant="subtle"
               className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"

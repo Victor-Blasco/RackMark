@@ -43,7 +43,7 @@ export function HomeView({ state: propState }: HomeViewProps) {
         vm={vm}
         customRange={state.customRanges?.home}
         hasActiveWorkout={Boolean(state.liveWorkout)}
-        onStartWorkout={() => plan.startWorkout()}
+        onStartWorkout={() => plan.startWorkout(state.liveWorkout ? undefined : vm.nextRoutine)}
         onGoLog={() => plan.openLog()}
         onOpenWellbeing={() => analytics.openWellbeingModal()}
         onSelectRange={(key) => plan.setRange('home', key)}
@@ -74,6 +74,7 @@ export function HomeView({ state: propState }: HomeViewProps) {
 
       <LoadControlSection
         rows={vm.rows}
+        suggestedDay={vm.nextRoutine}
         onOpenDetail={plan.openExDetail}
         onGoLog={() => plan.openLog()}
       />

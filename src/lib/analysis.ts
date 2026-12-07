@@ -151,7 +151,7 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
       prescription: `Mantén ${last.top} kg y consolida: faltan ${missing} reps para ${nSets}×${minReps}.` };
   }
   if (cmp.length > 2 && last.e1rm >= maxE * 0.999 && last.e1rm > (prev?.e1rm ?? 0)) {
-    return { status: 'Récord personal (e1RM)', statusColor: 'electricBlue',
+    return { status: 'Récord de fuerza estimada', statusColor: 'electricBlue',
       prescription: `Nuevo máximo estimado (${round(last.e1rm)} kg). Mantén ${last.top} kg hasta ${nSets}×${minReps}.` };
   }
   if (prev && last.top === prev.top && last.repsAtTop > prev.repsAtTop) {

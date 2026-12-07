@@ -148,7 +148,8 @@ describe('live workout & manual rest separation', () => {
     expect(html).toContain('Registrar un entreno ya hecho');
 
     const homeHtml = renderToString(h(HomeView, { state }));
-    expect(homeHtml).toContain('Iniciar entreno');
+    expect(homeHtml).toContain('Hoy te toca: Pull');
+    expect(homeHtml).toContain('Iniciar Pull');
     expect(homeHtml).toContain('Registrar hecho');
 
     const homeActiveHtml = renderToString(

@@ -1,6 +1,8 @@
+import { useState } from 'preact/hooks';
 import { buildAiReportViewModel } from '../../store/homeSelectors';
 import type { AiTone } from '../../types';
 import { fmtDate, type State } from '../../ui/shared';
+import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { AiToneToggle } from '../common/StatusBadge';
 import { AiJobStatusBanner } from './AiJobStatusBanner';
@@ -31,6 +33,7 @@ interface AiCoachPanelProps {
 export function AiCoachPanel({
   state, tone, onToneChange = () => {}, onSelectTab = () => {}, onGenerate = () => {}, onRetry, onDismiss, onCloudLogin = () => {},
 }: AiCoachPanelProps) {
+  const [expanded, setExpanded] = useState(false);
   const vm = buildAiReportViewModel(state);
   const quota = state.user?.emailVerified ? state.aiQuota : undefined;
   const quotaExhausted = Boolean(quota && quota.remaining <= 0);
@@ -83,6 +86,8 @@ export function AiCoachPanel({
   const hasWarning = sections.some((s) => s.verdict === 'warning');
   const allGood = sections.length > 0 && sections.every((s) => s.verdict === 'good');
   const statusToneCls = hasWarning ? 'text-amber-200' : allGood ? 'text-emerald-300' : 'text-white';
+  const detailsOpen = expanded || isGenerating;
+  const headline = ai.overview?.overallStatus || ai.summary || 'Resumen listo';
   const tabPanelAttrs = steps.length > 1
     ? { id: 'ai-tabpanel', role: 'tabpanel', 'aria-labelledby': `ai-tab-${activeIdx}` }
     : undefined;
@@ -130,29 +135,51 @@ export function AiCoachPanel({
 
       <AiJobStatusBanner job={state.aiJob} hasExistingReport onRetry={onRetry} onDismiss={onDismiss} />
 
-      {steps.length > 1 && (
-        <div role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 gap-1.5 pb-0.5">
-          {steps.map((st, idx) => (
-            <button
-              key={`${idx}-${st.label}`}
-              id={`ai-tab-${idx}`}
-              type="button"
-              role="tab"
-              aria-selected={idx === activeIdx ? 'true' : 'false'}
-              aria-controls="ai-tabpanel"
-              tabIndex={idx === activeIdx ? 0 : -1}
-              class={`tab shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs sm:text-sm inline-flex items-center gap-2 ${idx === activeIdx ? 'tab-on' : ''}`}
-              onClick={() => onSelectTab(idx)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-            >
-              <span class={`h-1.5 w-1.5 rounded-full ${st.dot}`} aria-hidden="true" />
-              <span>{st.label}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+        {!detailsOpen ? (
+          <p class={`min-w-0 flex-1 text-sm font-semibold ${statusToneCls}`}>{headline}</p>
+        ) : (
+          <span class="text-xs font-semibold text-gray-400">Análisis detallado</span>
+        )}
+        <button
+          type="button"
+          aria-expanded={detailsOpen ? 'true' : 'false'}
+          aria-controls="ai-report-details"
+          class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0"
+          onClick={() => setExpanded((v) => !v)}
+        >
+          <span>{detailsOpen ? 'Ocultar análisis' : 'Ver análisis completo'}</span>
+          <Icon name={detailsOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5" />
+        </button>
+      </div>
 
-      <AiReportBody current={current} statusToneCls={statusToneCls} tabPanelAttrs={tabPanelAttrs} />
+      <Collapsible open={detailsOpen} keepMounted>
+        <div id="ai-report-details" class="space-y-4 pt-1">
+          {steps.length > 1 && (
+            <div role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 gap-1.5 pb-0.5">
+              {steps.map((st, idx) => (
+                <button
+                  key={`${idx}-${st.label}`}
+                  id={`ai-tab-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === activeIdx ? 'true' : 'false'}
+                  aria-controls="ai-tabpanel"
+                  tabIndex={idx === activeIdx ? 0 : -1}
+                  class={`tab shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-3 py-1.5 text-xs sm:text-sm inline-flex items-center gap-2 ${idx === activeIdx ? 'tab-on' : ''}`}
+                  onClick={() => onSelectTab(idx)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                >
+                  <span class={`h-1.5 w-1.5 rounded-full ${st.dot}`} aria-hidden="true" />
+                  <span>{st.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <AiReportBody current={current} statusToneCls={statusToneCls} tabPanelAttrs={tabPanelAttrs} />
+        </div>
+      </Collapsible>
     </section>
   );
 }

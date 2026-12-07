@@ -40,7 +40,11 @@ export function HomeHeroStrip({
   onChangeFrom,
   onChangeTo,
 }: HomeHeroStripProps) {
-  const { lastS, hasFilter, bounds, activeDays, weeks, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
+  const { lastS, hasFilter, bounds, activeDays, nextRoutine, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
+  const activitySummary = hasFilter
+    ? `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días · ${activeDays} en ${bounds.label}`
+    : `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días`;
+  const startLabel = hasActiveWorkout ? 'Continuar entreno' : nextRoutine ? `Iniciar ${nextRoutine}` : 'Iniciar entreno';
 
   return (
     <section data-tour="home-main" class="pb-5 border-b border-white/10 space-y-4">
@@ -68,21 +72,24 @@ export function HomeHeroStrip({
             {lastBadge}
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2 text-xs text-gray-400 tabular-nums">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
               <span class="font-semibold uppercase tracking-wider">Último entreno</span>
               <span>· {lastS ? fmtDate(lastS.date) : `Sin sesiones${hasFilter ? ` (${bounds.label})` : ''}`}</span>
+              {nextRoutine && (
+                <span class="font-semibold text-emerald-300">· Hoy te toca: {nextRoutine}</span>
+              )}
             </div>
             <div class="text-lg sm:text-xl font-extrabold text-white">
               {lastS ? (lastS.day ?? 'Sesión') : '—'}
             </div>
             <p class="text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-              {activeDays} días activos ({r1(activeDays / weeks)}/sem){phase ? ` · ${phase.name}` : ''}{lastS?.durMin ? ` · ${Math.round(lastS.durMin)} min` : ''}{lastS?.avgHr ? ` · ${lastS.avgHr} lpm` : ''}
+              {activitySummary}{phase ? ` · ${phase.name}` : ''}{lastS?.durMin ? ` · ${Math.round(lastS.durMin)} min` : ''}{lastS?.avgHr ? ` · ${lastS.avgHr} lpm` : ''}
             </p>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm" onClick={onStartWorkout}>
-            <Icon name="play" className="h-3.5 w-3.5" /> {hasActiveWorkout ? 'Continuar entreno' : 'Iniciar entreno'}
+            <Icon name="play" className="h-3.5 w-3.5" /> {startLabel}
           </button>
           <button type="button" class="btn min-h-[44px] px-3 py-2 text-xs sm:text-sm" onClick={onGoLog}>
             <Icon name="edit" className="h-3.5 w-3.5" /> Registrar hecho
