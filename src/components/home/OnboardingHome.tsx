@@ -1,4 +1,6 @@
+import { useState } from 'preact/hooks';
 import { routineColor, routineNames, type State } from '../../ui/shared';
+import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 
 interface OnboardingHomeProps {
@@ -14,10 +16,12 @@ interface OnboardingHomeProps {
   onNavigateTab: (tab: string) => void;
   /** Carga un conjunto de datos de demostración sin crear cuenta. */
   onEnterDemo?: () => void;
+  /** Inicia el tutorial guiado interactivo de la app. */
+  onStartTour?: () => void;
 }
 
 /**
- * Pantalla de bienvenida guiada en 3 pasos cuando aún no hay entrenamientos guardados.
+ * Pantalla de bienvenida simplificada cuando aún no hay entrenamientos guardados.
  */
 export function OnboardingHome({
   state,
@@ -26,7 +30,9 @@ export function OnboardingHome({
   onGoLog,
   onNavigateTab,
   onEnterDemo,
+  onStartTour,
 }: OnboardingHomeProps) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const routines = routineNames(state.settings);
   const onboarded = Boolean(state.settings.onboardingCompleted);
 
@@ -37,7 +43,7 @@ export function OnboardingHome({
           <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Primeros pasos</span>
           <h2 class="text-xl sm:text-2xl font-extrabold text-white">Tu cuaderno de entrenamiento está listo</h2>
           <p class="text-sm text-gray-300">
-            Completa estos pasos a tu ritmo. En cuanto guardes tu primer entreno verás tus gráficas y progresión aquí.
+            En cuanto guardes tu primer entreno verás aquí tu progresión, volumen y gráficas.
           </p>
         </div>
         {onEnterDemo && (
@@ -47,93 +53,112 @@ export function OnboardingHome({
         )}
       </header>
 
-      <ol class="divide-y divide-white/10 border-y border-white/10">
-        <li class="py-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
-              <span class={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold tabular-nums ${onboarded ? 'bg-emeraldGreen/20 text-emerald-300' : 'bg-electricBlue/20 text-blue-300'}`}>
-                1
-              </span>
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-white">Perfil y rutina configurada</h3>
-                <p class="text-xs text-gray-400">
-                  {routines.length > 0 ? `Rutinas activas: ${routines.join(' · ')}` : 'Todavía no tienes rutinas definidas.'}
-                </p>
-              </div>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-sm min-h-[44px] sm:min-h-0" onClick={onOpenWizard}>
-                {onboarded ? 'Editar perfil y objetivo' : 'Configurar perfil y objetivo (1 min)'}
-              </button>
-              <button type="button" class="btn-sm min-h-[44px] sm:min-h-0" onClick={() => onNavigateTab(routines[0] ?? 'plan')}>
-                Ver y editar rutinas
-              </button>
-            </div>
-          </div>
-        </li>
+      <div class="border-y border-white/10 py-5 space-y-4">
+        <div class="space-y-1">
+          <p class="text-sm font-bold text-white">
+            {onboarded ? '¿Listo para tu primera sesión?' : 'Empieza en menos de un minuto'}
+          </p>
+          <p class="text-xs text-gray-400">
+            {routines.length > 0 ? `Rutinas activas: ${routines.join(' · ')}` : 'Todavía no tienes rutinas definidas.'}
+          </p>
+        </div>
 
-        <li class="py-5 space-y-3">
-          <div class="flex items-center gap-2.5">
-            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-electricBlue/20 text-xs font-extrabold text-blue-300 tabular-nums">
-              2
-            </span>
-            <div>
-              <h3 class="text-sm sm:text-base font-bold text-white">Registra tu primer entrenamiento</h3>
-              <p class="text-xs text-gray-400">Empieza una sesión en directo o apunta un entreno que ya hayas terminado.</p>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="btn-primary min-h-[44px] px-5" onClick={() => onStartWorkout()}>
-              + Empezar entreno en vivo
-            </button>
-            <button type="button" class="btn min-h-[44px]" onClick={onGoLog}>
-              Registrar hecho
-            </button>
-          </div>
-          {routines.length > 0 && (
-            <div class="flex flex-wrap items-center gap-2 pt-1">
-              <span class="text-xs text-gray-400">Abrir rutina directa:</span>
-              {routines.map((r, idx) => {
-                const hex = routineColor(r, state.settings, idx);
-                const count = state.settings.routines[r]?.length ?? 0;
-                return (
-                  <button key={r} type="button" class="btn-sm min-h-[44px] sm:min-h-0" onClick={() => onStartWorkout(r)}>
-                    <span class="h-2 w-2 rounded-full" style={{ background: hex }} aria-hidden="true" />
-                    <span>{r}</span>
-                    <span class="text-gray-400 tabular-nums">({count})</span>
-                  </button>
-                );
-              })}
-            </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          {!onboarded ? (
+            <>
+              <button type="button" class="btn-primary min-h-[44px] px-5" onClick={onOpenWizard}>
+                Configurar mi plan (1 min)
+              </button>
+              <button type="button" class="btn min-h-[44px]" onClick={() => onStartWorkout()}>
+                + Empezar entreno en vivo
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" class="btn-primary min-h-[44px] px-5" onClick={() => onStartWorkout()}>
+                + Empezar entreno en vivo
+              </button>
+              <button type="button" class="btn min-h-[44px]" onClick={onGoLog}>
+                Registrar hecho
+              </button>
+            </>
           )}
-        </li>
+        </div>
 
-        <li class="py-5 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs font-extrabold text-gray-300 tabular-nums">
-                3
+        <div class="pt-1">
+          <button
+            type="button"
+            aria-expanded={moreOpen ? 'true' : 'false'}
+            aria-controls="onboarding-more-panel"
+            class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            <span class="min-w-0">
+              <span class="block text-xs font-bold text-white">Más formas de empezar</span>
+              <span class="block truncate text-[11px] text-gray-400">
+                Abrir rutina directa · Editar rutinas · Medidas · Importar
               </span>
-              <div>
-                <h3 class="text-sm sm:text-base font-bold text-white">Medidas o historial previo (opcional)</h3>
-                <p class="text-xs text-gray-400">
-                  {state.measures.length > 0
-                    ? `Ya tienes ${state.measures.length} ${state.measures.length === 1 ? 'medida inicial guardada' : 'medidas iniciales guardadas'}.`
-                    : 'Añade tu peso inicial o importa tus entrenamientos desde Samsung Health o CSV.'}
-                </p>
+            </span>
+            <Icon name={moreOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
+          </button>
+
+          <Collapsible open={moreOpen} keepMounted>
+            <div id="onboarding-more-panel" class="space-y-4 pt-3">
+              {routines.length > 0 && (
+                <div class="space-y-1.5">
+                  <span class="text-xs font-semibold text-gray-300 block">Abrir rutina directa:</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    {routines.map((r, idx) => {
+                      const hex = routineColor(r, state.settings, idx);
+                      const count = state.settings.routines[r]?.length ?? 0;
+                      return (
+                        <button key={r} type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onStartWorkout(r)}>
+                          <span class="h-2 w-2 rounded-full" style={{ background: hex }} aria-hidden="true" />
+                          <span>{r}</span>
+                          <span class="text-gray-400 tabular-nums">({count})</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab(routines[0] ?? 'plan')}>
+                  Ver y editar rutinas
+                </button>
+                {onboarded ? (
+                  <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onOpenWizard}>
+                    Editar perfil y objetivo
+                  </button>
+                ) : (
+                  <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onGoLog}>
+                    Registrar hecho
+                  </button>
+                )}
+                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab('body')}>
+                  <Icon name="body" className="h-4 w-4" /> Registrar medidas
+                </button>
+                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab('data')}>
+                  <Icon name="upload" className="h-4 w-4" /> Importar datos
+                </button>
               </div>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="btn-sm min-h-[44px] sm:min-h-0" onClick={() => onNavigateTab('body')}>
-                <Icon name="body" className="h-4 w-4" /> Registrar medidas
-              </button>
-              <button type="button" class="btn-sm min-h-[44px] sm:min-h-0" onClick={() => onNavigateTab('data')}>
-                <Icon name="upload" className="h-4 w-4" /> Importar datos
-              </button>
-            </div>
-          </div>
-        </li>
-      </ol>
+          </Collapsible>
+        </div>
+      </div>
+
+      {onStartTour && (
+        <div>
+          <button
+            type="button"
+            class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-400 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={onStartTour}
+          >
+            ¿Primera vez? Ver tutorial guiado (1 min)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

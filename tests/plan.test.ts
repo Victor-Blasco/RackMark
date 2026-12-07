@@ -453,6 +453,7 @@ describe('onboarding wizard & athlete profile', () => {
     expect(step1Html).toContain('id="wizard-modal"');
     expect(step1Html).toContain('id="f-wizard"');
     expect(step1Html).toContain('id="wizAge"');
+    expect(step1Html).toContain('Más datos físicos (opcional)');
     expect(step1Html).toContain('Omitir');
     expect(step1Html).toContain('wizard-modal-in');
     expect(step1Html).not.toContain('backdrop-blur');
@@ -474,10 +475,13 @@ describe('onboarding wizard & athlete profile', () => {
     const step3Html = renderWizard({ ...draft, step: 3, anim: undefined });
     expect(step3Html).toContain('Recomendada');
     expect(step3Html).toContain('aria-label="Plantilla de rutina"');
+    expect(step3Html).toContain('Preferencias de informes IA');
     expect(step3Html).toContain('aria-label="Tono del Coach IA"');
 
     const homeHtml = renderToString(h(HomeView, { state: { ...baseState, measures: [] } }));
-    expect(homeHtml).toContain('Configurar perfil y objetivo');
+    expect(homeHtml).toContain('Configurar mi plan (1 min)');
+    expect(homeHtml).toContain('Más formas de empezar');
+    expect(homeHtml).toContain('Ver tutorial guiado');
 
     const settingsHtml = renderToString(h(SettingsView, { state: baseState }));
     expect(settingsHtml).toContain('Asistente inicial');

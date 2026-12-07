@@ -1,5 +1,8 @@
+import { useState } from 'preact/hooks';
 import { ROUTINE_TEMPLATES } from '../../lib/seed';
 import { WIZARD_TONES, recommendTemplate, type WizardDraft } from '../../store/wizardSelectors';
+import { Collapsible } from '../common/Collapsible';
+import { Icon } from '../common/Icon';
 
 interface WizardStep3Props {
   /** Borrador actual del asistente con objetivo, disponibilidad y plantilla. */
@@ -10,10 +13,12 @@ interface WizardStep3Props {
   onPatch: (patch: Partial<WizardDraft>) => void;
 }
 
-/** Paso 3 del asistente: selección de plantilla recomendada y tono del Coach IA. */
+/** Paso 3 del asistente: selección de plantilla recomendada y preferencias opcionales de informes IA. */
 export function WizardStep3({ draft, showKeep = true, onPatch }: WizardStep3Props) {
+  const [toneOpen, setToneOpen] = useState(false);
   const recommended = recommendTemplate(draft.daysPerWeek, draft.experience);
   const selectedTpl = draft.templateKey !== 'keep' ? ROUTINE_TEMPLATES[draft.templateKey] : undefined;
+  const toneLabel = draft.aiTone === 'technical' ? 'Técnico' : 'Sencillo';
 
   return (
     <div class="space-y-3">
@@ -62,28 +67,50 @@ export function WizardStep3({ draft, showKeep = true, onPatch }: WizardStep3Prop
               </span>
             ))}
           </div>
+          {Object.keys(selectedTpl.routines).length !== draft.daysPerWeek && (
+            <p class="text-[11px] text-gray-400">
+              Con {draft.daysPerWeek} días/semana, la app rotará estas rutinas automáticamente.
+            </p>
+          )}
         </div>
       )}
 
-      <div>
-        <span class="lbl">Tono del Coach IA (puedes cambiarlo luego)</span>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Tono del Coach IA">
-          {WIZARD_TONES.map((t) => {
-            const active = draft.aiTone === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                aria-pressed={active ? 'true' : 'false'}
-                class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
-                onClick={() => onPatch({ aiTone: t.id })}
-              >
-                <div class="text-sm font-bold text-white">{t.label}</div>
-                <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{t.desc}</p>
-              </button>
-            );
-          })}
-        </div>
+      <div class="border-t border-white/10 pt-2.5">
+        <button
+          type="button"
+          aria-expanded={toneOpen ? 'true' : 'false'}
+          aria-controls="wizard-ai-tone"
+          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          onClick={() => setToneOpen((v) => !v)}
+        >
+          <span class="min-w-0">
+            <span class="block text-xs font-bold text-white">Preferencias de informes IA (por defecto: {toneLabel})</span>
+            <span class="block truncate text-[11px] text-gray-400">Puedes cambiarlo cuando quieras en Ajustes</span>
+          </span>
+          <Icon name={toneOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
+        </button>
+
+        <Collapsible open={toneOpen} keepMounted>
+          <div id="wizard-ai-tone" class="pt-2.5">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Tono del Coach IA">
+              {WIZARD_TONES.map((t) => {
+                const active = draft.aiTone === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={active ? 'true' : 'false'}
+                    class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
+                    onClick={() => onPatch({ aiTone: t.id })}
+                  >
+                    <div class="text-sm font-bold text-white">{t.label}</div>
+                    <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{t.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Collapsible>
       </div>
     </div>
   );

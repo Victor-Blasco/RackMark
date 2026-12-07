@@ -257,7 +257,7 @@ export interface RoutineTemplate {
 
 export const ROUTINE_TEMPLATES: Record<string, RoutineTemplate> = {
   ppl: {
-    label: 'Push / Pull / Leg',
+    label: 'Empuje / Tirón / Pierna (PPL)',
     desc: '3 días: Empuje, Tirón y Pierna',
     routines: structuredClone(PPL_ROUTINES),
     meta: structuredClone(PPL_META),
@@ -306,7 +306,7 @@ export const ROUTINE_TEMPLATES: Record<string, RoutineTemplate> = {
     },
   },
   fullBody: {
-    label: 'Full Body (3 días)',
+    label: 'Cuerpo completo (3 días)',
     desc: 'Cuerpo completo A, B y C',
     routines: {
       'Full Body A': [
@@ -338,7 +338,7 @@ export const ROUTINE_TEMPLATES: Record<string, RoutineTemplate> = {
     },
   },
   weider: {
-    label: 'Weider (4 días)',
+    label: 'Por grupos musculares (4 días)',
     desc: 'Pecho/Tríceps, Espalda/Bíceps, Pierna, Hombro',
     routines: {
       'Pecho y Tríceps': [

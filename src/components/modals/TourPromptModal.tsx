@@ -27,7 +27,7 @@ export function TourPromptModal({ onStartTour, onDismiss }: TourPromptModalProps
           </div>
           <div>
             <h2 id="tourPromptTitle" class="text-base font-extrabold text-white">¡Perfil listo!</h2>
-            <p class="text-xs text-gray-400">Tutorial opcional · 30 segundos</p>
+            <p class="text-xs text-gray-400">Tutorial opcional · 1 minuto</p>
           </div>
         </div>
         <button type="button" aria-label="Cerrar invitación" class="icon-btn" onClick={onDismiss}>

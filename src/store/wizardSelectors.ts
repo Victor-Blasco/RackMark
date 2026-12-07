@@ -20,8 +20,8 @@ export interface WizardDraft {
 }
 
 export const WIZARD_GOALS: { id: TrainingGoal; label: string; desc: string }[] = [
-  { id: 'bulk', label: 'Ganar músculo', desc: 'Superávit ligero (+225 kcal) y progresión de volumen.' },
-  { id: 'cut', label: 'Definición', desc: 'Déficit controlado (−350 kcal) conservando fuerza.' },
+  { id: 'bulk', label: 'Ganar músculo', desc: 'Comer un poco más (+225 kcal) para subir fuerza y músculo.' },
+  { id: 'cut', label: 'Definición', desc: 'Comer algo menos (−350 kcal) manteniendo tu fuerza.' },
   { id: 'recomp', label: 'Recomposición', desc: 'Perder grasa y ganar músculo a la vez.' },
   { id: 'strength', label: 'Fuerza máxima', desc: 'Prioridad en ganar fuerza levantando más peso.' },
 ];
@@ -36,7 +36,7 @@ export const WIZARD_DAYS_OPTIONS: (2 | 3 | 4 | 5 | 6)[] = [2, 3, 4, 5, 6];
 
 export const WIZARD_TONES: { id: AiTone; label: string; desc: string }[] = [
   { id: 'simple', label: 'Sencillo y directo', desc: 'Sin tecnicismos: pasos claros para entrenar y ajustar pesos.' },
-  { id: 'technical', label: 'Técnico y detallado', desc: 'Incluye fuerza máxima estimada (e1RM), recuperación (HRV), esfuerzo (RIR) y volumen semanal.' },
+  { id: 'technical', label: 'Técnico y detallado', desc: 'Incluye métricas detalladas de fuerza máxima, recuperación y volumen semanal.' },
 ];
 
 /** Devuelve la plantilla inicial recomendada según los días semanales y el nivel del atleta. */
