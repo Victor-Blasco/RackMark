@@ -39,11 +39,11 @@ function clampRectToViewport(r: DOMRect, vw: number, vh: number): SpotRect | nul
 
 function computeCardStyle(rect: SpotRect | null): Record<string, string> {
   if (!rect) {
-    return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' };
+    return { top: '24%', left: '16px', right: '16px', marginInline: 'auto' };
   }
   const gap = 12;
   const cardW = Math.min(rect.vw - 32, 384);
-  const left = Math.max(16, Math.min(rect.left, rect.vw - cardW - 16));
+  const left = rect.vw < 480 ? 16 : Math.max(16, Math.min(rect.left, rect.vw - cardW - 16));
   const bottomEdge = rect.top + rect.height;
   const spaceBelow = rect.vh - bottomEdge - gap - 12;
   const spaceAbove = rect.top - gap - 12;
@@ -54,7 +54,8 @@ function computeCardStyle(rect: SpotRect | null): Record<string, string> {
   if (spaceAbove >= 210) {
     return { bottom: `${rect.vh - rect.top + gap}px`, left: `${left}px` };
   }
-  return { bottom: '16px', left: '50%', transform: 'translateX(-50%)' };
+  const centerLeft = Math.max(16, Math.round((rect.vw - cardW) / 2));
+  return { bottom: '16px', left: `${centerLeft}px` };
 }
 
 /**
@@ -120,6 +121,7 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
     };
 
     const foundNow = updateRect();
+    const settleTimer = window.setTimeout(scheduleMeasure, 150);
     const mo = !foundNow && typeof MutationObserver !== 'undefined'
       ? new MutationObserver(() => {
           if (updateRect()) mo?.disconnect();
@@ -132,6 +134,7 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
       ro?.disconnect();
       mo?.disconnect();
       window.removeEventListener('resize', scheduleMeasure);

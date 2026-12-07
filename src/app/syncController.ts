@@ -335,7 +335,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   }
 
   const cloudLogin = async (): Promise<void> => {
-    if (ctx.state.demoMode) return;
+    if (ctx.state.demoMode) {
+      ctx.toast('Sal del modo demo para iniciar sesión o crear una cuenta.');
+      return;
+    }
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -348,7 +351,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudEmailLogin = async (email: string, password: string): Promise<boolean> => {
-    if (ctx.state.demoMode) return false;
+    if (ctx.state.demoMode) {
+      ctx.toast('Sal del modo demo para iniciar sesión o crear una cuenta.');
+      return false;
+    }
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -362,7 +368,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudEmailSignUp = async (email: string, password: string, displayName: string): Promise<boolean> => {
-    if (ctx.state.demoMode) return false;
+    if (ctx.state.demoMode) {
+      ctx.toast('Sal del modo demo para iniciar sesión o crear una cuenta.');
+      return false;
+    }
     try {
       const fb = await loadFirebase();
       await initAuth();
@@ -381,7 +390,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
   };
 
   const cloudResetPassword = async (email: string): Promise<boolean> => {
-    if (ctx.state.demoMode) return false;
+    if (ctx.state.demoMode) {
+      ctx.toast('Sal del modo demo para iniciar sesión o crear una cuenta.');
+      return false;
+    }
     try {
       const fb = await loadFirebase();
       await fb.resetPasswordEmail(email);

@@ -61,7 +61,7 @@ export function LogSessionHeader({
   return (
     <div class="space-y-3 pb-4 border-b border-white/10">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label="Volver atrás y descartar borrador" onClick={onDiscard}>
+        <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label="Volver atrás y salir sin guardar" onClick={onDiscard}>
           <Icon name="caretLeft" className="h-4 w-4" /> Volver
         </button>
         {isSavedSession && (
@@ -74,9 +74,10 @@ export function LogSessionHeader({
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-[200px] flex-1">
           <h1 class="text-lg font-extrabold text-white">Registrar entreno ya hecho</h1>
-          <p class="hidden sm:block text-xs text-gray-400">Añade o edita una sesión completada con sus cargas, reps y tiempo de descanso exacto.</p>
+          <p class="text-xs text-gray-400 mt-0.5">Elige fecha y rutina, ajusta pesos y marca ✓ las series que hiciste.</p>
           <p id="logCountSummary" class="mt-0.5 text-xs sm:text-sm text-gray-300 tabular-nums">
-            {doneExCount}/{exerciseCount} {exerciseCount === 1 ? 'ejercicio' : 'ejercicios'} · {doneSetsCount}/{totalSetsCount} {totalSetsCount === 1 ? 'serie marcada' : 'series marcadas'} ✓
+            {doneExCount}/{exerciseCount} {exerciseCount === 1 ? 'ejercicio' : 'ejercicios'} ·{' '}
+            <span class="whitespace-nowrap">{doneSetsCount}/{totalSetsCount} {totalSetsCount === 1 ? 'serie marcada' : 'series marcadas'} ✓</span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -115,7 +116,7 @@ export function LogSessionHeader({
             </button>
           )}
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile sm:flex-wrap pb-0.5 pr-2 sm:pr-0" role="group" aria-label="Rutina de la sesión">
+        <div class="flex flex-wrap items-center gap-1.5 pb-0.5" role="group" aria-label="Rutina de la sesión">
           {[...routines, 'Libre'].map((d, idx) => {
             const on = selectedDay === d;
             const col = d === 'Libre' ? 'rgb(var(--c-gray-400))' : routineColor(d, state.settings, idx);

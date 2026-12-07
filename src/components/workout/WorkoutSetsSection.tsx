@@ -160,7 +160,7 @@ export function WorkoutSetsSection({
               class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
               onClick={() => setShowDetails((v) => !v)}
             >
-              RIR · Desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
+              Esfuerzo y desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
             </button>
             <button
               type="button"

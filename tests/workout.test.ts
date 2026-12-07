@@ -197,7 +197,7 @@ describe('live workout & manual rest separation', () => {
     expect(step1Html).toContain('+ Añadir serie');
     expect(step1Html).toContain(`aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de ${ex0Name}"`);
     expect(step1Html).toContain('Añadir ejercicio');
-    expect(step1Html).toContain('RIR · Desc.');
+    expect(step1Html).toContain('Esfuerzo y desc.');
     expect(step1Html).toContain('+ Nota');
     expect(step1Html).toContain(`aria-label="Nota para ${ex0Name}"`);
     expect(step1Html).not.toContain(`aria-label="Nota para ${ex1Name}"`);
@@ -666,7 +666,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. LiveHeader solo tiene Terminar (0) neutro; LiveExerciseMenu incluye Descartar entrenamiento
+    // 1. LiveHeader solo tiene Salir con 0 series; LiveExerciseMenu incluye Descartar entrenamiento
     const liveIdle = initLiveWorkout(state, 'Push');
     const hdrZero = renderToString(
       h(LiveHeader, {
@@ -683,7 +683,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       }),
     );
     expect(hdrZero).not.toContain('Descartar entrenamiento');
-    expect(hdrZero).toContain('Terminar (0)');
+    expect(hdrZero).toContain('Salir');
     expect(hdrZero).not.toContain('btn-primary');
 
     const hdrDone = renderToString(
@@ -1059,7 +1059,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       }),
     );
     expect(drawerHtml).toContain('Historial · Press de banca');
-    expect(drawerHtml).toContain('PR 5RM');
+    expect(drawerHtml).toContain('Mejor 5+ reps');
     expect(drawerHtml).toContain('85 kg');
     expect(drawerHtml).toContain('80 kg');
     expect(drawerHtml).toContain('Nota: Subir a 82,5 kg si salen limpias');
@@ -1164,12 +1164,12 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
 
     const newDraft = initLogDraft(baseState, 'Push', '2026-11-27');
     const newHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, logDraft: newDraft } }));
-    expect(newHtml).toContain('aria-label="Volver atrás y descartar borrador"');
+    expect(newHtml).toContain('aria-label="Volver atrás y salir sin guardar"');
     expect(newHtml).not.toContain('Eliminar sesión');
 
     const editDraft = initLogDraft(baseState, 'Push', '2026-11-26', 'man-edit-1');
     const editHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, logDraft: editDraft } }));
-    expect(editHtml).toContain('aria-label="Volver atrás y descartar borrador"');
+    expect(editHtml).toContain('aria-label="Volver atrás y salir sin guardar"');
     expect(editHtml).toContain('Eliminar sesión');
 
     // discardDraft con borrador limpio: no pide confirmación, limpia logDraft y vuelve a home
@@ -1195,7 +1195,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(confirms).toBe(0);
     expect(curState.logDraft).toBeUndefined();
     expect(curState.tab).toBe('home');
-    expect(toasts).toContain('Borrador descartado.');
+    expect(toasts).toContain('Cambios sin guardar descartados.');
 
     // discardDraft con borrador sucio: si cancela mantiene borrador; si confirma descarta y vuelve a home
     curState = { ...baseState, tab: 'log', logDraft: { ...newDraft, dirty: true } };

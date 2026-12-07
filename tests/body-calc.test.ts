@@ -42,6 +42,7 @@ import {
   inRange,
   movingAverage7d,
   movingAverage7dFor,
+  r1,
   resolveRange,
   todayIso,
   weightDeltaColor,
@@ -146,7 +147,7 @@ describe('ai tone & chart axis offset', () => {
         },
       }),
     );
-    expect(invalid.settings.aiTone).toBe('technical');
+    expect(invalid.settings.aiTone).toBe('simple');
     expect(invalid.settings.ai?.tone).toBeUndefined();
   });
 
@@ -475,6 +476,14 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(vm.oneRmRir).toBeCloseTo(72.5, 5);
     expect(daysActivityFactor(4)).toBe('1.65');
 
+    // Con RIR > 0 las zonas porcentuales y ratio usan el máximo efectivo con RIR
+    const rirVm = buildCalcViewModel({
+      ...state,
+      calcDraft: { w: '80', r: '5', rir: '2', goal: '0', act: '1.55' },
+    });
+    expect(rirVm.oneRmRir).toBeGreaterThan(rirVm.oneRm);
+    expect(rirVm.zones[0].weightLabel).toBe(`${r1(rirVm.oneRmRir * 0.85)} kg`);
+
     // Proyección semanal respeta suelo 1000 kcal
     const lowCal = calculateNutrition(45, 25, 1.55, -2000);
     expect(lowCal.target).toBe(1000);
@@ -647,7 +656,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(logHtml).toContain('data-sort-key="');
     // Cabecera compartida única y labels individuales en sr-only
     expect(logHtml).toContain('class="sr-only">Peso (kg)');
-    expect(logHtml).toContain('RIR · Desc. · 2');
+    expect(logHtml).toContain('Esfuerzo y desc. · 2');
     // Primer ejercicio con nota -> grid-rows-[1fr]; ejercicios sin nota -> grid-rows-[0fr]
     expect(logHtml).toContain('transition-[grid-template-rows,opacity]');
     expect(logHtml).toContain('grid-rows-[1fr]');

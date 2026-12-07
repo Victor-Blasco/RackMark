@@ -83,14 +83,14 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
         </div>
       ) : (
         <div class="card text-center text-sm text-gray-400">
-          No hay ejercicios en el borrador. Elige una rutina arriba o añade ejercicios abajo.
+          No hay ejercicios en esta sesión. Elige una rutina arriba o añade ejercicios abajo.
         </div>
       )}
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn min-h-[44px]" onClick={() => void actions.resetDraft()}>
-            <Icon name="reset" className="h-4 w-4" /> Reiniciar borrador
+            <Icon name="reset" className="h-4 w-4" /> Restaurar rutina
           </button>
           {vm.isSavedSession && (
             <button

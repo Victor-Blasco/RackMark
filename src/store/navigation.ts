@@ -5,7 +5,7 @@ import type { PlanTab, State } from '../ui/shared';
 export const ANALYTICS_TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'body', label: 'Cuerpo', icon: 'body' },
   { id: 'volume', label: 'Volumen', icon: 'chart' },
-  { id: 'adherence', label: 'Adherencia', icon: 'calendar' },
+  { id: 'adherence', label: 'Constancia', icon: 'calendar' },
   { id: 'phases', label: 'Fases', icon: 'calendar' },
   { id: 'calc', label: 'Calculadoras', icon: 'calc' },
 ];
@@ -32,7 +32,7 @@ export const TAB_TITLES: Record<string, string> = {
   plan: 'Planificación',
   body: 'Cuerpo',
   volume: 'Volumen',
-  adherence: 'Adherencia',
+  adherence: 'Constancia y sueño',
   phases: 'Fases',
   calc: 'Calculadoras',
   data: 'Datos e importación',

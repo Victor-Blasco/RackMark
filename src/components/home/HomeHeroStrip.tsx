@@ -16,6 +16,8 @@ interface HomeHeroStripProps {
   onStartWorkout: () => void;
   /** Navega a `Registrar hecho`. */
   onGoLog: () => void;
+  /** Abre el modal rápido para registrar sueño y pasos. */
+  onOpenWellbeing?: () => void;
   /** Cambia el periodo de análisis. */
   onSelectRange: (key: RangeKey) => void;
   /** Actualiza la fecha inicial personalizada. */
@@ -33,6 +35,7 @@ export function HomeHeroStrip({
   hasActiveWorkout = false,
   onStartWorkout,
   onGoLog,
+  onOpenWellbeing,
   onSelectRange,
   onChangeFrom,
   onChangeTo,
@@ -69,11 +72,11 @@ export function HomeHeroStrip({
               <span class="font-semibold uppercase tracking-wider">Último entreno</span>
               <span>· {lastS ? fmtDate(lastS.date) : `Sin sesiones${hasFilter ? ` (${bounds.label})` : ''}`}</span>
             </div>
-            <p class="flex flex-wrap items-baseline gap-x-1.5 text-lg sm:text-xl font-extrabold text-white">
-              <span>{lastS ? (lastS.day ?? 'Sesión') : '—'}</span>
-              <span class="text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-                · {activeDays} días activos ({r1(activeDays / weeks)}/sem){phase ? ` · ${phase.name}` : ''}{lastS?.durMin ? ` · ${Math.round(lastS.durMin)} min` : ''}{lastS?.avgHr ? ` · ${lastS.avgHr} lpm` : ''}
-              </span>
+            <div class="text-lg sm:text-xl font-extrabold text-white">
+              {lastS ? (lastS.day ?? 'Sesión') : '—'}
+            </div>
+            <p class="text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
+              {activeDays} días activos ({r1(activeDays / weeks)}/sem){phase ? ` · ${phase.name}` : ''}{lastS?.durMin ? ` · ${Math.round(lastS.durMin)} min` : ''}{lastS?.avgHr ? ` · ${lastS.avgHr} lpm` : ''}
             </p>
           </div>
         </div>
@@ -110,13 +113,31 @@ export function HomeHeroStrip({
               <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
             </div>
           </div>
-          <div class="min-w-0">
-            <span class="text-gray-400 block truncate">{fourthMetric.lbl}</span>
-            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-              <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
-              {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
+          {onOpenWellbeing ? (
+            <button
+              type="button"
+              aria-label="Registrar sueño y pasos"
+              onClick={onOpenWellbeing}
+              class="min-w-0 min-h-[44px] -mx-2 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+            >
+              <span class="flex items-center justify-between gap-1 text-gray-400">
+                <span class="truncate">{fourthMetric.lbl}</span>
+                <span class="shrink-0 text-[11px] font-semibold text-blue-300">+ Sueño</span>
+              </span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
+                {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
+              </div>
+            </button>
+          ) : (
+            <div class="min-w-0">
+              <span class="text-gray-400 block truncate">{fourthMetric.lbl}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
+                {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </section>

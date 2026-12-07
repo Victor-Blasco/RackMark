@@ -57,15 +57,15 @@ export function SetTypePopover({
         <>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={onAddDrop}>
             <span>
-              <b class="block text-white">+ Añadir otra drop (↳ D{nextDropNum})</b>
-              <span class="block text-[11px] text-gray-400">Sigue sin descanso tras esta</span>
+              <b class="block text-white">+ Otra bajada (↳ D{nextDropNum})</b>
+              <span class="block text-[11px] text-gray-400">Baja el peso y sigue sin descanso</span>
             </span>
             <span class="font-extrabold text-electricBlue">+D</span>
           </button>
           {onRemoveDrop && (
             <button type="button" role="menuitem" class={OPT_CLS} onClick={onRemoveDrop}>
               <span>
-                <b class="block text-rose-300">Quitar drop</b>
+                <b class="block text-rose-300">Quitar bajada</b>
                 <span class="block text-[11px] text-gray-400">Elimina esta subserie</span>
               </span>
               <span class="font-extrabold text-rose-300">×</span>
@@ -76,29 +76,29 @@ export function SetTypePopover({
         <>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={() => onSelectKind('S')}>
             <span>
-              <b class="block text-white">Serie efectiva (S)</b>
-              <span class="block text-[11px] text-gray-400">Cuenta en volumen y progresión</span>
+              <b class="block text-white">Serie normal (S)</b>
+              <span class="block text-[11px] text-gray-400">Cuenta en tu volumen y progreso</span>
             </span>
             <span class="font-extrabold text-gray-200">S</span>
           </button>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={() => onSelectKind('W')}>
             <span>
               <b class="block text-amberGold">Calentamiento (W)</b>
-              <span class="block text-[11px] text-gray-400">Excluida de volumen y e1RM</span>
+              <span class="block text-[11px] text-gray-400">No cuenta en volumen ni fuerza máxima</span>
             </span>
             <span class="font-extrabold text-amberGold">W</span>
           </button>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={() => onSelectKind('F')}>
             <span>
               <b class="block text-rose-300">Al fallo (F)</b>
-              <span class="block text-[11px] text-gray-400">Efectiva con RIR 0 técnico</span>
+              <span class="block text-[11px] text-gray-400">Al límite, sin reps en reserva</span>
             </span>
             <span class="font-extrabold text-rose-300">F</span>
           </button>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={onAddDrop}>
             <span>
-              <b class="block text-electricBlue">+ Añadir drop (↳ D)</b>
-              <span class="block text-[11px] text-gray-400">Encadena bajada sin descanso</span>
+              <b class="block text-electricBlue">+ Serie descendente (↳ D)</b>
+              <span class="block text-[11px] text-gray-400">Baja el peso y sigue sin descanso</span>
             </span>
             <span class="font-extrabold text-electricBlue">+D</span>
           </button>

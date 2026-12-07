@@ -66,13 +66,13 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
             <button
               type="button"
               disabled={state.syncing}
-              aria-label="Iniciar sesión"
-              title="Iniciar sesión"
+              aria-label="Iniciar sesión o crear cuenta"
+              title="Iniciar sesión o crear cuenta"
               class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onCloudLogin}
             >
               <Icon name="login" className="h-3.5 w-3.5" />
-              <span>Entrar</span>
+              <span>Cuenta</span>
             </button>
           )}
           <button
@@ -120,7 +120,7 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
           role="tablist"
           aria-label={subLabel}
           class={inAnalyticsBar
-            ? 'mt-2 flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-borderDark/80 bg-navDark p-1'
+            ? 'mt-2 flex items-center gap-0.5 rounded-xl border border-borderDark/80 bg-navDark p-1'
             : 'mt-2 grid grid-cols-2 gap-1 rounded-xl border border-borderDark/80 bg-navDark p-1'}
         >
           {subTabs.map((t) => {
@@ -131,7 +131,7 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
                 type="button"
                 role="tab"
                 aria-selected={active}
-                class={`flex min-h-[44px] items-center justify-center rounded-lg px-3 py-1.5 text-center text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inAnalyticsBar ? 'shrink-0 whitespace-nowrap' : 'min-w-0'} ${active ? 'bg-electricBlue/20 text-blue-300' : 'text-gray-400 hover:text-gray-200'}`}
+                class={`flex min-h-[44px] min-w-0 items-center justify-center rounded-lg py-1.5 text-center font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inAnalyticsBar ? 'flex-auto whitespace-nowrap px-1.5 text-[11px] sm:text-xs' : 'px-3 text-xs'} ${active ? 'bg-electricBlue/20 text-blue-300' : 'text-gray-400 hover:text-gray-200'}`}
                 onClick={() => (t.id === 'phases' && onSelectPlanTab ? onSelectPlanTab('phases') : onSelectTab(t.id))}
               >
                 <span class="truncate">{t.label}</span>

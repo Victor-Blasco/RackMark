@@ -75,9 +75,9 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
 
     async resetDraft() {
       const confirmed = await deps.askConfirm({
-        title: 'Reiniciar borrador',
+        title: 'Restaurar rutina',
         message: 'Se restaurarán los ejercicios y series por defecto de la rutina actual.',
-        confirmLabel: 'Reiniciar',
+        confirmLabel: 'Restaurar',
         danger: true,
       });
       if (!confirmed) return;
@@ -89,9 +89,9 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const cur = deps.getState().logDraft;
       if (cur?.dirty) {
         const confirmed = await deps.askConfirm({
-          title: 'Descartar borrador',
-          message: 'Se eliminará el borrador actual y se perderán los cambios sin guardar.',
-          confirmLabel: 'Descartar y volver',
+          title: 'Salir sin guardar',
+          message: 'Se perderán los cambios que aún no has guardado en esta sesión.',
+          confirmLabel: 'Salir sin guardar',
           danger: true,
         });
         if (!confirmed) return;
@@ -99,7 +99,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const prev = deps.getState().prevTab;
       deps.commitDraft(undefined);
       deps.setTab(prev && prev !== 'log' ? prev : 'home');
-      if (cur) deps.toast('Borrador descartado.');
+      if (cur) deps.toast('Cambios sin guardar descartados.');
     },
 
     addExerciseByName(rawName: string, fallbackSets?: number, fallbackReps?: number) {

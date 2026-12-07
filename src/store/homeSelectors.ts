@@ -157,6 +157,6 @@ export function buildHomeViewModel(state: State) {
     homeExCfg: buildHomeExChartConfig(state),
     bodyHomeCfg: buildBodyHomeChartConfig(ms, state.measures),
     rows,
-    tone: (state.settings.aiTone === 'simple' ? 'simple' : 'technical') as AiTone,
+    tone: (state.settings.aiTone === 'technical' ? 'technical' : 'simple') as AiTone,
   };
 }

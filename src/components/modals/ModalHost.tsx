@@ -35,11 +35,13 @@ export function ModalHost({ state: propState }: ModalHostProps) {
       return (
         <AuthModal
           initialMode={modal.mode}
+          demoMode={state.demoMode}
           disabled={state.syncing}
           onGoogleLogin={store.dataSync.cloudLogin}
           onEmailLogin={store.dataSync.cloudEmailLogin}
           onEmailSignUp={store.dataSync.cloudEmailSignUp}
           onResetPassword={store.dataSync.cloudResetPassword}
+          onExitDemo={store.exitDemoMode}
           onClose={store.closeModal}
         />
       );

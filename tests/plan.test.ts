@@ -558,7 +558,7 @@ describe('onboarding wizard & athlete profile', () => {
     expect(logHtml).toContain('min-h-[44px]');
     expect(logHtml).not.toContain('!min-h-[44px]');
     expect(logHtml).toContain('min-w-[40px]');
-    expect(logHtml).toContain('RIR · Desc.');
+    expect(logHtml).toContain('Esfuerzo y desc.');
   });
 });
 
@@ -734,10 +734,10 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       }),
     );
     expect(headPlan).toContain('aria-label="Vistas de análisis"');
-    expect(headPlan).toContain('overflow-x-auto');
+    expect(headPlan).toContain('flex items-center gap-0.5');
     expect(headPlan).toContain('Cuerpo');
     expect(headPlan).toContain('Volumen');
-    expect(headPlan).toContain('Adherencia');
+    expect(headPlan).toContain('Constancia');
     expect(headPlan).toContain('Fases');
     expect(headPlan).toContain('Calc.');
 

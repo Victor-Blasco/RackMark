@@ -141,10 +141,10 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
 
     const linkedHtml = renderToString(h(LogWorkoutView, { state: { ...state, logDraft: currentDraft } }));
     expect(linkedHtml).toContain('Superserie');
-    expect(linkedHtml).toContain('RIR · Desc.');
-    // El botón RIR · Desc. no debe tener `sm:hidden`: se mantiene oculto bajo botón también en escritorio
-    expect(linkedHtml).toMatch(/class="min-h-\[44px\] sm:min-h-\[34px\][^"]*">RIR · Desc\./);
-    expect(linkedHtml).not.toMatch(/sm:hidden[^"]*">RIR · Desc\./);
+    expect(linkedHtml).toContain('Esfuerzo y desc.');
+    // El botón Esfuerzo y desc. no debe tener `sm:hidden`: se mantiene oculto bajo botón también en escritorio
+    expect(linkedHtml).toMatch(/class="min-h-\[44px\] sm:min-h-\[34px\][^"]*">Esfuerzo y desc\./);
+    expect(linkedHtml).not.toMatch(/sm:hidden[^"]*">Esfuerzo y desc\./);
     expect(linkedHtml).toContain('Quitar ');
 
     actions.unlinkSuperset(0);

@@ -213,7 +213,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     fireEvent.click(wTrigger);
     expect(getByRole('menu', { name: 'Tipo de serie' })).toBeTruthy();
 
-    fireEvent.click(getByRole('menuitem', { name: /Serie efectiva \(S\)/ }));
+    fireEvent.click(getByRole('menuitem', { name: /Serie normal \(S\)/ }));
     expect(queryByRole('menu')).toBeNull();
 
     const sTrigger = getByRole('button', { name: /Serie 1 \(S1\)/ });

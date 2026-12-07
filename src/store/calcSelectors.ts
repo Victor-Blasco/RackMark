@@ -68,7 +68,8 @@ export function buildCalcViewModel(state: State) {
   const numRir = Math.max(0, Math.min(10, parseInt(cRir, 10) || 0));
   const oneRm = epley(numW, numR);
   const oneRmRir = epley(numW, numR + numRir);
-  const ratio = (oneRm / (w || 70)).toFixed(2).replace('.', ',');
+  const effectiveOneRm = numRir > 0 ? oneRmRir : oneRm;
+  const ratio = (effectiveOneRm / (w || 70)).toFixed(2).replace('.', ',');
   const zones = (
     [
       [0.85, '5–6 reps'],
@@ -78,7 +79,7 @@ export function buildCalcViewModel(state: State) {
     ] as const
   ).map(([pct, repsLabel]) => ({
     pctLabel: `${Math.round(pct * 100)}% · ${repsLabel}`,
-    weightLabel: `${r1(oneRm * pct)} kg`,
+    weightLabel: `${r1(effectiveOneRm * pct)} kg`,
   }));
 
   const actNum = parseFloat(cAct) || 1.55;

@@ -69,15 +69,15 @@ export function ExerciseHistoryDrawer({ open, exName, hist, onClose }: ExerciseH
           <>
             <div class="grid grid-cols-3 gap-3 border-b border-white/10 pb-3">
               <div>
-                <span class="block text-[11px] text-gray-400">PR 5RM</span>
+                <span class="block text-[11px] text-gray-400">Mejor 5+ reps</span>
                 <span class="tabular-nums text-sm font-extrabold text-white">{pr5 != null ? `${r1(pr5)} kg` : '—'}</span>
               </div>
               <div>
-                <span class="block text-[11px] text-gray-400">PR 8RM</span>
+                <span class="block text-[11px] text-gray-400">Mejor 8+ reps</span>
                 <span class="tabular-nums text-sm font-extrabold text-white">{pr8 != null ? `${r1(pr8)} kg` : '—'}</span>
               </div>
               <div>
-                <span class="block text-[11px] text-gray-400" title="Máximo estimado a 1 repetición (e1RM)">e1RM máx</span>
+                <span class="block text-[11px] text-gray-400" title="Máximo estimado a 1 repetición (e1RM)">1RM estimado</span>
                 <span class="tabular-nums text-sm font-extrabold text-emerald-300">{r1(hist.maxE1rm)} kg</span>
               </div>
             </div>
@@ -87,7 +87,7 @@ export function ExerciseHistoryDrawer({ open, exName, hist, onClose }: ExerciseH
                 <div key={sess.date} class="py-2.5 space-y-1">
                   <div class="flex items-center justify-between gap-2 text-xs">
                     <span class="font-bold text-white">{short(sess.date)}</span>
-                    <span class="tabular-nums font-semibold text-blue-300">e1RM {r1(sess.e1rm)} kg</span>
+                    <span class="tabular-nums font-semibold text-blue-300">1RM est. {r1(sess.e1rm)} kg</span>
                   </div>
                   <p class="text-xs text-gray-300 tabular-nums">
                     {sess.sets.map((s) => `${s.kind && s.kind !== 'S' ? `${s.kind} ` : ''}${s.w}×${s.r}`).join(' · ')}

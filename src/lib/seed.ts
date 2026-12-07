@@ -403,6 +403,6 @@ export const DEFAULT_SETTINGS: Settings = {
   muscles: {}, notes: {},
   phases: [],
   profile: { sex: 'hombre', age: 25, height: 170 },
-  aiTone: 'technical',
+  aiTone: 'simple',
   theme: 'dark',
 };

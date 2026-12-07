@@ -33,7 +33,7 @@ export function AdherenceView({ state: propState }: AdherenceViewProps) {
   return (
     <div class="space-y-5">
       <ViewHeader
-        title="Adherencia y bienestar"
+        title="Constancia y sueño"
         subtitle={`Constancia semanal, cardio, sueño y actividad diaria (${vm.bounds.label}).`}
         right={
           <RangePicker

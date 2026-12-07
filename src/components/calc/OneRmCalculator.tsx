@@ -86,6 +86,7 @@ export function OneRmCalculator({
           <input id="calcRir" class="inp mt-auto tabular-nums font-medium" type="number" min="0" max="5" inputMode="numeric" enterKeyHint="done" value={cRir} onInput={(e) => onUpdateField('rir', e.currentTarget.value)} />
         </label>
       </div>
+      <p class="text-[11px] text-gray-400">RIR: repeticiones que te guardaste sin llegar al fallo (0 = al fallo · 2 = te quedaban 2 más).</p>
 
       <div id="calcOut" class="grid grid-cols-3 divide-x divide-white/10 border-t border-b border-white/10 py-3 text-center">
         <div class="px-2">

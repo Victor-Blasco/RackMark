@@ -879,7 +879,8 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(homeEmptyHtml).toContain('+ Registrar primer entreno');
 
     const homeHtml = renderToString(h(HomeView, { state: { ...base, tab: 'home' } }));
-    expect(homeHtml).toContain('flex flex-wrap items-baseline gap-x-1.5 text-lg sm:text-xl font-extrabold text-white');
+    expect(homeHtml).toContain('text-lg sm:text-xl font-extrabold text-white');
+    expect(homeHtml).not.toContain('truncate text-lg');
 
     const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...base, tab: 'Push' } }));
     expect(dayHtml).toContain('whitespace-nowrap');

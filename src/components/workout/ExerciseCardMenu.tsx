@@ -44,9 +44,9 @@ const MENU_ITEM =
   'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 const LOAD_OPTS: ReadonlyArray<{ id: LoadType; label: string }> = [
-  { id: 'external', label: 'Externa' },
-  { id: 'weighted', label: '+BW' },
-  { id: 'assisted', label: '−BW' },
+  { id: 'external', label: 'Peso externo' },
+  { id: 'weighted', label: 'Tu peso + lastre' },
+  { id: 'assisted', label: 'Con ayuda' },
 ];
 
 const noop = () => {};
@@ -116,7 +116,7 @@ export function ExerciseCardMenu({
       aria-label={`Acciones de ${exName}`}
       style={popoverStyle}
       onKeyDown={onMenuKeyDown}
-      class="popover-floating origin-top-right popover-in w-60 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       {onOpenHistory && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
@@ -200,7 +200,7 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitemradio"
               aria-checked={loadType === opt.id ? 'true' : 'false'}
-              class={`min-h-[44px] rounded-lg border text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] rounded-lg border px-1 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
               onClick={() => onSetLoadType(opt.id)}
             >
               {opt.label}

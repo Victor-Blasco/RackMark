@@ -44,46 +44,46 @@ export function buildDemoDataset(): DemoDataset {
       'Press de banca': 'Pausa breve en el pecho y retracción escapular constante.',
       'Sentadilla trasera': 'Bajar controlado 2s y mantener rodillas alineadas.',
     },
-    aiTone: 'technical',
+    aiTone: 'simple',
     ai: {
       date: isoDaysAgo(today, 1),
-      tone: 'technical',
+      tone: 'simple',
       summary:
-        'Bloque de definición estable: mantienes el e1RM en banca (105 kg) y sentadilla (132 kg) mientras bajas 1,9 kg de peso corporal en 4 semanas. Adherencia sólida (4,0 sesiones/sem) y recuperación media correcta (HRV 56 ms).',
+        'Buena fase de definición: mantienes tu fuerza máxima en banca (105 kg) y sentadilla (132 kg) mientras bajas 1,9 kg de peso corporal en 4 semanas. Constancia sólida (4 sesiones/sem) y buena recuperación nocturna.',
       overview: {
         overallStatus: 'Definición efectiva sin pérdida de fuerza',
         highlights: [
-          'Peso corporal −1,9 kg en 4 semanas preservando masa magra estimada.',
+          'Peso corporal −1,9 kg en 4 semanas manteniendo tu fuerza.',
           'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones.',
-          'Media de 7h 18m de sueño y HRV medio de 56 ms.',
+          'Media de 7h 18m de sueño y buena recuperación diaria.',
         ],
         sections: [
           {
             title: 'Cuerpo',
             verdict: 'good',
-            text: 'Peso medio 74,2 kg (−0,45 kg/sem dentro del rango óptimo). La cintura baja de 81,5 cm a 79,4 cm preservando masa magra estimada.',
+            text: 'Peso medio 74,2 kg (−0,45 kg/sem dentro del ritmo esperado). La cintura baja de 81,5 cm a 79,4 cm conservando músculo.',
           },
           {
             title: 'Fuerza',
             verdict: 'good',
-            text: 'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones. Prioriza consolidar 3×8 con 82,5 kg en press banca antes de subir a 85 kg.',
+            text: 'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones. Consolida 3×8 con 82,5 kg en press banca antes de subir a 85 kg.',
           },
           {
             title: 'Sueño y FC',
             verdict: 'neutral',
-            text: 'Media de 7h 18m de sueño y 9.400 pasos/día. Los días con menos de 6h 30m coinciden con ligero repunte de pulso en reposo.',
+            text: 'Media de 7h 18m de sueño y 9.400 pasos/día. Los días con menos de 6h 30m coinciden con pulsaciones en reposo algo más altas.',
           },
           {
             title: 'Plan',
             verdict: 'good',
-            text: 'Mantén el déficit actual 2 semanas más, conserva 14–16 series semanales en torso y evita añadir series extra si el HRV cae por debajo de 48 ms.',
+            text: 'Mantén este ritmo 2 semanas más, conserva unas 14–16 series semanales en torso y evita añadir trabajo extra si duermes menos de 6h 30m.',
           },
         ],
       },
       byExercise: {
         'Press de banca': {
           status: 'Consolidando',
-          prescription: 'Mantén 82,5 kg buscando 3×8 limpio (RIR 1–2) antes de subir a 85 kg.',
+          prescription: 'Mantén 82,5 kg buscando 3×8 limpio (dejando 1–2 reps en reserva) antes de subir a 85 kg.',
           biomech: 'Pausa corta abajo y trayectoria diagonal hacia los hombros.',
         },
         'Dominadas lastradas': {

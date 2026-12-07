@@ -25,7 +25,7 @@ export function buildAiReportViewModel(state: State) {
     })),
   ];
   const activeIdx = Math.min(Math.max(0, state.aiTab ?? 0), steps.length - 1);
-  const activeTone: AiTone = state.settings.aiTone === 'simple' ? 'simple' : 'technical';
+  const activeTone: AiTone = state.settings.aiTone === 'technical' ? 'technical' : 'simple';
   const reportTone: AiTone = ai.tone === 'simple' ? 'simple' : 'technical';
   return {
     ai,

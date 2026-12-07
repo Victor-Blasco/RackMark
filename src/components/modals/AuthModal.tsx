@@ -8,6 +8,8 @@ type AuthModalMode = 'login' | 'signup' | 'reset';
 interface AuthModalProps {
   /** Modo inicial al abrir el modal (`login` por defecto). */
   initialMode?: AuthModalMode;
+  /** Indica si la app está ejecutándose en modo demo temporal. */
+  demoMode?: boolean;
   /** Deshabilita los controles mientras hay una sincronización en curso. */
   disabled?: boolean;
   /** Inicia sesión / registra usando Google. */
@@ -18,6 +20,8 @@ interface AuthModalProps {
   onEmailSignUp: (email: string, password: string, displayName: string) => Promise<boolean>;
   /** Envía enlace de recuperación de contraseña. */
   onResetPassword: (email: string) => Promise<boolean>;
+  /** Sale del modo demo para permitir iniciar sesión o crear una cuenta real. */
+  onExitDemo?: () => void;
   /** Cierra el modal. */
   onClose: () => void;
 }
@@ -42,11 +46,13 @@ const HEADER_COPY: Record<AuthModalMode, { title: string; subtitle: string }> = 
  */
 export function AuthModal({
   initialMode = 'login',
+  demoMode = false,
   disabled,
   onGoogleLogin,
   onEmailLogin,
   onEmailSignUp,
   onResetPassword,
+  onExitDemo,
   onClose,
 }: AuthModalProps) {
   const [mode, setMode] = useState<AuthModalMode>(initialMode);
@@ -62,33 +68,97 @@ export function AuthModal({
       <div class="p-5 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h2 id="authModalTitle" class="text-base font-extrabold text-white">{copy.title}</h2>
-            <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">{copy.subtitle}</p>
+            <h2 id="authModalTitle" class="text-base font-extrabold text-white">
+              {demoMode ? 'Cuenta bloqueada en modo demo' : copy.title}
+            </h2>
+            <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">
+              {demoMode
+                ? 'Estás viendo datos de ejemplo que no se guardan ni sincronizan.'
+                : copy.subtitle}
+            </p>
           </div>
           <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
 
-        {mode !== 'reset' && (
-          <button
-            type="button"
-            class="btn-primary w-full min-h-[44px]"
-            disabled={disabled}
-            onClick={onGoogleLogin}
-          >
-            <Icon name="login" className="h-4 w-4" /> Continuar con Google
-          </button>
-        )}
+        {demoMode ? (
+          <div class="space-y-3 border-t border-white/10 pt-3">
+            <p class="text-xs text-gray-300 leading-relaxed">
+              Estás en modo demo con datos de ejemplo. Sal del modo demo para iniciar sesión o crear tu cuenta.
+            </p>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button type="button" class="btn min-h-[44px]" onClick={onClose}>
+                Seguir en demo
+              </button>
+              <button
+                type="button"
+                class="btn-primary min-h-[44px]"
+                onClick={() => {
+                  onClose();
+                  onExitDemo?.();
+                }}
+              >
+                Salir de demo
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {mode !== 'reset' && (
+              <div role="tablist" aria-label="Modo de acceso" class="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'login' ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'login' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
+                  onClick={() => setMode('login')}
+                >
+                  Iniciar sesión
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === 'signup' ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'signup' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
+                  onClick={() => setMode('signup')}
+                >
+                  Crear cuenta
+                </button>
+              </div>
+            )}
 
-        <EmailAuthForm
-          initialMode={mode}
-          disabled={disabled}
-          onModeChange={setMode}
-          onEmailLogin={onEmailLogin}
-          onEmailSignUp={onEmailSignUp}
-          onResetPassword={onResetPassword}
-        />
+            <p class="text-xs text-emerald-300/90 leading-relaxed">
+              Tus entrenos guardados en este dispositivo se subirán automáticamente a tu cuenta.
+            </p>
+
+            {mode !== 'reset' && (
+              <button
+                type="button"
+                class="btn-primary w-full min-h-[44px]"
+                disabled={disabled}
+                onClick={onGoogleLogin}
+              >
+                <Icon name="login" className="h-4 w-4" /> Continuar con Google
+              </button>
+            )}
+
+            <EmailAuthForm
+              initialMode={mode}
+              disabled={disabled}
+              onModeChange={setMode}
+              onEmailLogin={onEmailLogin}
+              onEmailSignUp={onEmailSignUp}
+              onResetPassword={onResetPassword}
+            />
+
+            {mode === 'signup' && (
+              <p class="text-[11px] text-gray-400 leading-relaxed">
+                Si te registras con correo, te enviaremos un enlace para confirmar tu cuenta y activar la sincronización.
+              </p>
+            )}
+          </>
+        )}
       </div>
     </ModalShell>
   );

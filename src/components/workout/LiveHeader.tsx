@@ -23,6 +23,8 @@ interface LiveHeaderProps {
   secondarySave?: boolean;
   /** Guarda el entrenamiento en IndexedDB. */
   onSave: () => void;
+  /** Sale/descarta la sesión cuando aún no hay series marcadas. */
+  onDiscard?: () => void;
 }
 
 /**
@@ -40,8 +42,10 @@ export function LiveHeader({
   onToggleMenu,
   secondarySave = false,
   onSave,
+  onDiscard,
 }: LiveHeaderProps) {
   const finishCls = doneSetsCount === 0 ? 'btn' : secondarySave ? 'btn btn-accent' : 'btn-primary';
+  const isZero = doneSetsCount === 0;
   return (
     <div class="flex items-center justify-between gap-1.5 sm:gap-2 pb-2.5 border-b border-white/10">
       <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
@@ -68,8 +72,11 @@ export function LiveHeader({
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-1.5">
-        <button type="button" class={`${finishCls} min-h-[44px] px-2.5 sm:px-3 text-xs sm:text-sm`} onClick={onSave}>
-          <Icon name="save" className="h-4 w-4" /> <span id="liveFinishLabel" class="tabular-nums">Terminar ({doneSetsCount})</span>
+        <button type="button" class={`${finishCls} min-h-[44px] px-2.5 sm:px-3 text-xs sm:text-sm`} onClick={isZero ? (onDiscard ?? onSave) : onSave}>
+          <Icon name={isZero ? 'close' : 'save'} className="h-4 w-4" />{' '}
+          <span id="liveFinishLabel" class="tabular-nums">
+            {isZero ? 'Salir' : `Terminar (${doneSetsCount})`}
+          </span>
         </button>
       </div>
     </div>

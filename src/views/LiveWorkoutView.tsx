@@ -51,7 +51,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
           doneSetsCount={vm.doneSetsCount} totalSetsCount={vm.totalSetsCount} elapsedLabel={vm.elapsedLabel}
           menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
-          onToggleMenu={actions.toggleMenu} onSave={() => void actions.save()}
+          onToggleMenu={actions.toggleMenu} onSave={() => void actions.save()} onDiscard={() => void actions.discard()}
         />
 
         <LiveExerciseMenu
