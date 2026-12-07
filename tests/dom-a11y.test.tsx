@@ -4,6 +4,8 @@ import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
+import { WizardModal } from '../src/components/modals/WizardModal';
+import { createWizardDraft } from '../src/store/wizardSelectors';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
@@ -418,5 +420,24 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     } finally {
       target.remove();
     }
+  });
+
+  it('WizardModal se cierra al hacer clic fuera en el backdrop', () => {
+    const onSkip = vi.fn();
+    const state = makeTestState();
+    const { container } = render(
+      <WizardModal
+        draft={createWizardDraft(state)}
+        onPatch={() => {}}
+        onBack={() => {}}
+        onSubmitStep={() => {}}
+        onSkip={onSkip}
+      />,
+    );
+
+    const backdrop = container.querySelector('#wizard-modal > [aria-hidden="true"]') as HTMLElement;
+    expect(backdrop).not.toBeNull();
+    fireEvent.click(backdrop);
+    expect(onSkip).toHaveBeenCalledTimes(1);
   });
 });

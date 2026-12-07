@@ -10,6 +10,8 @@ interface WizardModalProps {
   draft: WizardDraft;
   /** Indica si el usuario ya completó una configuración previa. */
   onboardingCompleted?: boolean;
+  /** Indica si ya existen rutinas creadas para ofrecer conservarlas sin sobrescribir. */
+  hasRoutines?: boolean;
   /** Actualiza el borrador del paso actual. */
   onPatch: (patch: Partial<WizardDraft>) => void;
   /** Retrocede al paso anterior. */
@@ -32,6 +34,7 @@ const TITLES: Record<1 | 2 | 3, { title: string; sub: string }> = {
 export function WizardModal({
   draft,
   onboardingCompleted,
+  hasRoutines,
   onPatch,
   onBack,
   onSubmitStep,
@@ -69,7 +72,7 @@ export function WizardModal({
       dialogRef={dialogRef}
       wrapperClass="p-3 sm:p-4"
       backdropClass={backdropAnim}
-      closeOnBackdrop={false}
+      closeOnBackdrop={true}
       panelClass={`max-w-xl border-white/10 flex flex-col overflow-hidden max-h-[90dvh] ${modalAnim}`}
       onClose={() => void onSkip()}
     >
@@ -112,7 +115,7 @@ export function WizardModal({
           <div ref={stepBodyRef} class={stepAnim}>
             {draft.step === 1 && <WizardStep1 draft={draft} onPatch={onPatch} />}
             {draft.step === 2 && <WizardStep2 draft={draft} onPatch={onPatch} />}
-            {draft.step === 3 && <WizardStep3 draft={draft} showKeep={Boolean(onboardingCompleted)} onPatch={onPatch} />}
+            {draft.step === 3 && <WizardStep3 draft={draft} showKeep={Boolean(onboardingCompleted)} hasRoutines={hasRoutines} onPatch={onPatch} />}
           </div>
         </div>
 

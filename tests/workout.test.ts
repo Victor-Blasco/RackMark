@@ -14,6 +14,7 @@ import { LiveExerciseMenu } from '../src/components/workout/LiveExerciseMenu';
 import { LiveHeader } from '../src/components/workout/LiveHeader';
 import { PrevCompletedBanner } from '../src/components/workout/LiveStatusBanners';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
+import { makePplSettings } from './helpers/makeState';
 import { manualSessionId } from '../src/store/exerciseCatalog';
 import { createLogWorkoutActions } from '../src/store/logActions';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
@@ -116,18 +117,21 @@ describe('live logger draft, judge & ai freshness (P0)', () => {
 });
 
 describe('live workout & manual rest separation', () => {
-  const makeState = (strengthRows: State['strength'] = []): State => ({
-    tab: 'workout',
-    strength: strengthRows,
-    cardio: [],
-    measures: [],
-    wellbeing: [],
-    settings: structuredClone(DEFAULT_SETTINGS),
-    analysis: analyze(strengthRows, DEFAULT_SETTINGS),
-    sel: {},
-    perimeter: 'waist',
-    muscleSel: '',
-  });
+  const makeState = (strengthRows: State['strength'] = []): State => {
+    const settings = makePplSettings();
+    return {
+      tab: 'workout',
+      strength: strengthRows,
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings,
+      analysis: analyze(strengthRows, settings),
+      sel: {},
+      perimeter: 'waist',
+      muscleSel: '',
+    };
+  };
 
   it('muestra selector de rutina y sugiere Toca hoy cuando no hay liveWorkout activo', () => {
     const pushSession = {
@@ -496,7 +500,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(repProg.status).toBe('Progresando (+1 rep)');
     expect(repProg.statusColor).toBe('emeraldGreen');
 
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const today = todayIso();
     const strength = [
       { id: 'j1', sessionId: 'sj1', ts: 1, date: todayIso(new Date(Date.now() - 864e5)), ref: 'name:Press de banca', day: 'Push' as const, sets: [{ w: 70, r: 6 }, { w: 70, r: 6 }] },
@@ -528,7 +532,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
   });
 
   it('auto-marca series editadas, toggleAllSets y avisa si hay notas sin marcar al guardar', async () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     let draft = initLogDraft(
       {
         tab: 'log',
@@ -618,8 +622,8 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
   it('auditoría 2 y requisitos de En vivo: descartar en cabecera, pop-up 5s con comparativa, descanso manual, volumen unificado y veredictos', () => {
     const today = todayIso();
     const prevDate = todayIso(new Date(Date.now() - 14 * 864e5));
-    const settings = sanitizeSettings({
-      profile: { experience: 'beginner', daysPerWeek: 3, goal: 'maintain', sex: 'male', age: 28, heightCm: 176 },
+    const settings = makePplSettings({
+      profile: { experience: 'beginner', daysPerWeek: 3, goal: 'recomp', sex: 'hombre', age: 28, height: 176 },
       notes: { 'Press de banca': 'Escápulas atrás' },
     });
     const strength = [
@@ -814,7 +818,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
 
   it('guarda y conserva el orden real de ejecución de los ejercicios en En vivo, análisis y Registrar hecho', () => {
     const today = todayIso();
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'workout',
       strength: [],
@@ -878,7 +882,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
   });
 
   it('buildWorkoutSummary y WorkoutSummaryModal detectan extras de En vivo sin alterar la rutina y permiten fijarlos', async () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'workout',
       strength: [],
@@ -1013,7 +1017,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
   });
 
   it('soporta historial rápido (ExerciseHistoryDrawer) y ejercicios con peso corporal (+BW / asistido)', () => {
-    const s = sanitizeSettings({
+    const s = makePplSettings({
       loadTypes: {
         dominadas: 'weighted',
         'curl de biceps': 'external',
@@ -1218,7 +1222,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
   });
 
   it('soporta superseries en vivo: enlazar, añadir nuevo, salto sin descanso a mitad de ronda y descanso al cerrarla', async () => {
-    const s = structuredClone(DEFAULT_SETTINGS);
+    const s = makePplSettings();
     const live = initLiveWorkout(
       {
         tab: 'workout',

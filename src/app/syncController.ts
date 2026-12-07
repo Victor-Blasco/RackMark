@@ -6,7 +6,7 @@ import {
   loadSyncMeta,
   markWipePending,
 } from '../lib/syncMeta';
-import { maybeOpenInitialWizard, type AppContext } from './context';
+import type { AppContext } from './context';
 import { humanizeError } from '../store/types';
 import type { SyncJob } from '../types';
 
@@ -185,7 +185,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
         if (wizardDismissed) {
           S.activeModal = null;
         }
-        if (maybeOpenInitialWizard(S) || changed || wizardDismissed) {
+        if (changed || wizardDismissed) {
           ctx.render();
         }
         if (res.settingsConflict) {

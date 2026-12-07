@@ -15,7 +15,7 @@ service cloud.firestore {
     // Fields:
     //   - data: map (required, allowed keys only) - serialized GymApp Settings
     //       Optional typed/bounded subfields inside data:
-    //       - routines: map (1..20 entries, dynamic user-defined routine names)
+    //       - routines: map (0..20 entries, dynamic user-defined routine names)
     //       - routineMeta: map (optional, size <= 20, dynamic routine-name keys; optional entry fields: color string, sub string, freq int 0..7)
     //       - profile: map (keys in ['sex', 'age', 'height', 'goal', 'experience', 'daysPerWeek']; sex string <= 64, age 0..150, height 0..300, goal optional in ['bulk', 'cut', 'recomp', 'strength'], experience optional in ['beginner', 'intermediate', 'advanced'], daysPerWeek optional number 1..7)
     //       - customNames: map (size <= 500)
@@ -117,7 +117,7 @@ service cloud.firestore {
 
     function isValidRoutines(r) {
       return r is map
-        && r.size() >= 1
+        && r.size() >= 0
         && r.size() <= 20;
     }
 

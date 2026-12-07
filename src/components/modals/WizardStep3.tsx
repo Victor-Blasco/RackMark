@@ -9,15 +9,17 @@ interface WizardStep3Props {
   draft: WizardDraft;
   /** Permite ocultar la opción de mantener rutinas si aún no se completó el onboarding. */
   showKeep?: boolean;
+  /** Indica si el usuario tiene rutinas previas creadas. */
+  hasRoutines?: boolean;
   /** Actualiza campos individuales del borrador sin reiniciar el paso. */
   onPatch: (patch: Partial<WizardDraft>) => void;
 }
 
 /** Paso 3 del asistente: selección de plantilla recomendada y preferencias opcionales de informes IA. */
-export function WizardStep3({ draft, showKeep = true, onPatch }: WizardStep3Props) {
+export function WizardStep3({ draft, showKeep = true, hasRoutines = true, onPatch }: WizardStep3Props) {
   const [toneOpen, setToneOpen] = useState(false);
   const recommended = recommendTemplate(draft.daysPerWeek, draft.experience);
-  const selectedTpl = draft.templateKey !== 'keep' ? ROUTINE_TEMPLATES[draft.templateKey] : undefined;
+  const selectedTpl = draft.templateKey !== 'keep' && draft.templateKey !== 'none' ? ROUTINE_TEMPLATES[draft.templateKey] : undefined;
   const toneLabel = draft.aiTone === 'technical' ? 'Técnico' : 'Sencillo';
 
   return (
@@ -45,7 +47,7 @@ export function WizardStep3({ draft, showKeep = true, onPatch }: WizardStep3Prop
             );
           })}
         </div>
-        {showKeep && (
+        {showKeep && hasRoutines ? (
           <button
             type="button"
             aria-pressed={draft.templateKey === 'keep' ? 'true' : 'false'}
@@ -54,8 +56,24 @@ export function WizardStep3({ draft, showKeep = true, onPatch }: WizardStep3Prop
           >
             Mantener mis rutinas actuales sin sobrescribir
           </button>
+        ) : (
+          <button
+            type="button"
+            aria-pressed={draft.templateKey === 'none' ? 'true' : 'false'}
+            class={`w-full min-h-[44px] rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${draft.templateKey === 'none' ? 'border-electricBlue bg-electricBlue/15 text-white' : 'border-white/10 bg-white/[0.02] text-gray-300 hover:border-white/25 hover:text-white'}`}
+            onClick={() => onPatch({ templateKey: 'none' })}
+          >
+            <div class="text-xs font-bold text-white">Crear mi propia rutina más tarde</div>
+            <p class="mt-0.5 text-[11px] text-gray-400">Empieza sin rutinas predefinidas y créalas a tu medida cuando quieras.</p>
+          </button>
         )}
       </div>
+
+      {draft.templateKey === 'none' && (
+        <p class="border-t border-white/10 pt-2.5 text-[11px] text-gray-400">
+          No se cargará ninguna plantilla: podrás crear tus rutinas cuando quieras desde «+ Nueva rutina».
+        </p>
+      )}
 
       {selectedTpl && (
         <div class="border-t border-white/10 pt-2.5 space-y-1.5">

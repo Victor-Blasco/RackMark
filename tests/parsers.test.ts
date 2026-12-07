@@ -7,6 +7,7 @@ import { sanitizeDataRecord } from '../src/lib/db';
 import { DEFAULT_SETTINGS, todayIso } from '../src/lib/seed';
 import { diffSleepMinutes, summarizeWellbeingStats } from '../src/lib/wellbeing';
 import type { CardioRow, DailyWellbeing, StrengthRow } from '../src/types';
+import { makePplSettings } from './helpers/makeState';
 
 describe('parseo de CSV de medidas y cruce de ejercicios Samsung', () => {
   it('parsea medidas', () => {
@@ -60,7 +61,7 @@ describe('parseo de CSV de medidas y cruce de ejercicios Samsung', () => {
 
 describe('sesiones manuales', () => {
   it('integra filas manuales con historial, notas y ejercicios extra por día', () => {
-    const s = structuredClone(DEFAULT_SETTINGS);
+    const s = makePplSettings();
     const rows: StrengthRow[] = [
       {
         id: 'samsung-1',

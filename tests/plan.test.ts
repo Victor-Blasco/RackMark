@@ -38,6 +38,8 @@ import { createPlanModalActions } from '../src/store/planModalActions';
 import { distributeWeeklyFreqs, getPlanCatalogData, plannedVolumeBreakdown, plannedWeeklyVolume, suggestPrimaryMuscle } from '../src/store/planSelectors';
 import { createRoutineEditActions } from '../src/store/routineEditActions';
 import { applyRoutineTemplateToState } from '../src/store/routineTemplate';
+import { createWizardActions } from '../src/store/wizardActions';
+import { makePplSettings } from './helpers/makeState';
 import {
   createWizardDraft,
   daysActivityFactor,
@@ -53,7 +55,7 @@ import {
   normalizeSelectionText,
   sortRecentSelectionOptions,
 } from '../src/ui/selection';
-import { routineShort, todayIso, type State } from '../src/ui/shared';
+import { routineNames, routineShort, todayIso, type State } from '../src/ui/shared';
 import { AdherenceView } from '../src/views/AdherenceView';
 import { CalcView } from '../src/views/CalcView';
 import { DataView } from '../src/views/DataView';
@@ -406,7 +408,7 @@ describe('onboarding wizard & athlete profile', () => {
     expect(daysActivityFactor(6)).toBe('1.75');
   });
 
-  it('renderiza los 3 pasos del wizard y los accesos manuales en Inicio y Ajustes', () => {
+  it('renderiza los 3 pasos del wizard y los accesos manuales en Inicio y Ajustes', async () => {
     const settings = sanitizeSettings({
       aiTone: 'simple',
       profile: { sex: 'mujer', age: 26, height: 164, goal: 'recomp', experience: 'beginner', daysPerWeek: 3 },
@@ -431,12 +433,17 @@ describe('onboarding wizard & athlete profile', () => {
     expect(draft.templateKey).toBe('fullBody');
     expect(draft.aiTone).toBe('simple');
 
-    // Si ya completó el onboarding o tiene historial, el asistente conserva las rutinas existentes ('keep')
-    const onboardedDraft = createWizardDraft({
+    // Si ya completó el onboarding con rutinas existentes, conserva ('keep'); si no tiene rutinas, ofrece crear más tarde ('none')
+    const onboardedWithRoutinesDraft = createWizardDraft({
       ...baseState,
-      settings: { ...baseState.settings, onboardingCompleted: true },
+      settings: makePplSettings({ onboardingCompleted: true }),
     });
-    expect(onboardedDraft.templateKey).toBe('keep');
+    expect(onboardedWithRoutinesDraft.templateKey).toBe('keep');
+    const onboardedEmptyDraft = createWizardDraft({
+      ...baseState,
+      settings: { ...baseState.settings, onboardingCompleted: true, routines: {} },
+    });
+    expect(onboardedEmptyDraft.templateKey).toBe('none');
 
     const renderWizard = (wizardDraft: ReturnType<typeof createWizardDraft>) =>
       renderToString(
@@ -476,8 +483,56 @@ describe('onboarding wizard & athlete profile', () => {
     const step3Html = renderWizard({ ...draft, step: 3, anim: undefined });
     expect(step3Html).toContain('Recomendada');
     expect(step3Html).toContain('aria-label="Plantilla de rutina"');
+    expect(step3Html).toContain('Crear mi propia rutina más tarde');
     expect(step3Html).toContain('Preferencias de informes IA');
     expect(step3Html).toContain('aria-label="Tono del Coach IA"');
+
+    const step3LaterHtml = renderWizard({ ...draft, step: 3, templateKey: 'none', anim: undefined });
+    expect(step3LaterHtml).toContain('No se cargará ninguna plantilla');
+
+    let savedState: State = {
+      ...baseState,
+      demoMode: true,
+      activeModal: { type: 'wizard', draft: { ...draft, step: 3, templateKey: 'none' } },
+    };
+    const wizardCtrl = createWizardActions({
+      getState: () => savedState,
+      getLastRoutine: () => '',
+      setLastRoutine: () => {},
+      syncWorkoutRoutineNames: () => {},
+      reload: async () => {},
+      render: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      persist: async () => {},
+      openWizardModal: (nextDraft) => { savedState = { ...savedState, activeModal: { type: 'wizard', draft: nextDraft } }; },
+      closeWizardModal: () => { savedState = { ...savedState, activeModal: null }; },
+    });
+    await wizardCtrl.submitStep();
+    expect(savedState.settings.routines).toEqual({});
+    expect(savedState.settings.onboardingCompleted).toBe(true);
+
+    expect(routineNames(DEFAULT_SETTINGS)).toEqual([]);
+    let skippedState: State = {
+      ...baseState,
+      activeModal: { type: 'wizard', draft },
+    };
+    const skipCtrl = createWizardActions({
+      getState: () => skippedState,
+      getLastRoutine: () => '',
+      setLastRoutine: () => {},
+      syncWorkoutRoutineNames: () => {},
+      reload: async () => {},
+      render: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      persist: async () => {},
+      openWizardModal: (nextDraft) => { skippedState = { ...skippedState, activeModal: { type: 'wizard', draft: nextDraft } }; },
+      closeWizardModal: () => { skippedState = { ...skippedState, activeModal: null }; },
+    });
+    skipCtrl.skip();
+    expect(skippedState.activeModal).toBeNull();
+    expect(skippedState.settings.onboardingCompleted).toBeUndefined();
 
     const homeHtml = renderToString(h(HomeView, { state: { ...baseState, measures: [] } }));
     expect(homeHtml).toContain('Configurar mi plan (1 min)');
@@ -569,9 +624,10 @@ describe('onboarding wizard & athlete profile', () => {
 
 describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', () => {
   it('dirige el Día 1 a En vivo, muestra ejercicios planificados en Rutinas y abre selector si la rutina está vacía', () => {
-    const settings = sanitizeSettings({
+    const pplBase = makePplSettings();
+    const settings = makePplSettings({
       routines: {
-        ...DEFAULT_SETTINGS.routines,
+        ...pplBase.routines,
         Vacía: [],
       },
       profile: { sex: 'hombre', age: 28, height: 178, goal: 'cut', daysPerWeek: 3 },
@@ -664,7 +720,7 @@ describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', ()
 
 describe('planificación, catálogo, rutinas y fusiones', () => {
   it('separa Rutinas de Plan, centra Entrenar en 5 pestañas móviles y edita 1 rutina a la vez', async () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const baseState: State = {
       tab: 'home',
       strength: [],
@@ -919,7 +975,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
   });
 
   it('unifica añadir ejercicio en modal con búsqueda NFD multi-músculo y retira catálogo rápido', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'plan',
       planTab: 'routines',
@@ -1009,8 +1065,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(swHtml).toContain('z-40');
 
     // 2. WizardModal muestra error inline role="alert" cuando draft.error está presente
-    const settings = sanitizeSettings({});
-    const dupSettings = sanitizeSettings({
+    const settings = makePplSettings();
+    const dupSettings = makePplSettings({
       routines: {
         ...settings.routines,
         Push: [
@@ -1216,7 +1272,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
   });
 
   it('reemplaza selectores 50+ nativos por modal buscador NFD y enriquece ExercisePickerSheet', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const strength = [
       { id: 's1', sessionId: 's1', ts: 1000, date: todayIso(), ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8, done: true }] },
     ];
@@ -1340,7 +1396,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(CATALOG_EXERCISES).toHaveLength(60);
     expect(DEFAULT_MUSCLES[norm('Jalones al pecho')]?.p).toBe('Espalda');
 
-    const settings = sanitizeSettings(DEFAULT_SETTINGS);
+    const settings = makePplSettings();
     const today = todayIso();
     const state: State = {
       tab: 'plan',
@@ -1700,7 +1756,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(distributeWeeklyFreqs(['Push', 'Pull', 'Leg'], 6)).toEqual({ Push: 2, Pull: 2, Leg: 2 });
     expect(distributeWeeklyFreqs(['Push', 'Pull', 'Leg'], 5)).toEqual({ Push: 2, Pull: 2, Leg: 1 });
 
-    const settings = sanitizeSettings({
+    const settings = makePplSettings({
       profile: { sex: 'hombre', age: 28, height: 178, daysPerWeek: 5 },
     });
     const state: State = {
@@ -1832,7 +1888,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
   });
 
   it('redirige tab al borrar rutina activa o aplicar plantilla, conserva sel.home y actualiza S.sel al fusionar ejercicios', async () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'Push',
       strength: [],

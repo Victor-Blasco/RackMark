@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, todayIso } from './seed';
+import { DEFAULT_SETTINGS, ROUTINE_TEMPLATES, todayIso } from './seed';
 import type { CardioRow, DailyWellbeing, Measure, Settings, StrengthRow } from '../types';
 
 export interface DemoDataset {
@@ -27,6 +27,8 @@ export function buildDemoDataset(): DemoDataset {
 
   const settings: Settings = {
     ...structuredClone(DEFAULT_SETTINGS),
+    routines: structuredClone(ROUTINE_TEMPLATES.ppl.routines),
+    routineMeta: structuredClone(ROUTINE_TEMPLATES.ppl.meta),
     onboardingCompleted: true,
     profile: {
       sex: 'hombre',

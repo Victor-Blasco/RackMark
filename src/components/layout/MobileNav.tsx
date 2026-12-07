@@ -1,6 +1,6 @@
 import { ANALYTICS_IDS, isRoutineTab } from '../../store/navigation';
 import type { DayName } from '../../types';
-import type { State } from '../../ui/shared';
+import { routineNames, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { MobileTrainPill } from './RestTimerPill';
 
@@ -45,6 +45,7 @@ export function MobileBottomNav({
   const inRoutine = isRoutineTab(state, state.tab) || (state.tab === 'plan' && !inPhases);
   const inAnalytics = ANALYTICS_IDS.has(state.tab) || inPhases;
   const inTrain = state.tab === 'workout' || state.tab === 'log';
+  const hasRoutines = routineNames(state.settings).length > 0;
   const unmappedCount = state.analysis.unmapped.length;
 
   return (
@@ -54,7 +55,7 @@ export function MobileBottomNav({
           <Icon name="home" className="h-5 w-5" />
           <span>Resumen</span>
         </button>
-        <button type="button" aria-current={inRoutine ? 'page' : undefined} class={`bnav-item ${inRoutine ? 'bnav-item-on' : ''}`} onClick={() => onSelectTab(lastRoutine)}>
+        <button type="button" aria-current={inRoutine ? 'page' : undefined} class={`bnav-item ${inRoutine ? 'bnav-item-on' : ''}`} onClick={() => onSelectTab(hasRoutines && lastRoutine ? lastRoutine : 'plan')}>
           <span class="relative inline-flex">
             <Icon name="barbell" className="h-5 w-5" />
             {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}

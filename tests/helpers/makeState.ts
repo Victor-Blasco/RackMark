@@ -1,9 +1,19 @@
 import { analyze } from '../../src/lib/analysis';
-import { DEFAULT_SETTINGS } from '../../src/lib/seed';
+import { sanitizeSettings } from '../../src/lib/db';
+import { ROUTINE_TEMPLATES } from '../../src/lib/seed';
 import type { State } from '../../src/store/types';
+import type { Settings } from '../../src/types';
+
+export function makePplSettings(overrides: Partial<Settings> = {}): Settings {
+  return sanitizeSettings({
+    routines: structuredClone(ROUTINE_TEMPLATES.ppl.routines),
+    routineMeta: structuredClone(ROUTINE_TEMPLATES.ppl.meta),
+    ...overrides,
+  });
+}
 
 export function makeTestState(overrides: Partial<State> = {}): State {
-  const settings = overrides.settings ?? structuredClone(DEFAULT_SETTINGS);
+  const settings = overrides.settings ?? makePplSettings();
   const strength = overrides.strength ?? [];
   return {
     tab: 'home',

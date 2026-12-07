@@ -278,7 +278,7 @@ function sanitizeRoutines(raw: unknown): Record<DayName, RoutineEx[]> | null {
       }];
     });
   }
-  return count > 0 ? cleanRoutines : null;
+  return cleanRoutines;
 }
 
 function sanitizeRoutineMeta(raw: unknown): Record<DayName, RoutineMeta> | null {

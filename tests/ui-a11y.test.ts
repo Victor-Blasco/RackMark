@@ -11,7 +11,6 @@ import { analyze, musclesOf } from '../src/lib/analysis';
 import { sanitizeSettings } from '../src/lib/db';
 import {
   DEFAULT_MUSCLES,
-  DEFAULT_SETTINGS,
   ROUTINE_COLORS,
   norm,
 } from '../src/lib/seed';
@@ -28,6 +27,7 @@ import { WizardModal } from '../src/components/modals/WizardModal';
 import { ChartCanvas } from '../src/components/common/ChartCanvas';
 import { RangePicker } from '../src/components/common/RangePicker';
 import { DayMobileAccordion } from '../src/components/day/DayMobileAccordion';
+import { makePplSettings } from './helpers/makeState';
 import { LiveHeader } from '../src/components/workout/LiveHeader';
 import { buildAdherenceCalendarData, buildMonthGrid } from '../src/store/adherenceCalendar';
 import { buildCompChartConfig, buildPerimChartConfig } from '../src/store/bodyChartConfigs';
@@ -210,7 +210,7 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
   });
 
   it('evita crash en CalcView ante sets vacíos y aplica 16px / 44px en inputs de descanso', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const baseState: State = {
       tab: 'calc',
       strength: [{ id: 'bad', sessionId: 's-bad', ts: 1, date: '2026-11-16', ref: 'name:Press horizontal en máquina', sets: [], day: 'Push' }],
@@ -341,7 +341,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
   });
 
   it('vincula ai-tabpanel con aria-labelledby solo cuando hay múltiples pestañas y configura listbox en DayRoutineView', () => {
-    const settingsMulti = sanitizeSettings({
+    const settingsMulti = makePplSettings({
       ai: {
         date: '2026-11-15',
         tone: 'simple',
@@ -393,7 +393,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
   });
 
   it('mejora contraste de quitar serie en vivo y elimina modificadores ! de .btn/.inp/.tab', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'workout',
       strength: [],
@@ -469,7 +469,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(humanizeError(new Error('invalid zip data'))).toContain('ZIP está dañado');
 
     let lastAction: { label: string; onAction: () => void } | undefined;
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'log',
       strength: [],
@@ -542,10 +542,11 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
   });
 
   it('cumple prioridades 6-10: sugerencias musculares, menú live, CTA único, Wizard sin doble omitir y pulido final', async () => {
-    const settings = sanitizeSettings({
+    const pplBase = makePplSettings();
+    const settings = makePplSettings({
       onboardingCompleted: true,
       routines: {
-        ...DEFAULT_SETTINGS.routines,
+        ...pplBase.routines,
         Push: [
           { name: 'Press de banca', sets: 3, reps: 8 },
           { name: 'Press militar', sets: 3, reps: 10 },
@@ -900,7 +901,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
   });
 
   it('cumple jerarquía de encabezados, A11y en modales, gráficas, radiogroups y acordeones', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const today = todayIso();
     const strength = [
       { id: 's1', sessionId: 's1', ts: 1000, date: today, ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8, done: true }] },

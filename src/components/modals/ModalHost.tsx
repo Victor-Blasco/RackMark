@@ -120,6 +120,7 @@ export function ModalHost({ state: propState }: ModalHostProps) {
         <WizardModal
           draft={modal.draft}
           onboardingCompleted={state.settings.onboardingCompleted}
+          hasRoutines={Object.keys(state.settings.routines).length > 0}
           onPatch={store.wizard.updateDraft}
           onBack={store.wizard.back}
           onSubmitStep={store.wizard.submitStep}

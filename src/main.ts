@@ -24,7 +24,7 @@ import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
 import { humanizeError, routineNames, type State } from './ui/shared';
 import { applyTheme, initThemeListener } from './ui/theme';
-import { loadDraft, loadLive, maybeOpenInitialWizard, saveDraft, saveLive, type AppContext } from './app/context';
+import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
 import { createSyncController } from './app/syncController';
 
@@ -85,6 +85,9 @@ function setTab(tab: string) {
   const nextTab = isValidTab(S, tab) ? tab : 'home';
   if (S.tab && S.tab !== nextTab && S.tab !== 'log') S.prevTab = S.tab;
   S.tab = nextTab;
+  if (S.tab === 'plan' && !S.planTab && routineNames(S.settings).length === 0) {
+    S.planTab = 'routines';
+  }
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   if (ANALYTICS_IDS.has(S.tab)) lastAnalytics = S.tab;
   const encoded = encodeURIComponent(S.tab);
@@ -110,7 +113,7 @@ async function reload() {
   S.wellbeing = [...S.wellbeing].sort((a, b) => a.date.localeCompare(b.date));
   S.analysis = analyze(S.strength, S.settings, S.measures);
   const rNames = routineNames(S.settings);
-  if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? 'Push';
+  if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? '';
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   else if (!FIXED_TAB_IDS.has(S.tab)) S.tab = 'home';
 }
@@ -584,7 +587,6 @@ if (isDemoUrl()) {
   reload()
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
-      maybeOpenInitialWizard(S);
       render();
       scheduleAuthInit();
     })

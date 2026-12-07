@@ -77,19 +77,28 @@ export function PlanRoutinesTab({ state, actions, onOpenRoutineTab }: PlanRoutin
           </div>
         </Collapsible>
 
-        <div role="tablist" aria-label="Rutina a editar" class="flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-borderDark/80 bg-navDark p-1">
-          {routines.map((d, idx) => {
-            const active = d === activeRoutine;
-            const count = (s.routines[d] ?? []).length;
-            return (
-              <button key={d} type="button" role="tab" aria-selected={active} class={`flex min-h-[44px] sm:min-h-[38px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`} onClick={() => actions.setPlanRoutine(d)}>
-                <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: routineColor(d, s, idx) }} aria-hidden="true" />
-                <span class="truncate">{d}</span>
-                <span class="tabular-nums text-[11px] font-semibold text-gray-400">({count})</span>
-              </button>
-            );
-          })}
-        </div>
+        {routines.length > 0 ? (
+          <div role="tablist" aria-label="Rutina a editar" class="flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-borderDark/80 bg-navDark p-1">
+            {routines.map((d, idx) => {
+              const active = d === activeRoutine;
+              const count = (s.routines[d] ?? []).length;
+              return (
+                <button key={d} type="button" role="tab" aria-selected={active} class={`flex min-h-[44px] sm:min-h-[38px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`} onClick={() => actions.setPlanRoutine(d)}>
+                  <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: routineColor(d, s, idx) }} aria-hidden="true" />
+                  <span class="truncate">{d}</span>
+                  <span class="tabular-nums text-[11px] font-semibold text-gray-400">({count})</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="rounded-2xl border border-dashed border-white/10 px-4 py-6 text-center space-y-3">
+            <p class="text-sm text-gray-300">Todavía no tienes rutinas creadas. Crea una desde cero o aplica una plantilla arriba.</p>
+            <button type="button" class="btn-primary-sm min-h-[44px] sm:min-h-[36px]" onClick={actions.openRoutineModalNew}>
+              + Nueva rutina
+            </button>
+          </div>
+        )}
 
         {activeRoutine && (
           <div key={activeRoutine} id={`plan-routine-${norm(activeRoutine)}`} class="border-b border-white/10 pb-4 scroll-mt-4">

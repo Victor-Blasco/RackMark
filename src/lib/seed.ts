@@ -397,8 +397,8 @@ export const DEFAULT_LOAD_TYPES: Record<string, LoadType> = {
 };
 
 export const DEFAULT_SETTINGS: Settings = {
-  routines: structuredClone(PPL_ROUTINES),
-  routineMeta: structuredClone(PPL_META),
+  routines: {},
+  routineMeta: {},
   customNames: {}, refNames: {}, aliases: {},
   muscles: {}, notes: {},
   phases: [],

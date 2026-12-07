@@ -89,7 +89,17 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
 
       {inRoutineBar && (
         <div role="tablist" aria-label="Rutinas" class="mt-2 flex gap-1 overflow-x-auto no-scrollbar rounded-xl border border-borderDark/80 bg-navDark p-1">
-          {rNames.map((id, idx) => (
+          {rNames.length === 0 ? (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={state.tab === 'plan' && state.planTab === 'routines'}
+              class={`flex min-h-[44px] flex-1 shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.tab === 'plan' && state.planTab === 'routines' ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
+              onClick={() => (onSelectPlanTab ? onSelectPlanTab('routines') : onSelectTab('plan'))}
+            >
+              <span>Mis rutinas</span>
+            </button>
+          ) : rNames.map((id, idx) => (
             <button
               key={id}
               type="button"
@@ -105,8 +115,8 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
           <button
             type="button"
             role="tab"
-            aria-selected={inCatalog}
-            class={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inCatalog ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
+            aria-selected={inCatalog && state.planTab !== 'routines'}
+            class={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inCatalog && state.planTab !== 'routines' ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
             onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}
           >
             <span>Ejercicios</span>

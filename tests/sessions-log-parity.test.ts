@@ -16,9 +16,10 @@ import type { State } from '../src/ui/shared';
 import { AdherenceView } from '../src/views/AdherenceView';
 import { LogWorkoutView } from '../src/views/LogWorkoutView';
 import { VolumeView } from '../src/views/VolumeView';
+import { makePplSettings } from './helpers/makeState';
 
 function makeBaseState(rows: StrengthRow[], weight = 80): State {
-  const settings = sanitizeSettings({});
+  const settings = makePplSettings();
   const measures = [{ date: '2026-11-20', weight }];
   return {
     tab: 'adherence',

@@ -12,6 +12,7 @@ import {
   parseBackup,
   putMany,
   sanitizeDataRecord,
+  sanitizeSettings,
   saveAiJob,
   saveSyncJob,
   saveWellbeing,
@@ -190,6 +191,8 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
     expect(await getAll('measures')).toEqual([]);
     expect(await getAll('wellbeing')).toEqual([]);
     expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(DEFAULT_SETTINGS.routines).toEqual({});
+    expect(sanitizeSettings({ routines: {} }).routines).toEqual({});
   });
 
   it('descarta valores fuera de cotas físicas al sanear medidas corporales', () => {

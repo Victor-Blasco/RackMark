@@ -250,5 +250,6 @@ describe('security hardening', () => {
     expect(rules).toContain('match /users/{userId}/usage/{docId}');
     expect(rules).toContain('allow list, delete: if false;');
     expect(rules).toContain('<= 3');
+    expect(rules).toContain('r.size() >= 0');
   });
 });

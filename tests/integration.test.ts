@@ -269,6 +269,7 @@ describe('Integración Bloque D: db.ts, ai.ts, componentes Preact, hooks y accio
 
     // 6. Dataset de demostración (?demo=1) coherente y con informe IA precargado
     const demo = buildDemoDataset();
+    expect(Object.keys(demo.settings.routines)).toEqual(['Push', 'Pull', 'Leg']);
     expect(demo.strength.length).toBeGreaterThan(20);
     expect(demo.measures.length).toBeGreaterThanOrEqual(10);
     expect(demo.settings.ai?.summary?.length).toBeGreaterThan(20);

@@ -48,14 +48,8 @@ export function createWizardActions(deps: WizardActionDeps) {
   return {
     open: () => deps.openWizardModal(createWizardDraft(deps.getState())),
 
-    async skip() {
-      const state = deps.getState();
+    skip() {
       deps.closeWizardModal();
-      if (!state.settings.onboardingCompleted) {
-        state.settings = { ...state.settings, onboardingCompleted: true };
-        await deps.persist();
-        return;
-      }
       deps.render();
     },
 
@@ -102,7 +96,7 @@ export function createWizardActions(deps: WizardActionDeps) {
 
       const wasOnboarded = Boolean(state.settings.onboardingCompleted);
       const today = todayIso();
-      if (w.templateKey !== 'keep') {
+      if (w.templateKey !== 'keep' && w.templateKey !== 'none') {
         applyRoutineTemplateToState(state, w.templateKey, deps.getLastRoutine, deps.setLastRoutine, deps.syncWorkoutRoutineNames, w.daysPerWeek);
       }
 

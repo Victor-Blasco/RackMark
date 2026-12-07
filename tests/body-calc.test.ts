@@ -33,6 +33,7 @@ import { buildBodyHomeChartConfig, exerciseChartConfig, filterExByRange } from '
 import { buildDayRoutineViewModel } from '../src/store/daySelectors';
 import { buildHomeViewModel } from '../src/store/homeSelectors';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
+import { makePplSettings } from './helpers/makeState';
 import { initLogDraft } from '../src/store/logSelectors';
 import { createProfileActions } from '../src/store/profileActions';
 import { buildWorkoutSummary } from '../src/store/sessionPersistence';
@@ -560,7 +561,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
   });
 
   it('mejoras UX: historial de cuerpo móvil/grupos, volumen sin corte móvil, adherencia sesiones recientes y alta simplificada', async () => {
-    const settings = sanitizeSettings(DEFAULT_SETTINGS);
+    const settings = makePplSettings();
     const today = todayIso();
     const strength = [
       { id: 's1', ts: 1, date: today, ref: 'name:Press de banca', day: 'Push' as const, sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }], sessionId: `manual-${today}-Push`, durMin: 45, avgHr: 124, kcal: 320 },
@@ -725,7 +726,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
 
   it('mantiene onboarding con medidas sin entrenos, muestra IA en 1M, adapta racha, Cuerpo, Volumen y sincroniza fases', async () => {
     const today = todayIso();
-    const settings = sanitizeSettings({
+    const settings = makePplSettings({
       aiTone: 'simple',
       profile: { sex: 'hombre', age: 30, height: 175, goal: 'bulk', daysPerWeek: 2, experience: 'beginner' },
       ai: {
