@@ -46,13 +46,9 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
         doneSetsCount={vm.doneSetsCount}
         totalSetsCount={vm.totalSetsCount}
         allDone={vm.allSetsDone}
-        isSavedSession={vm.isSavedSession}
         onOpenLive={actions.openLiveWorkoutTab}
-        onOpenPicker={actions.openExercisePicker}
         onToggleAll={actions.toggleAllSets}
-        onReset={() => void actions.resetDraft()}
         onDiscard={() => void actions.discardDraft()}
-        onDeleteSession={() => void actions.deleteHistorySession(vm.draft.sessionId ?? '', vm.draft.date)}
         onSave={() => void actions.saveSession()}
         onChangeDate={(d) => void actions.changeDate(d)}
         onSelectDay={(d) => void actions.selectDay(d)}
@@ -110,7 +106,7 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
       <LogAddExerciseSection
         availableCount={vm.avail.length}
         quickSuggestions={vm.quick}
-        onOpenPicker={actions.openExercisePicker}
+        onOpenPicker={() => actions.openExercisePicker()}
         onAddExercise={(name) => actions.addExerciseByName(name)}
       />
 

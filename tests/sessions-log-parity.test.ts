@@ -153,6 +153,28 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
 
     actions.setLoadType('Press de banca', 'weighted');
     expect(setLoadType).toHaveBeenCalledWith('Press de banca', 'weighted');
+
+    // Añadir ejercicio nuevo directamente en superserie desde Registrar hecho
+    actions.addExerciseInSuperset(0, 'Remo con barra');
+    expect(currentDraft?.exercises.some((e) => e.name === 'Remo con barra')).toBe(true);
+    const addedIdx = currentDraft?.exercises.findIndex((e) => e.name === 'Remo con barra') ?? -1;
+    expect(addedIdx).toBeGreaterThan(0);
+    expect(currentDraft?.exercises[0]?.supersetId).toBeTruthy();
+    expect(currentDraft?.exercises[0]?.supersetId).toBe(currentDraft?.exercises[addedIdx]?.supersetId);
+
+    // Incluso si logDraft es undefined al entrar directo a #log, logExercisePicker en superserie usa el borrador inicial
+    const pickerHtml = renderToString(
+      h(ModalHost, {
+        state: {
+          ...state,
+          logDraft: undefined,
+          activeModal: { type: 'logExercisePicker', supersetForIdx: 0 },
+        },
+      }),
+    );
+    expect(pickerHtml).toContain('Añadir en superserie con Press de banca');
+    expect(pickerHtml).toContain('En sesión');
+    expect(pickerHtml).toContain('Enlazar');
   });
 
   it('conecta Volumen -> Adherencia con filtro semanal y enriquece Adherencia con resumen de sesión', () => {

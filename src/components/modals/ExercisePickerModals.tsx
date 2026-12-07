@@ -2,6 +2,7 @@ import { norm } from '../../lib/seed';
 import type { AppStoreValue } from '../../store/appStore';
 import { allExerciseNames } from '../../store/exerciseCatalog';
 import { homeExercises } from '../../store/homeChartConfigs';
+import { buildLogViewModel } from '../../store/logSelectors';
 import type { ActiveModal } from '../../store/types';
 import type { State } from '../../ui/shared';
 import { AddRoutineExerciseModal } from './AddRoutineExerciseModal';
@@ -41,19 +42,31 @@ export function ExercisePickerModals({ state, modal, store }: ExercisePickerModa
       );
     }
     case 'logExercisePicker': {
-      const draftEx = state.logDraft?.exercises ?? [];
+      const draft = state.logDraft ?? buildLogViewModel(state).draft;
+      const draftEx = draft.exercises;
+      const ssIdx = modal.supersetForIdx;
+      const ssSource = ssIdx != null ? draftEx[ssIdx] : undefined;
       return (
         <AddRoutineExerciseModal
           state={state}
-          routine={state.logDraft?.day ?? 'Libre'}
-          title="Añadir ejercicio a la sesión"
+          routine={draft.day}
+          title={ssSource ? `Añadir en superserie con ${ssSource.name}` : 'Añadir ejercicio a la sesión'}
           countLabel={`${draftEx.length} ${draftEx.length === 1 ? 'ejercicio' : 'ejercicios'} en sesión`}
           existingNames={draftEx.map((e) => e.name)}
-          onAdd={(_r, name) => store.log.addExerciseByName(name)}
-          onRemove={(_r, name) => {
-            const idx = draftEx.findIndex((e) => norm(e.name) === norm(name));
-            if (idx >= 0) store.log.removeExercise(idx);
-          }}
+          addLabel={ssSource ? 'Enlazar' : undefined}
+          addedLabel={ssSource ? 'En sesión' : undefined}
+          onAdd={ssSource
+            ? (_r, name) => {
+                store.log.addExerciseInSuperset(ssIdx!, name);
+                store.closeModal();
+              }
+            : (_r, name) => store.log.addExerciseByName(name)}
+          onRemove={ssSource
+            ? undefined
+            : (_r, name) => {
+                const idx = draftEx.findIndex((e) => norm(e.name) === norm(name));
+                if (idx >= 0) store.log.removeExercise(idx);
+              }}
           onCreateExercise={(_r, initialName) => store.plan.openExerciseModal({ fromLog: true, initialName })}
           onClose={store.closeModal}
         />

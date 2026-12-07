@@ -21,14 +21,9 @@ interface LogSessionHeaderProps {
   totalSetsCount: number;
   /** Indica si todas las series con repeticiones están marcadas como hechas. */
   allDone: boolean;
-  /** Indica si el borrador corresponde a una sesión ya guardada en el historial. */
-  isSavedSession: boolean;
   onOpenLive: () => void;
-  onOpenPicker: () => void;
   onToggleAll: () => void;
-  onReset: () => void;
   onDiscard: () => void;
-  onDeleteSession: () => void;
   onSave: () => void;
   onChangeDate: (date: string) => void;
   onSelectDay: (day: DayName | 'Libre') => void;
@@ -47,13 +42,9 @@ export function LogSessionHeader({
   doneSetsCount,
   totalSetsCount,
   allDone,
-  isSavedSession,
   onOpenLive,
-  onOpenPicker,
   onToggleAll,
-  onReset,
   onDiscard,
-  onDeleteSession,
   onSave,
   onChangeDate,
   onSelectDay,
@@ -64,11 +55,6 @@ export function LogSessionHeader({
         <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label="Volver atrás y salir sin guardar" onClick={onDiscard}>
           <Icon name="caretLeft" className="h-4 w-4" /> Volver
         </button>
-        {isSavedSession && (
-          <button type="button" class="btn btn-danger min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" onClick={onDeleteSession}>
-            <Icon name="trash" className="h-3.5 w-3.5" /> Eliminar sesión
-          </button>
-        )}
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -84,15 +70,11 @@ export function LogSessionHeader({
           <button type="button" class="btn btn-accent hidden lg:inline-flex text-sm" onClick={onOpenLive}>
             <Icon name="play" className="h-3.5 w-3.5" /> Iniciar entreno en vivo
           </button>
-          <button type="button" class="btn hidden md:inline-flex py-1.5 text-sm" onClick={onOpenPicker}>+ Añadir ejercicio</button>
           {totalSetsCount > 0 && (
             <button type="button" aria-pressed={allDone ? 'true' : 'false'} class="btn hidden sm:inline-flex py-1.5 text-sm shrink-0" onClick={onToggleAll}>
               {allDone ? 'Desmarcar todo' : 'Marcar todo ✓'}
             </button>
           )}
-          <button type="button" class="btn hidden md:inline-flex py-1.5 text-sm" onClick={onReset}>
-            <Icon name="reset" className="h-3.5 w-3.5" /> Reiniciar
-          </button>
           <button type="button" class="btn-primary min-h-[44px] py-1.5 tabular-nums shrink-0" onClick={onSave}>
             <Icon name="save" className="h-4 w-4" /> Guardar ({doneSetsCount})
           </button>

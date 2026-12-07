@@ -30,6 +30,8 @@ interface ExerciseCardMenuProps {
   onStartRest?: () => void;
   /** Abre el selector para cambiar, añadir o añadir en superserie. */
   onOpenPicker?: (mode: 'swap' | 'add' | 'superset') => void;
+  /** Atajo opcional para añadir un nuevo ejercicio directamente en superserie. */
+  onAddSupersetExercise?: () => void;
   /** Enlaza el ejercicio actual en superserie con otro de la sesión. */
   onLinkSuperset?: (partnerIdx: number) => void;
   /** Desvincula la superserie del ejercicio actual. */
@@ -38,6 +40,16 @@ interface ExerciseCardMenuProps {
   onOpenFixedNote: () => void;
   /** Cambia el tipo de carga (`external`, `weighted`, `assisted`). */
   onSetLoadType: (loadType: LoadType) => void;
+  /** Indica si se puede subir el ejercicio una posición. */
+  canMoveUp?: boolean;
+  /** Indica si se puede bajar el ejercicio una posición. */
+  canMoveDown?: boolean;
+  /** Sube el ejercicio una posición en la sesión. */
+  onMoveUp?: () => void;
+  /** Baja el ejercicio una posición en la sesión. */
+  onMoveDown?: () => void;
+  /** Quita el ejercicio de la sesión actual. */
+  onRemoveExercise?: () => void;
 }
 
 const MENU_ITEM =
@@ -65,12 +77,19 @@ export function ExerciseCardMenu({
   onOpenHistory,
   onStartRest,
   onOpenPicker,
+  onAddSupersetExercise,
   onLinkSuperset,
   onUnlinkSuperset,
   onOpenFixedNote,
   onSetLoadType,
+  canMoveUp = false,
+  canMoveDown = false,
+  onMoveUp,
+  onMoveDown,
+  onRemoveExercise,
 }: ExerciseCardMenuProps) {
   const [ssOpen, setSsOpen] = useState(false);
+  const openSupersetPicker = onAddSupersetExercise ?? (onOpenPicker ? () => onOpenPicker('superset') : undefined);
   const fallbackTriggerRef = useRef<HTMLElement | null>(null);
   const { popoverRef, popoverStyle } = useViewportPopover({
     open,
@@ -132,8 +151,8 @@ export function ExerciseCardMenu({
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onUnlinkSuperset}>
           <Icon name="close" className="h-3.5 w-3.5 text-rose-300" /> Quitar superserie
         </button>
-      ) : supersetCandidates.length === 0 && onOpenPicker ? (
-        <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('superset')}>
+      ) : supersetCandidates.length === 0 && openSupersetPicker ? (
+        <button type="button" role="menuitem" class={MENU_ITEM} onClick={openSupersetPicker}>
           <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Enlazar en superserie
         </button>
       ) : supersetCandidates.length > 0 ? (
@@ -164,12 +183,12 @@ export function ExerciseCardMenu({
                   {cand.supersetId && <span class="shrink-0 text-[10px] font-bold text-gray-400">SS</span>}
                 </button>
               ))}
-              {onOpenPicker && (
+              {openSupersetPicker && (
                 <button
                   type="button"
                   role="menuitem"
                   class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  onClick={() => onOpenPicker('superset')}
+                  onClick={openSupersetPicker}
                 >
                   <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> Añadir nuevo en superserie
                 </button>
@@ -208,6 +227,45 @@ export function ExerciseCardMenu({
           ))}
         </div>
       </div>
+      {(onMoveUp || onMoveDown || onRemoveExercise) && (
+        <div class="border-t border-white/10 pt-1 mt-1 space-y-0.5">
+          {onMoveUp && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canMoveUp}
+              aria-label={`Subir ${exName}`}
+              class={`${MENU_ITEM} disabled:opacity-35 disabled:pointer-events-none`}
+              onClick={onMoveUp}
+            >
+              <Icon name="caretUp" className="h-3.5 w-3.5 text-gray-400" /> Subir ejercicio
+            </button>
+          )}
+          {onMoveDown && (
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canMoveDown}
+              aria-label={`Bajar ${exName}`}
+              class={`${MENU_ITEM} disabled:opacity-35 disabled:pointer-events-none`}
+              onClick={onMoveDown}
+            >
+              <Icon name="caretDown" className="h-3.5 w-3.5 text-gray-400" /> Bajar ejercicio
+            </button>
+          )}
+          {onRemoveExercise && (
+            <button
+              type="button"
+              role="menuitem"
+              aria-label={`Quitar ${exName}`}
+              class={`${MENU_ITEM} text-rose-300 hover:bg-coralRed/10`}
+              onClick={onRemoveExercise}
+            >
+              <Icon name="trash" className="h-3.5 w-3.5 text-rose-300" /> Quitar de la sesión
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

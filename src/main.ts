@@ -380,8 +380,8 @@ const logActions = createLogWorkoutActions({
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
   onStartLiveTab: () => navigateTab('workout'),
-  onOpenExercisePicker: () => {
-    S.activeModal = { type: 'logExercisePicker' };
+  onOpenExercisePicker: (supersetForIdx?: number) => {
+    S.activeModal = { type: 'logExercisePicker', supersetForIdx };
     renderChrome();
   },
   scrollToTop,

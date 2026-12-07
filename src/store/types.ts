@@ -145,7 +145,7 @@ export type ActiveModal =
   | { type: 'wizard'; draft: WizardDraft }
   | { type: 'exercise'; routine?: string; rowIdx?: number; fromLog?: boolean; initialName?: string }
   | { type: 'routineExercisePicker'; routine: string; replaceRowIdx?: number }
-  | { type: 'logExercisePicker' }
+  | { type: 'logExercisePicker'; supersetForIdx?: number }
   | { type: 'homeExercisePicker' }
   | { type: 'mergeExercisePicker'; slot: 'from' | 'to' }
   | { type: 'routine'; mode: 'create' | 'edit'; oldName?: string; name: string; sub: string; color: string }

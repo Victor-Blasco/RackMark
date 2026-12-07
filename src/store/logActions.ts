@@ -22,7 +22,7 @@ export interface LogActionDeps {
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
   onStartLiveTab: () => void;
-  onOpenExercisePicker: () => void;
+  onOpenExercisePicker: (supersetForIdx?: number) => void;
   scrollToTop?: () => void;
 }
 
@@ -49,7 +49,10 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
     ...createLogInputActions(ensureDraft, deps.saveDraftOnly, deps.commitDraft),
     ...createLogHistoryActions(deps, ensureDraft, confirmSwitchDraft),
     openLiveWorkoutTab: () => deps.onStartLiveTab(),
-    openExercisePicker: () => deps.onOpenExercisePicker(),
+    openExercisePicker: (supersetForIdx?: number) => {
+      if (!deps.getState().logDraft) deps.saveDraftOnly(ensureDraft());
+      deps.onOpenExercisePicker(typeof supersetForIdx === 'number' ? supersetForIdx : undefined);
+    },
     openFixedNote: (exName: string) => deps.openNoteModal(exName),
 
     async changeDate(rawDate: string) {
@@ -118,6 +121,35 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
         note: '',
       };
       deps.commitDraft({ ...draft, dirty: true, exercises: [...draft.exercises, nextEx] });
+    },
+
+    addExerciseInSuperset(ei: number, rawName: string, fallbackSets?: number, fallbackReps?: number) {
+      const clean = rawName.trim();
+      if (!clean) return;
+      const state = deps.getState();
+      const draft = ensureDraft();
+      const source = draft.exercises[ei];
+      if (!source) return;
+      const existingIdx = draft.exercises.findIndex((e) => norm(e.name) === norm(clean));
+      let nextExercises = draft.exercises;
+      let partnerIdx = existingIdx;
+      if (existingIdx < 0) {
+        const nextEx: LogExDraft = {
+          name: clean,
+          done: false,
+          sets: defaultSetsForEx(state, clean, fallbackSets, fallbackReps, false),
+          note: '',
+        };
+        partnerIdx = draft.exercises.length;
+        nextExercises = [...draft.exercises, nextEx];
+      } else if (existingIdx === ei) {
+        return;
+      }
+      const linked = linkExercisesSuperset(nextExercises, ei, partnerIdx);
+      if (!linked) return;
+      const partner = linked[partnerIdx];
+      deps.commitDraft({ ...draft, dirty: true, exercises: linked });
+      deps.toast(`Superserie enlazada: ${source.name} ⇄ ${partner.name}.`);
     },
 
     linkSuperset(ei: number, partnerIdx: number) {

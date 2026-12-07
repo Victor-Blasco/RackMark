@@ -24,6 +24,7 @@ import {
   parseDecimal,
 } from '../src/lib/seed';
 import { ModalHost } from '../src/components/modals/ModalHost';
+import { ExerciseCardMenu } from '../src/components/workout/ExerciseCardMenu';
 import { buildAdherenceViewModel } from '../src/store/adherenceSelectors';
 import { buildCompChartConfig } from '../src/store/bodyChartConfigs';
 import { buildCalcViewModel } from '../src/store/calcSelectors';
@@ -653,14 +654,32 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(logHtml).not.toContain('+ Añadir rápido');
     expect(logHtml).not.toContain('+ Crear ejercicio nuevo');
     expect(logHtml).toContain('flex items-center gap-1.5 overflow-x-auto no-scrollbar');
-    // LogSessionHeader aligerada en móvil pero Guardar siempre visible
+    // LogSessionHeader aligerada sin botones duplicados
     expect(logHtml).toContain('btn btn-accent hidden lg:inline-flex');
     expect(logHtml).toContain('Guardar (');
-    // LogExerciseHeader con flechas ^/v inline + menú contextual ⋯
+    // LogExerciseHeader con acordeón desplegable (1.º abierto, resto plegados) y menú contextual ⋯
     expect(logHtml).toContain('aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de');
-    expect(logHtml).toContain('aria-label="Subir ');
-    expect(logHtml).toContain('aria-label="Bajar ');
+    expect(logHtml).toContain('aria-expanded="true" aria-controls="log-ex-body-0"');
+    expect(logHtml).toContain('aria-expanded="false" aria-controls="log-ex-body-1"');
     expect(logHtml).toContain('data-sort-key="');
+    // ExerciseCardMenu incluye Subir/Bajar/Quitar cuando se le pasan callbacks
+    const menuHtml = renderToString(
+      h(ExerciseCardMenu, {
+        open: true,
+        exName: 'Press de banca',
+        loadType: 'external',
+        onOpenFixedNote: () => {},
+        onSetLoadType: () => {},
+        canMoveUp: false,
+        canMoveDown: true,
+        onMoveUp: () => {},
+        onMoveDown: () => {},
+        onRemoveExercise: () => {},
+      }),
+    );
+    expect(menuHtml).toContain('Subir ejercicio');
+    expect(menuHtml).toContain('Bajar ejercicio');
+    expect(menuHtml).toContain('Quitar de la sesión');
     // Cabecera compartida única y labels individuales en sr-only
     expect(logHtml).toContain('class="sr-only">Peso (kg)');
     expect(logHtml).toContain('Esfuerzo y desc. · 2');

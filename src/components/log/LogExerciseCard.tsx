@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LogWorkoutActions } from '../../store/logActions';
 import type { LogExDraft } from '../../types';
+import { Collapsible } from '../common/Collapsible';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { ExerciseHistoryDrawer } from '../workout/ExerciseHistoryDrawer';
 import { WorkoutSetsSection } from '../workout/WorkoutSetsSection';
@@ -40,55 +41,63 @@ export function LogExerciseCard({
   onMoveExercise,
 }: LogExerciseCardProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [expanded, setExpanded] = useState(ei === 0);
 
   const borderCls = ctx.allDoneInEx ? 'border-emeraldGreen/50' : ctx.doneInEx > 0 ? 'border-electricBlue/50' : 'border-white/10';
   const targetRestSec = ctx.tgt?.restSec ?? 90;
 
   return (
-    <div id={`log-ex-${ei}`} data-sort-item data-sort-idx={ei} data-sort-key={ex.name} class={`border-t pt-4 sm:rounded-2xl sm:border sm:bg-cardDark sm:p-4 space-y-2.5 transition-colors ${borderCls}`}>
+    <div id={`log-ex-${ei}`} data-sort-item data-sort-idx={ei} data-sort-key={ex.name} class={`border-t pt-4 sm:rounded-2xl sm:border sm:bg-cardDark sm:p-4 transition-colors ${borderCls}`}>
       <LogExerciseHeader
         ei={ei}
         total={total}
         exercise={ex}
         ctx={ctx}
+        expanded={expanded}
         supersetPartner={supersetPartner}
         supersetCandidates={supersetCandidates}
+        onToggleExpand={() => setExpanded((v) => !v)}
         onToggleExercise={() => actions.toggleExercise(ei)}
         onMoveExercise={onMoveExercise ?? ((dir) => actions.moveExercise(ei, dir))}
         onOpenFixedNote={() => actions.openFixedNote(ex.name)}
         onOpenHistory={() => setHistoryOpen(true)}
+        onAddSupersetExercise={() => actions.openExercisePicker(ei)}
         onLinkSuperset={(partnerIdx) => actions.linkSuperset(ei, partnerIdx)}
         onUnlinkSuperset={() => actions.unlinkSuperset(ei)}
         onSetLoadType={(lt) => actions.setLoadType(ex.name, lt)}
         onRemoveExercise={() => actions.removeExercise(ei)}
       />
 
-      <ExercisePrescriptionBanner
-        prescription={ctx.prescription}
-        targetW={ctx.showApplyBtn ? ctx.targetW : null}
-        fixedNote={ctx.fixedNote}
-        onApplyTarget={(w) => actions.applyTargetWeight(ei, w)}
-      />
+      <Collapsible open={expanded} keepMounted>
+        <div id={`log-ex-body-${ei}`} class="space-y-2.5 pt-2.5">
+          <ExercisePrescriptionBanner
+            prescription={ctx.prescription}
+            targetW={ctx.showApplyBtn ? ctx.targetW : null}
+            fixedNote={ctx.fixedNote}
+            onApplyTarget={(w) => actions.applyTargetWeight(ei, w)}
+          />
 
-      <WorkoutSetsSection
-        exName={ex.name}
-        sets={ex.sets}
-        note={ex.note}
-        loadType={ctx.loadType}
-        targetRestSec={targetRestSec}
-        onStepWeight={(si, d) => actions.stepWeight(ei, si, d)}
-        onWeightChange={(si, raw, fin) => actions.updateWeight(ei, si, raw, fin)}
-        onStepReps={(si, d) => actions.stepReps(ei, si, d)}
-        onRepsChange={(si, raw, fin) => actions.updateReps(ei, si, raw, fin)}
-        onToggleDone={(si) => actions.toggleSet(ei, si)}
-        onRirChange={(si, raw) => actions.updateRir(ei, si, raw)}
-        onRestChange={(si, raw) => actions.updateRest(ei, si, raw)}
-        onSelectKind={(si, k) => actions.setSetKind(ei, si, k)}
-        onAddDrop={(si) => actions.addDropSet(ei, si)}
-        onRemoveSet={(si) => actions.delSet(ei, si)}
-        onAddSet={() => actions.addSet(ei)}
-        onUpdateNote={(note) => actions.updateNote(ei, note)}
-      />
+          <WorkoutSetsSection
+            exName={ex.name}
+            sets={ex.sets}
+            note={ex.note}
+            loadType={ctx.loadType}
+            targetRestSec={targetRestSec}
+            onStepWeight={(si, d) => actions.stepWeight(ei, si, d)}
+            onWeightChange={(si, raw, fin) => actions.updateWeight(ei, si, raw, fin)}
+            onStepReps={(si, d) => actions.stepReps(ei, si, d)}
+            onRepsChange={(si, raw, fin) => actions.updateReps(ei, si, raw, fin)}
+            onToggleDone={(si) => actions.toggleSet(ei, si)}
+            onRirChange={(si, raw) => actions.updateRir(ei, si, raw)}
+            onRestChange={(si, raw) => actions.updateRest(ei, si, raw)}
+            onSelectKind={(si, k) => actions.setSetKind(ei, si, k)}
+            onAddDrop={(si) => actions.addDropSet(ei, si)}
+            onRemoveSet={(si) => actions.delSet(ei, si)}
+            onAddSet={() => actions.addSet(ei)}
+            onUpdateNote={(note) => actions.updateNote(ei, note)}
+          />
+        </div>
+      </Collapsible>
 
       <ExerciseHistoryDrawer open={historyOpen} exName={ex.name} hist={ctx.hist} onClose={() => setHistoryOpen(false)} />
     </div>
