@@ -48,20 +48,47 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
   };
 
   const renderPhaseDay = (c: CalendarGridDay, colIdx: number) => {
+    if (!c.inMonth) {
+      return (
+        <div
+          key={c.iso}
+          aria-hidden="true"
+          class="flex min-h-[44px] items-center justify-center text-xs sm:text-sm tabular-nums text-gray-400/50"
+        >
+          {c.dayNum}
+        </div>
+      );
+    }
+
     const phase = vm.phaseForDate(c.iso);
     const isSel = phase?.id === vm.active.id;
-    const prevPhase = vm.phaseForDate(new Date(Date.parse(`${c.iso}T00:00:00Z`) - 864e5).toISOString().slice(0, 10));
-    const nextPhase = vm.phaseForDate(new Date(Date.parse(`${c.iso}T00:00:00Z`) + 864e5).toISOString().slice(0, 10));
+    const curYm = c.iso.slice(0, 7);
+    const prevIso = new Date(Date.parse(`${c.iso}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+    const nextIso = new Date(Date.parse(`${c.iso}T00:00:00Z`) + 864e5).toISOString().slice(0, 10);
+    const prevPhase = prevIso.slice(0, 7) === curYm ? vm.phaseForDate(prevIso) : undefined;
+    const nextPhase = nextIso.slice(0, 7) === curYm ? vm.phaseForDate(nextIso) : undefined;
     const isStart = Boolean(phase) && (phase?.id !== prevPhase?.id || colIdx === 0);
     const isEnd = Boolean(phase) && (phase?.id !== nextPhase?.id || colIdx === 6);
     const trained = vm.trainedDates.has(c.iso);
-    const roundCls = `${isStart ? 'rounded-l-lg' : ''} ${isEnd ? 'rounded-r-lg' : ''}`;
-    const bgStyle = phase
+    const bandRoundCls = `${isStart ? 'rounded-l-full' : ''} ${isEnd ? 'rounded-r-full' : ''}`;
+    const bandStyle = phase
+      ? { backgroundColor: isSel ? `${phase.color}24` : `${phase.color}10` }
+      : undefined;
+    const circleStyle = phase && trained
       ? {
-          backgroundColor: isSel ? `${phase.color}2e` : `${phase.color}12`,
-          boxShadow: isSel ? `inset 0 1px 0 ${phase.color}66, inset 0 -1px 0 ${phase.color}66` : undefined,
+          backgroundColor: isSel ? `${phase.color}38` : `${phase.color}20`,
+          borderColor: phase.color,
         }
       : undefined;
+    const circleCls = phase && trained
+      ? isSel
+        ? 'border-2 text-white font-extrabold'
+        : 'border text-white/90 font-bold'
+      : phase
+        ? isSel
+          ? 'text-white font-semibold'
+          : 'text-gray-200 font-medium'
+        : 'text-gray-300';
 
     return (
       <button
@@ -69,12 +96,21 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         type="button"
         disabled={!phase}
         aria-label={`${c.iso}${phase ? ` · ${phase.name}` : ''}${trained ? ' · Entrenado' : ''}`}
+        aria-pressed={isSel ? 'true' : undefined}
         onClick={() => phase && setSelectedId(phase.id)}
-        style={bgStyle}
-        class={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 text-xs tabular-nums transition-colors ${roundCls} ${c.inMonth ? (phase ? 'text-white font-semibold' : 'text-gray-300') : 'text-gray-400'} ${c.isToday ? 'underline decoration-electricBlue underline-offset-2' : ''}`}
+        class="relative flex min-h-[44px] items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
       >
-        <span>{c.dayNum}</span>
-        <span class={`h-1 w-1 rounded-full ${trained ? 'bg-white/80' : 'bg-transparent'}`} aria-hidden="true" />
+        <span
+          class={`flex h-9 w-full items-center justify-center transition-colors ${bandRoundCls}`}
+          style={bandStyle}
+        >
+          <span
+            class={`flex h-9 w-9 items-center justify-center rounded-full text-xs sm:text-sm tabular-nums transition-transform ${circleCls} ${c.isToday ? 'ring-1 ring-white/40' : ''}`}
+            style={circleStyle}
+          >
+            {c.dayNum}
+          </span>
+        </span>
       </button>
     );
   };
@@ -109,8 +145,8 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
       />
 
       <div class="pb-4 border-b border-white/10 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs text-gray-400">Toca cualquier día de una etapa para seleccionarla</span>
+        <div class="hidden lg:flex items-center justify-between gap-2">
+          <span class="text-xs text-gray-400">Toca cualquier día de una etapa para seleccionarla · Los círculos marcan días entrenados</span>
           <div class="flex items-center gap-1">
             <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx <= 0} aria-label="Mes anterior en fases" onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}>
               <Icon name="caretLeft" className="h-4 w-4" />
@@ -122,7 +158,17 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         </div>
 
         <div class="lg:hidden">
-          <MonthCalendarGrid title={formatMonthTitle(activeYm)} cells={buildMonthGrid(activeYm, vm.today, EMPTY_BOUNDS, {})} renderDay={renderPhaseDay} />
+          <MonthCalendarGrid
+            title={formatMonthTitle(activeYm)}
+            subtitle="Toca una etapa · círculos = entrenado"
+            cells={buildMonthGrid(activeYm, vm.today, EMPTY_BOUNDS, {})}
+            showNav
+            canPrev={monthIdx > 0}
+            canNext={monthIdx < vm.months.length - 1}
+            onPrev={() => setMonthIdx((i) => Math.max(0, i - 1))}
+            onNext={() => setMonthIdx((i) => Math.min(vm.months.length - 1, i + 1))}
+            renderDay={renderPhaseDay}
+          />
         </div>
         <div class={`hidden lg:grid gap-6 ${prevYm ? 'lg:grid-cols-2' : 'lg:grid-cols-1 max-w-md'}`}>
           {prevYm && <MonthCalendarGrid title={formatMonthTitle(prevYm)} cells={buildMonthGrid(prevYm, vm.today, EMPTY_BOUNDS, {})} renderDay={renderPhaseDay} />}

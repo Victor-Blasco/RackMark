@@ -39,6 +39,7 @@ import { distributeWeeklyFreqs, getPlanCatalogData, plannedVolumeBreakdown, plan
 import { createRoutineEditActions } from '../src/store/routineEditActions';
 import { applyRoutineTemplateToState } from '../src/store/routineTemplate';
 import { createWizardActions } from '../src/store/wizardActions';
+import { volumeRangeForMuscle } from '../src/store/volumeSelectors';
 import { makePplSettings } from './helpers/makeState';
 import {
   createWizardDraft,
@@ -1988,6 +1989,10 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(html).toContain('Fuerza en la etapa');
     expect(html).toContain('Definición');
     expect(html).toContain('Recomposición');
+    expect(html).toContain('h-9 w-9 items-center justify-center rounded-full');
+    expect(html).toContain('rounded-l-full');
+    expect(html).toContain('text-gray-400/50');
+    expect(html).not.toContain('decoration-electricBlue underline-offset-2');
   });
 
   it('permite crear rutinas desde móvil y eliminar incluso la última rutina activa', async () => {
@@ -2061,5 +2066,42 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     state.planTab = undefined;
     const emptyPlanHtml = renderToString(h(PlanView, { state }));
     expect(emptyPlanHtml).toContain('Todavía no tienes rutinas creadas');
+  });
+
+  it('suaviza el semáforo de volumen en grupos accesorios (Aductores, Gemelos, Abdomen)', () => {
+    expect(volumeRangeForMuscle('Aductores', { min: 8, max: 20 })).toEqual({ min: 3, max: 14, isAccessory: true });
+    expect(volumeRangeForMuscle('Gemelos', { min: 6, max: 16 })).toEqual({ min: 3, max: 14, isAccessory: true });
+    expect(volumeRangeForMuscle('Abdomen', { min: 8, max: 20 })).toEqual({ min: 3, max: 14, isAccessory: true });
+    expect(volumeRangeForMuscle('Pecho', { min: 8, max: 20 })).toEqual({ min: 8, max: 20, isAccessory: false });
+
+    const settings = makePplSettings();
+    const pastIso = '2026-11-16';
+    const strength = [
+      { id: 'v1', sessionId: 'sv1', ts: 1000, date: pastIso, ref: 'name:Aductores en máquina', day: 'Leg', sets: [{ w: 50, r: 12 }, { w: 50, r: 12 }] },
+      { id: 'v2', sessionId: 'sv1', ts: 2000, date: pastIso, ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }] },
+    ];
+    const state: State = {
+      tab: 'volume',
+      strength,
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings,
+      analysis: analyze(strength, settings),
+      sel: {},
+      perimeter: 'waist',
+      muscleSel: 'Pecho',
+      ranges: { volume: 'Todo' },
+    };
+    const volHtml = renderToString(h(VolumeView, { state }));
+    expect(volHtml).toContain('En grupos accesorios (Aductores, Gemelos y Abdomen)');
+    // Aductores con 2 series en semana pasada NO muestra texto rojo ni etiqueta sr-only (bajo)
+    const addRow = volHtml.slice(volHtml.indexOf('>Aductores<'), volHtml.indexOf('</tr>', volHtml.indexOf('>Aductores<')));
+    expect(addRow).toContain('text-gray-300');
+    expect(addRow).not.toContain('text-coralRed');
+    expect(addRow).not.toContain('(bajo)');
+    // Pecho con 2 series en semana pasada sí mantiene coralRed
+    const chestRow = volHtml.slice(volHtml.indexOf('>Pecho<'), volHtml.indexOf('</tr>', volHtml.indexOf('>Pecho<')));
+    expect(chestRow).toContain('text-coralRed');
   });
 });

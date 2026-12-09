@@ -168,7 +168,7 @@ summary {
 }
 
 .brand img {
-  border-radius: 0.45rem;
+  object-fit: contain;
 }
 
 .brand-dot {

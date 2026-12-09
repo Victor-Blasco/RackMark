@@ -5,10 +5,24 @@ import { diffIsoDays, MUSCLES } from '../lib/seed';
 import { resolveRange, short, todayIso, type DateBounds, type State } from '../ui/shared';
 import { chartAccentColor } from '../ui/theme';
 
+/** Grupos musculares pequeños/accesorios que no requieren el mismo volumen mínimo semanal que los grandes. */
+export const ACCESSORY_MUSCLES: ReadonlySet<string> = new Set(['Aductores', 'Gemelos', 'Abdomen']);
+
 /** Rango semanal óptimo de series efectivas según experiencia y días por semana del atleta. */
 export function volumeRangeForProfile(profile?: Partial<AthleteProfile>): { min: number; max: number; isLightPlan: boolean } {
   const isLightPlan = profile?.experience === 'beginner' || (profile?.daysPerWeek != null && profile.daysPerWeek <= 3);
   return isLightPlan ? { min: 6, max: 16, isLightPlan: true } : { min: 8, max: 20, isLightPlan: false };
+}
+
+/** Resuelve el rango semanal objetivo para un músculo concreto, suavizando grupos accesorios. */
+export function volumeRangeForMuscle(
+  muscle: string,
+  base: { min: number; max: number },
+): { min: number; max: number; isAccessory: boolean } {
+  if (ACCESSORY_MUSCLES.has(muscle)) {
+    return { min: 3, max: Math.min(base.max, 14), isAccessory: true };
+  }
+  return { min: base.min, max: base.max, isAccessory: false };
 }
 
 /** Genera el listado de inicios de semana ISO comprendidos en el rango temporal activo. */
@@ -62,10 +76,17 @@ export function buildVolumeViewModel(state: State) {
   if (trained.length > 0) {
     const optCount = trained.filter((m) => {
       const v = vol.get(m)?.get(summaryWeek) ?? 0;
-      return v >= range.min && v <= range.max;
+      const r = volumeRangeForMuscle(m, range);
+      return v >= r.min && v <= r.max;
     }).length;
-    const lowMuscles = trained.filter((m) => (vol.get(m)?.get(summaryWeek) ?? 0) < range.min);
-    const highMuscles = trained.filter((m) => (vol.get(m)?.get(summaryWeek) ?? 0) > range.max);
+    const lowMuscles = trained.filter((m) => {
+      const r = volumeRangeForMuscle(m, range);
+      return !r.isAccessory && (vol.get(m)?.get(summaryWeek) ?? 0) < r.min;
+    });
+    const highMuscles = trained.filter((m) => {
+      const r = volumeRangeForMuscle(m, range);
+      return (vol.get(m)?.get(summaryWeek) ?? 0) > r.max;
+    });
     const prefix = summaryWeek === curWeek ? 'Esta semana (en curso)' : `Última semana completa (${short(summaryWeek)})`;
     summaryText = `${prefix}: ${optCount} de ${trained.length} grupos en rango óptimo (${range.min}–${range.max})`;
     if (lowMuscles.length) summaryText += ` · por debajo: ${lowMuscles.slice(0, 4).join(', ')}${lowMuscles.length > 4 ? '…' : ''}`;

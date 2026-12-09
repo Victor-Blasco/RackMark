@@ -6,7 +6,7 @@ import { Icon } from '../components/common/Icon';
 import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useAppStore } from '../store/appStore';
-import { buildVolumeViewModel } from '../store/volumeSelectors';
+import { buildVolumeViewModel, volumeRangeForMuscle } from '../store/volumeSelectors';
 import { r1, short, type State } from '../ui/shared';
 
 interface VolumeViewProps {
@@ -17,9 +17,9 @@ interface VolumeViewProps {
 const MUSCLE_BTN_BASE =
   'inline-flex min-h-[44px] sm:min-h-0 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
-function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number): string {
+function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number, isAccessory: boolean): string {
   if (v === 0) return 'text-gray-400';
-  if (v < min) return isCurrentWeek ? 'text-gray-300' : 'text-coralRed/80';
+  if (v < min) return isCurrentWeek || isAccessory ? 'text-gray-300' : 'text-coralRed/80';
   if (v <= max) return 'text-emeraldGreen';
   return 'text-amberGold';
 }
@@ -150,7 +150,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         </p>
         <Collapsible id="volume-help" open={helpOpen} keepMounted>
           <p class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300 leading-relaxed">
-            Cada serie suma 1 al músculo principal y 0,5 a los músculos de apoyo (Principal = 1 · Apoyo = 0,5). Así evitamos contar doble los músculos que solo ayudan en un ejercicio.
+            Cada serie suma 1 al músculo principal y 0,5 a los músculos de apoyo (Principal = 1 · Apoyo = 0,5). Así evitamos contar doble los músculos que solo ayudan en un ejercicio. En grupos accesorios (Aductores, Gemelos y Abdomen) el rango orientativo es menor (3–14 series/sem) y no se marcan en rojo por debajo.
           </p>
         </Collapsible>
         {visibleWeeks.length > 0 ? (
@@ -205,13 +205,14 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                       {visibleWeeks.map((w) => {
                         const v = vm.vol.get(m)?.get(w) ?? 0;
                         const isCurrentWeek = w === vm.curWeek;
+                        const mRange = volumeRangeForMuscle(m, vm.range);
                         return (
-                          <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, vm.range.min, vm.range.max)}`}>
+                          <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, mRange.min, mRange.max, mRange.isAccessory)}`}>
                             {v ? (
                               <>
                                 {r1(v)}
-                                {!isCurrentWeek && v < vm.range.min && <span class="sr-only"> (bajo)</span>}
-                                {v > vm.range.max && <span class="sr-only"> (alto)</span>}
+                                {!isCurrentWeek && !mRange.isAccessory && v < mRange.min && <span class="sr-only"> (bajo)</span>}
+                                {v > mRange.max && <span class="sr-only"> (alto)</span>}
                               </>
                             ) : (
                               '·'

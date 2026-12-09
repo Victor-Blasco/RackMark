@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { MUSCLES } from '../../lib/seed';
 import { useAppStore } from '../../store/appStore';
 import { plannedVolumeBreakdown } from '../../store/planSelectors';
-import { volumeRangeForProfile } from '../../store/volumeSelectors';
+import { volumeRangeForMuscle, volumeRangeForProfile } from '../../store/volumeSelectors';
 import { r1, routineNames, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -69,11 +69,24 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
           const v = volMap.get(m) ?? 0;
           const items = byMuscle.get(m) ?? [];
           const isOpen = openMuscle === m;
-          const textCol = v === 0 ? 'text-gray-400' : v < minSets ? 'text-coralRed' : v <= maxSets ? 'text-emeraldGreen' : 'text-amberGold';
-          const barCol = v === 0 ? 'bg-white/10' : v < minSets ? 'bg-coralRed' : v <= maxSets ? 'bg-emeraldGreen' : 'bg-amberGold';
-          const cue = v === 0 ? '' : v < minSets ? '↓ ' : v <= maxSets ? '✓ ' : '↑ ';
-          const srLabel = v === 0 ? ' sin series' : v < minSets ? ' volumen bajo' : v <= maxSets ? ' volumen óptimo' : ' volumen alto';
-          const pct = Math.min(100, Math.round((v / (maxSets + 2)) * 100));
+          const mRange = volumeRangeForMuscle(m, { min: minSets, max: maxSets });
+          const textCol = v === 0
+            ? 'text-gray-400'
+            : v < mRange.min
+              ? mRange.isAccessory ? 'text-gray-300' : 'text-coralRed'
+              : v <= mRange.max
+                ? 'text-emeraldGreen'
+                : 'text-amberGold';
+          const barCol = v === 0
+            ? 'bg-white/10'
+            : v < mRange.min
+              ? mRange.isAccessory ? 'bg-gray-400' : 'bg-coralRed'
+              : v <= mRange.max
+                ? 'bg-emeraldGreen'
+                : 'bg-amberGold';
+          const cue = v === 0 ? '' : v < mRange.min ? (mRange.isAccessory ? '' : '↓ ') : v <= mRange.max ? '✓ ' : '↑ ';
+          const srLabel = v === 0 ? ' sin series' : v < mRange.min ? (mRange.isAccessory ? ' accesorio' : ' volumen bajo') : v <= mRange.max ? ' volumen óptimo' : ' volumen alto';
+          const pct = Math.min(100, Math.round((v / (mRange.max + 2)) * 100));
 
           return (
             <div key={m}>
