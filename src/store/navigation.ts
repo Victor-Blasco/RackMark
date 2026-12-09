@@ -1,6 +1,6 @@
 import { norm } from '../lib/seed';
 import type { IconName } from '../ui/icons';
-import type { PlanTab, State } from '../ui/shared';
+import { routineNames, type PlanTab, type State } from '../ui/shared';
 
 export const ANALYTICS_TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'body', label: 'Cuerpo', icon: 'body' },
@@ -55,6 +55,7 @@ export function activeTabTitle(state: State): string {
   if (state.tab === 'workout' && state.liveWorkout) return 'Entreno en vivo';
   if (state.tab === 'plan') {
     if (state.planTab === 'phases') return 'Fases';
+    if (state.planTab === 'routines' || (!state.planTab && routineNames(state.settings).length === 0)) return 'Mis rutinas';
     if (!state.planTab || state.planTab === 'exercises') return 'Ejercicios';
   }
   return TAB_TITLES[state.tab] ?? (isRoutineTab(state, state.tab) ? `Rutina ${state.tab}` : 'RackMark');

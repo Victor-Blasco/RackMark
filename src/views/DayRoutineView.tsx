@@ -8,7 +8,7 @@ import { PlanSidebarWidgets } from '../components/plan/PlanSidebarWidgets';
 import { buildDayRoutineViewModel } from '../store/daySelectors';
 import { useAppStore } from '../store/appStore';
 import type { DayName } from '../types';
-import { routineNames, type State } from '../ui/shared';
+import type { State } from '../ui/shared';
 
 interface DayRoutineViewProps {
   /** Identificador de la rutina a mostrar (`Push`, `Pull`, personalizada…). */
@@ -30,7 +30,6 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
   const [organizeOpen, setOrganizeOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
   const routineRows = state.settings.routines[day] ?? [];
-  const totalRoutines = routineNames(state.settings).length;
 
   const updateTarget = async (idx: number, setsRaw: string, repsRaw: string, restSec?: number) => {
     await plan.changeRoutineExSets(day, idx, setsRaw);
@@ -42,7 +41,6 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
     <Collapsible open={organizeOpen}>
       <DayOrganizeBar
         day={day}
-        routineCount={totalRoutines}
         onAddExercise={() => plan.openRoutineExercisePicker(day)}
         onApplyTemplate={(k) => void plan.applyTemplate(k)}
         onNewRoutine={plan.openRoutineModalNew}

@@ -34,25 +34,41 @@ export function RestTimerBar({
 
   if (mode === 'running' || mode === 'paused') {
     const isPaused = mode === 'paused';
+    const pct = Math.max(0, Math.min(100, Math.round((remSec / Math.max(1, restSec)) * 100)));
     return (
       <div
         id="rest-timer-bar"
         data-rest-state={mode}
-        class={`border-l-4 px-3 py-2.5 rounded-r-xl ${isPaused ? 'border-amberGold bg-amberGold/10' : 'border-electricBlue bg-electricBlue/10'}`}
+        class={`border-l-4 rounded-r-xl overflow-hidden ${isPaused ? 'border-amberGold bg-amberGold/10' : 'border-electricBlue bg-electricBlue/10'}`}
       >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-white">{fmtMMSS(remSec)}</span>
-            <span class={`text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}>
-              {isPaused ? 'En pausa' : 'Descanso'}
-            </span>
+        <div class="h-1 w-full bg-white/10" aria-hidden="true">
+          <div
+            class={`h-full transition-[width] duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div class="px-3 py-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-white">{fmtMMSS(remSec)}</span>
+              <span class={`text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}>
+                {isPaused ? 'En pausa' : 'Descanso'}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="btn min-h-[44px] sm:min-h-[36px] px-3 text-xs font-bold"
+              onClick={() => onStop?.()}
+            >
+              Omitir
+            </button>
           </div>
           <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Restar 30 segundos" onClick={() => onAdjust?.(-30)}>−30s</button>
+            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Restar 15 segundos" onClick={() => onAdjust?.(-15)}>−15s</button>
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 border-electricBlue/50 text-blue-200 hover:border-electricBlue" onClick={() => onTogglePause?.()}>
               {isPaused ? 'Reanudar' : 'Pausar'}
             </button>
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Sumar 30 segundos" onClick={() => onAdjust?.(30)}>+30s</button>
+            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Sumar 15 segundos" onClick={() => onAdjust?.(15)}>+15s</button>
           </div>
         </div>
       </div>
@@ -61,7 +77,7 @@ export function RestTimerBar({
 
   if (mode === 'done') {
     return (
-      <div id="rest-timer-bar" data-rest-state="done" class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-2 rounded-r-xl">
+      <div id="rest-timer-bar" data-rest-state="done" role="status" aria-live="polite" class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-2 rounded-r-xl">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-full bg-emeraldGreen" aria-hidden="true" />

@@ -67,7 +67,7 @@ import { VolumeView } from '../src/views/VolumeView';
 describe('Bloque 2 tokens, contraste y accesibilidad', () => {
   it('usa tokens de superficie, colores semánticos correctos en métricas y role="option" en viewDay', () => {
     const today = todayIso();
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const strength = [
       {
         id: 's-b2',
@@ -152,7 +152,7 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     expect(muscleMode?.data.datasets.map((d) => d.label)).toEqual(['Masa muscular (kg)']);
     expect((muscleMode?.options?.scales as Record<string, unknown>)?.y1).toBeUndefined();
 
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'body',
       strength: [],
@@ -228,14 +228,14 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...baseState, tab: 'workout', liveWorkout: initLiveWorkout(baseState, 'Push') } }));
     expect(liveHtml).toContain('aria-label="Descanso en segundos serie 1"');
     expect(liveHtml).toContain('min-h-[44px]');
-    expect(liveHtml).toContain('text-base sm:text-xs');
+    expect(liveHtml).toContain('text-base sm:text-sm');
     expect(liveHtml).not.toContain('min-h-[38px]');
     expect(liveHtml).not.toContain('h-11 w-10 sm:w-11');
 
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, tab: 'log', logDraft: initLogDraft(baseState, 'Push', '2026-11-16') } }));
     expect(logHtml).toContain('aria-label="Descanso en segundos serie 1"');
     expect(logHtml).toContain('min-h-[44px]');
-    expect(logHtml).toContain('text-base sm:text-xs');
+    expect(logHtml).toContain('text-base sm:text-sm');
   });
 });
 
@@ -244,7 +244,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     vi.unstubAllGlobals();
   });
   it('asigna id="wizardNext" estable sin data-act en el botón submit del wizard', () => {
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const state: State = {
       tab: 'home',
       strength: [],
@@ -410,15 +410,15 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
 
     const live = initLiveWorkout(state, 'Push');
     const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
-    expect(liveHtml).toContain('text-rose-300 hover:text-rose-200');
+    expect(liveHtml).toContain('text-rose-300 hover:text-coralRed');
     expect(liveHtml).not.toContain('text-coralRed/90');
-    expect(liveHtml).toContain('inp-stepper border-white/15 bg-transparent text-base min-h-[48px]');
+    expect(liveHtml).toContain('inp-stepper border-white/15 bg-transparent min-h-[48px]');
     expect(liveHtml).toContain('min-h-[48px] min-w-[48px]');
     expect(liveHtml).not.toMatch(/class="[^"]*\b(?:btn|btn-primary|inp|inp-stepper|tab)\b[^"]*!/);
     expect(liveHtml.match(/![a-zA-Z0-9-[\]]+/g)).toBeNull();
 
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...state, tab: 'log', logDraft: initLogDraft(state, 'Push', '2026-11-15') } }));
-    expect(logHtml).toContain('inp-stepper border-white/15 bg-transparent text-base min-h-[48px]');
+    expect(logHtml).toContain('inp-stepper border-white/15 bg-transparent min-h-[48px]');
     expect(logHtml).toContain('min-h-[48px] min-w-[48px]');
     expect(logHtml).toContain('btn btn-accent');
     expect(logHtml).toContain('<h1');
@@ -1087,7 +1087,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
       'La contraseña debe tener al menos 6 caracteres.',
     );
 
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const unverifiedUser = {
       uid: 'u-email-1',
       email: 'atleta@ejemplo.com',
@@ -1155,7 +1155,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const swHtml = renderToString(h(SwUpdateBanner, { visible: true, onDismiss: () => {}, onReload: () => {} }));
     expect(swHtml).toContain('z-40');
 
-    const settings = sanitizeSettings({});
+    const settings = makePplSettings();
     const baseState: State = {
       tab: 'plan',
       strength: [],
@@ -1188,7 +1188,6 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const orgHtml = renderToString(
       h(DayOrganizeBar, {
         day: 'Push',
-        routineCount: 2,
         onAddExercise: () => {},
         onApplyTemplate: () => {},
         onNewRoutine: () => {},

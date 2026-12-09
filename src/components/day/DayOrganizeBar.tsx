@@ -6,8 +6,6 @@ import { Icon } from '../common/Icon';
 interface DayOrganizeBarProps {
   /** Nombre de la rutina actual. */
   day: string;
-  /** Total de rutinas activas para permitir borrar si hay más de una. */
-  routineCount: number;
   /** Abre el selector buscador de ejercicios para añadir a esta rutina. */
   onAddExercise: () => void;
   /** Aplica una plantilla base previa confirmación. */
@@ -31,7 +29,6 @@ interface DayOrganizeBarProps {
  */
 export function DayOrganizeBar({
   day,
-  routineCount,
   onAddExercise,
   onApplyTemplate,
   onNewRoutine,
@@ -73,11 +70,9 @@ export function DayOrganizeBar({
           >
             {simOpen ? 'Ocultar volumen' : 'Ver volumen'}
           </button>
-          {routineCount > 1 && (
-            <button type="button" class="btn-danger btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onDeleteRoutine}>
-              <Icon name="trash" className="h-3.5 w-3.5" /> Borrar {day}
-            </button>
-          )}
+          <button type="button" class="btn-danger btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onDeleteRoutine}>
+            <Icon name="trash" className="h-3.5 w-3.5" /> Borrar {day}
+          </button>
         </div>
         <button
           type="button"

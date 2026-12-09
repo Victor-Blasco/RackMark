@@ -112,6 +112,7 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           summary={modal.summary}
           routineExNames={modal.summary.day !== 'Libre' ? (state.settings.routines[modal.summary.day] ?? []).map((r) => r.name) : []}
           onAddExtraToRoutine={(day, name, sets, reps) => void store.plan.quickAddToRoutine(day, name, sets, reps)}
+          onSaveSessionNote={(sid, note) => void store.saveSessionNote(sid, note)}
           onClose={store.closeWorkoutSummary}
         />
       );

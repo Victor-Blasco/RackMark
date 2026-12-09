@@ -1616,7 +1616,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     const orgHtml = renderToString(
       h(DayOrganizeBar, {
         day: 'Push',
-        routineCount: 2,
         onAddExercise: () => {},
         onApplyTemplate: () => {},
         onNewRoutine: () => {},
@@ -1989,5 +1988,78 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(html).toContain('Fuerza en la etapa');
     expect(html).toContain('Definición');
     expect(html).toContain('Recomposición');
+  });
+
+  it('permite crear rutinas desde móvil y eliminar incluso la última rutina activa', async () => {
+    const singleSettings = sanitizeSettings({
+      ...DEFAULT_SETTINGS,
+      routines: { Push: [{ name: 'Press de banca', sets: 3, reps: 8 }] },
+    });
+    const state: State = {
+      tab: 'Push',
+      strength: [],
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings: singleSettings,
+      analysis: analyze([], singleSettings),
+      sel: {},
+      perimeter: 'waist',
+      muscleSel: 'Pecho',
+    };
+
+    // 1. MobileHeader muestra botón Nueva rutina y DayOrganizeBar / PlanRoutinesTab permiten borrar con 1 rutina
+    const headerHtml = renderToString(
+      h(MobileHeader, {
+        state,
+        statsText: '0 ses.',
+        unsynced: false,
+        onSelectTab: () => {},
+        onNewRoutine: () => {},
+        onCloudLogin: () => {},
+      }),
+    );
+    expect(headerHtml).toContain('aria-label="Nueva rutina"');
+    const orgHtml = renderToString(
+      h(DayOrganizeBar, {
+        day: 'Push',
+        onAddExercise: () => {},
+        onApplyTemplate: () => {},
+        onNewRoutine: () => {},
+        onEditRoutine: () => {},
+        onDeleteRoutine: () => {},
+        onOpenCatalog: () => {},
+        simOpen: false,
+        onToggleSim: () => {},
+      }),
+    );
+    expect(orgHtml).toContain('Borrar Push');
+    const planSingleHtml = renderToString(h(PlanView, { state: { ...state, tab: 'plan', planTab: 'routines' } }));
+    expect(planSingleHtml).toContain('aria-label="Eliminar rutina Push"');
+    expect(planSingleHtml).not.toContain('aria-label="Eliminar rutina Push" disabled');
+
+    // 2. removeRoutineDay borra la única rutina y redirige a Planificación > Mis rutinas
+    let lastRoutine = 'Push';
+    const edits = createRoutineEditActions({
+      getState: () => state,
+      getLastRoutine: () => lastRoutine,
+      setLastRoutine: (d) => { lastRoutine = d; },
+      setTab: (t) => { state.tab = t; },
+      persist: async () => {},
+      render: () => {},
+      syncWorkoutRoutineNames: () => {},
+      askConfirm: async () => true,
+      toast: () => {},
+    });
+    await edits.removeRoutineDay('Push');
+    expect(Object.keys(state.settings.routines)).toEqual([]);
+    expect(lastRoutine).toBe('');
+    expect(state.tab).toBe('plan');
+    expect(state.planTab).toBe('routines');
+
+    // 3. Con 0 rutinas, PlanView abre Mis rutinas por defecto y RoutineDayPicker ofrece Crear mi primera rutina
+    state.planTab = undefined;
+    const emptyPlanHtml = renderToString(h(PlanView, { state }));
+    expect(emptyPlanHtml).toContain('Todavía no tienes rutinas creadas');
   });
 });

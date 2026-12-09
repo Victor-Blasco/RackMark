@@ -26,7 +26,7 @@ import { buildWorkoutSummary } from '../src/store/sessionPersistence';
 import { volumeRangeForProfile } from '../src/store/volumeSelectors';
 import { createWorkoutPickerActions } from '../src/store/workoutPickerActions';
 import { createWorkoutRestActions } from '../src/store/workoutRestActions';
-import { buildExerciseCompletionSummary, initLiveWorkout } from '../src/store/workoutSelectors';
+import { buildExerciseCompletionSummary, buildLiveWorkoutViewModel, initLiveWorkout } from '../src/store/workoutSelectors';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
 import { captureFlipRects, moveItem, playFlipRects } from '../src/ui/reorder';
@@ -199,7 +199,7 @@ describe('live workout & manual rest separation', () => {
     expect(step1Html).not.toContain('bg-cardDark');
     expect(step1Html).toContain('id="live-ex-menu-wrap" data-open="false"');
     expect(step1Html).toContain('grid-rows-[0fr]');
-    expect(step1Html).toContain('+ Añadir serie');
+    expect(step1Html).toContain('Añadir serie');
     expect(step1Html).toContain(`aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de ${ex0Name}"`);
     expect(step1Html).toContain('Añadir ejercicio');
     expect(step1Html).toContain('Esfuerzo y desc.');
@@ -1060,14 +1060,17 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
         open: true,
         exName: 'Press de banca',
         hist: an.exercises.get('Press de banca'),
+        settings: s,
+        fixedNote: 'Pausa 1s abajo',
         onClose: () => {},
       }),
     );
-    expect(drawerHtml).toContain('Historial · Press de banca');
+    expect(drawerHtml).toContain('Press de banca');
+    expect(drawerHtml).toContain('Primario: Pecho');
+    expect(drawerHtml).toContain('Récords personales');
     expect(drawerHtml).toContain('Mejor 5+ reps');
     expect(drawerHtml).toContain('85 kg');
     expect(drawerHtml).toContain('80 kg');
-    expect(drawerHtml).toContain('Nota: Subir a 82,5 kg si salen limpias');
 
     // Registrar hecho soporta tipos de serie (W/S/F/D) y dropsets
     let logDraft = initLogDraft({ ...an ? {
@@ -1341,5 +1344,64 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       }),
     );
     expect(unlinkedMenu).toContain('Enlazar en superserie');
+  });
+
+  it('soporta mejoras UX en vivo: barra de descanso (±15s, Omitir, progreso), tonelaje en cabecera y summary con sessionId', () => {
+    const runningHtml = renderToString(
+      h(RestTimerBar, { restUntil: Date.now() + 45_000, targetRestSec: 90 }),
+    );
+    expect(runningHtml).toContain('−15s');
+    expect(runningHtml).toContain('+15s');
+    expect(runningHtml).toContain('Omitir');
+    expect(runningHtml).toContain('width:50%');
+
+    const settings = makePplSettings();
+    const state: State = {
+      tab: 'workout',
+      strength: [],
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings,
+      analysis: analyze([], settings),
+      sel: {},
+      perimeter: 'arms',
+      muscleSel: 'Pecho',
+    };
+    let live = initLiveWorkout(state, 'Push');
+    live = {
+      ...live,
+      exercises: [
+        {
+          name: 'Press de banca',
+          done: false,
+          note: '',
+          sets: [
+            { w: 40, r: 10, kind: 'W', done: true },
+            { w: 80, r: 8, done: true },
+            { w: 80, r: 8, done: false },
+          ],
+        },
+      ],
+    };
+    const vm = buildLiveWorkoutViewModel(state, live);
+    expect(vm.tonnageKg).toBe(640);
+
+    const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
+    expect(liveHtml).toContain('id="live-tonnage"');
+    expect(liveHtml).toContain('640 kg');
+    expect(liveHtml).toContain('Descanso 1:30');
+    expect(liveHtml).toContain('+ Nota fija');
+
+    const summary = buildWorkoutSummary(state, live, 1, 'manual-2026-12-09-push');
+    expect(summary.sessionId).toBe('manual-2026-12-09-push');
+    const summaryHtml = renderToString(
+      h(WorkoutSummaryModal, {
+        summary,
+        onSaveSessionNote: () => {},
+        onClose: () => {},
+      }),
+    );
+    expect(summaryHtml).toContain('id="workoutSummaryNote"');
   });
 });

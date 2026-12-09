@@ -9,12 +9,14 @@ interface RoutineDayPickerProps {
   onStartWorkout: (day: string) => void;
   /** Redirige a la vista de registro histórico (`Registrar hecho`). */
   onGoToLog: () => void;
+  /** Abre el creador de rutinas cuando el usuario aún no tiene ninguna. */
+  onCreateRoutine?: () => void;
 }
 
 /**
  * Pantalla inicial de `En vivo` para elegir la rutina del día o comenzar un entreno libre.
  */
-export function RoutineDayPicker({ items, onStartWorkout, onGoToLog }: RoutineDayPickerProps) {
+export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRoutine }: RoutineDayPickerProps) {
   return (
     <div class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
@@ -60,6 +62,20 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog }: RoutineDa
           </div>
           <Icon name="plus" className="h-5 w-5 shrink-0 text-blue-300" />
         </button>
+
+        {items.length === 0 && onCreateRoutine && (
+          <button
+            type="button"
+            class="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-xl py-3 px-1 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={onCreateRoutine}
+          >
+            <div class="space-y-0.5">
+              <p class="text-sm font-bold text-blue-300">Crear mi primera rutina</p>
+              <p class="text-xs text-gray-400">Organiza tus días y ejercicios objetivo antes de entrenar.</p>
+            </div>
+            <Icon name="edit" className="h-4 w-4 shrink-0 text-blue-300" />
+          </button>
+        )}
       </div>
 
       <div class="pt-1 text-center">

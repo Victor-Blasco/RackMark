@@ -111,7 +111,7 @@ export function PlanRoutinesTab({ state, actions, onOpenRoutineTab }: PlanRoutin
               <div class="flex items-center gap-1">
                 <button type="button" class="inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg px-2.5 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => onOpenRoutineTab(activeRoutine)}>Ver progreso →</button>
                 <button type="button" class="icon-btn" aria-label={`Editar rutina ${activeRoutine}`} onClick={() => actions.openRoutineModalEdit(activeRoutine)}><Icon name="edit" className="h-3.5 w-3.5" /></button>
-                <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" disabled={routines.length <= 1} aria-label={`Eliminar rutina ${activeRoutine}`} onClick={() => void actions.removeRoutineDay(activeRoutine)}><Icon name="trash" className="h-3.5 w-3.5" /></button>
+                <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" aria-label={`Eliminar rutina ${activeRoutine}`} onClick={() => void actions.removeRoutineDay(activeRoutine)}><Icon name="trash" className="h-3.5 w-3.5" /></button>
               </div>
             </div>
 

@@ -46,7 +46,7 @@ function handleTabNav(root: HTMLElement, e: KeyboardEvent, target: HTMLElement |
 
 function handleListboxNav(root: HTMLElement, e: KeyboardEvent, target: HTMLElement | null): boolean {
   const listbox = target?.closest<HTMLElement>('[role="listbox"]');
-  if (!listbox) return false;
+  if (!listbox || listbox.hasAttribute('data-manual-nav')) return false;
   const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];
   if (!options.length) return false;
   const opt = target?.closest<HTMLElement>('[role="listbox"] [role="option"]')

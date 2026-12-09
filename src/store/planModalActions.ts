@@ -113,6 +113,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         if (existingKeys.length >= 20) return 'Máximo 20 rutinas permitidas.';
         S.settings = { ...S.settings, routines: { ...S.settings.routines, [rawName]: [] }, routineMeta: { ...(S.settings.routineMeta ?? {}), [rawName]: entryMeta } };
         S.planRoutine = rawName;
+        if (!deps.getLastRoutine() || !S.settings.routines[deps.getLastRoutine()]) deps.setLastRoutine(rawName);
         S.activeModal = null;
         await deps.persist();
         deps.toast(`Rutina "${rawName}" creada.`);

@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { routineColor, routineNames, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
+import { QuickStartGuideModal } from '../modals/QuickStartGuideModal';
 
 interface OnboardingHomeProps {
   /** Estado global con configuración y medidas iniciales. */
@@ -33,6 +34,7 @@ export function OnboardingHome({
   onStartTour,
 }: OnboardingHomeProps) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const routines = routineNames(state.settings);
   const onboarded = Boolean(state.settings.onboardingCompleted);
 
@@ -40,14 +42,14 @@ export function OnboardingHome({
     <div data-tour="home-main" class="max-w-3xl space-y-6">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="space-y-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Primeros pasos</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Primeros pasos</span>
           <h2 class="text-xl sm:text-2xl font-extrabold text-white">Tu cuaderno de entrenamiento está listo</h2>
           <p class="text-sm text-gray-300">
             En cuanto guardes tu primer entreno verás aquí tu progresión, volumen y gráficas.
           </p>
         </div>
         {onEnterDemo && (
-          <button type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] shrink-0" onClick={onEnterDemo}>
+          <button type="button" class="btn-sm btn-accent shrink-0" onClick={onEnterDemo}>
             Probar con datos de demo
           </button>
         )}
@@ -112,7 +114,7 @@ export function OnboardingHome({
                       const hex = routineColor(r, state.settings, idx);
                       const count = state.settings.routines[r]?.length ?? 0;
                       return (
-                        <button key={r} type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onStartWorkout(r)}>
+                        <button key={r} type="button" class="btn-sm" onClick={() => onStartWorkout(r)}>
                           <span class="h-2 w-2 rounded-full" style={{ background: hex }} aria-hidden="true" />
                           <span>{r}</span>
                           <span class="text-gray-400 tabular-nums">({count})</span>
@@ -124,22 +126,22 @@ export function OnboardingHome({
               )}
 
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab(routines[0] ?? 'plan')}>
+                <button type="button" class="btn-sm" onClick={() => onNavigateTab(routines[0] ?? 'plan')}>
                   Ver y editar rutinas
                 </button>
                 {onboarded ? (
-                  <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onOpenWizard}>
+                  <button type="button" class="btn-sm" onClick={onOpenWizard}>
                     Editar perfil y objetivo
                   </button>
                 ) : (
-                  <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={onGoLog}>
+                  <button type="button" class="btn-sm" onClick={onGoLog}>
                     Registrar hecho
                   </button>
                 )}
-                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab('body')}>
+                <button type="button" class="btn-sm" onClick={() => onNavigateTab('body')}>
                   <Icon name="body" className="h-4 w-4" /> Registrar medidas
                 </button>
-                <button type="button" class="btn-sm min-h-[44px] sm:min-h-[34px]" onClick={() => onNavigateTab('data')}>
+                <button type="button" class="btn-sm" onClick={() => onNavigateTab('data')}>
                   <Icon name="upload" className="h-4 w-4" /> Importar datos
                 </button>
               </div>
@@ -148,8 +150,15 @@ export function OnboardingHome({
         </div>
       </div>
 
-      {onStartTour && (
-        <div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <button
+          type="button"
+          class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-300 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          onClick={() => setGuideOpen(true)}
+        >
+          Cómo empezar (3 pasos)
+        </button>
+        {onStartTour && (
           <button
             type="button"
             class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-400 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
@@ -157,8 +166,10 @@ export function OnboardingHome({
           >
             ¿Primera vez? Ver tutorial guiado (1 min)
           </button>
-        </div>
-      )}
+        )}
+      </div>
+
+      {guideOpen && !state.activeModal && <QuickStartGuideModal onClose={() => setGuideOpen(false)} />}
     </div>
   );
 }

@@ -21,12 +21,14 @@ interface MobileHeaderProps {
   onSelectTab: (tab: string) => void;
   /** Cambia directamente de subpestaña dentro de `Planificación`. */
   onSelectPlanTab?: (tab: PlanTab) => void;
+  /** Abre el modal de creación de rutina nueva. */
+  onNewRoutine?: () => void;
   /** Inicia sesión en la nube con Google. */
   onCloudLogin: () => void;
 }
 
 /** Cabecera fija superior en móvil con título, estado de sync y subpestañas contextuales. */
-export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelectPlanTab, onCloudLogin }: MobileHeaderProps) {
+export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelectPlanTab, onNewRoutine, onCloudLogin }: MobileHeaderProps) {
   const inPhases = state.tab === 'phases' || (state.tab === 'plan' && state.planTab === 'phases');
   const inCatalog = state.tab === 'plan' && !inPhases;
   const inRoutineBar = isRoutineTab(state, state.tab) || inCatalog;
@@ -115,13 +117,24 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
           <button
             type="button"
             role="tab"
-            aria-selected={inCatalog && state.planTab !== 'routines'}
-            class={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inCatalog && state.planTab !== 'routines' ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
+            aria-selected={inCatalog && state.planTab !== 'routines' && !(rNames.length === 0 && !state.planTab)}
+            class={`flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inCatalog && state.planTab !== 'routines' && !(rNames.length === 0 && !state.planTab) ? 'bg-gray-800 text-white shadow-sm' : 'text-gray-400 hover:text-gray-200'}`}
             onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}
           >
             <span>Ejercicios</span>
             {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
           </button>
+          {onNewRoutine && (
+            <button
+              type="button"
+              aria-label="Nueva rutina"
+              class="flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold text-blue-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={onNewRoutine}
+            >
+              <Icon name="plus" className="h-3.5 w-3.5" />
+              <span>Nueva</span>
+            </button>
+          )}
         </div>
       )}
 

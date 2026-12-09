@@ -128,7 +128,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       );
       if (!saved) return;
 
-      const summary = buildWorkoutSummary(latestState, curLive, saved);
+      const summary = buildWorkoutSummary(latestState, curLive, saved, sessionId);
       deps.commitLive(undefined);
       await deps.reload();
       if (curLive.day !== 'Libre') {

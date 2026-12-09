@@ -55,13 +55,11 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
   return {
     async removeRoutineDay(name: string) {
       const S = state();
-      const names = routineNames(S.settings);
       if (!name || !S.settings.routines[name]) return;
-      if (names.length <= 1) { deps.toast('Debes mantener al menos una rutina activa.'); return; }
       const confirmOpts = confirmRemoveRoutineOpts(S, name);
       if (confirmOpts && !(await deps.askConfirm(confirmOpts))) return;
       const cur = state();
-      if (!cur.settings.routines[name] || routineNames(cur.settings).length <= 1) return;
+      if (!cur.settings.routines[name]) return;
       const { [name]: _removedRoutine, ...routines } = cur.settings.routines;
       const { [name]: _removedMeta, ...routineMeta } = cur.settings.routineMeta ?? {};
       cur.settings = { ...cur.settings, routines, routineMeta };
@@ -80,10 +78,11 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
         cur.customRanges = restCustom;
       }
       const remaining = routineNames(cur.settings);
-      if (deps.getLastRoutine() === name) deps.setLastRoutine(remaining[0] ?? 'Push');
+      if (deps.getLastRoutine() === name) deps.setLastRoutine(remaining[0] ?? '');
       if (cur.planRoutine === name) cur.planRoutine = remaining[0];
       if (cur.tab === name) {
-        const nextTab = remaining[0] ?? 'home';
+        if (!remaining.length) cur.planTab = 'routines';
+        const nextTab = remaining[0] ?? 'plan';
         if (deps.setTab) deps.setTab(nextTab);
         else cur.tab = nextTab;
       }

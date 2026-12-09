@@ -1,6 +1,6 @@
 import { ANALYTICS_IDS, isRoutineTab } from '../../store/navigation';
 import type { DayName } from '../../types';
-import { routineNames, type State } from '../../ui/shared';
+import { routineNames, type PlanTab, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { MobileTrainPill } from './RestTimerPill';
 
@@ -25,6 +25,8 @@ interface MobileBottomNavProps {
   targetRestSec?: number;
   /** Callback al seleccionar una pestaña en la barra inferior. */
   onSelectTab: (tab: string) => void;
+  /** Navega a una subpestaña concreta de `Planificación`. */
+  onSelectPlanTab?: (tab: PlanTab) => void;
 }
 
 /**
@@ -40,6 +42,7 @@ export function MobileBottomNav({
   restPausedRemSec,
   targetRestSec,
   onSelectTab,
+  onSelectPlanTab,
 }: MobileBottomNavProps) {
   const inPhases = state.tab === 'phases' || (state.tab === 'plan' && state.planTab === 'phases');
   const inRoutine = isRoutineTab(state, state.tab) || (state.tab === 'plan' && !inPhases);
@@ -55,7 +58,7 @@ export function MobileBottomNav({
           <Icon name="home" className="h-5 w-5" />
           <span>Resumen</span>
         </button>
-        <button type="button" aria-current={inRoutine ? 'page' : undefined} class={`bnav-item ${inRoutine ? 'bnav-item-on' : ''}`} onClick={() => onSelectTab(hasRoutines && lastRoutine ? lastRoutine : 'plan')}>
+        <button type="button" aria-current={inRoutine ? 'page' : undefined} class={`bnav-item ${inRoutine ? 'bnav-item-on' : ''}`} onClick={() => (hasRoutines && lastRoutine ? onSelectTab(lastRoutine) : onSelectPlanTab ? onSelectPlanTab('routines') : onSelectTab('plan'))}>
           <span class="relative inline-flex">
             <Icon name="barbell" className="h-5 w-5" />
             {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}

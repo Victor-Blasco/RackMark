@@ -78,6 +78,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
         unsynced={store.unsynced}
         onSelectTab={store.setTab}
         onSelectPlanTab={store.plan.openPlanTab}
+        onNewRoutine={store.plan.openRoutineModalNew}
         onCloudLogin={store.cloudLogin}
       />
       <div class="lg:pl-64">
@@ -110,6 +111,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
         restPausedRemSec={restPausedRemSec}
         targetRestSec={targetRestSec}
         onSelectTab={store.setTab}
+        onSelectPlanTab={store.plan.openPlanTab}
       />
       {hasAnyModal && (
         <Suspense fallback={null}>

@@ -1,12 +1,15 @@
-import { useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { Collapsible } from '../components/common/Collapsible';
+import { Icon } from '../components/common/Icon';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
+import { ExerciseHistoryDrawer } from '../components/workout/ExerciseHistoryDrawer';
 import { ExercisePickerSheet } from '../components/workout/ExercisePickerSheet';
 import { LiveExerciseMenu } from '../components/workout/LiveExerciseMenu';
 import { LiveHeader } from '../components/workout/LiveHeader';
 import { AllDoneBanner, PrevCompletedBanner } from '../components/workout/LiveStatusBanners';
 import { RestTimerBar } from '../components/workout/RestTimerBar';
 import { RoutineDayPicker } from '../components/workout/RoutineDayPicker';
+import { findAnalyzedExercise } from '../lib/analysis';
 import { useAppStore } from '../store/appStore';
 import { buildDayPickerItems, buildLiveWorkoutViewModel } from '../store/workoutSelectors';
 import { quickExSuggestions } from '../store/exerciseCatalog';
@@ -21,17 +24,29 @@ interface LiveWorkoutViewProps {
  * Vista principal de entrenamiento `En vivo`: muestra selector de rutina o un único ejercicio activo.
  */
 export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
-  const { state: storeState, live: actions, setTab } = useAppStore();
+  const { state: storeState, live: actions, plan, setTab } = useAppStore();
   const state = propState ?? storeState;
   const live = state.liveWorkout;
 
   const lastModeRef = useRef<'add' | 'swap' | 'superset'>('add');
   const lastPickerDataRef = useRef<ReturnType<typeof quickExSuggestions> | null>(null);
+  const [inspectEx, setInspectEx] = useState<string | null>(null);
   if (live?.pickerMode) lastModeRef.current = live.pickerMode;
   const pickerOpen = Boolean(live?.pickerMode);
 
+  useEffect(() => {
+    if (!live || !pickerOpen) setInspectEx(null);
+  }, [live, pickerOpen]);
+
   if (!live) {
-    return <RoutineDayPicker items={buildDayPickerItems(state)} onStartWorkout={(day) => actions.start(day)} onGoToLog={() => setTab('log')} />;
+    return (
+      <RoutineDayPicker
+        items={buildDayPickerItems(state)}
+        onStartWorkout={(day) => actions.start(day)}
+        onGoToLog={() => setTab('log')}
+        onCreateRoutine={plan.openRoutineModalNew}
+      />
+    );
   }
 
   const vm = buildLiveWorkoutViewModel(state, live);
@@ -50,7 +65,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
           doneSetsCount={vm.doneSetsCount} totalSetsCount={vm.totalSetsCount} elapsedLabel={vm.elapsedLabel}
-          menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
+          tonnageKg={vm.tonnageKg} menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
           onToggleMenu={actions.toggleMenu} onSave={() => void actions.save()} onDiscard={() => void actions.discard()}
         />
 
@@ -87,14 +102,16 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
 
       <Collapsible open={pickerOpen}>
         {pickerData && (
-          <ExercisePickerSheet mode={pickerMode} currentExName={vm.currentEx?.name} available={pickerData.avail} quickSuggestions={pickerData.quick} settings={state.settings} query={live.pickerQuery ?? ''} onQueryChange={actions.setPickerQuery} onPick={actions.pickExercise} onClose={actions.closePicker} />
+          <ExercisePickerSheet mode={pickerMode} currentExName={vm.currentEx?.name} available={pickerData.avail} quickSuggestions={pickerData.quick} settings={state.settings} query={live.pickerQuery ?? ''} onQueryChange={actions.setPickerQuery} onPick={actions.pickExercise} onInspect={setInspectEx} onClose={() => { setInspectEx(null); actions.closePicker(); }} />
         )}
       </Collapsible>
 
       {!vm.currentEx && !pickerOpen && (
         <div class="rounded-2xl border border-white/10 bg-cardDark p-5 text-center space-y-3">
           <p class="text-sm text-gray-300">Esta rutina todavía no tiene ejercicios añadidos.</p>
-          <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openPicker('add')}>+ Añadir primer ejercicio al entreno</button>
+          <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openPicker('add')}>
+            <Icon name="plus" className="h-4 w-4" /> Añadir primer ejercicio al entreno
+          </button>
         </div>
       )}
 
@@ -105,6 +122,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
             exercise={vm.currentEx}
             ctx={vm.activeCtx}
             targetRestSec={vm.activeRestSec}
+            settings={state.settings}
             supersetPartner={vm.supersetPartner}
             supersetCandidates={vm.supersetCandidates}
             actions={actions}
@@ -114,10 +132,29 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
 
       {vm.total > 1 && (
         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
-          <button type="button" class="flex min-h-[44px] items-center justify-center rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx === 0} onClick={actions.prevExercise}>← Anterior</button>
-          <button type="button" class="flex min-h-[44px] items-center justify-center rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx >= vm.total - 1} onClick={actions.nextExercise}>Siguiente →</button>
+          <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx === 0} onClick={actions.prevExercise}>
+            <Icon name="caretLeft" className="h-4 w-4" /> Anterior
+          </button>
+          <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx >= vm.total - 1} onClick={actions.nextExercise}>
+            Siguiente <Icon name="caretRight" className="h-4 w-4" />
+          </button>
         </div>
       )}
+
+      <ExerciseHistoryDrawer
+        open={Boolean(inspectEx)}
+        exName={inspectEx ?? ''}
+        hist={inspectEx ? findAnalyzedExercise(state.analysis, inspectEx) : undefined}
+        settings={state.settings}
+        fixedNote={inspectEx ? state.settings.notes[inspectEx]?.trim() : undefined}
+        actionLabel={inspectEx ? (pickerMode === 'swap' ? `Cambiar por ${inspectEx}` : `Añadir ${inspectEx}`) : undefined}
+        onAction={inspectEx ? () => {
+          const picked = inspectEx;
+          setInspectEx(null);
+          void actions.pickExercise(picked);
+        } : undefined}
+        onClose={() => setInspectEx(null)}
+      />
     </div>
   );
 }

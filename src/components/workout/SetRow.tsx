@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import type { SetKind, SetRec } from '../../types';
+import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { StepperInput } from '../common/StepperInput';
@@ -16,6 +17,8 @@ interface SetRowProps {
   canDelete: boolean;
   /** Datos de la serie actual. */
   set: SetRec;
+  /** Marca de la misma serie en la sesión anterior, si existe. */
+  prevSet?: SetRec;
   /** Descanso objetivo del ejercicio en segundos. */
   targetRestSec: number;
   /** Muestra los campos secundarios de RIR y descanso real. */
@@ -45,7 +48,7 @@ interface SetRowProps {
 const STEP_BTN =
   'flex min-h-[48px] sm:min-h-[44px] min-w-[40px] min-[390px]:min-w-[44px] sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const EXTRA_INP =
-  'min-h-[44px] sm:min-h-0 rounded-lg border border-white/15 bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-xs font-semibold tabular-nums text-white focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-0 rounded-lg border border-white/15 bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-sm font-semibold tabular-nums text-white focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /**
  * Fila interactiva compacta de una serie individual en `En vivo` (altura primaria `>= 48px`)
@@ -57,6 +60,7 @@ export function SetRow({
   nextDropNum,
   canDelete,
   set: s,
+  prevSet,
   targetRestSec,
   showDetails,
   onStepWeight,
@@ -74,6 +78,7 @@ export function SetRow({
   const kind: SetKind = s.kind ?? 'S';
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const repsInputRef = useRef<HTMLInputElement>(null);
   const tagCls = kind === 'W'
     ? 'border-amberGold/50 text-amberGold bg-amberGold/10'
     : kind === 'D'
@@ -86,8 +91,16 @@ export function SetRow({
 
   return (
     <div
-      class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : ''} ${kind === 'W' ? 'opacity-85' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}
+      class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}
     >
+      {prevSet && prevSet.r > 0 && (
+        <div class="mb-1 flex items-center justify-between px-0.5 text-[11px] text-gray-400 tabular-nums">
+          <span>
+            Ant. {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
+            {r1(prevSet.w)}×{prevSet.r}
+          </span>
+        </div>
+      )}
       <div class="flex items-center gap-1 min-[390px]:gap-1.5">
         <div class="shrink-0">
           <button
@@ -127,7 +140,9 @@ export function SetRow({
           decAria={`Restar 2,5 kg serie ${n}`}
           incAria={`Sumar 2,5 kg serie ${n}`}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[44px] px-0.5"
+          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[36px] min-[390px]:min-w-[44px] px-0.5"
+          enterKeyHint="next"
+          onEnterKey={() => repsInputRef.current?.focus()}
           onStep={onStepWeight}
           onInputValue={(raw) => onWeightChange(raw, false)}
           onBlurValue={(raw) => onWeightChange(raw, true)}
@@ -145,7 +160,10 @@ export function SetRow({
           decAria={`Restar 1 repetición serie ${n}`}
           incAria={`Sumar 1 repetición serie ${n}`}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent text-base min-h-[48px] sm:min-h-[44px] min-w-[26px] sm:min-w-[36px] px-0 sm:px-0.5"
+          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[26px] sm:min-w-[36px] px-0 sm:px-0.5"
+          inputRef={repsInputRef}
+          enterKeyHint="done"
+          onEnterKey={() => { if (!s.done) onToggleDone(); }}
           onStep={onStepReps}
           onInputValue={(raw) => onRepsChange(raw, false)}
           onBlurValue={(raw) => onRepsChange(raw, true)}

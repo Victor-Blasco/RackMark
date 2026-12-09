@@ -21,12 +21,14 @@ interface ExercisePickerSheetProps {
   query: string;
   onQueryChange: (q: string) => void;
   onPick: (name: string) => void;
+  /** Abre la ficha rápida de historial/PRs del ejercicio antes de seleccionarlo. */
+  onInspect?: (name: string) => void;
   onClose: () => void;
 }
 
 /** Panel transitorio de 1 toque para buscar, crear o intercambiar ejercicio en `En vivo`. */
 export function ExercisePickerSheet({
-  mode, currentExName, available, quickSuggestions, settings, query, onQueryChange, onPick, onClose,
+  mode, currentExName, available, quickSuggestions, settings, query, onQueryChange, onPick, onInspect, onClose,
 }: ExercisePickerSheetProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const onCloseRef = useRef(onClose);
@@ -34,7 +36,19 @@ export function ExercisePickerSheet({
   onCloseRef.current = onClose;
   hasCurrentRef.current = Boolean(currentExName);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [muscleFilter, setMuscleFilter] = useState('Todos');
   const trimmed = query.trim();
+
+  const closeAndRestoreFocus = () => {
+    const prev = prevFocusedRef.current;
+    onCloseRef.current();
+    if (prev?.isConnected && !prev.closest('[inert]')) {
+      requestAnimationFrame(() => {
+        if (prev.isConnected && !prev.closest('[inert]')) prev.focus({ preventScroll: true });
+      });
+    }
+  };
+  const prevFocusedRef = useRef<HTMLElement | null>(null);
 
   const baseOptions = useMemo(
     () => available.map((name) => {
@@ -43,7 +57,15 @@ export function ExercisePickerSheet({
     }),
     [available, settings],
   );
-  const options = useMemo(() => filterSelectionOptions(baseOptions, query), [baseOptions, query]);
+  const muscleChips = useMemo(() => {
+    const set = new Set<string>();
+    for (const opt of baseOptions) if (opt.subtitle) set.add(opt.subtitle);
+    return [...set].sort((a, b) => a.localeCompare(b, 'es'));
+  }, [baseOptions]);
+  const options = useMemo(() => {
+    const searched = filterSelectionOptions(baseOptions, query);
+    return muscleFilter === 'Todos' ? searched : searched.filter((opt) => opt.subtitle === muscleFilter);
+  }, [baseOptions, query, muscleFilter]);
   const canCreate = useMemo(() => Boolean(trimmed) && !available.some((n) => norm(n) === norm(trimmed)), [available, trimmed]);
   const title = mode === 'swap' && currentExName
     ? `Cambiar "${currentExName}" por otro`
@@ -54,24 +76,29 @@ export function ExercisePickerSheet({
         : 'Añadir ejercicio a este entreno';
   const activeOptionId = options[activeIdx] ? `live-pick-opt-${activeIdx}` : undefined;
 
-  useEffect(() => { setActiveIdx(0); }, [query, mode]);
+  useEffect(() => { setActiveIdx(0); }, [query, mode, muscleFilter]);
+  useEffect(() => { setMuscleFilter('Todos'); }, [mode]);
 
   useEffect(() => {
-    const prevFocused = document.activeElement as HTMLElement | null;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active !== document.body) {
+      prevFocusedRef.current = active;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && hasCurrentRef.current) {
-        e.preventDefault();
-        onCloseRef.current();
-      }
+      if (e.key !== 'Escape' || !hasCurrentRef.current || e.defaultPrevented) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      e.preventDefault();
+      closeAndRestoreFocus();
     };
-    document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      if (prevFocused?.isConnected && prevFocused !== document.body) {
-        prevFocused.focus({ preventScroll: true });
-      }
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (activeOptionId) document.getElementById(activeOptionId)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeOptionId]);
 
   useEffect(() => {
     searchRef.current?.focus({ preventScroll: true });
@@ -103,7 +130,7 @@ export function ExercisePickerSheet({
           )}
         </div>
         {currentExName && (
-          <button type="button" class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg px-2.5 text-xs font-semibold text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={onClose}>Cancelar</button>
+          <button type="button" class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg px-2.5 text-xs font-semibold text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={closeAndRestoreFocus}>Cancelar</button>
         )}
       </div>
 
@@ -130,20 +157,60 @@ export function ExercisePickerSheet({
           onKeyDown={onSearchKeyDown}
         />
 
-        <div class="flex items-center justify-between text-[11px] text-gray-400">
-          <span aria-live="polite" class="tabular-nums">{trimmed ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}</span>
-          {options.length > 0 && <span>Toca un ejercicio para seleccionarlo</span>}
+        {muscleChips.length > 1 && (
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap" role="group" aria-label="Filtrar por músculo">
+            {['Todos', ...muscleChips].map((m) => {
+              const active = muscleFilter === m;
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={active ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+                  onClick={() => setMuscleFilter(m)}
+                >
+                  {m}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400">
+          <span aria-live="polite" class="tabular-nums">
+            {trimmed || muscleFilter !== 'Todos' ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}
+          </span>
+          {options.length > 0 && <span class="hidden sm:inline">Toca un ejercicio para seleccionarlo</span>}
         </div>
 
-        <div id="livePickerList" role="listbox" aria-label="Ejercicios disponibles" class="max-h-56 overflow-y-auto divide-y divide-white/5 rounded-xl border border-white/10 bg-gray-900/70">
+        <div id="livePickerList" role="grid" data-manual-nav="true" aria-label="Ejercicios disponibles" class="max-h-56 overflow-y-auto divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-gray-900/70">
           {options.length > 0 ? options.map((opt, idx) => (
-            <button key={opt.id} id={`live-pick-opt-${idx}`} type="button" role="option" aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex min-h-[44px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'bg-electricBlue/15 text-white' : 'text-gray-100 hover:bg-white/[0.06]'}`} onClick={() => onPick(opt.id)}>
-              <span class="min-w-0 truncate">
-                <span class="font-medium">{opt.label}</span>
-                {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {opt.subtitle}</span>}
-              </span>
-              <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
-            </button>
+            <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-white/[0.06]'}`}>
+              <button
+                id={`live-pick-opt-${idx}`}
+                type="button"
+                role="gridcell"
+                class={`flex min-h-[44px] flex-1 min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'text-white' : 'text-gray-100'}`}
+                onClick={() => onPick(opt.id)}
+              >
+                <span class="min-w-0 truncate">
+                  <span class="font-medium">{opt.label}</span>
+                  {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {opt.subtitle}</span>}
+                </span>
+                <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
+              </button>
+              {onInspect && (
+                <button
+                  type="button"
+                  role="gridcell"
+                  aria-label={`Ver ficha de ${opt.label}`}
+                  class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-white/[0.06] text-gray-400 hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  onClick={() => onInspect(opt.id)}
+                >
+                  <Icon name="info" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           )) : (
             <p class="px-3 py-3 text-xs text-gray-400">{trimmed ? `Sin ejercicios que coincidan con «${trimmed}».` : 'Sin ejercicios disponibles.'}</p>
           )}

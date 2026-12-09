@@ -8,10 +8,13 @@ import { WizardModal } from '../src/components/modals/WizardModal';
 import { createWizardDraft } from '../src/store/wizardSelectors';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
+import { OnboardingHome } from '../src/components/home/OnboardingHome';
 import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
+import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
 import { EmailAuthForm } from '../src/components/settings/EmailAuthForm';
 import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
+import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { SetRow } from '../src/components/workout/SetRow';
 import type { ExStats } from '../src/lib/analysis';
 import type { SetKind, SetRec } from '../src/types';
@@ -78,18 +81,14 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     fireEvent.click(trigger);
 
     const dialog = getByRole('dialog');
-    const closeBtn = getByRole('button', { name: 'Cerrar historial' });
+    const closeBtn = getByRole('button', { name: 'Cerrar ficha' });
     expect(sibling.inert).toBe(true);
 
     await waitFor(() => {
       expect(document.activeElement).toBe(closeBtn);
     });
 
-    const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    window.dispatchEvent(tabEvent);
-    expect(tabEvent.defaultPrevented).toBe(true);
-    expect(dialog.contains(document.activeElement)).toBe(true);
-
+    // Shift+Tab desde el primer elemento envuelve al último dentro del diálogo
     const shiftTabEvent = new KeyboardEvent('keydown', {
       key: 'Tab',
       shiftKey: true,
@@ -99,6 +98,12 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     window.dispatchEvent(shiftTabEvent);
     expect(shiftTabEvent.defaultPrevented).toBe(true);
     expect(dialog.contains(document.activeElement)).toBe(true);
+
+    // Tab desde el último elemento envuelve al primero (closeBtn)
+    const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    window.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(closeBtn);
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -439,5 +444,151 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(backdrop).not.toBeNull();
     fireEvent.click(backdrop);
     expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it('ExercisePickerSheet filtra por músculo y abre ficha desde (i); ExerciseHistoryDrawer cambia entre Resumen, Historial y Notas', () => {
+    const state = makeTestState();
+    const onInspect = vi.fn();
+    const onPick = vi.fn();
+    const { getByRole, queryByRole } = render(
+      <ExercisePickerSheet
+        mode="add"
+        available={['Press de banca', 'Sentadilla', 'Remo con barra']}
+        quickSuggestions={[]}
+        settings={state.settings}
+        query=""
+        onQueryChange={() => {}}
+        onPick={onPick}
+        onInspect={onInspect}
+        onClose={() => {}}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Pecho' }));
+    expect(queryByRole('gridcell', { name: /^Press de banca/ })).not.toBeNull();
+    expect(queryByRole('gridcell', { name: /^Sentadilla/ })).toBeNull();
+
+    fireEvent.click(getByRole('gridcell', { name: 'Ver ficha de Press de banca' }));
+    expect(onInspect).toHaveBeenCalledWith('Press de banca');
+
+    const sampleHist: ExStats = {
+      name: 'Press de banca',
+      day: 'Push',
+      n: 1,
+      sessions: [{ date: '2026-11-20', sets: [{ w: 80, r: 8 }], top: 80, repsAtTop: 8, volume: 640, e1rm: 101.3, note: 'Controlado' }],
+      maxWeight: 80,
+      maxE1rm: 101.3,
+      status: 'Mantener',
+      statusColor: 'electricBlue',
+      prescription: '80 kg × 8',
+    };
+    const onAction = vi.fn();
+    const { getByText } = render(
+      <ExerciseHistoryDrawer
+        open
+        exName="Press de banca"
+        hist={sampleHist}
+        settings={state.settings}
+        fixedNote="Agarre medio"
+        actionLabel="Añadir Press de banca"
+        onAction={onAction}
+        onClose={() => {}}
+      />,
+    );
+    // Mientras ExerciseHistoryDrawer está abierto, Escape NO cierra ExercisePickerSheet por debajo
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(getByText('Récords personales')).not.toBeNull();
+
+    fireEvent.click(getByRole('tab', { name: 'Historial' }));
+    expect(getByText('Nota: Controlado')).not.toBeNull();
+    fireEvent.click(getByRole('tab', { name: 'Notas' }));
+    expect(getByText('Agarre medio')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Añadir Press de banca' }));
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('SetRow muestra referencia Ant. y encadena Enter de Peso a Reps y de Reps a marcar hecha', () => {
+    const onToggleDone = vi.fn();
+    const { getByLabelText, getByRole, getByText } = render(
+      <SetRow
+        setIndex={0}
+        tagLabel="S1"
+        nextDropNum={1}
+        canDelete={false}
+        set={{ w: 80, r: 8, done: false }}
+        prevSet={{ w: 77.5, r: 8 }}
+        targetRestSec={90}
+        showDetails={false}
+        onStepWeight={() => {}}
+        onWeightChange={() => {}}
+        onStepReps={() => {}}
+        onRepsChange={() => {}}
+        onToggleDone={onToggleDone}
+        onRirChange={() => {}}
+        onRestChange={() => {}}
+        onSelectKind={() => {}}
+        onAddDrop={() => {}}
+        onRemoveDrop={() => {}}
+      />,
+    );
+
+    expect(getByText('Ant. 77,5×8')).not.toBeNull();
+    expect(getByRole('button', { name: /Serie 1/ }).closest('.opacity-85')).toBeNull();
+    const wInp = getByLabelText('Peso kg serie 1') as HTMLInputElement;
+    const rInp = getByLabelText('Repeticiones serie 1') as HTMLInputElement;
+    wInp.focus();
+    fireEvent.keyDown(wInp, { key: 'Enter' });
+    expect(document.activeElement).toBe(rInp);
+    fireEvent.keyDown(rInp, { key: 'Enter' });
+    expect(onToggleDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('WorkoutSummaryModal guarda nota de sensaciones y OnboardingHome abre y recorre la guía de 3 pasos', () => {
+    const onSaveSessionNote = vi.fn();
+    const onClose = vi.fn();
+    const { container, getByLabelText, getByRole, getByText, queryByRole } = render(
+      <WorkoutSummaryModal
+        summary={{
+          sessionId: 'manual-2026-12-09-push',
+          day: 'Push',
+          durationMin: 45,
+          exercises: 4,
+          sets: 12,
+          tonnageKg: 4200,
+          prNames: [],
+        }}
+        onSaveSessionNote={onSaveSessionNote}
+        onClose={onClose}
+      />,
+    );
+
+    fireEvent.input(getByLabelText('Nota de sensaciones (opcional)'), { target: { value: 'Muy buenas sensaciones' } });
+    const summaryBackdrop = container.querySelector('#workout-summary-modal > [aria-hidden="true"]') as HTMLElement;
+    fireEvent.click(summaryBackdrop);
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(getByRole('button', { name: 'Guardar y continuar' }));
+    expect(onSaveSessionNote).toHaveBeenCalledWith('manual-2026-12-09-push', 'Muy buenas sensaciones');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const state = makeTestState();
+    render(
+      <OnboardingHome
+        state={state}
+        onOpenWizard={() => {}}
+        onStartWorkout={() => {}}
+        onGoLog={() => {}}
+        onNavigateTab={() => {}}
+      />,
+    );
+    fireEvent.click(getByRole('button', { name: 'Cómo empezar (3 pasos)' }));
+    expect(getByText('Rutina o entreno libre')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Siguiente/ }));
+    expect(getByText('Un ejercicio cada vez')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Siguiente/ }));
+    expect(getByText('Volumen real y recuperación')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Empezar ahora' }));
+    expect(queryByRole('dialog')).toBeNull();
   });
 });

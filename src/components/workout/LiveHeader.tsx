@@ -1,3 +1,4 @@
+import { r1 } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 
 interface LiveHeaderProps {
@@ -15,6 +16,8 @@ interface LiveHeaderProps {
   totalSetsCount: number;
   /** Tiempo transcurrido formateado (`14 min`). */
   elapsedLabel: string;
+  /** Tonelaje acumulado en series completadas hasta ahora. */
+  tonnageKg?: number;
   /** Indica si el menú de ejercicios está desplegado. */
   menuOpen: boolean;
   /** Alterna el menú hamburguesa de ejercicios. */
@@ -38,6 +41,7 @@ export function LiveHeader({
   doneSetsCount,
   totalSetsCount,
   elapsedLabel,
+  tonnageKg = 0,
   menuOpen,
   onToggleMenu,
   secondarySave = false,
@@ -68,12 +72,18 @@ export function LiveHeader({
           <p class="flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-gray-400 tabular-nums">
             <span id="liveCountSummary" class="whitespace-nowrap">{doneSetsCount}/{totalSetsCount} {totalSetsCount === 1 ? 'serie' : 'series'}</span>
             <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span id="live-elapsed">{elapsedLabel}</span></span>
+            {tonnageKg > 0 && (
+              <span class="whitespace-nowrap">
+                <span aria-hidden="true">· </span>
+                <span id="live-tonnage">{tonnageKg >= 1000 ? `${r1(tonnageKg / 1000)} t` : `${Math.round(tonnageKg)} kg`}</span>
+              </span>
+            )}
           </p>
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-1.5">
         <button type="button" class={`${finishCls} min-h-[44px] px-2.5 sm:px-3 text-xs sm:text-sm`} onClick={isZero ? (onDiscard ?? onSave) : onSave}>
-          <Icon name={isZero ? 'close' : 'save'} className="h-4 w-4" />{' '}
+          <Icon name={isZero ? 'close' : 'save'} className="h-4 w-4" />
           <span id="liveFinishLabel" class="tabular-nums">
             {isZero ? 'Salir' : `Terminar (${doneSetsCount})`}
           </span>

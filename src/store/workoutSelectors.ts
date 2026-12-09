@@ -175,6 +175,14 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
   const doneExCount = live.exercises.filter((e) => e.sets.length > 0 && e.sets.every((s) => s.done && s.r > 0)).length;
   const doneSetsCount = live.exercises.reduce((acc, e) => acc + e.sets.filter((s) => s.done && s.r > 0).length, 0);
   const totalSetsCount = live.exercises.reduce((acc, e) => acc + e.sets.length, 0);
+  const tonnageKg = Math.round(
+    live.exercises.reduce(
+      (acc, e) =>
+        acc +
+        e.sets.reduce((sAcc, s) => (s.done && s.r > 0 && s.kind !== 'W' ? sAcc + Math.max(0, s.w) * s.r : sAcc), 0),
+      0,
+    ),
+  );
   const routines = routineNames(state.settings);
   const rIdx = routines.indexOf(live.day);
   const prevBannerEx = live.lastCompletedExIdx != null ? live.exercises[live.lastCompletedExIdx] : undefined;
@@ -189,6 +197,7 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
     doneExCount,
     doneSetsCount,
     totalSetsCount,
+    tonnageKg,
     allDone: total > 0 && doneExCount === total,
     prevIdx: live.lastCompletedExIdx,
     prevBannerEx,

@@ -26,6 +26,7 @@ export const RANGES: { key: RangeKey; label: string; days?: number }[] = [
 ];
 
 export interface WorkoutSummary {
+  sessionId?: string;
   day: DayName | 'Libre';
   durationMin: number;
   exercises: number;

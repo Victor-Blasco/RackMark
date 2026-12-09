@@ -36,6 +36,8 @@ export interface AppStoreValue {
   closeModal: () => void;
   /** Guarda o elimina la nota técnica permanente de un ejercicio. */
   saveNoteModal: (exName: string, note: string) => Promise<void>;
+  /** Añade una nota de sensaciones a una sesión recién guardada. */
+  saveSessionNote: (sessionId: string, note: string) => Promise<void>;
   /** Cierra el modal de resumen tras completar un entrenamiento. */
   closeWorkoutSummary: () => void;
   /** Oculta temporalmente el banner de nueva versión PWA. */
@@ -79,6 +81,7 @@ const DEFAULT_STORE: AppStoreValue = {
   resolveConfirm: noop,
   closeModal: noop,
   saveNoteModal: noopAsync,
+  saveSessionNote: noopAsync,
   closeWorkoutSummary: noop,
   dismissSwUpdate: noop,
   reloadSwUpdate: noop,

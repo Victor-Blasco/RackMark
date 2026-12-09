@@ -1,3 +1,4 @@
+import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 interface StepperInputProps {
@@ -25,6 +26,12 @@ interface StepperInputProps {
   btnClass?: string;
   /** Clases opcionales del `<input>` central. */
   inputClass?: string;
+  /** Sugerencia de tecla de acción en teclados móviles (`next`, `done`, etc.). */
+  enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
+  /** Referencia opcional al `<input>` para encadenar foco desde el padre. */
+  inputRef?: RefObject<HTMLInputElement | null>;
+  /** Callback al pulsar Enter en el campo numérico. */
+  onEnterKey?: () => void;
   /** Callback al pulsar `−` o `+` con el delta firmado. */
   onStep?: (delta: number) => void;
   /** Callback al escribir en el campo de texto. */
@@ -55,7 +62,10 @@ export function StepperInput(props: StepperInputProps) {
 
   return (
     <div class={props.wrapClass ?? 'flex-1 min-w-[132px]'}>
-      <span class={props.labelClass ?? 'mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400'}>
+      <span
+        aria-hidden={props.labelClass === 'sr-only' ? 'true' : undefined}
+        class={props.labelClass ?? 'mb-1 block text-[11px] font-semibold uppercase tracking-wide text-gray-400'}
+      >
         {props.label}
       </span>
       <div class="flex items-center">
@@ -69,12 +79,13 @@ export function StepperInput(props: StepperInputProps) {
           −
         </button>
         <input
+          ref={props.inputRef}
           class={inp}
           type="number"
           step={props.step}
           min="0"
           inputMode={props.inputMode}
-          enterKeyHint="done"
+          enterKeyHint={props.enterKeyHint ?? 'done'}
           value={draft ?? props.value}
           aria-label={props.inputAria}
           onFocus={() => {
@@ -84,6 +95,12 @@ export function StepperInput(props: StepperInputProps) {
             const raw = e.currentTarget.value;
             setDraft(raw);
             props.onInputValue?.(raw);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && props.onEnterKey) {
+              e.preventDefault();
+              props.onEnterKey();
+            }
           }}
           onBlur={(e) => {
             focusedRef.current = false;

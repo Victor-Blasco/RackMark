@@ -9,6 +9,7 @@ import { AppShell } from './components/layout/AppShell';
 import { createAnalyticsActions } from './store/analyticsActions';
 import { AppStoreProvider, type AppStoreValue } from './store/appStore';
 import { createDataSyncActions } from './store/dataSyncActions';
+import { persistRecords } from './store/demoSafeStorage';
 import { createLogWorkoutActions } from './store/logActions';
 import { ANALYTICS_IDS, FIXED_TAB_IDS, isRoutineTab, isValidTab } from './store/navigation';
 import { createPlanActions } from './store/planActions';
@@ -262,6 +263,19 @@ async function saveNoteModal(exName: string, rawNote: string) {
   toast(val ? `Nota guardada para ${exName}` : `Nota eliminada de ${exName}`);
 }
 
+async function saveSessionNote(sessionId: string, rawNote: string) {
+  const val = rawNote.trim();
+  if (!val || !sessionId) return;
+  const rows = S.strength.filter((r) => r.sessionId === sessionId).sort((a, b) => a.ts - b.ts);
+  const first = rows[0];
+  if (!first) return;
+  const nextNote = first.note?.trim() ? `${first.note.trim()} · ${val}` : val;
+  await persistRecords(S, 'strength', [{ ...first, note: nextNote }]);
+  await reload();
+  syncCtrl.queueSync();
+  toast('Nota de sesión guardada.');
+}
+
 const workoutLaunch = createWorkoutLaunchActions({
   getState: () => S,
   setTab,
@@ -513,6 +527,7 @@ function RootShell() {
     resolveConfirm,
     closeModal,
     saveNoteModal,
+    saveSessionNote,
     closeWorkoutSummary,
     dismissSwUpdate: () => {
       swUpdatePending = false;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { LoadType, SetKind, SetRec } from '../../types';
 import { Collapsible } from '../common/Collapsible';
+import { Icon } from '../common/Icon';
 import { SetRow } from './SetRow';
 
 interface WorkoutSetsSectionProps {
@@ -8,6 +9,8 @@ interface WorkoutSetsSectionProps {
   exName: string;
   /** Lista de series editables del ejercicio. */
   sets: SetRec[];
+  /** Series de la sesión anterior para mostrar referencia por fila. */
+  prevSets?: SetRec[];
   /** Nota de la sesión actual para este ejercicio. */
   note: string;
   /** Tipo de carga del ejercicio para etiquetar la columna de peso. */
@@ -52,6 +55,7 @@ const PILL_BTN =
 export function WorkoutSetsSection({
   exName,
   sets,
+  prevSets,
   note,
   loadType,
   targetRestSec,
@@ -110,6 +114,7 @@ export function WorkoutSetsSection({
                 nextDropNum={dropIdx + 1}
                 canDelete={sets.length > 1}
                 set={s}
+                prevSet={prevSets?.[si]}
                 targetRestSec={targetRestSec}
                 showDetails={showDetails}
                 onStepWeight={(d) => onStepWeight(si, d)}
@@ -139,13 +144,13 @@ export function WorkoutSetsSection({
               class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onAddSet}
             >
-              + Añadir serie
+              <Icon name="plus" className="h-3.5 w-3.5" /> Añadir serie
             </button>
             {sets.length > 1 && (
               <button
                 type="button"
                 aria-label={`Quitar última serie de ${exName}`}
-                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-coralRed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onRemoveSet(sets.length - 1)}
               >
                 − Quitar serie

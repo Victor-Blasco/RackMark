@@ -4,7 +4,8 @@ import { PlanPhasesSection } from '../components/plan/PlanPhasesSection';
 import { PlanRoutinesTab } from '../components/plan/PlanRoutinesTab';
 import { useAppStore } from '../store/appStore';
 import { allExerciseNames } from '../store/exerciseCatalog';
-import type { PlanTab, State } from '../ui/shared';
+import { isRoutineTab } from '../store/navigation';
+import { routineNames, type PlanTab, type State } from '../ui/shared';
 
 interface PlanViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
@@ -34,18 +35,19 @@ const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
 export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const { state: storeState, lastRoutine, plan: actions, setTab } = useAppStore();
   const state = propState ?? storeState;
-  const tab = forcedTab ?? state.planTab ?? 'exercises';
+  const routines = routineNames(state.settings);
+  const tab = forcedTab ?? state.planTab ?? (routines.length > 0 ? 'exercises' : 'routines');
   const allNames = allExerciseNames(state);
   const meta = HEADER_META[tab];
 
   return (
     <div class="space-y-5">
-      {tab === 'routines' && (
+      {tab === 'routines' && routines.length > 0 && (
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 lg:border-b-0 lg:pb-0">
           <button
             type="button"
             class="inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            onClick={() => setTab(lastRoutine)}
+            onClick={() => setTab(isRoutineTab(state, lastRoutine) ? lastRoutine : routines[0])}
           >
             ← Volver a rutinas
           </button>

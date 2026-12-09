@@ -84,7 +84,7 @@ export function applyRoutineTemplateToState(
   state.dayExtra = pruneMap(state.dayExtra);
   state.ranges = pruneMap(state.ranges);
   state.customRanges = pruneMap(state.customRanges);
-  if (!isRoutineTab(state, getLastRoutine())) setLastRoutine(remaining[0] ?? 'Push');
+  if (!isRoutineTab(state, getLastRoutine())) setLastRoutine(remaining[0] ?? '');
   state.planRoutine = remaining[0];
   if (prevRoutines.has(state.tab) && !nextSet.has(state.tab)) {
     const nextTab = remaining[0] ?? 'home';

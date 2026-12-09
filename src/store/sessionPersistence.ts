@@ -100,7 +100,12 @@ export async function persistCompletedSession(
  * @param savedExercises - Número de ejercicios persistidos.
  * @returns Resumen listo para mostrar en `<WorkoutSummaryModal />`.
  */
-export function buildWorkoutSummary(state: State, live: LiveWorkout, savedExercises: number): WorkoutSummary {
+export function buildWorkoutSummary(
+  state: State,
+  live: LiveWorkout,
+  savedExercises: number,
+  sessionId?: string,
+): WorkoutSummary {
   const validEx = live.exercises.filter((e) => e.sets.some(isCompletedSet));
   const durationMin = Math.max(1, Math.round((Date.now() - live.startedAt) / 60000));
   let sets = 0;
@@ -133,6 +138,7 @@ export function buildWorkoutSummary(state: State, live: LiveWorkout, savedExerci
     }
   }
   return {
+    ...(sessionId ? { sessionId } : {}),
     day: live.day,
     durationMin,
     exercises: savedExercises,
