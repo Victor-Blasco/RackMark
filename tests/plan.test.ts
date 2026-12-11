@@ -752,12 +752,13 @@ describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', ()
     expect(DEFAULT_MUSCLES.aductores?.p).toBe('Aductores');
     expect(DEFAULT_MUSCLES.adductores?.p).toBe('Aductores');
 
+    const today = todayIso();
     const freeStrength = [
       {
         id: 'free-1',
-        sessionId: 'manual-2026-11-10-libre',
-        ts: Date.parse('2026-11-10T10:00:00Z'),
-        date: '2026-11-10',
+        sessionId: `manual-${today}-libre`,
+        ts: Date.now(),
+        date: today,
         ref: 'name:Ejercicio Libre Nuevo',
         sets: [{ w: 40, r: 10 }],
       },
