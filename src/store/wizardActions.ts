@@ -71,6 +71,10 @@ export function createWizardActions(deps: WizardActionDeps) {
       if (!w) return;
 
       if (w.step === 1) {
+        deps.openWizardModal({ ...w, step: 2, anim: 'next', error: undefined });
+        return;
+      }
+      if (w.step === 2) {
         const age = parseDecimal(w.age);
         const height = parseDecimal(w.height);
         if (age == null || age < 12 || age > 110) {
@@ -86,10 +90,6 @@ export function createWizardActions(deps: WizardActionDeps) {
           deps.openWizardModal({ ...w, error: 'Introduce un peso válido (25–300 kg).' });
           return;
         }
-        deps.openWizardModal({ ...w, step: 2, anim: 'next', error: undefined });
-        return;
-      }
-      if (w.step === 2) {
         deps.openWizardModal({ ...w, step: 3, anim: 'next', error: undefined });
         return;
       }

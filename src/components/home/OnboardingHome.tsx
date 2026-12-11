@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { WIZARD_GOALS } from '../../store/wizardSelectors';
 import { routineColor, routineNames, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -37,13 +38,24 @@ export function OnboardingHome({
   const [guideOpen, setGuideOpen] = useState(false);
   const routines = routineNames(state.settings);
   const onboarded = Boolean(state.settings.onboardingCompleted);
+  const goalLabel = WIZARD_GOALS.find((g) => g.id === state.settings.profile.goal)?.label;
+  const days = state.settings.profile.daysPerWeek;
+  const planParts = [goalLabel ? `Objetivo: ${goalLabel}` : null, days ? `${days} días/sem` : null].filter(Boolean);
 
   return (
     <div data-tour="home-main" class="max-w-3xl space-y-6">
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="space-y-1">
-          <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Primeros pasos</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white">Tu cuaderno de entrenamiento está listo</h2>
+          {onboarded ? (
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emeraldGreen">
+              <Icon name="check" className="h-3.5 w-3.5" /> Plan configurado
+            </span>
+          ) : (
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Primeros pasos</span>
+          )}
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white">
+            {onboarded ? 'Tu plan está listo para empezar' : 'Tu cuaderno de entrenamiento está listo'}
+          </h2>
           <p class="text-sm text-gray-300">
             En cuanto guardes tu primer entreno verás aquí tu progresión, volumen y gráficas.
           </p>
@@ -60,6 +72,9 @@ export function OnboardingHome({
           <p class="text-sm font-bold text-white">
             {onboarded ? '¿Listo para tu primera sesión?' : 'Empieza en menos de un minuto'}
           </p>
+          {onboarded && planParts.length > 0 && (
+            <p class="text-xs font-semibold text-gray-300 tabular-nums">{planParts.join(' · ')}</p>
+          )}
           <p class="text-xs text-gray-400">
             {routines.length > 0 ? `Rutinas activas: ${routines.join(' · ')}` : 'Todavía no tienes rutinas definidas.'}
           </p>

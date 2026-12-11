@@ -1,4 +1,6 @@
-import type { AthleteProfile } from '../../types';
+import { WIZARD_DAYS_OPTIONS, WIZARD_EXPERIENCES } from '../../store/wizardSelectors';
+import type { AthleteProfile, ExperienceLevel } from '../../types';
+import { SegmentedControl, type SegmentedOption } from '../common/SegmentedControl';
 
 interface AthleteProfileSectionProps {
   /** Perfil biométrico y objetivo actual del usuario. */
@@ -21,7 +23,23 @@ interface AthleteProfileSectionProps {
   hideTitle?: boolean;
 }
 
-const DAY_CHOICES = [2, 3, 4, 5, 6];
+const SEX_OPTIONS: ReadonlyArray<SegmentedOption<'hombre' | 'mujer'>> = [
+  { id: 'hombre', label: 'Hombre' },
+  { id: 'mujer', label: 'Mujer' },
+];
+
+const EXPERIENCE_OPTIONS: ReadonlyArray<SegmentedOption<ExperienceLevel>> = WIZARD_EXPERIENCES.map((e) => ({
+  id: e.id,
+  label: e.label,
+}));
+
+const DAY_OPTIONS: ReadonlyArray<SegmentedOption<string>> = WIZARD_DAYS_OPTIONS.map((d) => ({
+  id: String(d),
+  label: String(d),
+}));
+
+const SEGMENTED_CONTAINER = 'grid rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1';
+const SEGMENTED_BUTTON = 'min-h-[44px] sm:min-h-[34px] px-2 py-1.5 text-xs font-bold';
 
 /**
  * Formulario de perfil del atleta utilizado en estimaciones energéticas e informes IA.
@@ -38,6 +56,9 @@ export function AthleteProfileSection({
   hideTitle = false,
 }: AthleteProfileSectionProps) {
   const customSex = Boolean(profile.sex && profile.sex !== 'hombre' && profile.sex !== 'mujer');
+  const sexValue = (profile.sex === 'hombre' || profile.sex === 'mujer' ? profile.sex : '') as 'hombre' | 'mujer';
+  const expValue = (profile.experience ?? '') as ExperienceLevel;
+  const daysValue = profile.daysPerWeek != null ? String(profile.daysPerWeek) : '';
 
   return (
     <div class="space-y-3">
@@ -56,15 +77,6 @@ export function AthleteProfileSection({
       )}
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label class="block">
-          <span class="lbl">Sexo</span>
-          <select class="inp" value={profile.sex ?? ''} onChange={(e) => onChangeSex(e.currentTarget.value)}>
-            <option value="" selected={!profile.sex}>Sin definir</option>
-            <option value="hombre" selected={profile.sex === 'hombre'}>Hombre</option>
-            <option value="mujer" selected={profile.sex === 'mujer'}>Mujer</option>
-            {customSex && <option value={profile.sex} selected>{profile.sex}</option>}
-          </select>
-        </label>
         <label class="block">
           <span class="lbl">Edad</span>
           <input
@@ -93,9 +105,6 @@ export function AthleteProfileSection({
             onChange={(e) => onChangeHeight(e.currentTarget.value)}
           />
         </label>
-      </div>
-
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label class="block">
           <span class="lbl">Objetivo</span>
           <select class="inp" value={profile.goal ?? ''} onChange={(e) => onChangeGoal(e.currentTarget.value)}>
@@ -106,28 +115,46 @@ export function AthleteProfileSection({
             <option value="strength" selected={profile.goal === 'strength'}>Fuerza máxima</option>
           </select>
         </label>
-        <label class="block">
-          <span class="lbl">Experiencia</span>
-          <select class="inp" value={profile.experience ?? ''} onChange={(e) => onChangeExperience(e.currentTarget.value)}>
-            <option value="" selected={!profile.experience}>Sin definir</option>
-            <option value="beginner" selected={profile.experience === 'beginner'}>Principiante (&lt;1 año)</option>
-            <option value="intermediate" selected={profile.experience === 'intermediate'}>Intermedio (1–3 años)</option>
-            <option value="advanced" selected={profile.experience === 'advanced'}>Avanzado (+3 años)</option>
-          </select>
-        </label>
-        <label class="block">
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <span class="lbl">Sexo</span>
+          <SegmentedControl
+            options={SEX_OPTIONS}
+            value={sexValue}
+            ariaLabel="Sexo"
+            className={`${SEGMENTED_CONTAINER} grid-cols-2`}
+            buttonClassName={SEGMENTED_BUTTON}
+            onChange={onChangeSex}
+          />
+          {customSex && (
+            <p class="mt-1 text-[11px] text-gray-400">Valor previo guardado: {profile.sex}</p>
+          )}
+        </div>
+        <div>
           <span class="lbl">Días / semana</span>
-          <select
-            class="inp tabular-nums"
-            value={profile.daysPerWeek != null ? String(profile.daysPerWeek) : ''}
-            onChange={(e) => onChangeDays(e.currentTarget.value)}
-          >
-            <option value="" selected={!profile.daysPerWeek}>Sin definir</option>
-            {DAY_CHOICES.map((d) => (
-              <option key={d} value={String(d)} selected={profile.daysPerWeek === d}>{d} días</option>
-            ))}
-          </select>
-        </label>
+          <SegmentedControl
+            options={DAY_OPTIONS}
+            value={daysValue}
+            ariaLabel="Días por semana"
+            className={`${SEGMENTED_CONTAINER} grid-cols-5`}
+            buttonClassName={`${SEGMENTED_BUTTON} tabular-nums`}
+            onChange={onChangeDays}
+          />
+        </div>
+      </div>
+
+      <div>
+        <span class="lbl">Experiencia</span>
+        <SegmentedControl
+          options={EXPERIENCE_OPTIONS}
+          value={expValue}
+          ariaLabel="Nivel de experiencia"
+          className={`${SEGMENTED_CONTAINER} grid-cols-3`}
+          buttonClassName={SEGMENTED_BUTTON}
+          onChange={onChangeExperience}
+        />
       </div>
 
       {hideTitle && (

@@ -896,7 +896,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(headerHtml).toContain('bg-navDark');
     expect(ICON_PATHS.login).not.toContain('stroke=');
 
-    const wizHtml = renderToString(h(WizardModal, { draft: createWizardDraft(base), onPatch: () => {}, onBack: () => {}, onSubmitStep: () => {}, onSkip: () => {} }));
+    const wizHtml = renderToString(h(WizardModal, { draft: { ...createWizardDraft(base), step: 2 }, onPatch: () => {}, onBack: () => {}, onSubmitStep: () => {}, onSkip: () => {} }));
     expect(wizHtml).toContain('placeholder="Ej. 72,5"');
   });
 

@@ -23,8 +23,8 @@ interface WizardModalProps {
 }
 
 const TITLES: Record<1 | 2 | 3, { title: string; sub: string }> = {
-  1: { title: 'Tu perfil físico', sub: 'Personaliza tus calorías recomendadas y el seguimiento de tu progreso físico.' },
-  2: { title: 'Objetivo y disponibilidad', sub: 'Elige tu objetivo actual y cuántos días a la semana quieres entrenar.' },
+  1: { title: 'Objetivo y disponibilidad', sub: 'Elige tu objetivo actual y cuántos días a la semana quieres entrenar.' },
+  2: { title: 'Tu perfil físico', sub: 'Opcional: personaliza tus calorías recomendadas y el seguimiento corporal.' },
   3: { title: 'Tu rutina y Coach IA', sub: 'Elige la distribución base sugerida y cómo quieres recibir los informes.' },
 };
 

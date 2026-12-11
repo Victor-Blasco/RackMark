@@ -461,15 +461,15 @@ describe('onboarding wizard & athlete profile', () => {
     const step1Html = renderToString(h(ModalHost, { state: { ...baseState, activeModal: { type: 'wizard', draft } } }));
     expect(step1Html).toContain('id="wizard-modal"');
     expect(step1Html).toContain('id="f-wizard"');
-    expect(step1Html).toContain('id="wizAge"');
-    expect(step1Html).toContain('Más datos físicos (opcional)');
+    expect(step1Html).toContain('Objetivo principal');
+    expect(step1Html).toContain('aria-label="Objetivo principal"');
     expect(step1Html).toContain('Omitir');
     expect(step1Html).toContain('wizard-modal-in');
     expect(step1Html).not.toContain('backdrop-blur');
 
     const step2Html = renderWizard({ ...draft, step: 2, anim: 'next' });
-    expect(step2Html).toContain('Objetivo principal');
-    expect(step2Html).toContain('aria-label="Objetivo principal"');
+    expect(step2Html).toContain('id="wizAge"');
+    expect(step2Html).toContain('Más datos físicos (opcional)');
     expect(step2Html).toContain('← Anterior');
     expect(step2Html).toContain('wizard-step-next');
     expect(step2Html).toContain('wizard-bar-fill');
@@ -545,6 +545,58 @@ describe('onboarding wizard & athlete profile', () => {
     expect(settingsHtml).toContain('Objetivo');
     expect(settingsHtml).toContain('Experiencia');
     expect(settingsHtml).toContain('Días / semana');
+    expect(settingsHtml).toContain('aria-label="Sexo"');
+    expect(settingsHtml).toContain('aria-label="Nivel de experiencia"');
+    expect(settingsHtml).toContain('aria-label="Días por semana"');
+
+    const onboardedHomeHtml = renderToString(
+      h(HomeView, {
+        state: {
+          ...baseState,
+          settings: { ...baseState.settings, onboardingCompleted: true },
+        },
+      }),
+    );
+    expect(onboardedHomeHtml).toContain('Plan configurado');
+    expect(onboardedHomeHtml).toContain('Objetivo: Recomposición');
+    expect(onboardedHomeHtml).toContain('3 días/sem');
+
+    // Avance paso 1 -> paso 2 sin error, validación en paso 2 y avance a paso 3
+    let navState: State = {
+      ...baseState,
+      activeModal: { type: 'wizard', draft },
+    };
+    const navCtrl = createWizardActions({
+      getState: () => navState,
+      getLastRoutine: () => '',
+      setLastRoutine: () => {},
+      syncWorkoutRoutineNames: () => {},
+      reload: async () => {},
+      render: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      persist: async () => {},
+      openWizardModal: (nextDraft) => { navState = { ...navState, activeModal: { type: 'wizard', draft: nextDraft } }; },
+      closeWizardModal: () => { navState = { ...navState, activeModal: null }; },
+    });
+    await navCtrl.submitStep();
+    expect(navState.activeModal?.type).toBe('wizard');
+    if (navState.activeModal?.type === 'wizard') {
+      expect(navState.activeModal.draft.step).toBe(2);
+      expect(navState.activeModal.draft.error).toBeUndefined();
+      navCtrl.updateDraft({ age: '5' });
+    }
+    await navCtrl.submitStep();
+    if (navState.activeModal?.type === 'wizard') {
+      expect(navState.activeModal.draft.step).toBe(2);
+      expect(navState.activeModal.draft.error).toContain('edad válida');
+      navCtrl.updateDraft({ age: '26' });
+    }
+    await navCtrl.submitStep();
+    if (navState.activeModal?.type === 'wizard') {
+      expect(navState.activeModal.draft.step).toBe(3);
+      expect(navState.activeModal.draft.error).toBeUndefined();
+    }
   });
 
   it('corrige P0: todayIso local, extractTargetWeight sin falsos deltas, telemetría en initLogDraft y timer estable', () => {
@@ -663,7 +715,7 @@ describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', ()
     expect(settingsHtml).not.toContain('VITE_RECAPTCHA_SITE_KEY');
     expect(settingsHtml).not.toContain('App Check');
     expect(settingsHtml).not.toContain('Firebase AI Logic');
-    expect(settingsHtml).toContain('2 días');
+    expect(settingsHtml).toContain('aria-label="Días por semana"');
 
     const calcHtml = renderToString(h(CalcView, { state: { ...emptyState, tab: 'calc' } }));
     expect(calcHtml).toContain('aria-label="Factor de actividad"');
