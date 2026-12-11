@@ -1,5 +1,14 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import {
+  AVATAR_CHANGE_EVENT,
+  clearCustomAvatar,
+  compressAvatarFile,
+  readCustomAvatar,
+  saveCustomAvatar,
+} from '../../lib/avatarStorage';
 import { humanizeError, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { UserAvatar } from '../common/UserAvatar';
 
 interface AccountSyncSectionProps {
   /** Estado global con sesión Firebase, estado de cola y hora de última sincronización. */
@@ -51,9 +60,56 @@ export function AccountSyncSection({
   onDeleteAccount,
   hideTitle = false,
 }: AccountSyncSectionProps) {
-  const initial = (state.user?.displayName ?? state.user?.email ?? 'U').trim().charAt(0).toUpperCase() || 'U';
+  const [hasCustomAvatar, setHasCustomAvatar] = useState<boolean>(() =>
+    state.user?.uid ? Boolean(readCustomAvatar(state.user.uid)) : false,
+  );
+  const [googlePhotoFailed, setGooglePhotoFailed] = useState(false);
+  const [avatarBusy, setAvatarBusy] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const syncStatus = resolveSyncStatusText(state, unsynced);
   const openLogin = () => onOpenAuth?.('login');
+
+  useEffect(() => {
+    const uid = state.user?.uid;
+    setHasCustomAvatar(uid ? Boolean(readCustomAvatar(uid)) : false);
+    setGooglePhotoFailed(false);
+    setAvatarError(null);
+    if (!uid || typeof window === 'undefined') return;
+    const onAvatarChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ uid?: string }>).detail;
+      if (!detail?.uid || detail.uid === uid) {
+        setHasCustomAvatar(Boolean(readCustomAvatar(uid)));
+      }
+    };
+    window.addEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
+    return () => window.removeEventListener(AVATAR_CHANGE_EVENT, onAvatarChange);
+  }, [state.user?.uid, state.user?.photoURL]);
+
+  const handleAvatarSelect = async (ev: Event) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !state.user?.uid) return;
+    setAvatarBusy(true);
+    setAvatarError(null);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      saveCustomAvatar(state.user.uid, dataUrl);
+      setHasCustomAvatar(true);
+    } catch (err) {
+      setAvatarError(humanizeError(err, 'No se pudo guardar la foto de perfil.'));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleClearAvatar = () => {
+    if (!state.user?.uid) return;
+    clearCustomAvatar(state.user.uid);
+    setHasCustomAvatar(false);
+    setAvatarError(null);
+  };
 
   if (!state.user) {
     return (
@@ -88,18 +144,63 @@ export function AccountSyncSection({
     </div>
   );
 
+  const canEditAvatar = !state.user.photoURL || googlePhotoFailed || hasCustomAvatar;
+  const avatarActions = (
+    <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        class="sr-only"
+        aria-label="Seleccionar foto de perfil"
+        onChange={handleAvatarSelect}
+      />
+      {canEditAvatar && (
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            class="btn-sm min-h-[44px] sm:min-h-[34px]"
+            disabled={avatarBusy || state.syncing}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Icon name="edit" className="h-3.5 w-3.5" />
+            {avatarBusy ? 'Procesando…' : hasCustomAvatar ? 'Cambiar foto' : 'Subir foto'}
+          </button>
+          {hasCustomAvatar && (
+            <button
+              type="button"
+              class="btn-sm min-h-[44px] sm:min-h-[34px] text-gray-300"
+              disabled={avatarBusy || state.syncing}
+              onClick={handleClearAvatar}
+            >
+              <Icon name="trash" className="h-3.5 w-3.5" />
+              Quitar foto
+            </button>
+          )}
+        </div>
+      )}
+      {avatarError && <p class="mt-1 text-xs text-rose-300">{avatarError}</p>}
+    </>
+  );
+
   if (!state.user.emailVerified) {
     return (
       <div class="space-y-4">
         <div class="flex items-start gap-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amberGold/20 border border-amberGold/40 text-sm font-extrabold text-amber-300">
-            {initial}
-          </div>
+          <UserAvatar
+            uid={state.user.uid}
+            displayName={state.user.displayName}
+            email={state.user.email}
+            photoURL={state.user.photoURL}
+            tone="amber"
+            onImgErrorChange={setGooglePhotoFailed}
+          />
           <div class="min-w-0 flex-1">
             {!hideTitle && <h2 class="font-bold text-white">Cuenta y sincronización</h2>}
             <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? 'Cuenta por correo'}</p>
             <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
             <p class="text-xs mt-1 text-amberGold">Correo pendiente de verificar</p>
+            {avatarActions}
           </div>
         </div>
         <p class="rounded-xl border border-amberGold/30 bg-amberGold/10 px-3 py-2.5 text-xs text-amber-200 leading-relaxed">
@@ -124,19 +225,28 @@ export function AccountSyncSection({
   return (
     <div class="space-y-4">
       <div class="flex items-start gap-3">
-        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-electricBlue text-sm font-extrabold shadow-sm" style={{ color: 'rgb(var(--c-accent-fg))' }}>
-          {initial}
-        </div>
+        <UserAvatar
+          uid={state.user.uid}
+          displayName={state.user.displayName}
+          email={state.user.email}
+          photoURL={state.user.photoURL}
+          tone="accent"
+          onImgErrorChange={setGooglePhotoFailed}
+        />
         <div class="min-w-0 flex-1">
           {!hideTitle && <h2 class="font-bold text-white">Cuenta y sincronización</h2>}
           <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? 'Cuenta por correo'}</p>
           <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
           <p class={`text-xs mt-1 ${state.syncJob?.status === 'error' ? 'text-rose-300' : 'text-emerald-400'}`}>{syncStatus}</p>
+          {avatarActions}
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
         <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onSync}>
-          <Icon name="refresh" className="h-4 w-4" /> Sincronizar ahora
+          <span key={state.syncing ? 'syncing' : 'idle'} class="state-swap-in inline-flex items-center gap-1.5">
+            <Icon name="refresh" className={`h-4 w-4 ${state.syncing ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+            {state.syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
+          </span>
         </button>
         <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onLogout}>Cerrar sesión</button>
       </div>

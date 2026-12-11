@@ -84,7 +84,11 @@ export function InlineTargetEditor({ exName, sets, reps, restSec, subtle = false
   };
 
   return (
-    <div class="inline-flex flex-wrap items-center gap-1 shrink-0" onKeyDown={onKeyDown}>
+    <div
+      data-inline-editing="true"
+      class="inline-flex flex-wrap items-center gap-1 shrink-0 rounded-lg bg-electricBlue/[0.06] px-1.5 py-0.5 ring-1 ring-electricBlue/40"
+      onKeyDown={onKeyDown}
+    >
       <input
         type="number"
         min="1"

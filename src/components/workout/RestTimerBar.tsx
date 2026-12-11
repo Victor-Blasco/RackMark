@@ -51,7 +51,10 @@ export function RestTimerBar({
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
               <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-white">{fmtMMSS(remSec)}</span>
-              <span class={`text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}>
+              <span
+                key={mode}
+                class={`state-swap-in text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}
+              >
                 {isPaused ? 'En pausa' : 'Descanso'}
               </span>
             </div>
@@ -66,7 +69,9 @@ export function RestTimerBar({
           <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Restar 15 segundos" onClick={() => onAdjust?.(-15)}>−15s</button>
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 border-electricBlue/50 text-blue-200 hover:border-electricBlue" onClick={() => onTogglePause?.()}>
-              {isPaused ? 'Reanudar' : 'Pausar'}
+              <span key={isPaused ? 'resume' : 'pause'} class="state-swap-in">
+                {isPaused ? 'Reanudar' : 'Pausar'}
+              </span>
             </button>
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Sumar 15 segundos" onClick={() => onAdjust?.(15)}>+15s</button>
           </div>

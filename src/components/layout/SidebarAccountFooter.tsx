@@ -1,6 +1,7 @@
 import { syncStatusInfo } from '../../store/navigation';
 import type { State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { UserAvatar } from '../common/UserAvatar';
 
 interface SidebarAccountFooterProps {
   /** Estado global con usuario, estado de auth y sincronización. */
@@ -17,7 +18,6 @@ interface SidebarAccountFooterProps {
  * Pie de la barra lateral con estado de cuenta, botón de acceso y estado de sincronización.
  */
 export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudLogin }: SidebarAccountFooterProps) {
-  const userInitial = (state.user?.displayName ?? state.user?.email ?? 'U').trim().charAt(0).toUpperCase() || 'U';
   const st = syncStatusInfo(state, unsynced);
 
   return (
@@ -29,7 +29,13 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
           class={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${state.tab === 'settings' ? 'border-electricBlue/40 bg-electricBlue/15' : 'border-white/5 bg-gray-900/60 hover:border-white/15'}`}
           onClick={onOpenSettings}
         >
-          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-electricBlue text-xs font-extrabold text-white">{userInitial}</span>
+          <UserAvatar
+            uid={state.user.uid}
+            displayName={state.user.displayName}
+            email={state.user.email}
+            photoURL={state.user.photoURL}
+            sizeClass="h-8 w-8 text-xs"
+          />
           <div class="min-w-0 flex-1">
             <p class="truncate text-xs font-bold text-white">{state.user.displayName ?? 'Usuario'}</p>
             <p class={`truncate text-[10px] ${st.cls}`}>{st.text}</p>

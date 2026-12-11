@@ -177,8 +177,10 @@ export function SetRow({
           style={{ touchAction: 'manipulation' }}
           onClick={onToggleDone}
         >
-          <Icon name="check" className="h-4 w-4" />
-          <span class="hidden sm:inline">{s.done ? 'Hecha' : 'Listo'}</span>
+          <span key={s.done ? 'done' : 'todo'} class="state-swap-in inline-flex items-center gap-1">
+            <Icon name="check" className="h-4 w-4" />
+            <span class="hidden sm:inline">{s.done ? 'Hecha' : 'Listo'}</span>
+          </span>
         </button>
       </div>
 

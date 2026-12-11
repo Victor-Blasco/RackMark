@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToastBanner } from '../src/components/common/ToastBanner';
+import { UserAvatar } from '../src/components/common/UserAvatar';
 import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
 import { WizardModal } from '../src/components/modals/WizardModal';
 import { createWizardDraft } from '../src/store/wizardSelectors';
@@ -12,16 +13,19 @@ import { OnboardingHome } from '../src/components/home/OnboardingHome';
 import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
+import { AccountSyncSection } from '../src/components/settings/AccountSyncSection';
 import { EmailAuthForm } from '../src/components/settings/EmailAuthForm';
 import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { SetRow } from '../src/components/workout/SetRow';
 import type { ExStats } from '../src/lib/analysis';
+import { clearCustomAvatar, saveCustomAvatar } from '../src/lib/avatarStorage';
 import type { SetKind, SetRec } from '../src/types';
 import { makeTestState } from './helpers/makeState';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
 });
 
 describe('DOM & A11y interactions (happy-dom)', () => {
@@ -590,5 +594,86 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(getByText('Volumen real y recuperación')).not.toBeNull();
     fireEvent.click(getByRole('button', { name: 'Empezar ahora' }));
     expect(queryByRole('dialog')).toBeNull();
+  });
+
+  it('UserAvatar muestra photoURL de Google, cae a inicial si falla y prioriza avatar personalizado', async () => {
+    const sampleDataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    const { container, getByRole, queryByRole } = render(
+      <UserAvatar
+        uid="u-avatar"
+        displayName="Victor Blasco"
+        email="victor@example.com"
+        photoURL="https://lh3.googleusercontent.com/a/photo"
+      />,
+    );
+
+    const img = getByRole('img', { name: 'Avatar de Victor Blasco' }) as HTMLImageElement;
+    expect(img.getAttribute('src')).toBe('https://lh3.googleusercontent.com/a/photo');
+    expect(img.getAttribute('referrerpolicy')).toBe('no-referrer');
+
+    fireEvent.error(img);
+    await waitFor(() => {
+      expect(queryByRole('img')).toBeNull();
+      expect(container.textContent).toContain('V');
+    });
+
+    saveCustomAvatar('u-avatar', sampleDataUrl);
+    await waitFor(() => {
+      const customImg = getByRole('img', { name: 'Avatar de Victor Blasco' }) as HTMLImageElement;
+      expect(customImg.getAttribute('src')).toBe(sampleDataUrl);
+    });
+
+    clearCustomAvatar('u-avatar');
+    await waitFor(() => {
+      expect(queryByRole('img')).toBeNull();
+      expect(container.textContent).toContain('V');
+    });
+  });
+
+  it('AccountSyncSection permite subir o quitar foto cuando falta o falla la de Google', async () => {
+    const sampleDataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    const stateWithGoogle = makeTestState({
+      user: {
+        uid: 'u-sync-1',
+        displayName: 'Victor Blasco',
+        email: 'victor@example.com',
+        photoURL: 'https://lh3.googleusercontent.com/a/photo',
+        emailVerified: true,
+      },
+    });
+
+    const { getByRole, queryByRole, rerender } = render(
+      <AccountSyncSection state={stateWithGoogle} onSync={() => {}} onLogout={() => {}} />,
+    );
+
+    expect(queryByRole('button', { name: /Subir foto/ })).toBeNull();
+
+    fireEvent.error(getByRole('img', { name: 'Avatar de Victor Blasco' }));
+    await waitFor(() => {
+      expect(getByRole('button', { name: /Subir foto/ })).not.toBeNull();
+    });
+
+    saveCustomAvatar('u-sync-1', sampleDataUrl);
+    await waitFor(() => {
+      expect(getByRole('button', { name: /Cambiar foto/ })).not.toBeNull();
+      expect(getByRole('button', { name: /Quitar foto/ })).not.toBeNull();
+    });
+
+    fireEvent.click(getByRole('button', { name: /Quitar foto/ }));
+    await waitFor(() => {
+      expect(queryByRole('button', { name: /Quitar foto/ })).toBeNull();
+    });
+
+    const stateWithoutPhoto = makeTestState({
+      user: {
+        uid: 'u-sync-2',
+        displayName: 'Ana',
+        email: 'ana@example.com',
+        photoURL: null,
+        emailVerified: true,
+      },
+    });
+    rerender(<AccountSyncSection state={stateWithoutPhoto} onSync={() => {}} onLogout={() => {}} />);
+    expect(getByRole('button', { name: /Subir foto/ })).not.toBeNull();
   });
 });
