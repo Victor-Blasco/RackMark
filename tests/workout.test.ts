@@ -1390,8 +1390,9 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
     expect(liveHtml).toContain('id="live-tonnage"');
     expect(liveHtml).toContain('640 kg');
-    expect(liveHtml).toContain('Descanso 1:30');
-    expect(liveHtml).toContain('+ Nota fija');
+    expect(liveHtml).toContain('Opciones de Press de banca');
+    expect(liveHtml).not.toContain('Descanso 1:30');
+    expect(liveHtml).not.toContain('+ Nota fija');
 
     const summary = buildWorkoutSummary(state, live, 1, 'manual-2026-12-09-push');
     expect(summary.sessionId).toBe('manual-2026-12-09-push');

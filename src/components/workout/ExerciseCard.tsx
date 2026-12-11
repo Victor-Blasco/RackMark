@@ -3,7 +3,6 @@ import { effectiveLoadKg } from '../../lib/analysis';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LiveWorkoutActions } from '../../store/workoutActions';
 import type { LogExDraft, Settings } from '../../types';
-import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { Icon } from '../common/Icon';
@@ -44,7 +43,7 @@ export function ExerciseCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const historyOriginRef = useRef<'pill' | 'menu'>('pill');
+  const historyBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setHistoryOpen(false);
@@ -53,9 +52,8 @@ export function ExerciseCard({
 
   const act = (fn: () => void) => { setMenuOpen(false); fn(); };
   const closeHistory = () => {
-    const fromMenu = historyOriginRef.current === 'menu';
     setHistoryOpen(false);
-    if (fromMenu) requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => historyBtnRef.current?.focus({ preventScroll: true }));
   };
   const firstW = ex.sets[0]?.w ?? 0;
   const cleanPrescription = ctx.prescription.replace(/\s*\(últimas?:[^)]+\)/gi, '').replace(/\s{2,}/g, ' ').trim();
@@ -80,6 +78,18 @@ export function ExerciseCard({
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}
             </span>
+            {ctx.hist && ctx.hist.n > 0 && (
+              <button
+                ref={historyBtnRef}
+                type="button"
+                aria-label={`Historial y PRs de ${ex.name} (${ctx.hist.n})`}
+                title={`Historial y PRs (${ctx.hist.n})`}
+                class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-blue-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                onClick={() => setHistoryOpen(true)}
+              >
+                <Icon name="chart" className="h-4 w-4" />
+              </button>
+            )}
             <button
               ref={triggerRef}
               type="button"
@@ -102,7 +112,6 @@ export function ExerciseCard({
                 loadType={ctx.loadType}
                 supersetPartner={supersetPartner}
                 supersetCandidates={supersetCandidates}
-                onOpenHistory={() => act(() => { historyOriginRef.current = 'menu'; setHistoryOpen(true); })}
                 onStartRest={() => act(() => actions.startRest(targetRestSec))}
                 onOpenPicker={(mode) => act(() => actions.openPicker(mode))}
                 onLinkSuperset={(partnerIdx) => act(() => actions.linkSuperset(curIdx, partnerIdx))}
@@ -112,35 +121,6 @@ export function ExerciseCard({
               />
             )}
           </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <button
-            type="button"
-            class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-xs font-semibold text-gray-200 tabular-nums transition-colors hover:border-electricBlue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            onClick={() => actions.startRest(targetRestSec)}
-          >
-            <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" />
-            <span>Descanso {fmtMMSS(targetRestSec)}</span>
-          </button>
-          <button
-            type="button"
-            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${ctx.fixedNote ? 'border-electricBlue/50 bg-electricBlue/10 text-blue-300' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white'}`}
-            onClick={() => actions.openFixedNote(ex.name)}
-          >
-            <Icon name="note" className="h-3.5 w-3.5" />
-            <span>{ctx.fixedNote ? 'Nota fija' : '+ Nota fija'}</span>
-          </button>
-          {ctx.hist && ctx.hist.n > 0 && (
-            <button
-              type="button"
-              class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 text-xs font-semibold text-gray-200 transition-colors hover:border-electricBlue hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-              onClick={() => { historyOriginRef.current = 'pill'; setHistoryOpen(true); }}
-            >
-              <Icon name="chart" className="h-3.5 w-3.5 text-blue-300" />
-              <span>Ficha / PRs</span>
-            </button>
-          )}
         </div>
 
         {supersetPartner && (
