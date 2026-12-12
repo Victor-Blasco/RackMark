@@ -75,7 +75,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
               <div class="flex min-w-0 items-center gap-2.5">
                 <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: CARDIO_CALENDAR_COLOR }} aria-hidden="true" />
                 <div class="min-w-0">
-                  <p class="font-semibold text-white">Cardio</p>
+                  <p class="font-semibold text-white">{c.typeLabel}</p>
                   <p class="text-xs text-gray-400 tabular-nums">
                     {r1(c.distKm)} km{c.avgHr ? ` · ${Math.round(c.avgHr)} lpm` : ''}
                   </p>

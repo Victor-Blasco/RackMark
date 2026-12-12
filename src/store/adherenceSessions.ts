@@ -1,3 +1,4 @@
+import { cardioTypeLabel } from '../lib/cardioTypes';
 import { inRange, routineColor, type DateBounds, type State } from '../ui/shared';
 import { CARDIO_CALENDAR_COLOR, OTHER_CALENDAR_COLOR } from './adherenceCalendar';
 
@@ -30,6 +31,7 @@ export type AdherenceSessionItem =
       id: string;
       date: string;
       color: string;
+      typeLabel: string;
       durMin: number;
       distKm: number;
       avgHr?: number;
@@ -78,6 +80,7 @@ export function buildAdherenceSessions(
       id: c.id,
       date: c.date,
       color: CARDIO_CALENDAR_COLOR,
+      typeLabel: cardioTypeLabel(c.type),
       durMin: c.durMin,
       distKm: c.distKm,
       avgHr: c.avgHr,

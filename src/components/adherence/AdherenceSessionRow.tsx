@@ -22,7 +22,7 @@ const sessionMeta = (item: AdherenceSessionItem): string => {
 /** Fila compacta de sesión de fuerza (clicable para ver desglose por músculo) o cardio en `Adherencia`. */
 export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSession }: AdherenceSessionRowProps) {
   const meta = sessionMeta(item);
-  const title = item.kind === 'strength' ? item.day : 'Cardio';
+  const title = item.kind === 'strength' ? item.day : item.typeLabel;
   const tonnageLabel = item.kind === 'strength' ? `${Math.round(item.tonnageKg).toLocaleString('es-ES')} kg` : '';
   const exSummary = item.kind === 'strength' && item.exercises.length ? item.exercises.join(', ') : '';
 

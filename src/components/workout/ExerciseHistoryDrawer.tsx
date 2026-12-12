@@ -1,4 +1,4 @@
-import type { ChartConfiguration } from 'chart.js';
+import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { isWorkSet, musclesOf, type ExStats } from '../../lib/analysis';
@@ -10,6 +10,13 @@ import { Icon } from '../common/Icon';
 
 type DrawerTab = 'resumen' | 'historial' | 'notas';
 type MetricKey = 'max' | '1rm' | 'vol';
+type RangeKey = '1m' | '3m' | 'all';
+
+const RANGE_OPTIONS: { key: RangeKey; label: string; days: number | null }[] = [
+  { key: '1m', label: '1M', days: 31 },
+  { key: '3m', label: '3M', days: 92 },
+  { key: 'all', label: 'Todo', days: null },
+];
 
 interface ExerciseHistoryDrawerProps {
   /** Si el panel rápido de ficha del ejercicio está abierto. */
@@ -43,6 +50,27 @@ const bestRm = (hist: ExStats | undefined, minReps: number): number | null => {
   return best;
 };
 
+/** Plugin inline de Chart.js que escribe el valor sobre cada punto de la serie principal. */
+const valueLabelsPlugin: Plugin<'line'> = {
+  id: 'valueLabels',
+  afterDatasetsDraw(chart) {
+    const meta = chart.getDatasetMeta(0);
+    const data = chart.data.datasets[0]?.data as number[] | undefined;
+    if (!data) return;
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = '600 11px Inter, system-ui, sans-serif';
+    ctx.fillStyle = (chart.options as { color?: string }).color ?? '#94A3A8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    meta.data.forEach((pt, i) => {
+      const label = r1(Number(data[i]));
+      ctx.fillText(label, pt.x, pt.y - 7);
+    });
+    ctx.restore();
+  },
+};
+
 const METRIC_OPTIONS: { key: MetricKey; label: string; dsLabel: string }[] = [
   { key: 'max', label: 'Mayor peso', dsLabel: 'Peso máx (kg)' },
   { key: '1rm', label: '1RM est.', dsLabel: '1RM estimado (kg)' },
@@ -66,12 +94,14 @@ export function ExerciseHistoryDrawer({
   const dialogRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<DrawerTab>('resumen');
   const [metric, setMetric] = useState<MetricKey>('1rm');
+  const [range, setRange] = useState<RangeKey>('3m');
   const [themeRev, setThemeRev] = useState(0);
   useFocusTrap(dialogRef, open, onClose);
 
   useEffect(() => {
     setTab('resumen');
     setMetric('1rm');
+    setRange('3m');
   }, [exName, open]);
 
   useEffect(() => {
@@ -86,20 +116,29 @@ export function ExerciseHistoryDrawer({
   const pr5 = bestRm(hist, 5);
   const pr8 = bestRm(hist, 8);
   const bestVolume = sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null;
-  const recent = sessions.length ? [...sessions].slice(-8).reverse() : [];
+  const rangeDays = RANGE_OPTIONS.find((r) => r.key === range)?.days ?? null;
+  const rangeSessions = useMemo(() => {
+    if (rangeDays == null || !sessions.length) return sessions;
+    const cutoff = new Date(Date.now() - rangeDays * 86_400_000);
+    const iso = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
+    const inRange = sessions.filter((s) => s.date >= iso);
+    return inRange.length ? inRange : sessions.slice(-1);
+  }, [sessions, rangeDays]);
+  const recent = [...rangeSessions].reverse();
   const cleanNote = fixedNote?.trim() ?? '';
 
   const chartConfig = useMemo<ChartConfiguration<'line'> | null>(() => {
     if (!sessions.length) return null;
     const accent = chartAccentColor();
     const meta = METRIC_OPTIONS.find((m) => m.key === metric) ?? METRIC_OPTIONS[1];
-    const data = sessions.map((s) =>
+    const data = rangeSessions.map((s) =>
       metric === 'max' ? s.top : metric === '1rm' ? Math.round(s.e1rm * 10) / 10 : Math.round(s.volume),
     );
+    const showValues = rangeSessions.length <= 12;
     return {
       type: 'line',
       data: {
-        labels: sessions.map((s) => short(s.date)),
+        labels: rangeSessions.map((s) => short(s.date)),
         datasets: [
           {
             label: meta.dsLabel,
@@ -108,10 +147,13 @@ export function ExerciseHistoryDrawer({
             backgroundColor: accent,
             borderWidth: 2,
             tension: 0.25,
+            pointRadius: showValues ? 4 : 2,
           },
         ],
       },
+      plugins: showValues ? [valueLabelsPlugin] : [],
       options: {
+        layout: { padding: { top: showValues ? 18 : 4, right: 8 } },
         plugins: { legend: { display: false } },
         scales: {
           y: {
@@ -122,7 +164,7 @@ export function ExerciseHistoryDrawer({
         },
       },
     };
-  }, [sessions, metric, themeRev]);
+  }, [rangeSessions, metric, themeRev]);
 
   if (!open) return null;
 
@@ -202,8 +244,22 @@ export function ExerciseHistoryDrawer({
                     })}
                   </div>
 
+                  <div class="flex gap-1.5" role="group" aria-label="Rango del gráfico">
+                    {RANGE_OPTIONS.map((r) => (
+                      <button
+                        key={r.key}
+                        type="button"
+                        aria-pressed={range === r.key ? 'true' : 'false'}
+                        class={`min-h-[44px] sm:min-h-[34px] min-w-[52px] rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${range === r.key ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/15 text-gray-300 hover:text-white'}`}
+                        onClick={() => setRange(r.key)}
+                      >
+                        {r.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {chartConfig && (
-                    <div class="h-44 w-full border-b border-white/10 pb-3">
+                    <div class="h-56 sm:h-64 w-full border-b border-white/10 pb-3">
                       <ChartCanvas
                         config={chartConfig}
                         className="h-full w-full"

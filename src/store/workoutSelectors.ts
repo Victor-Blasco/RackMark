@@ -1,4 +1,4 @@
-import { findAnalyzedExercise } from '../lib/analysis';
+import { findAnalyzedExercise, isCountedSet, isWorkSet } from '../lib/analysis';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
 import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
@@ -126,8 +126,8 @@ export interface ExerciseCompletionSummary {
 }
 
 export function buildExerciseCompletionSummary(state: State, ex: LogExDraft): ExerciseCompletionSummary {
-  const doneSets = ex.sets.filter(isCompletedSet);
-  const setsCount = doneSets.length;
+  const doneSets = ex.sets.filter(isCompletedSet).filter(isWorkSet);
+  const setsCount = doneSets.filter(isCountedSet).length;
   const topWeight = setsCount ? Math.max(...doneSets.map((s) => s.w)) : 0;
   const totalReps = doneSets.reduce((sum, s) => sum + s.r, 0);
   const totalVolume = Math.round(doneSets.reduce((sum, s) => sum + s.w * s.r, 0));
@@ -138,7 +138,7 @@ export function buildExerciseCompletionSummary(state: State, ex: LogExDraft): Ex
     return { setsCount, topWeight, totalReps, totalVolume, comparisonText: 'Primera sesión registrada', tone: 'blue' };
   }
 
-  const prevReps = prev.sets.reduce((sum, s) => sum + s.r, 0);
+  const prevReps = prev.sets.filter(isWorkSet).reduce((sum, s) => sum + s.r, 0);
   const dW = Math.round((topWeight - prev.top) * 10) / 10;
   const dR = totalReps - prevReps;
   const dV = totalVolume - Math.round(prev.volume);

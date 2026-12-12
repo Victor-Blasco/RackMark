@@ -734,6 +734,21 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(cmpUp.comparisonText).toContain('+2,5 kg máx');
     expect(cmpUp.tone).toBe('emerald');
 
+    const cmpWithWarmup = buildExerciseCompletionSummary(state, {
+      name: 'Press de banca',
+      done: true,
+      note: '',
+      sets: [
+        { w: 40, r: 10, done: true, kind: 'W' },
+        { w: 77.5, r: 8, done: true },
+        { w: 77.5, r: 8, done: true },
+      ],
+    });
+    expect(cmpWithWarmup.setsCount).toBe(2);
+    expect(cmpWithWarmup.totalReps).toBe(16);
+    expect(cmpWithWarmup.totalVolume).toBe(cmpUp.totalVolume);
+    expect(cmpWithWarmup.topWeight).toBe(77.5);
+
     const cmpFirst = buildExerciseCompletionSummary(state, {
       name: 'Fondos',
       done: true,

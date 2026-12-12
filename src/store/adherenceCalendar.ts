@@ -1,3 +1,4 @@
+import { cardioTypeLabel } from '../lib/cardioTypes';
 import { inRange, routineColor, routineNames, todayIso, type DateBounds, type State } from '../ui/shared';
 
 export const CARDIO_CALENDAR_COLOR = '#06B6D4';
@@ -23,6 +24,7 @@ export interface CalendarStrengthItem {
 }
 
 export interface CalendarCardioItem {
+  typeLabel: string;
   durMin: number;
   distKm: number;
   kcal?: number;
@@ -122,7 +124,7 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
     });
   }
   for (const c of state.cardio) {
-    ensure(c.date).cardio.push({ durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
+    ensure(c.date).cardio.push({ typeLabel: cardioTypeLabel(c.type), durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
   }
   for (const w of state.wellbeing) {
     if (w.sleepMin == null && w.steps == null && w.hrv == null && w.rhr == null) continue;
@@ -133,7 +135,7 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
   for (const act of Object.values(byDate)) {
     const firstStr = act.strength.find((x) => x.day !== 'Otro entrenamiento') ?? act.strength[0];
     act.primaryColor = firstStr ? firstStr.color : act.cardio.length ? CARDIO_CALENDAR_COLOR : undefined;
-    act.primaryLabel = firstStr ? firstStr.day : act.cardio.length ? 'Cardio' : undefined;
+    act.primaryLabel = firstStr ? firstStr.day : act.cardio.length ? act.cardio[0].typeLabel : undefined;
     act.multi = act.strength.length + act.cardio.length > 1;
   }
 
