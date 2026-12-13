@@ -363,6 +363,26 @@ html[data-theme='light'] .text-blue-100 {
   from { opacity: 0; filter: blur(4px); transform: scale(0.96); }
   to { opacity: 1; filter: blur(0); transform: scale(1); }
 }
+@keyframes backdropOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes sheetInY {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes sheetOutY {
+  from { transform: translateY(0); }
+  to { transform: translateY(100%); }
+}
+@keyframes sheetInX {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheetOutX {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
 
 .popover-floating[popover],
 .popover-floating[popover]:popover-open {
@@ -378,7 +398,14 @@ html[data-theme='light'] .text-blue-100 {
   animation: popoverIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .backdrop-in { animation: wizardBackdropIn 160ms ease-out both; }
+.backdrop-out { animation: backdropOut 180ms ease-in both; }
 .toast-in { animation: toastIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sheet-drawer-in { animation: sheetInY 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.sheet-drawer-out { animation: sheetOutY 180ms ease-in both; }
+@media (min-width: 1024px) {
+  .sheet-drawer-in { animation: sheetInX 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .sheet-drawer-out { animation: sheetOutX 170ms ease-in both; }
+}
 .detail-enter { animation: detailEnter 140ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .set-confirm-pulse { animation: setConfirmPulse 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 .state-swap-in { animation: stateSwapIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -408,7 +435,10 @@ html[data-theme='light'] .text-blue-100 {
   .popover-in,
   .popover-floating[popover]:popover-open,
   .backdrop-in,
+  .backdrop-out,
   .toast-in,
+  .sheet-drawer-in,
+  .sheet-drawer-out,
   .detail-enter,
   .set-confirm-pulse,
   .state-swap-in,

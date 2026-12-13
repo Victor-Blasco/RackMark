@@ -118,6 +118,8 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
             filters={vm.sessionFilters}
             rangeLabel={vm.bounds.label}
             weekFilter={state.adherenceWeekFilter}
+            initialFilter={state.adherenceRoutineFilter}
+            filterTrigger={state.adherenceScrollTs}
             onClearWeekFilter={() => analytics.clearAdherenceWeekFilter()}
             onInspectSession={(id) => openSessionDetail(id)}
             onOpenStrengthSession={(id, date, day) => void log.editHistorySession(id, date, day)}

@@ -21,7 +21,7 @@ interface DayRoutineViewProps {
  * Vista unificada de rutina: progreso por ejercicio, edición directa de series×reps, organización y volumen semanal.
  */
 export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
-  const { state: storeState, plan, openFixedNote } = useAppStore();
+  const { state: storeState, plan, analytics, openSessionDetail, openFixedNote } = useAppStore();
   const state = propState ?? storeState;
   const vm = useMemo(
     () => buildDayRoutineViewModel(state, day),
@@ -68,6 +68,8 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
       showingExtra={vm.showingExtra}
       primaryCount={vm.primary.length}
       extraCount={vm.extraAll.length}
+      onInspectLastSession={vm.lastS ? () => openSessionDetail(vm.lastS!.id) : undefined}
+      onOpenAllSessions={vm.sess.length > 0 ? () => analytics.openSessionsForRoutine(day) : undefined}
       onOpenUnmapped={plan.openUnmapped}
       onToggleOrganize={() => setOrganizeOpen((v) => !v)}
       onOpenLog={() => plan.openLog(day)}

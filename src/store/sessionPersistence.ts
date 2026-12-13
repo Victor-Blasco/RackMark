@@ -1,9 +1,10 @@
-import { epley, findAnalyzedExercise } from '../lib/analysis';
+import { effectiveLoadKg, findAnalyzedExercise, latestBodyWeight, loadTypeOf } from '../lib/analysis';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
 import { persistRecords, removeRecords } from './demoSafeStorage';
 import { isCompletedSet } from './draftSetHelpers';
+import { compareExerciseProgress, formatSetsSummary, formatSessionDelta } from './sessionProgress';
 
 /** Parámetros para persistir una sesión completada en IndexedDB y cola de sync. */
 export interface PersistSessionOpts {
@@ -108,43 +109,76 @@ export function buildWorkoutSummary(
 ): WorkoutSummary {
   const validEx = live.exercises.filter((e) => e.sets.some(isCompletedSet));
   const durationMin = Math.max(1, Math.round((Date.now() - live.startedAt) / 60000));
+  const bw = latestBodyWeight(state.measures);
   let sets = 0;
   let tonnageKg = 0;
+  let totalReps = 0;
   const prNames: string[] = [];
-  const plannedNorms = live.day !== 'Libre'
-    ? new Set((state.settings.routines[live.day] ?? []).map((r) => norm(r.name)))
-    : null;
+  const plannedList = live.day !== 'Libre' ? (state.settings.routines[live.day] ?? []) : null;
+  const plannedNorms = plannedList ? new Set(plannedList.map((r) => norm(r.name))) : null;
   const extraExercises: NonNullable<WorkoutSummary['extraExercises']> = [];
+  const exerciseItems: NonNullable<WorkoutSummary['exerciseItems']> = [];
   for (const ex of validEx) {
     const doneSets = ex.sets.filter(isCompletedSet);
     const workSets = doneSets.filter((s) => s.kind !== 'W');
     const countedSets = workSets.filter((s) => s.kind !== 'D');
     const effSets = countedSets.length ? countedSets : workSets;
+    const loadType = loadTypeOf(ex.name, state.settings);
+    const activeForStats = workSets.length ? workSets : doneSets;
+    const exReps = activeForStats.reduce((sum, s) => sum + s.r, 0);
+    let exTonnage = 0;
+    for (const s of workSets) exTonnage += effectiveLoadKg(s.w, loadType, bw) * s.r;
+
     sets += countedSets.length;
-    for (const s of workSets) tonnageKg += Math.max(0, s.w) * s.r;
+    tonnageKg += exTonnage;
+    totalReps += exReps;
     if (plannedNorms && !plannedNorms.has(norm(ex.name))) {
       extraExercises.push({ name: ex.name, sets: countedSets.length || doneSets.length, reps: effSets[0]?.r ?? doneSets[0]?.r ?? 10 });
     }
     const prev = findAnalyzedExercise(state.analysis, ex.name);
-    if (prev && prev.n > 0 && workSets.length > 0) {
-      const bestW = Math.max(...workSets.map((s) => s.w));
-      const bestE1rm = Math.max(...workSets.map((s) => epley(s.w, s.r)));
-      if (bestW === 0 && prev.maxWeight === 0) {
-        const prevMaxReps = Math.max(0, ...prev.sessions.map((s) => s.repsAtTop));
-        if (Math.max(...workSets.map((s) => s.r)) > prevMaxReps) prNames.push(ex.name);
-      } else if (bestW > prev.maxWeight + 0.05 || bestE1rm > prev.maxE1rm + 0.05) {
-        prNames.push(ex.name);
-      }
-    }
+    const prevSessions = prev ? prev.sessions.filter((s) => s.date < live.date) : [];
+    const prog = compareExerciseProgress(activeForStats, prevSessions, loadType);
+    if (prog.isPr) prNames.push(ex.name);
+    exerciseItems.push({
+      name: ex.name,
+      setsSummary: formatSetsSummary(doneSets, loadType),
+      setsCount: doneSets.length,
+      tonnageKg: Math.round(exTonnage),
+      totalReps: exReps,
+      deltaLabel: prog.deltaLabel,
+      tone: prog.tone,
+      isPr: prog.isPr,
+    });
   }
+
+  const roundedTonnage = Math.round(tonnageKg);
+  const prevRoutineSess = live.day !== 'Libre'
+    ? [...state.analysis.sessions].reverse().find((s) => s.day === live.day && s.id !== sessionId && s.date <= live.date)
+    : undefined;
+  const prevSetsDelta = formatSessionDelta(sets, prevRoutineSess?.sets, 'sets');
+  let prevVolumeDelta = roundedTonnage > 0
+    ? formatSessionDelta(roundedTonnage, prevRoutineSess?.tonnageKg, 'kg')
+    : undefined;
+  if (!prevVolumeDelta && roundedTonnage === 0 && totalReps > 0 && prevRoutineSess) {
+    const prevReps = state.strength
+      .filter((r) => r.sessionId === prevRoutineSess.id)
+      .reduce((acc, r) => acc + r.sets.filter((s) => s.kind !== 'W' && s.r > 0).reduce((a, s) => a + s.r, 0), 0);
+    if (prevReps > 0) prevVolumeDelta = formatSessionDelta(totalReps, prevReps, 'reps');
+  }
+
   return {
     ...(sessionId ? { sessionId } : {}),
     day: live.day,
     durationMin,
     exercises: savedExercises,
     sets,
-    tonnageKg: Math.round(tonnageKg),
+    tonnageKg: roundedTonnage,
+    totalReps,
+    ...(plannedList?.length ? { plannedExercises: plannedList.length } : {}),
+    ...(prevSetsDelta ? { prevSetsDelta } : {}),
+    ...(prevVolumeDelta ? { prevVolumeDelta } : {}),
     prNames,
+    ...(exerciseItems.length ? { exerciseItems } : {}),
     ...(extraExercises.length ? { extraExercises } : {}),
   };
 }

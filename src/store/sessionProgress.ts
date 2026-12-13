@@ -1,0 +1,111 @@
+import { epley, isWorkSet, type ExSession } from '../lib/analysis';
+import type { LoadType, SetRec } from '../types';
+import { r1 } from '../ui/shared';
+
+export type ProgressTone = 'up' | 'flat' | 'down' | 'new';
+
+export interface MetricDelta {
+  label: string;
+  tone: 'up' | 'flat' | 'down';
+}
+
+export interface ExerciseProgressDelta {
+  deltaLabel: string;
+  tone: ProgressTone;
+  isPr: boolean;
+  e1rm?: number;
+  maxReps?: number;
+}
+
+/** Formatea una lista compacta de series (`3×8 · 82,5 kg` o `80×8 · 82,5×8`). */
+export function formatSetsSummary(sets: SetRec[], loadType: LoadType): string {
+  if (!sets.length) return '';
+  const allSame = sets.every((s) => s.w === sets[0].w && s.r === sets[0].r);
+  const suffix = loadType === 'weighted' ? ' +BW' : loadType === 'assisted' ? ' −BW' : '';
+  if (allSame) {
+    return `${sets.length}×${sets[0].r} · ${r1(sets[0].w)} kg${suffix}`;
+  }
+  return sets.map((s) => `${r1(s.w)}×${s.r}`).join(' · ');
+}
+
+/** Calcula si un ejercicio logró PR histórico y su delta frente a la sesión inmediatamente anterior. */
+export function compareExerciseProgress(
+  workSets: SetRec[],
+  prevSessions: ExSession[],
+  loadType: LoadType,
+): ExerciseProgressDelta {
+  if (!workSets.length) {
+    return { deltaLabel: '—', tone: 'flat', isPr: false };
+  }
+  const bestW = Math.max(...workSets.map((s) => s.w));
+  const bestE1rm = Math.round(Math.max(...workSets.map((s) => epley(s.w, s.r))) * 10) / 10;
+  const maxReps = Math.max(...workSets.map((s) => s.r));
+  const totalReps = workSets.reduce((sum, s) => sum + s.r, 0);
+  const curVol = workSets.reduce((sum, s) => sum + s.w * s.r, 0);
+  const bwOnly = bestW === 0 && loadType !== 'assisted';
+  const perfMeta = bwOnly ? { maxReps } : { e1rm: bestE1rm };
+
+  if (!prevSessions.length) {
+    return { deltaLabel: 'Nuevo', tone: 'new', isPr: false, ...perfMeta };
+  }
+
+  const prevMaxW = Math.max(...prevSessions.map((s) => s.top));
+  const prevMaxE1rm = Math.max(...prevSessions.map((s) => s.e1rm));
+  const prevMaxReps = Math.max(0, ...prevSessions.map((s) => s.repsAtTop));
+  const isPr = bwOnly && prevMaxW === 0
+    ? maxReps > prevMaxReps
+    : bestW > prevMaxW + 0.05 || bestE1rm > prevMaxE1rm + 0.05;
+
+  const prev = prevSessions[prevSessions.length - 1];
+  const prevWork = prev.sets.filter(isWorkSet);
+  const prevActive = prevWork.length ? prevWork : prev.sets;
+  const prevReps = prevActive.reduce((sum, s) => sum + s.r, 0);
+
+  const dW = Math.round((bestW - prev.top) * 10) / 10;
+  const dR = totalReps - prevReps;
+  const dV = Math.round(curVol - prev.volume);
+
+  if (dW !== 0) {
+    return { deltaLabel: `${dW > 0 ? '+' : '−'}${r1(Math.abs(dW))} kg`, tone: dW > 0 ? 'up' : 'down', isPr, ...perfMeta };
+  }
+  if (dR !== 0) {
+    return { deltaLabel: `${dR > 0 ? '+' : '−'}${Math.abs(dR)} reps`, tone: dR > 0 ? 'up' : 'down', isPr, ...perfMeta };
+  }
+  if (dV !== 0) {
+    return {
+      deltaLabel: `${dV > 0 ? '+' : '−'}${Math.abs(dV).toLocaleString('es-ES')} kg vol.`,
+      tone: dV > 0 ? 'up' : 'down',
+      isPr,
+      ...perfMeta,
+    };
+  }
+  return { deltaLabel: '= igual', tone: 'flat', isPr, ...perfMeta };
+}
+
+/** Formatea la variación global de una métrica frente a la sesión previa de la misma rutina. */
+export function formatSessionDelta(
+  cur: number,
+  prev: number | undefined,
+  kind: 'sets' | 'kg' | 'reps',
+  includePct = false,
+): MetricDelta | undefined {
+  if (prev == null || (prev <= 0 && cur <= 0)) return undefined;
+  const diff = Math.round(cur - prev);
+  if (diff === 0) return { label: '= vs ant.', tone: 'flat' };
+  const tone: 'up' | 'down' = diff > 0 ? 'up' : 'down';
+  const sign = diff > 0 ? '+' : '−';
+  const abs = Math.abs(diff);
+
+  if (kind === 'sets') return { label: `${sign}${abs} vs ant.`, tone };
+  const unit = kind === 'reps' ? 'reps' : 'kg';
+
+  if (includePct && prev > 0) {
+    const pct = Math.round((abs / prev) * 1000) / 10;
+    return { label: `${sign}${abs.toLocaleString('es-ES')} ${unit} (${sign}${r1(pct)}%)`, tone };
+  }
+  if (!includePct && kind === 'kg' && prev > 0) {
+    const pct = Math.round((abs / prev) * 1000) / 10;
+    return { label: `${sign}${r1(pct)}% vs ant.`, tone };
+  }
+  return { label: `${sign}${abs.toLocaleString('es-ES')} ${unit} vs ant.`, tone };
+}

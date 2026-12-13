@@ -129,6 +129,7 @@ export function applyToggleLiveSet(
       const nextIdx = exDone
         ? (partnerIdx >= 0 && partnerHasPending ? partnerIdx : nextPendingExIdx(workingLive, ei))
         : -1;
+      const shouldReturnToPartner = !exDone && !hasPendingDrop && partnerIdx >= 0 && partnerHasPending && Boolean(partnerEx);
       if (exDone) {
         advanced = nextIdx >= 0;
         workingLive = {
@@ -136,6 +137,16 @@ export function applyToggleLiveSet(
           lastCompletedExIdx: ei,
           ...(nextIdx >= 0 ? { curIdx: nextIdx, exMenuOpen: undefined, pickerMode: undefined } : {}),
         };
+      } else if (shouldReturnToPartner && partnerEx) {
+        advanced = true;
+        workingLive = {
+          ...workingLive,
+          curIdx: partnerIdx,
+          exMenuOpen: undefined,
+          pickerMode: undefined,
+          lastCompletedExIdx: undefined,
+        };
+        toast(`Ronda completada · vuelve a ${partnerEx.name}.`);
       } else {
         workingLive = {
           ...workingLive,

@@ -17,6 +17,13 @@ interface WorkoutSummaryModalProps {
   onClose: () => void;
 }
 
+const deltaToneCls = (tone: 'up' | 'flat' | 'down' | 'new'): string => {
+  if (tone === 'up') return 'text-emerald-400';
+  if (tone === 'down') return 'text-amber-400';
+  if (tone === 'new') return 'text-blue-300';
+  return 'text-gray-400';
+};
+
 /**
  * Modal de resumen post-entrenamiento con duración, volumen total, marcas personales y extras opcionales.
  */
@@ -28,9 +35,12 @@ export function WorkoutSummaryModal({
   onClose,
 }: WorkoutSummaryModalProps) {
   const [sessionNote, setSessionNote] = useState('');
-  const tonnageLabel = summary.tonnageKg >= 1000
-    ? `${r1(summary.tonnageKg / 1000)} t`
-    : `${Math.round(summary.tonnageKg)} kg`;
+  const showRepsKpi = summary.tonnageKg === 0 && (summary.totalReps ?? 0) > 0;
+  const tonnageLabel = showRepsKpi
+    ? `${summary.totalReps} reps`
+    : summary.tonnageKg >= 1000
+      ? `${r1(summary.tonnageKg / 1000)} t`
+      : `${Math.round(summary.tonnageKg)} kg`;
   const routineSet = new Set(routineExNames.map((n) => norm(n)));
   const extras = summary.day !== 'Libre' ? (summary.extraExercises ?? []) : [];
 
@@ -69,14 +79,23 @@ export function WorkoutSummaryModal({
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">Ejercicios</span>
           <span class="tabular-nums text-lg font-extrabold text-white">{summary.exercises}</span>
+          {summary.plannedExercises != null && summary.plannedExercises > 0 && (
+            <span class="block text-[11px] text-gray-400 tabular-nums">Plan {summary.exercises}/{summary.plannedExercises}</span>
+          )}
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">Series</span>
           <span class="tabular-nums text-lg font-extrabold text-emeraldGreen">{summary.sets}</span>
+          {summary.prevSetsDelta && (
+            <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevSetsDelta.tone)}`}>{summary.prevSetsDelta.label}</span>
+          )}
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Kilos movidos</span>
+          <span class="block text-[11px] text-gray-400">{showRepsKpi ? 'Reps totales' : 'Kilos movidos'}</span>
           <span class="tabular-nums text-lg font-extrabold text-electricBlue">{tonnageLabel}</span>
+          {summary.prevVolumeDelta && (
+            <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevVolumeDelta.tone)}`}>{summary.prevVolumeDelta.label}</span>
+          )}
         </div>
       </div>
 
@@ -88,8 +107,40 @@ export function WorkoutSummaryModal({
             {summary.prNames.length > 4 ? ` y ${summary.prNames.length - 4} más` : ''}
           </p>
         </div>
-      ) : (
+      ) : !summary.exerciseItems?.length ? (
         <p class="text-xs text-gray-400">Buen trabajo: sesión guardada en tu historial y lista para analizar tu progreso.</p>
+      ) : null}
+
+      {summary.exerciseItems && summary.exerciseItems.length > 0 && (
+        <section aria-label="Resumen de ejercicios" class="space-y-1.5 border-t border-white/10 pt-3">
+          <div class="flex items-baseline justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Resumen de ejercicios</h3>
+            <span class="text-[11px] text-gray-400">vs sesión anterior</span>
+          </div>
+          <div class="divide-y divide-white/[0.06] max-h-48 overflow-y-auto pr-1">
+            {summary.exerciseItems.map((ex, idx) => (
+              <div key={`${ex.name}-${idx}`} class="flex items-center justify-between gap-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="truncate font-semibold text-gray-100">{ex.name}</span>
+                    {ex.isPr && (
+                      <span class="shrink-0 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                        PR
+                      </span>
+                    )}
+                  </div>
+                  <div class="truncate text-[11px] text-gray-400 tabular-nums">{ex.setsSummary}</div>
+                </div>
+                <div class="shrink-0 text-right tabular-nums">
+                  <span class={`block font-bold ${deltaToneCls(ex.tone)}`}>{ex.deltaLabel}</span>
+                  <span class="block text-[11px] text-gray-400">
+                    {ex.tonnageKg > 0 ? `${Math.round(ex.tonnageKg).toLocaleString('es-ES')} kg` : `${ex.totalReps} reps`}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {extras.length > 0 && (

@@ -77,10 +77,12 @@ export function createWorkoutSetInputs(
     updateRir: (ei: number, si: number, raw: string) => updateOptionalInt(ei, si, raw, 'rir', 10),
     updateRest: (ei: number, si: number, raw: string) => updateOptionalInt(ei, si, raw, 'restSec', 1800),
 
-    updateNote(ei: number, note: string) {
+    updateNote(ei: number, note: string, finalize = false) {
       const live = getLive();
       if (!live?.exercises[ei]) return;
-      saveOnly(mapExercise(live, ei, (item) => ({ ...item, note })));
+      const next = mapExercise(live, ei, (item) => ({ ...item, note }));
+      if (finalize) commit(next);
+      else saveOnly(next);
     },
   };
 }

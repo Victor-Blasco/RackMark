@@ -94,7 +94,7 @@ export function LogExerciseCard({
             onAddDrop={(si) => actions.addDropSet(ei, si)}
             onRemoveSet={(si) => actions.delSet(ei, si)}
             onAddSet={() => actions.addSet(ei)}
-            onUpdateNote={(note) => actions.updateNote(ei, note)}
+            onUpdateNote={(note, finalize) => actions.updateNote(ei, note, finalize)}
           />
         </div>
       </Collapsible>

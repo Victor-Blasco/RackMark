@@ -1,7 +1,7 @@
 import { buildSavedWellbeing, saveWellbeing as saveWellbeingDb } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
 import { markBucketUpserts } from '../lib/syncMeta';
-import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type DailyWellbeing } from '../types';
+import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type DailyWellbeing, type DayName } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { parseMeasureFormData } from './bodySelectors';
 import { persistRecords, removeRecords } from './demoSafeStorage';
@@ -150,6 +150,21 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         S.customRanges = { ...S.customRanges, adherence: { ...S.customRanges.volume } };
       }
       S.adherenceWeekFilter = weekIso ?? null;
+      S.adherenceRoutineFilter = null;
+      S.adherenceScrollTs = Date.now();
+      if (deps.navigateTab) deps.navigateTab('adherence');
+      else deps.render();
+    },
+
+    openSessionsForRoutine(day: DayName) {
+      const S = state();
+      const dayRange = S.ranges?.[day] ?? '3M';
+      S.ranges = { ...S.ranges, adherence: dayRange };
+      if (dayRange === 'Custom' && S.customRanges?.[day]) {
+        S.customRanges = { ...S.customRanges, adherence: { ...S.customRanges[day] } };
+      }
+      S.adherenceWeekFilter = null;
+      S.adherenceRoutineFilter = day;
       S.adherenceScrollTs = Date.now();
       if (deps.navigateTab) deps.navigateTab('adherence');
       else deps.render();

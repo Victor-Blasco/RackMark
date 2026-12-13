@@ -16,16 +16,20 @@ import { MobileBottomNav } from '../src/components/layout/MobileNav';
 import { Sidebar } from '../src/components/layout/Sidebar';
 import { ExerciseModal } from '../src/components/modals/ExerciseModal';
 import { ModalHost } from '../src/components/modals/ModalHost';
+import { SessionDetailModal } from '../src/components/modals/SessionDetailModal';
 import { WizardModal } from '../src/components/modals/WizardModal';
 import { PlanCatalogList } from '../src/components/plan/PlanCatalogList';
 import { PhaseAnalyticsPanel } from '../src/components/plan/PhaseAnalyticsPanel';
 import { PlanSidebarWidgets } from '../src/components/plan/PlanSidebarWidgets';
 import { DayMasterList } from '../src/components/day/DayMasterList';
 import { DayOrganizeBar } from '../src/components/day/DayOrganizeBar';
+import { DayRoutineHeader } from '../src/components/day/DayRoutineHeader';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { fmtMMSS } from '../src/ui/restAudio';
+import { createAnalyticsActions } from '../src/store/analyticsActions';
 import { createCatalogMapActions } from '../src/store/catalogMapActions';
+import { buildSessionDetail } from '../src/store/sessionDetailSelectors';
 import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
 import { buildHomeExChartConfig } from '../src/store/homeChartConfigs';
 import { buildPhaseAnalytics } from '../src/store/phaseSelectors';
@@ -2156,5 +2160,109 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     // Pecho con 2 series en semana pasada sí mantiene coralRed
     const chestRow = volHtml.slice(volHtml.indexOf('>Pecho<'), volHtml.indexOf('</tr>', volHtml.indexOf('>Pecho<')));
     expect(chestRow).toContain('text-coralRed');
+  });
+
+  it('SessionDetailModal compara músculos contra lo planificado en la rutina, muestra progreso y DayRoutineHeader enlaza última sesión y Constancia filtrada', () => {
+    const settings = sanitizeSettings({
+      routines: {
+        Push: [
+          { name: 'Press de banca', sets: 4, reps: 8 },
+          { name: 'Press inclinado con mancuernas', sets: 5, reps: 10 },
+        ],
+      },
+    });
+    const strength = [
+      {
+        id: 'p1', sessionId: 'sess-prev', ts: Date.parse('2026-12-01T10:00:00Z'), date: '2026-12-01',
+        ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }, { w: 80, r: 8 }],
+      },
+      {
+        id: 'p2', sessionId: 'sess-cur', ts: Date.parse('2026-12-08T10:00:00Z'), date: '2026-12-08',
+        ref: 'name:Press de banca', day: 'Push', note: 'Muy buena salida',
+        sets: [{ w: 82.5, r: 8 }, { w: 82.5, r: 8 }, { w: 82.5, r: 8 }],
+      },
+      {
+        id: 'p3', sessionId: 'sess-cur', ts: Date.parse('2026-12-08T10:20:00Z'), date: '2026-12-08',
+        ref: 'name:Curl de bíceps', day: 'Push', sets: [{ w: 14, r: 10 }],
+      },
+    ];
+    const state: State = {
+      tab: 'day',
+      strength,
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings,
+      analysis: analyze(strength, settings),
+      sel: {},
+      perimeter: 'waist',
+      muscleSel: 'Pecho',
+    };
+
+    const detail = buildSessionDetail(state, 'sess-cur');
+    expect(detail).not.toBeNull();
+    expect(detail!.hasRoutinePlan).toBe(true);
+    expect(detail!.prCount).toBe(1);
+    expect(detail!.improvedCount).toBe(1);
+    const pecho = detail!.muscles.find((m) => m.muscle === 'Pecho');
+    const biceps = detail!.muscles.find((m) => m.muscle === 'Bíceps');
+    expect(pecho?.effectiveSets).toBe(3);
+    expect(pecho?.plannedSets).toBe(9);
+    expect(biceps?.plannedSets).toBeUndefined();
+
+    const modalHtml = renderToString(
+      h(SessionDetailModal, { detail, onEditSession: () => {}, onClose: () => {} }),
+    );
+    expect(modalHtml).toContain('>3</strong> / 9 series ef.');
+    expect(modalHtml).toContain('width:33%');
+    expect(modalHtml).toContain('1 PR');
+    expect(modalHtml).toContain('+2,5 kg');
+    expect(modalHtml).toContain('Nota: Muy buena salida');
+    expect(modalHtml).toContain('· extra');
+
+    // Accesos en DayRoutineHeader y filtro al saltar a Constancia
+    const hdrHtml = renderToString(
+      h(DayRoutineHeader, {
+        day: 'Push',
+        dayColor: '#A855F7',
+        sessCount: 2,
+        lastSess: { id: 'sess-cur', date: '2026-12-08', sets: 4 },
+        bounds: { key: '3M', from: null, to: null, label: '3 meses' },
+        hasFilter: false,
+        unmappedCount: 0,
+        organizeOpen: false,
+        showingExtra: false,
+        primaryCount: 2,
+        extraCount: 0,
+        onInspectLastSession: () => {},
+        onOpenAllSessions: () => {},
+        onOpenUnmapped: () => {},
+        onToggleOrganize: () => {},
+        onOpenLog: () => {},
+        onStartWorkout: () => {},
+        onSetScope: () => {},
+        onSelectRange: () => {},
+        onChangeFrom: () => {},
+        onChangeTo: () => {},
+      }),
+    );
+    expect(hdrHtml).toContain('Ver todas →');
+    expect(hdrHtml).toContain('Ver resumen →');
+
+    let navigatedTo = '';
+    const analytics = createAnalyticsActions({
+      getState: () => state,
+      persist: async () => {},
+      reload: async () => {},
+      render: () => {},
+      navigateTab: (t) => { navigatedTo = t; },
+      queueSync: () => {},
+      toast: () => {},
+      askConfirm: async () => false,
+    });
+    analytics.openSessionsForRoutine('Push');
+    expect(navigatedTo).toBe('adherence');
+    expect(state.adherenceRoutineFilter).toBe('Push');
+    expect(state.adherenceWeekFilter).toBeNull();
   });
 });

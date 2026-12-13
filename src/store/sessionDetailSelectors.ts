@@ -1,6 +1,7 @@
 import {
   effectiveLoadKg,
   effectiveMuscleCredits,
+  findAnalyzedExercise,
   isCountedSet,
   isWorkSet,
   latestBodyWeight,
@@ -9,14 +10,22 @@ import {
   resolveName,
 } from '../lib/analysis';
 import { isValidIsoDate, norm } from '../lib/seed';
-import type { DayName, LoadType, SetRec, Settings } from '../types';
-import { r1, routineColor, routineNames, type State } from '../ui/shared';
+import type { DayName, LoadType, Settings } from '../types';
+import { routineColor, routineNames, type State } from '../ui/shared';
 import { OTHER_CALENDAR_COLOR } from './adherenceCalendar';
+import {
+  compareExerciseProgress,
+  formatSetsSummary,
+  formatSessionDelta,
+  type MetricDelta,
+  type ProgressTone,
+} from './sessionProgress';
 
 /** Desglose de volumen y tonelaje acumulado para un grupo muscular dentro de una sesión. */
 export interface SessionMuscleBreakdown {
   muscle: string;
   effectiveSets: number;
+  plannedSets?: number;
   directSets: number;
   tonnageKg: number;
   pctTonnage: number;
@@ -29,8 +38,15 @@ export interface SessionExerciseBreakdown {
   primaryMuscle: string;
   setsCount: number;
   tonnageKg: number;
+  totalReps: number;
   setsSummary: string;
   loadType: LoadType;
+  e1rm?: number;
+  maxReps?: number;
+  deltaLabel?: string;
+  tone?: ProgressTone;
+  isPr?: boolean;
+  note?: string;
 }
 
 /** Modelo completo para `<SessionDetailModal />` con resumen, grupos musculares y ejercicios. */
@@ -42,22 +58,18 @@ export interface SessionDetailViewModel {
   color: string;
   totalSets: number;
   totalTonnageKg: number;
+  totalReps: number;
   exerciseCount: number;
+  prCount: number;
+  improvedCount: number;
+  hasRoutinePlan: boolean;
+  prevSetsDelta?: MetricDelta;
+  prevTonnageDelta?: MetricDelta;
   durMin?: number;
   avgHr?: number;
   kcal?: number;
   muscles: SessionMuscleBreakdown[];
   exercises: SessionExerciseBreakdown[];
-}
-
-function formatSetsSummary(sets: SetRec[], loadType: LoadType): string {
-  if (!sets.length) return '';
-  const allSame = sets.every((s) => s.w === sets[0].w && s.r === sets[0].r);
-  const suffix = loadType === 'weighted' ? ' +BW' : loadType === 'assisted' ? ' −BW' : '';
-  if (allSame) {
-    return `${sets.length}×${sets[0].r} · ${r1(sets[0].w)} kg${suffix}`;
-  }
-  return sets.map((s) => `${r1(s.w)}×${s.r}`).join(' · ');
 }
 
 function canonicalNameForSession(rawName: string, settings: Settings): string {
@@ -81,6 +93,7 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   const rows = [...state.strength].filter((r) => r.sessionId === sessionId).sort((a, b) => a.ts - b.ts);
   if (!analyzed && !rows.length) return null;
 
+  const sessionDate = analyzed?.date ?? rows[0]?.date ?? '';
   const bw = latestBodyWeight(state.measures);
   const routines = routineNames(state.settings);
   const muscleAcc = new Map<string, { effectiveSets: number; directSets: number; tonnageKg: number; exercises: Set<string> }>();
@@ -88,6 +101,9 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   const exercises: SessionExerciseBreakdown[] = [];
   let computedSets = 0;
   let computedTonnage = 0;
+  let totalReps = 0;
+  let prCount = 0;
+  let improvedCount = 0;
 
   for (const row of rows) {
     const validSets = row.sets.filter((x) => Number.isFinite(x.w) && x.w >= 0 && Number.isFinite(x.r) && x.r > 0);
@@ -102,12 +118,22 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
 
     const loadType = loadTypeOf(name, state.settings);
     const workSets = validSets.filter(isWorkSet);
+    const activeForStats = workSets.length ? workSets : validSets;
     const counted = workSets.filter(isCountedSet);
     const creditSets = counted.length;
+    const exReps = activeForStats.reduce((sum, s) => sum + s.r, 0);
     const exTonnage = workSets.reduce((sum, s) => sum + effectiveLoadKg(s.w, loadType, bw) * s.r, 0);
 
     computedSets += validSets.length;
     computedTonnage += exTonnage;
+    totalReps += exReps;
+
+    const exHist = findAnalyzedExercise(state.analysis, name);
+    const prevSessions = exHist ? exHist.sessions.filter((s) => s.date < sessionDate) : [];
+    const prog = compareExerciseProgress(activeForStats, prevSessions, loadType);
+    if (prog.isPr) prCount++;
+    if (prog.tone === 'up') improvedCount++;
+    const cleanNote = row.note?.trim();
 
     const m = musclesOf(name, state.settings);
     exercises.push({
@@ -115,8 +141,15 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
       primaryMuscle: m?.p || 'Sin grupo',
       setsCount: validSets.length,
       tonnageKg: Math.round(exTonnage),
+      totalReps: exReps,
       setsSummary: formatSetsSummary(validSets, loadType),
       loadType,
+      ...(prog.e1rm != null ? { e1rm: prog.e1rm } : {}),
+      ...(prog.maxReps != null ? { maxReps: prog.maxReps } : {}),
+      deltaLabel: prog.deltaLabel,
+      tone: prog.tone,
+      isPr: prog.isPr,
+      ...(cleanNote ? { note: cleanNote } : {}),
     });
 
     if (m) {
@@ -147,12 +180,26 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   const rIdx = routineKey !== 'Libre' ? routines.indexOf(routineKey) : -1;
   const color = routineKey !== 'Libre' ? routineColor(routineKey, state.settings, Math.max(0, rIdx)) : OTHER_CALENDAR_COLOR;
 
+  const routineRows = routineKey !== 'Libre' ? (state.settings.routines[routineKey] ?? []) : [];
+  const hasRoutinePlan = routineRows.length > 0;
+  const plannedByMuscle = new Map<string, number>();
+  for (const r of routineRows) {
+    const rm = musclesOf(r.name, state.settings);
+    if (!rm) continue;
+    for (const [muscle, factor] of effectiveMuscleCredits(rm)) {
+      plannedByMuscle.set(muscle, (plannedByMuscle.get(muscle) ?? 0) + r.sets * factor);
+    }
+  }
+
   const muscles: SessionMuscleBreakdown[] = [...muscleAcc.entries()]
     .map(([muscle, v]) => {
       const roundedTonnage = Math.round(v.tonnageKg);
+      const plannedRaw = plannedByMuscle.get(muscle);
+      const plannedSets = plannedRaw && plannedRaw > 0 ? Math.round(plannedRaw * 10) / 10 : undefined;
       return {
         muscle,
         effectiveSets: Math.round(v.effectiveSets * 10) / 10,
+        ...(plannedSets != null ? { plannedSets } : {}),
         directSets: v.directSets,
         tonnageKg: roundedTonnage,
         pctTonnage: totalTonnageKg > 0 ? Math.round((roundedTonnage / totalTonnageKg) * 100) : 0,
@@ -161,15 +208,35 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
     })
     .sort((a, b) => b.directSets - a.directSets || b.effectiveSets - a.effectiveSets || b.tonnageKg - a.tonnageKg);
 
+  const prevRoutineSess = routineKey !== 'Libre'
+    ? [...state.analysis.sessions].reverse().find((s) => s.id !== sessionId && s.day === routineKey && s.date < sessionDate)
+    : undefined;
+  const prevSetsDelta = formatSessionDelta(totalSets, prevRoutineSess?.sets, 'sets');
+  let prevTonnageDelta = totalTonnageKg > 0
+    ? formatSessionDelta(totalTonnageKg, prevRoutineSess?.tonnageKg, 'kg', true)
+    : undefined;
+  if (!prevTonnageDelta && totalTonnageKg === 0 && totalReps > 0 && prevRoutineSess) {
+    const prevReps = state.strength
+      .filter((r) => r.sessionId === prevRoutineSess.id)
+      .reduce((acc, r) => acc + r.sets.filter((s) => s.kind !== 'W' && s.r > 0).reduce((a, s) => a + s.r, 0), 0);
+    if (prevReps > 0) prevTonnageDelta = formatSessionDelta(totalReps, prevReps, 'reps', true);
+  }
+
   return {
     id: sessionId,
-    date: analyzed?.date ?? rows[0].date,
+    date: sessionDate,
     day: routineKey === 'Libre' ? 'Entreno libre' : routineKey,
     routineKey,
     color,
     totalSets,
     totalTonnageKg,
+    totalReps,
     exerciseCount: analyzed?.exercises.length ?? exercises.length,
+    prCount,
+    improvedCount,
+    hasRoutinePlan,
+    ...(prevSetsDelta ? { prevSetsDelta } : {}),
+    ...(prevTonnageDelta ? { prevTonnageDelta } : {}),
     durMin: analyzed?.durMin,
     avgHr: analyzed?.avgHr,
     kcal: analyzed?.kcal,

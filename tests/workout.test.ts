@@ -1321,10 +1321,12 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(stepA.advanced).toBe(true);
     expect(toasts.at(-1)).toContain('Superserie → pasa a Face pull');
 
-    // 7. Al marcar serie 1 de B (A ya tiene 1): cierra la ronda y arranca descanso
+    // 7. Al marcar serie 1 de B (A ya tiene 1): cierra la ronda, arranca descanso y vuelve a A
     const stepB = applyToggleLiveSet(stepA.nextLive, 1, 0, (m) => toasts.push(m), 90);
     expect(stepB.nextLive.restUntil).toBeDefined();
-    expect(stepB.nextLive.curIdx).toBe(1);
+    expect(stepB.nextLive.curIdx).toBe(0);
+    expect(stepB.advanced).toBe(true);
+    expect(toasts.at(-1)).toContain('Ronda completada');
 
     // 8. ExerciseCardMenu renderiza "Quitar superserie" si está enlazado y "Enlazar en superserie" si no
     const linkedMenu = renderToString(
@@ -1419,5 +1421,36 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       }),
     );
     expect(summaryHtml).toContain('id="workoutSummaryNote"');
+    expect(summaryHtml).toContain('Resumen de ejercicios');
+    expect(summaryHtml).toContain('Press de banca');
+
+    // Entreno 100% peso corporal (0 kg): muestra Reps totales y delta frente a sesión previa
+    const bwSettings = sanitizeSettings({ routines: { Pull: [{ name: 'Dominadas', sets: 2, reps: 10 }] } });
+    const bwPrevRows = [{
+      id: 'bw-prev-1', sessionId: 's-bw-prev', ts: Date.parse('2026-12-01T10:00:00Z'), date: '2026-12-01',
+      ref: 'name:Dominadas', day: 'Pull', sets: [{ w: 0, r: 8 }, { w: 0, r: 8 }],
+    }];
+    const bwState: State = {
+      ...state,
+      strength: bwPrevRows,
+      settings: bwSettings,
+      analysis: analyze(bwPrevRows, bwSettings),
+    };
+    const bwSummary = buildWorkoutSummary(bwState, {
+      date: '2026-12-09',
+      day: 'Pull',
+      startedAt: Date.now() - 600000,
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Dominadas', done: true, note: '', sets: [{ w: 0, r: 10, done: true }, { w: 0, r: 10, done: true }] }],
+    }, 1);
+    expect(bwSummary.tonnageKg).toBe(0);
+    expect(bwSummary.totalReps).toBe(20);
+    expect(bwSummary.prevVolumeDelta?.label).toContain('+4 reps');
+    expect(bwSummary.exerciseItems?.[0].isPr).toBe(true);
+    const bwHtml = renderToString(h(WorkoutSummaryModal, { summary: bwSummary, onClose: () => {} }));
+    expect(bwHtml).toContain('Reps totales');
+    expect(bwHtml).toContain('20 reps');
+    expect(bwHtml).not.toContain('Kilos movidos');
   });
 });

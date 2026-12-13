@@ -168,7 +168,7 @@ export function ExerciseCard({
         onAddDrop={(si) => actions.addDropSet(curIdx, si)}
         onRemoveSet={(si) => actions.delSet(curIdx, si)}
         onAddSet={() => actions.addSet(curIdx)}
-        onUpdateNote={(note) => actions.updateNote(curIdx, note)}
+        onUpdateNote={(note, finalize) => actions.updateNote(curIdx, note, finalize)}
       />
       <ExerciseHistoryDrawer
         open={historyOpen}

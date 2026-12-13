@@ -92,10 +92,12 @@ export function createLogInputActions(
     updateRest: (ei: number, si: number, raw: string) => setOptionalIntField(ei, si, raw, 'restSec', 1800),
     updateRir: (ei: number, si: number, raw: string) => setOptionalIntField(ei, si, raw, 'rir', 10),
 
-    updateNote(ei: number, note: string) {
+    updateNote(ei: number, note: string, finalize = false) {
       const draft = ensureDraft();
       if (!draft.exercises[ei]) return;
-      saveDraftOnly(mapDraftEx(draft, ei, (ex) => ({ ...ex, note })));
+      const next = mapDraftEx(draft, ei, (ex) => ({ ...ex, note }));
+      if (finalize) commitDraft(next);
+      else saveDraftOnly(next);
     },
   };
 }

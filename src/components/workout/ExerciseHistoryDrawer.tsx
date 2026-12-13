@@ -92,6 +92,7 @@ export function ExerciseHistoryDrawer({
   onClose,
 }: ExerciseHistoryDrawerProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [rendered, setRendered] = useState(open);
   const [tab, setTab] = useState<DrawerTab>('resumen');
   const [metric, setMetric] = useState<MetricKey>('1rm');
   const [range, setRange] = useState<RangeKey>('3m');
@@ -99,6 +100,24 @@ export function ExerciseHistoryDrawer({
   useFocusTrap(dialogRef, open, onClose);
 
   useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    if (!rendered) return;
+    const reduced =
+      typeof window === 'undefined' ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) {
+      setRendered(false);
+      return;
+    }
+    const id = window.setTimeout(() => setRendered(false), 185);
+    return () => window.clearTimeout(id);
+  }, [open, rendered]);
+
+  useEffect(() => {
+    if (!open) return;
     setTab('resumen');
     setMetric('1rm');
     setRange('3m');
@@ -166,7 +185,8 @@ export function ExerciseHistoryDrawer({
     };
   }, [rangeSessions, metric, themeRev]);
 
-  if (!open) return null;
+  if (!open && !rendered) return null;
+  const isClosing = !open && rendered;
 
   return (
     <div
@@ -177,11 +197,11 @@ export function ExerciseHistoryDrawer({
       class="fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end"
     >
       <div
-        class="backdrop-in fixed inset-0 bg-black/60 backdrop-blur-[1px]"
+        class={`${isClosing ? 'backdrop-out' : 'backdrop-in'} fixed inset-0 bg-black/60 backdrop-blur-[1px]`}
         aria-hidden="true"
         onClick={onClose}
       />
-      <div class="relative z-10 toast-in flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl">
+      <div class={`relative z-10 ${isClosing ? 'sheet-drawer-out' : 'sheet-drawer-in'} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}>
         <div class="flex items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5 pb-3">
           <div class="min-w-0">
             <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>

@@ -7,7 +7,7 @@ interface DayRoutineHeaderProps {
   day: string;
   dayColor: string;
   sessCount: number;
-  lastSess?: { date: string; sets: number; durMin?: number; avgHr?: number; maxHr?: number; kcal?: number };
+  lastSess?: { id?: string; date: string; sets: number; durMin?: number; avgHr?: number; maxHr?: number; kcal?: number };
   bounds: DateBounds;
   hasFilter: boolean;
   customRange?: { from?: string; to?: string };
@@ -16,6 +16,8 @@ interface DayRoutineHeaderProps {
   showingExtra: boolean;
   primaryCount: number;
   extraCount: number;
+  onInspectLastSession?: () => void;
+  onOpenAllSessions?: () => void;
   onOpenUnmapped: () => void;
   onToggleOrganize: () => void;
   onOpenLog: () => void;
@@ -30,6 +32,7 @@ interface DayRoutineHeaderProps {
 export function DayRoutineHeader({
   day, dayColor, sessCount, lastSess, bounds, hasFilter, customRange, unmappedCount,
   organizeOpen, showingExtra, primaryCount, extraCount,
+  onInspectLastSession, onOpenAllSessions,
   onOpenUnmapped, onToggleOrganize, onOpenLog, onStartWorkout, onSetScope,
   onSelectRange, onChangeFrom, onChangeTo,
 }: DayRoutineHeaderProps) {
@@ -37,16 +40,44 @@ export function DayRoutineHeader({
     <section class="pb-4 border-b border-white/10 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="space-y-0.5">
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
             <h1 class="text-lg font-extrabold text-white">Rutina {day}</h1>
             <span class="text-xs text-gray-400 tabular-nums">· {sessCount} {sessCount === 1 ? 'sesión' : 'sesiones'}{hasFilter ? ` (${bounds.label})` : ''}</span>
+            {onOpenAllSessions && sessCount > 0 && (
+              <button
+                type="button"
+                class="inline-flex min-h-[44px] sm:min-h-0 items-center text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded px-1 -mx-1"
+                onClick={onOpenAllSessions}
+              >
+                Ver todas →
+              </button>
+            )}
           </div>
-          <p class="text-xs sm:text-sm text-gray-400 tabular-nums">
-            {lastSess
-              ? `Última: ${fmtDate(lastSess.date)} · ${lastSess.sets} ${lastSess.sets === 1 ? 'serie' : 'series'}${lastSess.durMin ? ` · ${Math.round(lastSess.durMin)} min` : ''}${lastSess.avgHr ? ` · Pulso ${lastSess.avgHr}${lastSess.maxHr ? `/${lastSess.maxHr}` : ''} lpm` : ''}${lastSess.kcal ? ` · ${lastSess.kcal} kcal` : ''}`
-              : `Sin sesiones en ${bounds.label}`}
-          </p>
+          {lastSess ? (
+            onInspectLastSession ? (
+              <button
+                type="button"
+                aria-label={`Ver resumen de la última sesión de ${day} (${fmtDate(lastSess.date)})`}
+                class="inline-flex min-h-[44px] sm:min-h-0 flex-wrap items-center gap-x-1.5 rounded-lg px-1 -mx-1 py-0.5 text-left text-xs sm:text-sm text-gray-400 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
+                onClick={onInspectLastSession}
+              >
+                <span>
+                  Última: {fmtDate(lastSess.date)} · {lastSess.sets} {lastSess.sets === 1 ? 'serie' : 'series'}
+                  {lastSess.durMin ? ` · ${Math.round(lastSess.durMin)} min` : ''}
+                  {lastSess.avgHr ? ` · Pulso ${lastSess.avgHr}${lastSess.maxHr ? `/${lastSess.maxHr}` : ''} lpm` : ''}
+                  {lastSess.kcal ? ` · ${lastSess.kcal} kcal` : ''}
+                </span>
+                <span class="font-semibold text-blue-300">Ver resumen →</span>
+              </button>
+            ) : (
+              <p class="text-xs sm:text-sm text-gray-400 tabular-nums">
+                {`Última: ${fmtDate(lastSess.date)} · ${lastSess.sets} ${lastSess.sets === 1 ? 'serie' : 'series'}${lastSess.durMin ? ` · ${Math.round(lastSess.durMin)} min` : ''}${lastSess.avgHr ? ` · Pulso ${lastSess.avgHr}${lastSess.maxHr ? `/${lastSess.maxHr}` : ''} lpm` : ''}${lastSess.kcal ? ` · ${lastSess.kcal} kcal` : ''}`}
+              </p>
+            )
+          ) : (
+            <p class="text-xs sm:text-sm text-gray-400 tabular-nums">{`Sin sesiones en ${bounds.label}`}</p>
+          )}
         </div>
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {unmappedCount > 0 && (

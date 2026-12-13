@@ -18,6 +18,7 @@ import { EmailAuthForm } from '../src/components/settings/EmailAuthForm';
 import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { SetRow } from '../src/components/workout/SetRow';
+import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
 import type { ExStats } from '../src/lib/analysis';
 import { clearCustomAvatar, saveCustomAvatar } from '../src/lib/avatarStorage';
 import type { SetKind, SetRec } from '../src/types';
@@ -675,5 +676,62 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     });
     rerender(<AccountSyncSection state={stateWithoutPhoto} onSync={() => {}} onLogout={() => {}} />);
     expect(getByRole('button', { name: /Subir foto/ })).not.toBeNull();
+  });
+
+  it('WorkoutSetsSection confirma Nota de hoy con Guardar o Enter, pliega el campo y muestra feedback', async () => {
+    function NoteHarness() {
+      const [note, setNote] = useState('');
+      // Simula saveOnly sin re-render hasta finalize=true (igual que workoutSetInputs.updateNote)
+      return (
+        <WorkoutSetsSection
+          exName="Press de banca"
+          sets={[{ w: 80, r: 8, done: false }]}
+          note={note}
+          loadType="external"
+          targetRestSec={90}
+          onStepWeight={() => {}}
+          onWeightChange={() => {}}
+          onStepReps={() => {}}
+          onRepsChange={() => {}}
+          onToggleDone={() => {}}
+          onRirChange={() => {}}
+          onRestChange={() => {}}
+          onSelectKind={() => {}}
+          onAddDrop={() => {}}
+          onRemoveSet={() => {}}
+          onAddSet={() => {}}
+          onUpdateNote={(val, finalize) => {
+            if (finalize) setNote(val);
+          }}
+        />
+      );
+    }
+
+    const { getByLabelText, getByRole } = render(<NoteHarness />);
+    const toggleBtn = getByRole('button', { name: '+ Nota de hoy' });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+
+    const input = getByLabelText('Nota para Press de banca') as HTMLInputElement;
+    fireEvent.input(input, { target: { value: '  Subir 2,5 kg la próxima  ' } });
+    fireEvent.click(getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => {
+      expect(getByRole('status').textContent).toContain('Nota guardada');
+    });
+    const savedBtn = getByRole('button', { name: 'Nota de hoy' });
+    expect(savedBtn.getAttribute('aria-expanded')).toBe('false');
+
+    // Reabrir y confirmar también con Enter
+    fireEvent.click(savedBtn);
+    expect(savedBtn.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(getByLabelText('Nota para Press de banca'), { key: 'Enter' });
+
+    await waitFor(() => {
+      expect(savedBtn.getAttribute('aria-expanded')).toBe('false');
+      expect(getByRole('status').textContent).toContain('Nota guardada');
+    });
   });
 });

@@ -32,7 +32,21 @@ export interface WorkoutSummary {
   exercises: number;
   sets: number;
   tonnageKg: number;
+  totalReps?: number;
+  plannedExercises?: number;
+  prevSetsDelta?: { label: string; tone: 'up' | 'flat' | 'down' };
+  prevVolumeDelta?: { label: string; tone: 'up' | 'flat' | 'down' };
   prNames: string[];
+  exerciseItems?: {
+    name: string;
+    setsSummary: string;
+    setsCount: number;
+    tonnageKg: number;
+    totalReps: number;
+    deltaLabel: string;
+    tone: 'up' | 'flat' | 'down' | 'new';
+    isPr: boolean;
+  }[];
   extraExercises?: { name: string; sets: number; reps: number }[];
 }
 
@@ -108,6 +122,7 @@ export interface State {
   syncJob?: SyncJob;
   lastSync?: number;
   adherenceWeekFilter?: string | null;
+  adherenceRoutineFilter?: string | null;
   adherenceScrollTs?: number;
   busy?: 'ai';
   aiJob?: AiJob;

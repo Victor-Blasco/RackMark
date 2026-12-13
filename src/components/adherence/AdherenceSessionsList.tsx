@@ -15,6 +15,10 @@ interface AdherenceSessionsListProps {
   rangeLabel: string;
   /** Lunes ISO opcional (`YYYY-MM-DD`) cuando se salta desde una semana concreta de `Volumen`. */
   weekFilter?: string | null;
+  /** Filtro de rutina inicial al saltar desde la vista `Rutina`. */
+  initialFilter?: string | null;
+  /** Marca de tiempo que indica un salto nuevo para reaplicar el filtro inicial. */
+  filterTrigger?: number;
   /** Limpia el filtro de semana para volver a mostrar todo el rango. */
   onClearWeekFilter?: () => void;
   /** Abre el modal con desglose por grupo muscular de una sesión de fuerza. */
@@ -33,17 +37,25 @@ export function AdherenceSessionsList({
   filters,
   rangeLabel,
   weekFilter,
+  initialFilter,
+  filterTrigger,
   onClearWeekFilter,
   onInspectSession,
   onOpenStrengthSession,
 }: AdherenceSessionsListProps) {
-  const [filterId, setFilterId] = useState('all');
+  const [filterId, setFilterId] = useState(() =>
+    initialFilter && filters.some((f) => f.id === initialFilter) ? initialFilter : 'all',
+  );
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-    if (weekFilter) setFilterId('all');
-  }, [rangeLabel, weekFilter]);
+    if (weekFilter) {
+      setFilterId('all');
+    } else if (initialFilter && filters.some((f) => f.id === initialFilter)) {
+      setFilterId(initialFilter);
+    }
+  }, [rangeLabel, weekFilter, initialFilter, filterTrigger]);
 
   if (!sessions.length) {
     return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { LoadType, SetKind, SetRec } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -42,7 +42,7 @@ interface WorkoutSetsSectionProps {
   /** Añade una nueva serie al final. */
   onAddSet: () => void;
   /** Actualiza la nota de hoy del ejercicio. */
-  onUpdateNote: (note: string) => void;
+  onUpdateNote: (note: string, finalize?: boolean) => void;
 }
 
 const PILL_BTN =
@@ -75,16 +75,33 @@ export function WorkoutSetsSection({
 }: WorkoutSetsSectionProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
+  const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const noteInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!resetOnExerciseChange) return;
     setShowDetails(false);
     setNoteOpen(Boolean(note.trim()));
+    setNoteFeedback(null);
   }, [exName, resetOnExerciseChange]);
 
-  useEffect(() => {
-    if (note.trim()) setNoteOpen(true);
-  }, [note]);
+  useEffect(() => () => {
+    if (feedbackTimerRef.current != null) window.clearTimeout(feedbackTimerRef.current);
+  }, []);
+
+  const confirmNote = () => {
+    const raw = noteInputRef.current?.value ?? note;
+    const trimmed = raw.trim();
+    onUpdateNote(trimmed, true);
+    setNoteOpen(false);
+    setNoteFeedback(trimmed ? 'Nota guardada' : 'Nota borrada');
+    if (feedbackTimerRef.current != null) window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setNoteFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 2200);
+  };
 
   const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
   const hasNote = Boolean(note.trim());
@@ -170,22 +187,48 @@ export function WorkoutSetsSection({
             <button
               type="button"
               aria-expanded={noteOpen ? 'true' : 'false'}
-              class={`${PILL_BTN} ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              class={`${PILL_BTN} gap-1 ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
               onClick={() => setNoteOpen((v) => !v)}
             >
-              {hasNote ? 'Nota de hoy' : '+ Nota de hoy'}
+              {hasNote && <Icon name="check" className="h-3 w-3 text-emerald-300" />}
+              <span>{hasNote ? 'Nota de hoy' : '+ Nota de hoy'}</span>
             </button>
           </div>
         </div>
+        {noteFeedback && (
+          <p role="status" aria-live="polite" class="state-swap-in flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+            <Icon name="check" className="h-3.5 w-3.5" />
+            <span>{noteFeedback}</span>
+          </p>
+        )}
         <Collapsible open={noteOpen} keepMounted>
-          <input
-            class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            enterKeyHint="done"
-            value={note}
-            placeholder="Nota de hoy (sensaciones, ajustes)…"
-            aria-label={`Nota para ${exName}`}
-            onInput={(e) => onUpdateNote(e.currentTarget.value)}
-          />
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1">
+              <input
+                ref={noteInputRef}
+                class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                enterKeyHint="done"
+                value={note}
+                placeholder="Nota de hoy (sensaciones, ajustes)…"
+                aria-label={`Nota para ${exName}`}
+                onInput={(e) => onUpdateNote(e.currentTarget.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.isComposing) {
+                    e.preventDefault();
+                    confirmNote();
+                  }
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-emeraldGreen/40 text-emerald-300 hover:border-emeraldGreen"
+              onClick={confirmNote}
+            >
+              <Icon name="check" className="h-3.5 w-3.5" />
+              Guardar
+            </button>
+          </div>
         </Collapsible>
       </div>
     </>
