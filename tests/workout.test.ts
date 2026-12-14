@@ -1010,6 +1010,15 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     restAct.startRest(90);
     restAct.adjustRest(15, targetUntil);
     expect(curLive?.restUntil).toBe(targetUntil);
+
+    // Ajuste sincronizado con exactRestUntilMs también reanuda desde estado pausado
+    restAct.togglePauseRest();
+    expect(curLive?.restPausedRemSec).toBeGreaterThan(0);
+    const resumeUntil = Date.now() + 80_000;
+    restAct.adjustRest(15, resumeUntil);
+    expect(curLive?.restPausedRemSec).toBeUndefined();
+    expect(curLive?.restUntil).toBe(resumeUntil);
+
     restAct.adjustRest(-15, Date.now() - 10);
     expect(curLive?.restUntil).toBeUndefined();
 

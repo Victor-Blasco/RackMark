@@ -19,6 +19,7 @@ import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 /**
  * Servicio en primer plano que mantiene la cuenta atrás de descanso en la notificación
@@ -110,6 +111,18 @@ class RestTimerService : Service() {
 
             ACTION_PAUSE -> {
                 val remSec = intent.getIntExtra(EXTRA_REM_SEC, 0)
+                if (remSec <= 0) {
+                    currentUntilMs = 0L
+                    lastNotifiedElapsedSec = -1
+                    cancelPendingActionNotify()
+                    cancelPendingAlarmSchedule()
+                    cancelTimers()
+                    cancelAlarm(this)
+                    clearDoneNotification(this)
+                    stopForegroundCompat()
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 val exName = intent.getStringExtra(EXTRA_EXERCISE) ?: "Descanso"
                 val routine = intent.getStringExtra(EXTRA_ROUTINE) ?: ""
                 val accent = intent.getStringExtra(EXTRA_ACCENT_COLOR) ?: DEFAULT_ACCENT_HEX
@@ -129,6 +142,7 @@ class RestTimerService : Service() {
                 cancelPendingAlarmSchedule()
                 cancelTimers()
                 cancelAlarm(this)
+                clearDoneNotification(this)
                 postOngoingForegroundOrNotify(buildPausedNotification(remSec, exName, routine, accent, nextSetText))
             }
 
@@ -147,18 +161,6 @@ class RestTimerService : Service() {
                 stopForegroundCompat()
                 stopSelf()
                 RestTimerPlugin.emitAction("skip", 0, context = this)
-            }
-
-            ACTION_CANCEL -> {
-                currentUntilMs = 0L
-                lastNotifiedElapsedSec = -1
-                cancelPendingActionNotify()
-                cancelPendingAlarmSchedule()
-                cancelTimers()
-                cancelAlarm(this)
-                clearDoneNotification(this)
-                stopForegroundCompat()
-                stopSelf()
             }
         }
         return START_NOT_STICKY
@@ -495,7 +497,7 @@ class RestTimerService : Service() {
         val colorInt = parseColorSafe(accentColor)
         val min = remSec / 60
         val sec = remSec % 60
-        val label = String.format("%d:%02d", min, sec)
+        val label = String.format(Locale.ROOT, "%d:%02d", min, sec)
         val pausedText = if (nextSetText.isNotBlank()) "Quedan $label · $nextSetText" else "Quedan $label"
         if (Build.VERSION.SDK_INT >= 36) {
             val total = maxOf(currentTotalSec, remSec).coerceAtLeast(1)
@@ -562,7 +564,6 @@ class RestTimerService : Service() {
 
         const val ACTION_START = "app.rackmark.gym.action.REST_START"
         const val ACTION_PAUSE = "app.rackmark.gym.action.REST_PAUSE"
-        const val ACTION_CANCEL = "app.rackmark.gym.action.REST_CANCEL"
         const val ACTION_NOTIF_MINUS15 = "app.rackmark.gym.action.REST_MINUS15"
         const val ACTION_NOTIF_PLUS15 = "app.rackmark.gym.action.REST_PLUS15"
         const val ACTION_NOTIF_SKIP = "app.rackmark.gym.action.REST_SKIP"
@@ -723,6 +724,7 @@ class RestTimerService : Service() {
             mgr?.notify(DONE_NOTIF_ID, notif)
         }
 
+        @Synchronized
         private fun ensureChannels(context: Context) {
             if (channelsEnsured || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return

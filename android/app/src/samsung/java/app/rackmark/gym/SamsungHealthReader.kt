@@ -31,7 +31,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -98,10 +100,16 @@ object SamsungHealthReader : SamsungHealthBridge {
         val prevSyncAt = lastSyncAt(context)
         val isIncremental = !forceFull && prevSyncAt != null && prevSyncAt > 0L
 
-        val result = if (isIncremental) {
-            readIncremental(store, prevSyncAt!!, Instant.ofEpochMilli(syncStartedAtMs))
+        val nowInstant = Instant.ofEpochMilli(syncStartedAtMs)
+        val result = if (isIncremental && prevSyncAt!! < syncStartedAtMs) {
+            try {
+                readIncremental(store, prevSyncAt, nowInstant)
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                readFull(store, days, nowInstant)
+            }
         } else {
-            readFull(store, days, Instant.ofEpochMilli(syncStartedAtMs))
+            readFull(store, days, nowInstant)
         }
 
         prefs(context).edit().putLong(KEY_SH_LAST_SYNC_AT, syncStartedAtMs).apply()
@@ -110,11 +118,11 @@ object SamsungHealthReader : SamsungHealthBridge {
 
     private suspend fun readFull(store: HealthDataStore, days: Int, endInstant: Instant): JSObject = coroutineScope {
         val safeDays = days.coerceIn(1, 90).toLong()
-        val startInstant = endInstant.minus(Duration.ofDays(safeDays))
         val zone = ZoneId.systemDefault()
-        val startLocal = LocalDateTime.ofInstant(startInstant, zone)
+        val startDate = LocalDate.now(zone).minusDays(safeDays)
+        val startLocal = startDate.atStartOfDay()
+        val startInstant = startLocal.atZone(zone).toInstant()
         val endLocal = LocalDateTime.ofInstant(endInstant, zone)
-        val startDate = startLocal.toLocalDate()
         val endDate = endLocal.toLocalDate()
 
         val bodyDeferred = async {
@@ -127,7 +135,7 @@ object SamsungHealthReader : SamsungHealthBridge {
             }
         }
         val energyDeferred = async {
-            runCatching {
+            try {
                 readPaged(store) { token ->
                     DataTypes.ENERGY_SCORE.readDataRequestBuilder
                         .setLocalDateFilter(LocalDateFilter.of(startDate, endDate))
@@ -135,7 +143,10 @@ object SamsungHealthReader : SamsungHealthBridge {
                         .apply { if (token != null) setPageToken(token) }
                         .build()
                 }
-            }.getOrDefault(emptyList())
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                emptyList()
+            }
         }
         val sleepDeferred = async {
             readPaged(store) { token ->
@@ -186,7 +197,12 @@ object SamsungHealthReader : SamsungHealthBridge {
 
         val bodyChangesDef = async { readAllChanges(store, DataTypes.BODY_COMPOSITION, changeFilter) }
         val energyChangesDef = async {
-            runCatching { readAllChanges(store, DataTypes.ENERGY_SCORE, changeFilter) }.getOrDefault(emptyList())
+            try {
+                readAllChanges(store, DataTypes.ENERGY_SCORE, changeFilter)
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                emptyList()
+            }
         }
         val sleepChangesDef = async { readAllChanges(store, DataTypes.SLEEP, changeFilter) }
         val exerciseChangesDef = async { readAllChanges(store, DataTypes.EXERCISE, changeFilter) }
@@ -326,7 +342,7 @@ object SamsungHealthReader : SamsungHealthBridge {
             sleepRanges.entries.map { (wakeDate, range) ->
                 async {
                     semaphore.withPermit {
-                        val pts = runCatching {
+                        val pts = try {
                             readPaged(store) { token ->
                                 DataTypes.HEART_RATE.readDataRequestBuilder
                                     .setInstantTimeFilter(InstantTimeFilter.of(range.first, range.second))
@@ -334,7 +350,10 @@ object SamsungHealthReader : SamsungHealthBridge {
                                     .apply { if (token != null) setPageToken(token) }
                                     .build()
                             }
-                        }.getOrDefault(emptyList())
+                        } catch (err: Exception) {
+                            if (err is CancellationException) throw err
+                            emptyList()
+                        }
                         val samples = pts.flatMap { pt ->
                             val series = pt.getValue(DataType.HeartRateType.SERIES_DATA).orEmpty()
                             if (series.isNotEmpty()) {
@@ -364,8 +383,12 @@ object SamsungHealthReader : SamsungHealthBridge {
             if (SamsungHealthMapper.isStrengthExercise(typeName)) continue
 
             val start = firstSess?.startTime ?: pt.startTime
-            val end = firstSess?.endTime ?: pt.endTime ?: start
-            val totalSec = firstSess?.duration?.seconds ?: Duration.between(start, end).seconds
+            val end = sessions.maxOfOrNull { it.endTime } ?: pt.endTime ?: start
+            val totalSec = if (sessions.isNotEmpty()) {
+                sessions.sumOf { it.duration?.seconds ?: Duration.between(it.startTime, it.endTime).seconds }
+            } else {
+                Duration.between(start, end).seconds
+            }
             val durMin = SamsungHealthMapper.round1(totalSec / 60.0)
             if (durMin <= 0.0) continue
 
@@ -465,7 +488,7 @@ object SamsungHealthReader : SamsungHealthBridge {
 
     private fun toLocalTimeHHMM(instant: Instant, offset: ZoneOffset?): String {
         val zone = offset ?: ZoneId.systemDefault()
-        return instant.atZone(zone).toLocalTime().let { String.format("%02d:%02d", it.hour, it.minute) }
+        return instant.atZone(zone).toLocalTime().let { String.format(Locale.ROOT, "%02d:%02d", it.hour, it.minute) }
     }
 
     private fun prefs(context: Context) =

@@ -24,16 +24,27 @@ export function useScrollFade<T extends HTMLElement = HTMLDivElement>(deps: unkn
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const update = () => syncFadeAttributes(el);
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      syncFadeAttributes(el);
+    };
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(update);
+    };
     update();
-    el.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
-    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null;
+    el.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(scheduleUpdate) : null;
     ro?.observe(el);
-    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    for (const child of Array.from(el.children)) {
+      ro?.observe(child);
+    }
     return () => {
-      el.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      if (rafId) cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
       ro?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

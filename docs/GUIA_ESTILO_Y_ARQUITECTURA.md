@@ -40,7 +40,7 @@ El usuario distingue explícitamente entre entrenar **ahora mismo** y registrar 
    - Muestra **un solo ejercicio a la vez**, evitando listados largos o sliders horizontales que dispersen la atención.
    - Etiquetas explícitas sobre los campos numéricos (`Peso (kg)` y `Reps`) para evitar dudas con el cansancio del entrenamiento.
    - Temporizador de descanso automático configurable (`60s`, `90s`, `120s`, `180s`) disparado al completar serie, con avance natural hacia las series y el siguiente ejercicio (`src/store/workoutActions.ts`).
-   - **Comportamiento en segundo plano / bloqueo de pantalla:** `useRestTimer.ts` calcula el tiempo restante contra la marca epoch objetivo (`restUntil - Date.now()`), por lo que nunca pierde la cuenta ni deriva al suspenderse o desbloquear el móvil. Cuando expira en primer plano, dispara aviso sonoro (`AudioContext`), vibración breve (`navigator.vibrate([40, 40, 40])`) y `toast` si el usuario salió a otra pestaña. Actualmente no usa Screen Wake Lock ni Notifications API cuando la pantalla permanece apagada (ver hoja de ruta §5.4).
+   - **Comportamiento en segundo plano / bloqueo de pantalla:** `useRestTimer.ts` calcula el tiempo restante contra la marca epoch objetivo (`restUntil - Date.now()`), por lo que nunca pierde la cuenta ni deriva al suspenderse o desbloquear el móvil. Cuando expira en primer plano, dispara aviso sonoro (`AudioContext`), vibración breve (`navigator.vibrate([40, 40, 40])`) y `toast` si el usuario salió a otra pestaña. En **Android nativo (Capacitor)**, `src/lib/nativeBridge.ts` sincroniza el estado con `RestTimerPlugin` / `RestTimerService` + `RestTimerAlarmReceiver` para mantener una notificación persistente con cuenta atrás (con soporte Live Updates en Android 16+, botones `-15s`, `+15s` y `Omitir`, y alarma exacta al llegar a `0:00`). En Web/PWA sigue sin usar Screen Wake Lock ni push en segundo plano (ver hoja de ruta §5.4).
    - Flexibilidad real de gimnasio: permitir **añadir/quitar series**, **cambiar el ejercicio por otro** o **añadir un ejercicio adicional** sobre la marcha sin salir de la sesión.
    - Selector de ejercicios mediante **menú tipo hamburguesa animado** (`#live-ex-menu-wrap` / `#live-ex-menu`) con vista rápida de objetivo (`Obj SxR`), historial resumido y acceso a añadir ejercicio.
 2. **Modo `Registrar hecho` (`src/views/LogWorkoutView.tsx`):**
@@ -221,14 +221,14 @@ cuando proporcione una experiencia más accesible y suficiente para el caso.
 ```text
 src/types.ts  (contratos de dominio puros, cero dependencias de runtime)
     ▲
-    ├── src/lib/*         (db, sync, firebase, samsung, samsungWorker, measures, analysis, ai, seed)
+    ├── src/lib/*         (db, sync, firebase, nativeBridge, samsung, samsungWorker, measures, analysis, ai, seed)
     │       ▲             · PROHIBIDO importar UI o tocar el DOM
     │       │
-    ├── src/app/*         (context, syncController)
+    ├── src/app/*         (context, syncController, aiController)
     │       ▲             · Infraestructura de borradores, auth, sync y orquestación de trabajos
     │       │
     ├── src/store/* &     (types, navigation, appStore, *Selectors, *ChartConfigs, *Actions,
-    │   src/hooks/*        useRestTimer, useFocusTrap)
+    │   src/hooks/*        useRestTimer, useFocusTrap, useScrollFade)
     │       ▲             · Estado tipado (ActiveModal unificado), selectores puros, cero acceso al DOM
     │       │
     ├── src/components/*  (common/, layout/, modals/, home/, day/, log/, plan/, workout/, body/, calc/, settings/)
@@ -242,6 +242,10 @@ src/types.ts  (contratos de dominio puros, cero dependencias de runtime)
   - `src/lib/ai.ts` se importa dinámicamente bajo demanda en `src/main.ts` para no penalizar el arranque inicial.
   - La descompresión e importación pesada de Samsung Health (`fflate` + `papaparse`) se ejecuta en `src/lib/samsungWorker.ts` fuera del hilo principal.
   - En `vite.config.ts`, `rolldownOptions.codeSplitting` separa `firebase-firestore`, `firebase-auth` y `charts`.
+- **Capa nativa Android (`android/app/src/`):**
+  - `MainActivity`, `GoogleAuthPlugin` (Credential Manager), `AppCheckInstaller` (`debug` / `release` con Play Integrity) y `NativeAppCheckPlugin`.
+  - `RestTimerPlugin`, `RestTimerService` y `RestTimerAlarmReceiver` para la notificación persistente de descanso y alarma exacta.
+  - `HealthSyncPlugin`, `HealthConnectReader` (lectura incremental por `ChangesToken` y respaldo por ventana), `SamsungHealthReader` (flavor `samsung`, aislado tras `HealthSourceReader`) y `PrivacyRationaleActivity`.
 
 ### 4.2 Capas de Persistencia y Sincronización
 
@@ -306,6 +310,10 @@ npm test
 
 # Comprobación estricta de tipos TypeScript + bundle de producción (tsc --noEmit && vite build)
 npm run build
+
+# Sincronización y verificación Android nativa (cuando haya cambios en android/ o en el puente Capacitor)
+npx cap sync android
+./android/gradlew -p android testDebugUnitTest assembleDebug --no-daemon
 ```
 
 Cobertura mínima verificada en `tests/`:
@@ -327,6 +335,6 @@ Los bloques de refactorización de auditoría v2 y migración a Preact han queda
 ### 5.4 Hoja de Ruta Pendiente
 
 1. **Retirada definitiva de `geminiKey` en `firestore.rules`:** eliminar la clave legacy opcional de `isValidSettingsPayload` (mediante el subagente `firestore-rules-author`) tras completar la migración de cuentas antiguas.
-2. **Descanso con pantalla bloqueada en móvil:** evaluar **Screen Wake Lock API** opcional durante sesiones `En vivo` y/o notificación local cuando el Service Worker o la app vuelve de segundo plano al vencer `restUntil`.
+2. **Descanso con pantalla bloqueada en Web/PWA:** resuelto en Android nativo mediante `RestTimerService`; en navegador móvil queda pendiente evaluar **Screen Wake Lock API** opcional durante sesiones `En vivo` o aviso al volver de segundo plano.
 3. **Auditoría automática de accesibilidad:** incorporar chequeos automatizados (`axe-core`) sobre vistas clave en verificación E2E/CI para validar contraste y roles ARIA de forma continua.
 4. **Soporte opcional de unidades (`lb`):** valorar selector de unidad visual manteniendo `kg` como unidad canónica almacenada en IndexedDB y Cloud Firestore.

@@ -58,8 +58,10 @@ export function createAiController(deps: AiControllerDeps): AiController {
       }
       S.aiJob = running;
       deps.render();
+      const expectedUid = S.user?.uid;
       const { generateAnalysisFromPayload } = await import('../lib/ai');
       const result = await generateAnalysisFromPayload(running.payload, running.tone);
+      if (S.demoMode || S.user?.uid !== expectedUid) return;
       const nextSettings = sanitizeSettings({ ...S.settings, ai: result });
       await saveSettings(nextSettings);
       S.settings = nextSettings;
@@ -103,7 +105,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
     if (aiResumeAttempted || deps.state.demoMode || !deps.state.user?.emailVerified || aiLocked || deps.state.busy) return;
     aiResumeAttempted = true;
     const job = await loadAiJob();
-    if (!job) return;
+    if (!job || deps.state.demoMode || !deps.state.user?.emailVerified || aiLocked || deps.state.busy) return;
     const age = Date.now() - job.updatedAt;
     if (job.status === 'completed') {
       await clearAiJob();
@@ -125,6 +127,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       deps.render();
       return;
     }
+    if (!(await hasAvailableQuota(deps.state.user.uid))) return;
     lastAiAt = Date.now();
     await runAiJob(job);
   }

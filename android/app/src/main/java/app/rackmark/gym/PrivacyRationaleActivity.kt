@@ -5,19 +5,27 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /** Pantalla explicativa obligatoria de privacidad requerida por Health Connect. */
 class PrivacyRationaleActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         val pad = (24 * resources.displayMetrics.density).toInt()
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#0A0D0E"))
+            isFillViewport = true
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#0A0D0E"))
-            setPadding(pad, pad * 2, pad, pad)
+            setPadding(pad, pad, pad, pad)
             gravity = Gravity.TOP
         }
 
@@ -46,6 +54,12 @@ class PrivacyRationaleActivity : AppCompatActivity() {
         root.addView(title)
         root.addView(body)
         root.addView(closeBtn, btnParams)
-        setContentView(root)
+        scroll.addView(root)
+        ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        setContentView(scroll)
     }
 }

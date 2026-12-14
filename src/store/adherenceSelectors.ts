@@ -73,12 +73,12 @@ export function buildAdherenceViewModel(state: State) {
     .filter((w) => inRange(w.date, effBounds))
     .sort((a, b) => a.date.localeCompare(b.date));
   const wellStats = summarizeWellbeingStats(wellScope);
-  const hasSleepHours = wellScope.some((w) => w.sleepMin != null);
-  const hasEnergy = wellScope.some((w) => w.energyScore != null);
-  const hasRhr = !hasEnergy && wellScope.some((w) => w.rhr != null);
+  const hasSleepHours = wellScope.some((w) => w.sleepMin != null && w.sleepMin > 0);
+  const hasEnergy = wellScope.some((w) => w.energyScore != null && w.energyScore > 0);
+  const hasRhr = !hasEnergy && wellScope.some((w) => w.rhr != null && w.rhr > 0);
   const hasSecondary = hasEnergy || hasRhr;
   const hasSleep = hasSleepHours || hasSecondary;
-  const hasSteps = wellScope.some((w) => w.steps != null);
+  const hasSteps = wellScope.some((w) => w.steps != null && w.steps > 0);
   const accent = chartAccentColor();
 
   const sleepDatasets: ChartConfiguration<'line'>['data']['datasets'] = [];
@@ -107,7 +107,7 @@ export function buildAdherenceViewModel(state: State) {
     }
   }
   if (hasSecondary) {
-    const secColor = hasSleepHours ? '#94A3A8' : chartAccentColor();
+    const secColor = hasSleepHours ? '#94A3A8' : accent;
     sleepDatasets.push({
       label: hasEnergy ? 'Energy Score' : 'FC reposo (lpm)',
       data: wellScope.map((w) => (hasEnergy ? w.energyScore ?? null : w.rhr ?? null)),

@@ -5,7 +5,7 @@
 <h1 align="center">RackMark</h1>
 
 <p align="center">
-  Cuaderno de entrenamiento de fuerza, análisis de progresión y seguimiento físico (PWA offline-first).<br />
+  Cuaderno de entrenamiento de fuerza, análisis de progresión y seguimiento físico (PWA offline-first y Android nativo).<br />
   <a href="https://rackmark.web.app/?demo=1"><strong>Probar demo interactiva (sin registro)</strong></a> ·
   <a href="https://rackmark.web.app">App en producción</a>
 </p>
@@ -58,14 +58,14 @@
 
 ## Funcionalidades principales
 
-- **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, cronómetro de descanso manual/automático, notas por sesión o fijas y resumen al completar.
+- **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, cronómetro de descanso manual/automático (con notificación persistente, acciones `-15s` / `+15s` / `Omitir`, soporte Live Updates en Android 16+ y alarma exacta en la app Android), notas por sesión o fijas y resumen al completar.
 - **Análisis de fuerza y progresión:** cálculo de 1RM estimado (Epley), detección automática de récords, progresión o estancamiento y sugerencias de carga.
 - **Volumen semanal efectivo:** reparto por grupo muscular (principal `1`, secundario `0,5`) frente a rangos óptimos según disponibilidad.
-- **Adherencia y bienestar:** calendario mensual, rachas, cardio, sueño, HRV y pasos diarios con importación directa de archivos ZIP/CSV de **Samsung Health**.
+- **Adherencia y bienestar:** calendario mensual, rachas, cardio, sueño, FC en reposo, Energy Score y pasos diarios con importación de archivos ZIP/CSV de **Samsung Health** y sincronización directa en Android con **Health Connect** (y **Samsung Health Data SDK** opcional).
 - **Cuerpo y calculadoras:** evolución de peso con media móvil de 7 días, composición corporal, perímetros, importación/plantilla CSV y planificador calórico/macros (Katch-McArdle).
 - **Planificación:** rutinas personalizables (Push/Pull/Leg, Torso/Pierna, Full Body, Weider o propias), catálogo muscular, fusión de ejercicios duplicados y fases de entrenamiento.
-- **Coach IA (opcional):** análisis periódico mediante Firebase AI Logic (Gemini) en modo sencillo o técnico.
-- **Offline-first + Nube:** persistencia local en IndexedDB con sincronización bidireccional en Cloud Firestore e inicio de sesión con Google.
+- **Coach IA (opcional):** análisis periódico mediante Firebase AI Logic (Gemini) protegido con Firebase App Check.
+- **Offline-first + Nube:** persistencia local en IndexedDB con sincronización bidireccional en Cloud Firestore e inicio de sesión con Google (incluyendo Android Credential Manager en nativo).
 
 ## Arquitectura
 
@@ -77,6 +77,7 @@ flowchart LR
   Sync <--> Firestore["Cloud Firestore (por UID)"]
   Store --> Worker["Web Worker (fflate + papaparse)"]
   Store -.-> AI["Firebase AI Logic (Gemini, import dinámico)"]
+  Store -.-> Native["Capacitor Bridge (Android: RestTimer, HealthSync, GoogleAuth, AppCheck)"]
 ```
 
 ## Decisiones técnicas
@@ -90,8 +91,9 @@ flowchart LR
 
 - **Frontend:** Preact, TypeScript, Tailwind CSS, Chart.js, Phosphor Icons
 - **Build y PWA:** Vite, `vite-plugin-pwa` (Workbox)
-- **Datos y nube:** IndexedDB, Web Worker (`fflate` + `papaparse`), Firebase Auth, Cloud Firestore y Firebase AI Logic
-- **Tests:** Vitest + `preact-render-to-string`
+- **Android nativo:** Capacitor (`@capacitor/core`, `@capacitor/android`), Kotlin, Credential Manager, Health Connect y Samsung Health Data SDK (flavor `samsung` opcional)
+- **Datos y nube:** IndexedDB, Web Worker (`fflate` + `papaparse`), Firebase Auth, Cloud Firestore, Firebase App Check y Firebase AI Logic
+- **Tests:** Vitest + `preact-render-to-string`, JUnit (Android)
 
 ## Desarrollo local
 
@@ -115,6 +117,21 @@ npm run lint     # Linter estático (Biome)
 npm test         # Suite de tests (Vitest)
 npm run build    # Comprobación de tipos (tsc --noEmit) + build de producción en dist/
 npm run preview  # Previsualización local del build
+```
+
+## App Android (Capacitor)
+
+Requisitos adicionales: JDK 21, Android SDK (`compileSdk 37`, `minSdk 26`), `android/app/google-services.json` y `VITE_GOOGLE_WEB_CLIENT_ID` en `.env.local` para Google Sign-In nativo.
+
+El módulo `android/` define dos *product flavors*:
+
+- `standard`: build base con Health Connect, descanso nativo (`RestTimerService`), Credential Manager y App Check (`Debug` / `Play Integrity`).
+- `samsung`: añade lectura directa con el **Samsung Health Data SDK** si se coloca el `.aar` en `android/app/libs/` (excluido de Git).
+
+```bash
+npm run build
+npx cap sync android
+./android/gradlew -p android testDebugUnitTest assembleDebug --no-daemon
 ```
 
 ## Despliegue en Firebase Hosting

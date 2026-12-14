@@ -35,7 +35,7 @@ export function DataImportSection({
   onExportBackup,
   onExportStrengthCsv,
 }: DataImportSectionProps) {
-  const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | 'native' | null>(null);
+  const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | 'health_connect' | 'samsung_sdk' | null>(null);
   const [nativeStatus, setNativeStatus] = useState<NativeHealthStatus | null>(null);
   const mountedRef = useRef(true);
   const isAndroid = isNativeAndroid();
@@ -60,7 +60,7 @@ export function DataImportSection({
 
   const handleNativeSync = (source: NativeHealthSource, full = false) => {
     if (!onSyncNativeHealth) return;
-    setImportingKind('native');
+    setImportingKind(source);
     void onSyncNativeHealth(source, 30, full).finally(() => {
       if (!mountedRef.current) return;
       setImportingKind(null);
@@ -103,8 +103,8 @@ export function DataImportSection({
                 disabled={busy || nativeStatus?.healthConnectAvailable === false}
                 onClick={() => handleNativeSync('health_connect', false)}
               >
-                <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-                {importingKind === 'native' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
+                <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'health_connect' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                {importingKind === 'health_connect' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
               </button>
               {nativeStatus?.hasChangesToken && (
                 <button
@@ -125,8 +125,8 @@ export function DataImportSection({
                   disabled={busy}
                   onClick={() => handleNativeSync('samsung_sdk', false)}
                 >
-                  <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-                  Samsung Health SDK (BIA + Energy)
+                  <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'samsung_sdk' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                  {importingKind === 'samsung_sdk' ? 'Sincronizando…' : 'Samsung Health SDK (BIA + Energy)'}
                 </button>
                 {nativeStatus.hasSamsungChangesToken && (
                   <button

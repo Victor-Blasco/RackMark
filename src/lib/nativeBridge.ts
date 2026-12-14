@@ -87,20 +87,17 @@ let lastRestKey = 'idle';
 let adoptedNativeUntilMs: number | null = null;
 let adoptedNativeContextKey = '';
 
-function resolveThemeAccent(settings?: Settings): string {
-  const isLight =
-    typeof document !== 'undefined'
-      ? document.documentElement.dataset.theme === 'light'
-      : settings?.theme === 'light';
-  return isLight ? '#0F766E' : '#2DD4BF';
+function resolveThemeAccent(settings?: Settings, accentColor?: string): string {
+  if (accentColor) return accentColor;
+  return settings?.theme === 'light' ? '#0F766E' : '#2DD4BF';
 }
 
-function buildRestContextSnapshot(live?: LiveWorkout, settings?: Settings) {
+function buildRestContextSnapshot(live?: LiveWorkout, settings?: Settings, accentColor?: string) {
   const routineName = live?.day ?? '';
-  const accentColor = resolveThemeAccent(settings);
+  const resolvedAccent = resolveThemeAccent(settings, accentColor);
   const { exerciseName, nextSetText, finishedText } = resolveRestNotificationContext(live);
-  const ctxKey = `${exerciseName}:${routineName}:${accentColor}:${nextSetText}:${finishedText}`;
-  return { routineName, accentColor, exerciseName, nextSetText, finishedText, ctxKey };
+  const ctxKey = `${exerciseName}:${routineName}:${resolvedAccent}:${nextSetText}:${finishedText}`;
+  return { routineName, accentColor: resolvedAccent, exerciseName, nextSetText, finishedText, ctxKey };
 }
 
 /** Resuelve ejercicio objetivo, subtítulo de siguiente serie y texto final de la notificación de descanso. */
@@ -160,10 +157,14 @@ export function resolveRestNotificationContext(live?: LiveWorkout): {
  * Sincroniza la notificación persistente y alarma exacta de descanso en Android
  * sin duplicar llamadas cuando cambian otros campos de la sesión en vivo.
  */
-export function syncNativeRestTimer(live?: LiveWorkout, settings?: Settings): void {
+export function syncNativeRestTimer(
+  live?: LiveWorkout,
+  settings?: Settings,
+  themeAccentColor?: string,
+): void {
   if (!isNativeAndroid()) return;
   const { routineName, accentColor, exerciseName, nextSetText, finishedText, ctxKey } =
-    buildRestContextSnapshot(live, settings);
+    buildRestContextSnapshot(live, settings, themeAccentColor);
 
   if (live?.restPausedRemSec != null && live.restPausedRemSec > 0) {
     adoptedNativeUntilMs = null;
@@ -225,6 +226,7 @@ export function markNativeRestTimerFromAction(
   event: RestTimerActionEvent,
   live?: LiveWorkout,
   settings?: Settings,
+  themeAccentColor?: string,
 ): void {
   if (event.type === 'skip' || (event.type === 'adjust' && event.completed)) {
     lastRestKey = 'idle';
@@ -233,7 +235,7 @@ export function markNativeRestTimerFromAction(
     return;
   }
   if (event.type === 'adjust' && event.restUntilMs != null && event.restUntilMs > 0) {
-    const { ctxKey } = buildRestContextSnapshot(live, settings);
+    const { ctxKey } = buildRestContextSnapshot(live, settings, themeAccentColor);
     adoptedNativeUntilMs = event.restUntilMs;
     adoptedNativeContextKey = ctxKey;
   }

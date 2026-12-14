@@ -35,6 +35,7 @@ import java.time.Period
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -275,7 +276,14 @@ object HealthConnectReader {
         var rawChangeCount = 0
 
         do {
-            val resp = client.getChanges(nextToken)
+            val resp = try {
+                client.getChanges(nextToken)
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                prefs(context).edit().remove(KEY_CHANGES_TOKEN).apply()
+                Log.w("HealthConnectReader", "mode=incremental getChanges failed -> fallback_full: ${err.message}")
+                return readFullPayload(context, client, fallbackDays, reason = "changes_error")
+            }
             if (resp.changesTokenExpired) {
                 prefs(context).edit().remove(KEY_CHANGES_TOKEN).apply()
                 Log.i("HealthConnectReader", "mode=incremental changesTokenExpired=true -> fallback_full")
@@ -542,31 +550,37 @@ object HealthConnectReader {
             validSessions.map { sess ->
                 async {
                     semaphore.withPermit {
-                        val durMin = ((Duration.between(sess.startTime, sess.endTime).seconds / 60.0) * 10.0).roundToInt() / 10.0
-                        if (durMin <= 0.0) return@withPermit null
-                        val agg = client.aggregate(
-                            AggregateRequest(
-                                metrics = setOf(
-                                    DistanceRecord.DISTANCE_TOTAL,
-                                    TotalCaloriesBurnedRecord.ENERGY_TOTAL,
-                                    HeartRateRecord.BPM_AVG,
+                        try {
+                            val durMin = ((Duration.between(sess.startTime, sess.endTime).seconds / 60.0) * 10.0).roundToInt() / 10.0
+                            if (durMin <= 0.0) return@withPermit null
+                            val agg = client.aggregate(
+                                AggregateRequest(
+                                    metrics = setOf(
+                                        DistanceRecord.DISTANCE_TOTAL,
+                                        TotalCaloriesBurnedRecord.ENERGY_TOTAL,
+                                        HeartRateRecord.BPM_AVG,
+                                    ),
+                                    timeRangeFilter = TimeRangeFilter.between(sess.startTime, sess.endTime),
                                 ),
-                                timeRangeFilter = TimeRangeFilter.between(sess.startTime, sess.endTime),
-                            ),
-                        )
-                        val distMeters = agg[DistanceRecord.DISTANCE_TOTAL]?.inMeters ?: 0.0
-                        val kcal = agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories ?: 0.0
-                        val avgHr = agg[HeartRateRecord.BPM_AVG] ?: 0L
+                            )
+                            val distMeters = agg[DistanceRecord.DISTANCE_TOTAL]?.inMeters ?: 0.0
+                            val kcal = agg[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories ?: 0.0
+                            val avgHr = agg[HeartRateRecord.BPM_AVG] ?: 0L
 
-                        JSObject()
-                            .put("id", "hc:${sess.metadata.id}")
-                            .put("ts", sess.startTime.toEpochMilli())
-                            .put("date", HealthConnectMapper.toLocalDate(sess.startTime, sess.startZoneOffset))
-                            .put("type", HealthConnectMapper.toRackMarkCardioType(sess.exerciseType))
-                            .put("durMin", durMin)
-                            .put("distKm", ((distMeters / 1000.0) * 100.0).roundToInt() / 100.0)
-                            .put("avgHr", avgHr.toInt())
-                            .put("kcal", kcal.roundToInt())
+                            JSObject()
+                                .put("id", "hc:${sess.metadata.id}")
+                                .put("ts", sess.startTime.toEpochMilli())
+                                .put("date", HealthConnectMapper.toLocalDate(sess.startTime, sess.startZoneOffset))
+                                .put("type", HealthConnectMapper.toRackMarkCardioType(sess.exerciseType))
+                                .put("durMin", durMin)
+                                .put("distKm", ((distMeters / 1000.0) * 100.0).roundToInt() / 100.0)
+                                .put("avgHr", avgHr.toInt())
+                                .put("kcal", kcal.roundToInt())
+                        } catch (err: Exception) {
+                            if (err is CancellationException) throw err
+                            Log.w("HealthConnectReader", "Error agregando sesión cardio ${sess.metadata.id}: ${err.message}")
+                            null
+                        }
                     }
                 }
             }.awaitAll()

@@ -1,6 +1,6 @@
 import { renderToString } from 'preact-render-to-string';
 import { h } from 'preact';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import {
   isNativeAndroid,
@@ -137,8 +137,89 @@ describe('Capacitor native bridge & Android health merge', () => {
       finishedText: 'Toca empezar Aperturas en máquina',
     });
 
-    markNativeRestTimerFromAction({ type: 'adjust', deltaSec: 15, restUntilMs: 99_999, totalSec: 105 }, base);
-    markNativeRestTimerFromAction({ type: 'skip' }, base);
     resetNativeRestTimerCache();
+  });
+
+  it('evita reenvíos redundantes tras markNativeRestTimerFromAction en Android nativo', async () => {
+    const restTimerMock = {
+      start: vi.fn().mockResolvedValue(undefined),
+      pause: vi.fn().mockResolvedValue(undefined),
+      cancel: vi.fn().mockResolvedValue(undefined),
+      addListener: vi.fn().mockResolvedValue({ remove: vi.fn().mockResolvedValue(undefined) }),
+    };
+
+    vi.resetModules();
+    vi.doMock('@capacitor/core', async () => {
+      const actual = await vi.importActual<typeof import('@capacitor/core')>('@capacitor/core');
+      return {
+        ...actual,
+        Capacitor: {
+          ...actual.Capacitor,
+          isNativePlatform: () => true,
+          getPlatform: () => 'android',
+        },
+        registerPlugin: (name: string) =>
+          name === 'RestTimer' ? restTimerMock : {},
+      };
+    });
+
+    try {
+      const bridge = await import('../src/lib/nativeBridge');
+      bridge.resetNativeRestTimerCache();
+      expect(bridge.isNativeAndroid()).toBe(true);
+
+      const initialUntil = Date.now() + 90_000;
+      const adjustedUntil = initialUntil + 15_000;
+      const live = {
+        date: '2026-12-14',
+        day: 'Push' as const,
+        startedAt: 1000,
+        curIdx: 0,
+        targetRestSec: 90,
+        restUntil: initialUntil,
+        exercises: [
+          {
+            name: 'Press de banca',
+            done: false,
+            note: '',
+            sets: [
+              { w: 80, r: 8, done: true },
+              { w: 80, r: 8, done: false },
+            ],
+          },
+        ],
+      };
+
+      bridge.syncNativeRestTimer(live, undefined, '#0F766E');
+      expect(restTimerMock.start).toHaveBeenCalledTimes(1);
+      expect(restTimerMock.start).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          restUntilMs: initialUntil,
+          exerciseName: 'Press de banca',
+          accentColor: '#0F766E',
+        }),
+      );
+
+      bridge.markNativeRestTimerFromAction(
+        { type: 'adjust', deltaSec: 15, restUntilMs: adjustedUntil, totalSec: 105 },
+        live,
+        undefined,
+        '#0F766E',
+      );
+      bridge.syncNativeRestTimer({ ...live, restUntil: adjustedUntil }, undefined, '#0F766E');
+      expect(restTimerMock.start).toHaveBeenCalledTimes(1);
+
+      bridge.markNativeRestTimerFromAction({ type: 'skip' }, live, undefined, '#0F766E');
+      bridge.syncNativeRestTimer({ ...live, restUntil: undefined }, undefined, '#0F766E');
+      expect(restTimerMock.cancel).not.toHaveBeenCalled();
+
+      bridge.syncNativeRestTimer({ ...live, restUntil: initialUntil + 30_000 }, undefined, '#0F766E');
+      expect(restTimerMock.start).toHaveBeenCalledTimes(2);
+      bridge.syncNativeRestTimer({ ...live, restUntil: undefined }, undefined, '#0F766E');
+      expect(restTimerMock.cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.doUnmock('@capacitor/core');
+      vi.resetModules();
+    }
   });
 });

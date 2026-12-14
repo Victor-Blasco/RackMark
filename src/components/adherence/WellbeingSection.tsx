@@ -117,9 +117,9 @@ export function WellbeingSection({
                 {sleepMode === 'schedule' && sleepScheduleChartCfg
                   ? 'Ventana de sueño por noche (en ámbar: acostarse tras las 00:30).'
                   : hasEnergy
-                    ? 'Energy Score (0–100): recuperación diaria · línea en 7 h.'
+                    ? `Energy Score (0–100): recuperación diaria${wellStats.sleepDays > 0 ? ' · línea en 7 h.' : '.'}`
                     : hasRhr
-                      ? 'FC en reposo nocturna (lpm) · línea en 7 h.'
+                      ? `FC en reposo nocturna (lpm)${wellStats.sleepDays > 0 ? ' · línea en 7 h.' : '.'}`
                       : 'Horas dormidas por noche · línea discontinua en 7 h.'}
               </p>
             </div>
@@ -142,7 +142,7 @@ export function WellbeingSection({
           ) : (
             <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">Sin datos de sueño en {rangeLabel}</p>
-              <p class="text-xs text-gray-400">Regístralo manualmente o importa tu archivo de Samsung Health.</p>
+              <p class="text-xs text-gray-400">Regístralo manualmente o impórtalo desde el reloj.</p>
             </div>
           )}
         </div>
@@ -160,7 +160,7 @@ export function WellbeingSection({
           ) : (
             <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">Sin datos de pasos en {rangeLabel}</p>
-              <p class="text-xs text-gray-400">Añade tus pasos diarios o impórtalos desde Samsung Health.</p>
+              <p class="text-xs text-gray-400">Añade tus pasos diarios o impórtalos desde el reloj.</p>
             </div>
           )}
         </div>

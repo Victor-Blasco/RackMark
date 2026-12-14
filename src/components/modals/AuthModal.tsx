@@ -165,7 +165,7 @@ export function AuthModal({
                   href="/privacidad.html"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="underline decoration-white/30 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+                  class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/30 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
                 >
                   Política de privacidad
                 </a>

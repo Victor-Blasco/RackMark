@@ -30,7 +30,7 @@ import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
 import { humanizeError, routineNames, type State } from './ui/shared';
-import { applyTheme, initThemeListener } from './ui/theme';
+import { applyTheme, chartAccentColor, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
 import { createSyncController } from './app/syncController';
@@ -289,7 +289,10 @@ const workoutLaunch = createWorkoutLaunchActions({
   setTab,
   render,
   saveDraft: saveDraftSafe,
-  saveLive: saveLiveSafe,
+  saveLive: (live) => {
+    saveLiveSafe(live);
+    syncNativeRestTimer(live, S.settings, chartAccentColor());
+  },
   askConfirm,
   scrollToTop,
 });
@@ -338,7 +341,7 @@ const liveActions = createLiveWorkoutActions({
   commitLive: (live) => {
     S.liveWorkout = live;
     saveLiveSafe(live);
-    syncNativeRestTimer(live, S.settings);
+    syncNativeRestTimer(live, S.settings, chartAccentColor());
     renderChrome();
   },
   reload,
@@ -507,6 +510,7 @@ async function activateDemoMode() {
   S.wellbeing = demo.wellbeing;
   S.analysis = analyze(S.strength, S.settings, S.measures);
   applyTheme(S.settings.theme ?? 'dark');
+  syncNativeRestTimer(undefined, S.settings, chartAccentColor());
   const u = new URL(location.href);
   if (u.searchParams.get('demo') !== '1') {
     u.searchParams.set('demo', '1');
@@ -612,9 +616,10 @@ if (isDemoUrl()) {
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
       render();
-      syncNativeRestTimer(S.liveWorkout, S.settings);
+      syncNativeRestTimer(S.liveWorkout, S.settings, chartAccentColor());
       subscribeNativeRestTimerActions((ev) => {
-        markNativeRestTimerFromAction(ev, S.liveWorkout, S.settings);
+        if (S.demoMode) return;
+        markNativeRestTimerFromAction(ev, S.liveWorkout, S.settings, chartAccentColor());
         if (ev.type === 'skip' || (ev.type === 'adjust' && ev.completed)) {
           liveActions.stopRest();
         } else {

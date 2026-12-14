@@ -32,16 +32,32 @@ class RestTimerPlugin : Plugin() {
         instanceRef = null
     }
 
+    private data class RestArgs(
+        val restUntilMs: Long,
+        val remSec: Int,
+        val exerciseName: String,
+        val routineName: String,
+        val accentColor: String,
+        val nextSetText: String,
+        val totalSec: Int,
+        val finishedText: String,
+    )
+
+    private fun parseRestArgs(call: PluginCall): RestArgs = RestArgs(
+        restUntilMs = call.getLong("restUntilMs") ?: 0L,
+        remSec = call.getInt("remSec") ?: 0,
+        exerciseName = call.getString("exerciseName") ?: "Descanso",
+        routineName = call.getString("routineName") ?: "",
+        accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX,
+        nextSetText = call.getString("nextSetText") ?: "",
+        totalSec = call.getInt("totalSec") ?: 0,
+        finishedText = call.getString("finishedText") ?: "",
+    )
+
     @PluginMethod
     fun start(call: PluginCall) {
-        val restUntilMs = call.getLong("restUntilMs") ?: 0L
-        val exerciseName = call.getString("exerciseName") ?: "Descanso"
-        val routineName = call.getString("routineName") ?: ""
-        val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
-        val nextSetText = call.getString("nextSetText") ?: ""
-        val totalSec = call.getInt("totalSec") ?: 0
-        val finishedText = call.getString("finishedText") ?: ""
-        if (restUntilMs <= System.currentTimeMillis()) {
+        val args = parseRestArgs(call)
+        if (args.restUntilMs <= System.currentTimeMillis()) {
             RestTimerService.cancel(context)
             call.resolve()
             return
@@ -54,13 +70,13 @@ class RestTimerPlugin : Plugin() {
         }
         RestTimerService.start(
             context,
-            restUntilMs,
-            exerciseName,
-            routineName,
-            accentColor,
-            nextSetText,
-            totalSec,
-            finishedText,
+            args.restUntilMs,
+            args.exerciseName,
+            args.routineName,
+            args.accentColor,
+            args.nextSetText,
+            args.totalSec,
+            args.finishedText,
         )
         call.resolve()
     }
@@ -68,23 +84,17 @@ class RestTimerPlugin : Plugin() {
     @PermissionCallback
     private fun onNotificationPermResult(call: PluginCall) {
         if (getPermissionState("notifications") == PermissionState.GRANTED) {
-            val restUntilMs = call.getLong("restUntilMs") ?: 0L
-            val exerciseName = call.getString("exerciseName") ?: "Descanso"
-            val routineName = call.getString("routineName") ?: ""
-            val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
-            val nextSetText = call.getString("nextSetText") ?: ""
-            val totalSec = call.getInt("totalSec") ?: 0
-            val finishedText = call.getString("finishedText") ?: ""
-            if (restUntilMs > System.currentTimeMillis()) {
+            val args = parseRestArgs(call)
+            if (args.restUntilMs > System.currentTimeMillis()) {
                 RestTimerService.start(
                     context,
-                    restUntilMs,
-                    exerciseName,
-                    routineName,
-                    accentColor,
-                    nextSetText,
-                    totalSec,
-                    finishedText,
+                    args.restUntilMs,
+                    args.exerciseName,
+                    args.routineName,
+                    args.accentColor,
+                    args.nextSetText,
+                    args.totalSec,
+                    args.finishedText,
                 )
             }
         }
@@ -93,27 +103,21 @@ class RestTimerPlugin : Plugin() {
 
     @PluginMethod
     fun pause(call: PluginCall) {
-        val remSec = call.getInt("remSec") ?: 0
-        val exerciseName = call.getString("exerciseName") ?: "Descanso"
-        val routineName = call.getString("routineName") ?: ""
-        val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
-        val nextSetText = call.getString("nextSetText") ?: ""
-        val totalSec = call.getInt("totalSec") ?: 0
-        val finishedText = call.getString("finishedText") ?: ""
-        if (remSec <= 0) {
+        val args = parseRestArgs(call)
+        if (args.remSec <= 0) {
             RestTimerService.cancel(context)
         } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             getPermissionState("notifications") == PermissionState.GRANTED
         ) {
             RestTimerService.pause(
                 context,
-                remSec,
-                exerciseName,
-                routineName,
-                accentColor,
-                nextSetText,
-                totalSec,
-                finishedText,
+                args.remSec,
+                args.exerciseName,
+                args.routineName,
+                args.accentColor,
+                args.nextSetText,
+                args.totalSec,
+                args.finishedText,
             )
         }
         call.resolve()
