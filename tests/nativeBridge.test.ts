@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import {
   isNativeAndroid,
-  markNativeRestTimerFromAction,
   nativeGoogleSignIn,
   nativeHealthSync,
   resetNativeRestTimerCache,
