@@ -34,7 +34,15 @@ function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[
 export async function mergeExternalHealthPayload(
   S: State,
   imp: NativeHealthPayload,
-): Promise<{ addedStrength: number; mergedDays: number; cardioCount: number; wellbeingCount: number; measuresCount: number; customCount: number }> {
+): Promise<{
+  addedStrength: number;
+  mergedDays: number;
+  cardioCount: number;
+  deletedCardioCount: number;
+  wellbeingCount: number;
+  measuresCount: number;
+  customCount: number;
+}> {
   const customNames = imp.customNames ?? {};
   if (Object.keys(customNames).length > 0) {
     S.settings = sanitizeSettings({
@@ -45,10 +53,15 @@ export async function mergeExternalHealthPayload(
   const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
   const measures = imp.measures ?? [];
   const mergedMeasures = mergeMeasuresByDate(S.measures, measures);
+  const delIds = new Set(imp.deletedCardioIds ?? []);
+  const cardioDeletes = delIds.size
+    ? S.cardio.filter((c) => delIds.has(c.id)).map((c) => ({ key: c.id, date: c.date }))
+    : [];
 
   if (S.demoMode) {
     if (mergeRes.toUpsert.length) await persistRecords(S, 'strength', mergeRes.toUpsert);
     if (imp.cardio.length) await persistRecords(S, 'cardio', imp.cardio);
+    if (cardioDeletes.length) await removeRecords(S, 'cardio', cardioDeletes);
     if (mergedMeasures.length) await persistRecords(S, 'measures', mergedMeasures);
     if (imp.wellbeing.length) {
       const existingWb = new Map(S.wellbeing.map((w) => [w.date, w]));
@@ -66,6 +79,9 @@ export async function mergeExternalHealthPayload(
     if (imp.cardio.length) {
       await putMany('cardio', imp.cardio);
       markBucketUpserts('cardio', imp.cardio);
+    }
+    if (cardioDeletes.length) {
+      await removeRecords(S, 'cardio', cardioDeletes);
     }
     if (mergedMeasures.length) {
       await putMany('measures', mergedMeasures);
@@ -85,6 +101,7 @@ export async function mergeExternalHealthPayload(
     addedStrength: mergeRes.toUpsert.length,
     mergedDays: mergeRes.mergedDays,
     cardioCount: imp.cardio.length,
+    deletedCardioCount: cardioDeletes.length,
     wellbeingCount: imp.wellbeing.length,
     measuresCount: mergedMeasures.length,
     customCount: Object.keys(customNames).length,
@@ -156,7 +173,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       deps.downloadFile?.('plantilla-medidas-rackmark.csv', MEASURES_CSV_TEMPLATE, 'text/csv;charset=utf-8');
     },
 
-    async syncNativeHealth(source: NativeHealthSource, days = 30) {
+    async syncNativeHealth(source: NativeHealthSource, days = 30, full = false) {
       const S = state();
       try {
         const granted = await nativeHealthSync.requestPermissions(source);
@@ -164,14 +181,26 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           deps.toast('Permiso denegado. Puedes conceder acceso en los ajustes de Health Connect.');
           return;
         }
-        deps.toast('Sincronizando datos de salud…');
-        const payload = await nativeHealthSync.sync(source, days);
+        deps.toast(full ? 'Sincronizando últimos 30 días…' : 'Buscando cambios en Health Connect…');
+        const payload = await nativeHealthSync.sync(source, days, full);
         const stats = await mergeExternalHealthPayload(S, payload);
+        const totalChanged =
+          stats.addedStrength +
+          stats.cardioCount +
+          stats.deletedCardioCount +
+          stats.wellbeingCount +
+          stats.measuresCount;
+        if (payload.syncMode === 'incremental' && totalChanged === 0) {
+          deps.toast('Health Connect al día · sin cambios nuevos.');
+          return;
+        }
         await deps.reload();
         deps.render();
         deps.queueSync();
+        const delText = stats.deletedCardioCount > 0 ? `, ${stats.deletedCardioCount} borrados` : '';
+        const modeLabel = payload.syncMode === 'incremental' ? 'cambios aplicados' : 'últimos 30 d';
         deps.toast(
-          `Sincronizado: ${stats.cardioCount} cardio, ${stats.wellbeingCount} días de bienestar y ${stats.measuresCount} medidas.`,
+          `Sincronizado (${modeLabel}): ${stats.cardioCount} cardio${delText}, ${stats.wellbeingCount} días de bienestar y ${stats.measuresCount} medidas.`,
         );
       } catch (e) {
         deps.toast(`No se pudo sincronizar salud: ${humanizeError(e)}`);

@@ -157,6 +157,21 @@ export function AuthModal({
                 Si te registras con correo, te enviaremos un enlace para confirmar tu cuenta y activar la sincronización.
               </p>
             )}
+
+            {mode !== 'reset' && (
+              <p class="text-[11px] text-gray-400 leading-relaxed text-center pt-1">
+                Al continuar aceptas nuestra{' '}
+                <a
+                  href="/privacidad.html"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="underline decoration-white/30 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+                >
+                  Política de privacidad
+                </a>
+                .
+              </p>
+            )}
           </>
         )}
       </div>

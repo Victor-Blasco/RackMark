@@ -1005,6 +1005,14 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(curLive?.restPausedRemSec).toBeUndefined();
     expect(curLive?.restUntil).toBeUndefined();
 
+    // Ajuste sincronizado desde notificación nativa usa exactRestUntilMs exacto
+    const targetUntil = Date.now() + 75_000;
+    restAct.startRest(90);
+    restAct.adjustRest(15, targetUntil);
+    expect(curLive?.restUntil).toBe(targetUntil);
+    restAct.adjustRest(-15, Date.now() - 10);
+    expect(curLive?.restUntil).toBeUndefined();
+
     // 3. Calentamiento (W) excluido de volumen/e1RM y Drop (D) no infla series semanales
     const today = todayIso();
     const rows = [

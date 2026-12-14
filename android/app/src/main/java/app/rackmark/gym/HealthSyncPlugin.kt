@@ -54,7 +54,9 @@ class HealthSyncPlugin : Plugin() {
                 .put("healthConnectAvailable", avail.available)
                 .put("healthConnectUpdateRequired", avail.updateRequired)
                 .put("samsungSdkAvailable", HealthConnectReader.isSamsungHealthSdkPresent(context))
+                .put("hasChangesToken", HealthConnectReader.hasChangesToken(context))
                 .put("grantedSources", grantedList)
+            HealthConnectReader.lastSyncAt(context)?.let { res.put("lastHealthSyncAt", it) }
             call.resolve(res)
         }
     }
@@ -92,6 +94,7 @@ class HealthSyncPlugin : Plugin() {
     fun sync(call: PluginCall) {
         val source = call.getString("source") ?: "health_connect"
         val days = call.getInt("days") ?: 30
+        val full = call.getBoolean("full") ?: false
         if (source != "health_connect") {
             call.reject("Samsung Health Data SDK requiere añadir el conector .aar oficial en Fase 2.")
             return
@@ -102,7 +105,7 @@ class HealthSyncPlugin : Plugin() {
                     call.reject("Faltan permisos de lectura en Health Connect.")
                     return@launch
                 }
-                val payload = HealthConnectReader.readPayload(context, days)
+                val payload = HealthConnectReader.readPayload(context, days, full)
                 call.resolve(payload)
             } catch (err: Exception) {
                 call.reject("Error leyendo Health Connect: ${err.message}", err)

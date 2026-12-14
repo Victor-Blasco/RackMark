@@ -14,7 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.util.Log
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -26,14 +26,30 @@ import androidx.core.content.ContextCompat
 class RestTimerService : Service() {
 
     private val handler = Handler(Looper.getMainLooper())
+    private val notificationManager: NotificationManager? by lazy {
+        getSystemService(NotificationManager::class.java)
+    }
+    private val openAppIntent: PendingIntent by lazy { launchAppPendingIntent() }
+    private val minus15Intent: PendingIntent by lazy { serviceActionIntent(ACTION_NOTIF_MINUS15, REQ_MINUS15) }
+    private val plus15Intent: PendingIntent by lazy { serviceActionIntent(ACTION_NOTIF_PLUS15, REQ_PLUS15) }
+    private val skipIntent: PendingIntent by lazy { serviceActionIntent(ACTION_NOTIF_SKIP, REQ_SKIP) }
     private var finishRunnable: Runnable? = null
     private var progressRunnable: Runnable? = null
+    private var pendingActionNotifyRunnable: Runnable? = null
+    private var pendingAlarmRunnable: Runnable? = null
+    private var isForegroundActive: Boolean = false
+    private var lastNotifyElapsedMs: Long = 0L
+    private var lastActionNotifyElapsedMs: Long = 0L
+    private var recentActionBurstCount: Int = 0
+    private var lastNotifiedElapsedSec: Int = -1
     private var currentUntilMs: Long = 0L
+    private var currentBaseTotalSec: Int = 1
     private var currentTotalSec: Int = 1
     private var currentExercise: String = "Descanso"
     private var currentRoutine: String = ""
     private var currentAccentColor: String = DEFAULT_ACCENT_HEX
     private var currentNextSetText: String = ""
+    private var currentFinishedText: String = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -46,7 +62,10 @@ class RestTimerService : Service() {
                 val routine = intent.getStringExtra(EXTRA_ROUTINE) ?: ""
                 val accent = intent.getStringExtra(EXTRA_ACCENT_COLOR) ?: DEFAULT_ACCENT_HEX
                 val nextSetText = intent.getStringExtra(EXTRA_NEXT_SET_TEXT) ?: ""
+                val incomingTotal = intent.getIntExtra(EXTRA_TOTAL_SEC, 0)
+                val finishedText = intent.getStringExtra(EXTRA_FINISHED_TEXT) ?: ""
                 if (untilMs <= System.currentTimeMillis()) {
+                    cancelPendingActionNotify()
                     cancelTimers()
                     cancelAlarm(this)
                     stopForegroundCompat()
@@ -55,17 +74,25 @@ class RestTimerService : Service() {
                 }
                 val remSec = ((untilMs - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
                 currentUntilMs = untilMs
-                currentTotalSec = remSec
+                currentBaseTotalSec = if (incomingTotal > 0) incomingTotal else remSec
+                currentTotalSec = maxOf(currentBaseTotalSec, remSec)
                 currentExercise = exName
                 currentRoutine = routine
                 currentAccentColor = accent
                 currentNextSetText = nextSetText
+                currentFinishedText = finishedText
+                lastNotifiedElapsedSec = -1
+                cancelPendingActionNotify()
+                cancelPendingAlarmSchedule()
                 clearDoneNotification(this)
-                val notif = buildRunningNotification(untilMs, exName, routine, accent, nextSetText)
-                startForegroundCompat(notif)
+                if (isForegroundActive) {
+                    scheduleActionNotify()
+                } else {
+                    postRunningNotificationNow(isUserAction = false)
+                }
                 scheduleFinishCallback(untilMs)
                 scheduleProgressTick()
-                scheduleAlarm(this, untilMs, exName, accent)
+                scheduleAlarm(this, untilMs, exName, accent, finishedText)
             }
 
             ACTION_PAUSE -> {
@@ -74,75 +101,46 @@ class RestTimerService : Service() {
                 val routine = intent.getStringExtra(EXTRA_ROUTINE) ?: ""
                 val accent = intent.getStringExtra(EXTRA_ACCENT_COLOR) ?: DEFAULT_ACCENT_HEX
                 val nextSetText = intent.getStringExtra(EXTRA_NEXT_SET_TEXT) ?: ""
+                val incomingTotal = intent.getIntExtra(EXTRA_TOTAL_SEC, 0)
+                val finishedText = intent.getStringExtra(EXTRA_FINISHED_TEXT) ?: ""
                 currentUntilMs = 0L
-                if (currentTotalSec < remSec) currentTotalSec = remSec.coerceAtLeast(1)
+                if (incomingTotal > 0) currentBaseTotalSec = incomingTotal
+                currentTotalSec = maxOf(currentBaseTotalSec, remSec).coerceAtLeast(1)
                 currentExercise = exName
                 currentRoutine = routine
                 currentAccentColor = accent
                 currentNextSetText = nextSetText
+                currentFinishedText = finishedText
+                lastNotifiedElapsedSec = -1
+                cancelPendingActionNotify()
+                cancelPendingAlarmSchedule()
                 cancelTimers()
                 cancelAlarm(this)
-                val notif = buildPausedNotification(remSec, exName, routine, accent, nextSetText)
-                startForegroundCompat(notif)
+                postOngoingForegroundOrNotify(buildPausedNotification(remSec, exName, routine, accent, nextSetText))
             }
 
-            ACTION_NOTIF_MINUS15 -> {
-                RestTimerPlugin.emitAction("adjust", -15)
-                if (currentUntilMs > 0L) {
-                    val nextUntil = currentUntilMs - 15_000L
-                    if (nextUntil <= System.currentTimeMillis()) {
-                        completeTimer()
-                        return START_NOT_STICKY
-                    }
-                    currentUntilMs = nextUntil
-                    startForegroundCompat(
-                        buildRunningNotification(
-                            nextUntil,
-                            currentExercise,
-                            currentRoutine,
-                            currentAccentColor,
-                            currentNextSetText,
-                        ),
-                    )
-                    scheduleFinishCallback(nextUntil)
-                    scheduleProgressTick()
-                    scheduleAlarm(this, nextUntil, currentExercise, currentAccentColor)
-                }
-            }
+            ACTION_NOTIF_MINUS15 -> handleNotifAdjust(-15)
 
-            ACTION_NOTIF_PLUS15 -> {
-                RestTimerPlugin.emitAction("adjust", 15)
-                if (currentUntilMs > 0L) {
-                    val nextUntil = maxOf(System.currentTimeMillis(), currentUntilMs) + 15_000L
-                    val nextRemSec = ((nextUntil - System.currentTimeMillis()) / 1000L).toInt().coerceAtLeast(1)
-                    currentUntilMs = nextUntil
-                    currentTotalSec = maxOf(currentTotalSec + 15, nextRemSec)
-                    startForegroundCompat(
-                        buildRunningNotification(
-                            nextUntil,
-                            currentExercise,
-                            currentRoutine,
-                            currentAccentColor,
-                            currentNextSetText,
-                        ),
-                    )
-                    scheduleFinishCallback(nextUntil)
-                    scheduleProgressTick()
-                    scheduleAlarm(this, nextUntil, currentExercise, currentAccentColor)
-                }
-            }
+            ACTION_NOTIF_PLUS15 -> handleNotifAdjust(15)
 
             ACTION_NOTIF_SKIP -> {
-                RestTimerPlugin.emitAction("skip", 0)
                 currentUntilMs = 0L
+                lastNotifiedElapsedSec = -1
+                cancelPendingActionNotify()
+                cancelPendingAlarmSchedule()
                 cancelTimers()
                 cancelAlarm(this)
+                clearDoneNotification(this)
                 stopForegroundCompat()
                 stopSelf()
+                RestTimerPlugin.emitAction("skip", 0)
             }
 
             ACTION_CANCEL -> {
                 currentUntilMs = 0L
+                lastNotifiedElapsedSec = -1
+                cancelPendingActionNotify()
+                cancelPendingAlarmSchedule()
                 cancelTimers()
                 cancelAlarm(this)
                 clearDoneNotification(this)
@@ -154,9 +152,115 @@ class RestTimerService : Service() {
     }
 
     override fun onDestroy() {
+        isForegroundActive = false
+        cancelPendingActionNotify()
+        cancelPendingAlarmSchedule()
         cancelTimers()
         cancelAlarm(this)
         super.onDestroy()
+    }
+
+    private fun handleNotifAdjust(deltaSec: Int) {
+        if (currentUntilMs <= 0L) {
+            RestTimerPlugin.emitAction("adjust", deltaSec)
+            return
+        }
+        val nowWall = System.currentTimeMillis()
+        val nextUntil = if (deltaSec > 0) {
+            maxOf(nowWall, currentUntilMs) + deltaSec * 1_000L
+        } else {
+            currentUntilMs + deltaSec * 1_000L
+        }
+        if (nextUntil <= nowWall) {
+            completeTimer(fromUserAdjust = deltaSec)
+            return
+        }
+        val nextRemSec = ((nextUntil - nowWall) / 1_000L).toInt().coerceAtLeast(1)
+        currentUntilMs = nextUntil
+        currentTotalSec = maxOf(currentBaseTotalSec, nextRemSec)
+        lastNotifiedElapsedSec = -1
+        scheduleActionNotify()
+        scheduleFinishCallback(nextUntil)
+        scheduleProgressTick()
+        scheduleAlarmDeferred(nextUntil)
+        RestTimerPlugin.emitAction("adjust", deltaSec, nextUntil, currentTotalSec)
+    }
+
+    private fun currentElapsedSec(untilMs: Long): Int {
+        val total = currentTotalSec.coerceAtLeast(1)
+        val remSec = ((untilMs - System.currentTimeMillis()) / 1000L).toInt().coerceIn(0, total)
+        return (total - remSec).coerceIn(0, total)
+    }
+
+    private fun postOngoingForegroundOrNotify(notification: Notification) {
+        val mgr = notificationManager
+        if (isForegroundActive && mgr != null) {
+            mgr.notify(ONGOING_NOTIF_ID, notification)
+        } else {
+            startForegroundCompat(notification)
+        }
+        lastNotifyElapsedMs = SystemClock.elapsedRealtime()
+    }
+
+    private fun postRunningNotificationNow(isUserAction: Boolean) {
+        if (currentUntilMs <= System.currentTimeMillis()) return
+        val notif = buildRunningNotification(
+            currentUntilMs,
+            currentExercise,
+            currentRoutine,
+            currentAccentColor,
+            currentNextSetText,
+        )
+        postOngoingForegroundOrNotify(notif)
+        lastNotifiedElapsedSec = currentElapsedSec(currentUntilMs)
+        if (isUserAction) {
+            lastActionNotifyElapsedMs = lastNotifyElapsedMs
+        }
+    }
+
+    private fun scheduleActionNotify() {
+        cancelPendingActionNotify()
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val sinceAction = nowElapsed - lastActionNotifyElapsedMs
+        if (sinceAction >= BURST_RESET_MS) {
+            recentActionBurstCount = 0
+        }
+        if (recentActionBurstCount < MAX_IMMEDIATE_BURST_TAPS || sinceAction >= MIN_ACTION_NOTIFY_GAP_MS) {
+            recentActionBurstCount += 1
+            postRunningNotificationNow(isUserAction = true)
+            return
+        }
+        val delay = (MIN_ACTION_NOTIFY_GAP_MS - sinceAction).coerceAtLeast(1L)
+        val runnable = Runnable {
+            pendingActionNotifyRunnable = null
+            if (currentUntilMs > System.currentTimeMillis()) {
+                postRunningNotificationNow(isUserAction = true)
+            }
+        }
+        pendingActionNotifyRunnable = runnable
+        handler.postDelayed(runnable, delay)
+    }
+
+    private fun cancelPendingActionNotify() {
+        pendingActionNotifyRunnable?.let { handler.removeCallbacks(it) }
+        pendingActionNotifyRunnable = null
+    }
+
+    private fun scheduleAlarmDeferred(untilMs: Long) {
+        cancelPendingAlarmSchedule()
+        val runnable = Runnable {
+            pendingAlarmRunnable = null
+            if (currentUntilMs == untilMs && untilMs > System.currentTimeMillis()) {
+                scheduleAlarm(this, untilMs, currentExercise, currentAccentColor, currentFinishedText)
+            }
+        }
+        pendingAlarmRunnable = runnable
+        handler.postDelayed(runnable, ALARM_RESCHEDULE_DEBOUNCE_MS)
+    }
+
+    private fun cancelPendingAlarmSchedule() {
+        pendingAlarmRunnable?.let { handler.removeCallbacks(it) }
+        pendingAlarmRunnable = null
     }
 
     private fun scheduleFinishCallback(untilMs: Long) {
@@ -176,7 +280,17 @@ class RestTimerService : Service() {
         val remMs = currentUntilMs - System.currentTimeMillis()
         if (remMs <= 0L) return 0L
         val mod = remMs % 1_000L
-        return if (mod < 40L) mod + 1_000L else mod
+        var delay = if (mod < 40L) mod + 1_000L else mod
+        val projectedElapsed = SystemClock.elapsedRealtime() + delay
+        val minAfterNotify = if (SystemClock.elapsedRealtime() - lastActionNotifyElapsedMs < MIN_PROGRESS_AFTER_ACTION_MS) {
+            MIN_PROGRESS_AFTER_ACTION_MS
+        } else {
+            MIN_PROGRESS_AFTER_NOTIFY_MS
+        }
+        if (projectedElapsed - lastNotifyElapsedMs < minAfterNotify) {
+            delay += 1_000L
+        }
+        return delay
     }
 
     private fun scheduleProgressTick() {
@@ -185,17 +299,19 @@ class RestTimerService : Service() {
         val runnable = object : Runnable {
             override fun run() {
                 if (currentUntilMs <= System.currentTimeMillis()) return
-                val mgr = getSystemService(NotificationManager::class.java) ?: return
-                mgr.notify(
-                    ONGOING_NOTIF_ID,
-                    buildRunningNotification(
-                        currentUntilMs,
-                        currentExercise,
-                        currentRoutine,
-                        currentAccentColor,
-                        currentNextSetText,
-                    ),
-                )
+                val nowElapsed = SystemClock.elapsedRealtime()
+                val sinceNotify = nowElapsed - lastNotifyElapsedMs
+                val sinceAction = nowElapsed - lastActionNotifyElapsedMs
+                if (
+                    pendingActionNotifyRunnable == null &&
+                    sinceNotify >= MIN_PROGRESS_AFTER_NOTIFY_MS &&
+                    sinceAction >= MIN_PROGRESS_AFTER_ACTION_MS
+                ) {
+                    val elapsedSec = currentElapsedSec(currentUntilMs)
+                    if (elapsedSec != lastNotifiedElapsedSec) {
+                        postRunningNotificationNow(isUserAction = false)
+                    }
+                }
                 handler.postDelayed(this, nextSecondBoundaryDelayMs())
             }
         }
@@ -213,16 +329,21 @@ class RestTimerService : Service() {
         cancelProgressTick()
     }
 
-    private fun completeTimer() {
+    private fun completeTimer(fromUserAdjust: Int? = null) {
         val expiredUntilMs = currentUntilMs
         currentUntilMs = 0L
+        lastNotifiedElapsedSec = -1
+        cancelPendingActionNotify()
+        cancelPendingAlarmSchedule()
         cancelTimers()
         cancelAlarm(this)
         if (expiredUntilMs > 0L) {
-            handleAlarmExpired(this, currentExercise, currentAccentColor, expiredUntilMs)
-        } else {
-            stopForegroundCompat()
-            stopSelf()
+            handleAlarmExpired(this, currentExercise, currentAccentColor, expiredUntilMs, currentFinishedText)
+        }
+        stopForegroundCompat()
+        stopSelf()
+        if (fromUserAdjust != null) {
+            RestTimerPlugin.emitAction("adjust", fromUserAdjust, 0L, 0, completed = true)
         }
     }
 
@@ -233,9 +354,11 @@ class RestTimerService : Service() {
             0
         }
         ServiceCompat.startForeground(this, ONGOING_NOTIF_ID, notification, type)
+        isForegroundActive = true
     }
 
     private fun stopForegroundCompat() {
+        isForegroundActive = false
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
     }
 
@@ -295,38 +418,32 @@ class RestTimerService : Service() {
                 .setWhen(untilMs)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .setContentIntent(launchAppPendingIntent())
+                .setContentIntent(openAppIntent)
                 .addAction(
                     Notification.Action.Builder(
                         null,
                         "-15s",
-                        serviceActionIntent(ACTION_NOTIF_MINUS15, REQ_MINUS15),
+                        minus15Intent,
                     ).build(),
                 )
                 .addAction(
                     Notification.Action.Builder(
                         null,
                         "+15s",
-                        serviceActionIntent(ACTION_NOTIF_PLUS15, REQ_PLUS15),
+                        plus15Intent,
                     ).build(),
                 )
                 .addAction(
                     Notification.Action.Builder(
                         null,
                         "Omitir",
-                        serviceActionIntent(ACTION_NOTIF_SKIP, REQ_SKIP),
+                        skipIntent,
                     ).build(),
                 )
             if (routineName.isNotBlank()) {
                 builder.setSubText(routineName)
             }
-            val notif = builder.build()
-            val mgr = getSystemService(NotificationManager::class.java)
-            Log.i(
-                "RestTimerService",
-                "liveUpdate promotable=${notif.hasPromotableCharacteristics()} canPostPromoted=${mgr?.canPostPromotedNotifications()}",
-            )
-            return notif
+            return builder.build()
         }
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ONGOING)
@@ -342,10 +459,10 @@ class RestTimerService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setWhen(untilMs)
             .setUsesChronometer(true)
-            .setContentIntent(launchAppPendingIntent())
-            .addAction(0, "-15s", serviceActionIntent(ACTION_NOTIF_MINUS15, REQ_MINUS15))
-            .addAction(0, "+15s", serviceActionIntent(ACTION_NOTIF_PLUS15, REQ_PLUS15))
-            .addAction(0, "Omitir", serviceActionIntent(ACTION_NOTIF_SKIP, REQ_SKIP))
+            .setContentIntent(openAppIntent)
+            .addAction(0, "-15s", minus15Intent)
+            .addAction(0, "+15s", plus15Intent)
+            .addAction(0, "Omitir", skipIntent)
         if (routineName.isNotBlank()) {
             builder.setSubText(routineName)
         }
@@ -388,12 +505,12 @@ class RestTimerService : Service() {
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_STOPWATCH)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setContentIntent(launchAppPendingIntent())
+                .setContentIntent(openAppIntent)
                 .addAction(
                     Notification.Action.Builder(
                         null,
                         "Omitir",
-                        serviceActionIntent(ACTION_NOTIF_SKIP, REQ_SKIP),
+                        skipIntent,
                     ).build(),
                 )
             if (routineName.isNotBlank()) {
@@ -412,9 +529,9 @@ class RestTimerService : Service() {
             .setSilent(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(launchAppPendingIntent())
-            .addAction(0, "Omitir", serviceActionIntent(ACTION_NOTIF_SKIP, REQ_SKIP))
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setContentIntent(openAppIntent)
+            .addAction(0, "Omitir", skipIntent)
         if (routineName.isNotBlank()) {
             builder.setSubText(routineName)
         }
@@ -443,15 +560,26 @@ class RestTimerService : Service() {
         const val EXTRA_ROUTINE = "routineName"
         const val EXTRA_ACCENT_COLOR = "accentColor"
         const val EXTRA_NEXT_SET_TEXT = "nextSetText"
+        const val EXTRA_TOTAL_SEC = "totalSec"
+        const val EXTRA_FINISHED_TEXT = "finishedText"
 
         private const val REQ_OPEN = 10
         private const val REQ_PLUS15 = 11
         private const val REQ_SKIP = 12
         private const val REQ_ALARM = 13
         private const val REQ_MINUS15 = 14
+        private const val MAX_IMMEDIATE_BURST_TAPS = 2
+        private const val BURST_RESET_MS = 600L
+        private const val MIN_ACTION_NOTIFY_GAP_MS = 210L
+        private const val MIN_PROGRESS_AFTER_NOTIFY_MS = 550L
+        private const val MIN_PROGRESS_AFTER_ACTION_MS = 1_100L
+        private const val ALARM_RESCHEDULE_DEBOUNCE_MS = 250L
 
         @Volatile
         private var lastCompletedUntilMs: Long = 0L
+
+        @Volatile
+        private var channelsEnsured: Boolean = false
 
         private fun parseColorSafe(hex: String?): Int {
             if (hex.isNullOrBlank()) return DEFAULT_ACCENT_COLOR
@@ -469,6 +597,8 @@ class RestTimerService : Service() {
             routineName: String = "",
             accentColor: String = DEFAULT_ACCENT_HEX,
             nextSetText: String = "",
+            totalSec: Int = 0,
+            finishedText: String = "",
         ) {
             val intent = Intent(context, RestTimerService::class.java).apply {
                 action = ACTION_START
@@ -477,6 +607,8 @@ class RestTimerService : Service() {
                 putExtra(EXTRA_ROUTINE, routineName)
                 putExtra(EXTRA_ACCENT_COLOR, accentColor)
                 putExtra(EXTRA_NEXT_SET_TEXT, nextSetText)
+                putExtra(EXTRA_TOTAL_SEC, totalSec)
+                putExtra(EXTRA_FINISHED_TEXT, finishedText)
             }
             ContextCompat.startForegroundService(context, intent)
         }
@@ -488,6 +620,8 @@ class RestTimerService : Service() {
             routineName: String = "",
             accentColor: String = DEFAULT_ACCENT_HEX,
             nextSetText: String = "",
+            totalSec: Int = 0,
+            finishedText: String = "",
         ) {
             val intent = Intent(context, RestTimerService::class.java).apply {
                 action = ACTION_PAUSE
@@ -496,6 +630,8 @@ class RestTimerService : Service() {
                 putExtra(EXTRA_ROUTINE, routineName)
                 putExtra(EXTRA_ACCENT_COLOR, accentColor)
                 putExtra(EXTRA_NEXT_SET_TEXT, nextSetText)
+                putExtra(EXTRA_TOTAL_SEC, totalSec)
+                putExtra(EXTRA_FINISHED_TEXT, finishedText)
             }
             ContextCompat.startForegroundService(context, intent)
         }
@@ -511,12 +647,13 @@ class RestTimerService : Service() {
             exName: String,
             accentColor: String = DEFAULT_ACCENT_HEX,
             untilMs: Long = 0L,
+            finishedText: String = "",
         ) {
             synchronized(this) {
                 if (untilMs > 0L && untilMs == lastCompletedUntilMs) return
                 if (untilMs > 0L) lastCompletedUntilMs = untilMs
             }
-            showFinishedNotification(context, exName, accentColor)
+            showFinishedNotification(context, exName, accentColor, finishedText)
             context.stopService(Intent(context, RestTimerService::class.java))
         }
 
@@ -524,6 +661,7 @@ class RestTimerService : Service() {
             context: Context,
             exName: String,
             accentColor: String = DEFAULT_ACCENT_HEX,
+            finishedText: String = "",
         ) {
             ensureChannels(context)
             val launch = Intent(context, MainActivity::class.java).apply {
@@ -535,10 +673,17 @@ class RestTimerService : Service() {
                 launch,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
+            val text = finishedText.ifBlank {
+                if (exName.isNotBlank() && exName != "Descanso") {
+                    "Toca empezar la siguiente serie de $exName"
+                } else {
+                    "Toca empezar la siguiente serie"
+                }
+            }
             val notif = NotificationCompat.Builder(context, CHANNEL_DONE)
                 .setSmallIcon(R.drawable.ic_stat_rackmark)
                 .setContentTitle("¡Descanso terminado!")
-                .setContentText("Toca empezar la siguiente serie de $exName")
+                .setContentText(text)
                 .setColor(parseColorSafe(accentColor))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -552,7 +697,7 @@ class RestTimerService : Service() {
         }
 
         private fun ensureChannels(context: Context) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+            if (channelsEnsured || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
             mgr.deleteNotificationChannel(LEGACY_CHANNEL_ONGOING)
             if (mgr.getNotificationChannel(CHANNEL_ONGOING) == null) {
@@ -581,6 +726,7 @@ class RestTimerService : Service() {
                 }
                 mgr.createNotificationChannel(done)
             }
+            channelsEnsured = true
         }
 
         private fun clearDoneNotification(context: Context) {
@@ -592,11 +738,13 @@ class RestTimerService : Service() {
             exName: String,
             accentColor: String,
             untilMs: Long,
+            finishedText: String,
         ): PendingIntent {
             val intent = Intent(context, RestTimerAlarmReceiver::class.java).apply {
                 putExtra(EXTRA_EXERCISE, exName)
                 putExtra(EXTRA_ACCENT_COLOR, accentColor)
                 putExtra(EXTRA_UNTIL_MS, untilMs)
+                putExtra(EXTRA_FINISHED_TEXT, finishedText)
             }
             return PendingIntent.getBroadcast(
                 context,
@@ -611,9 +759,10 @@ class RestTimerService : Service() {
             untilMs: Long,
             exName: String,
             accentColor: String,
+            finishedText: String = "",
         ) {
             val mgr = context.getSystemService(AlarmManager::class.java) ?: return
-            val pi = alarmPendingIntent(context, exName, accentColor, untilMs)
+            val pi = alarmPendingIntent(context, exName, accentColor, untilMs, finishedText)
             val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || mgr.canScheduleExactAlarms()
             if (canExact) {
                 mgr.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, untilMs, pi)
@@ -624,7 +773,7 @@ class RestTimerService : Service() {
 
         private fun cancelAlarm(context: Context) {
             val mgr = context.getSystemService(AlarmManager::class.java) ?: return
-            mgr.cancel(alarmPendingIntent(context, "", DEFAULT_ACCENT_HEX, 0L))
+            mgr.cancel(alarmPendingIntent(context, "", DEFAULT_ACCENT_HEX, 0L, ""))
         }
     }
 }

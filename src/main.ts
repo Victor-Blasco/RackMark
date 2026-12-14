@@ -3,7 +3,12 @@ import { h, render as renderPreact } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { analyze } from './lib/analysis';
 import { getAll, loadAiJob, loadSettings, loadSyncJob, sanitizeSettings, saveSettings } from './lib/db';
-import { isNativeAndroid, subscribeNativeRestTimerActions, syncNativeRestTimer } from './lib/nativeBridge';
+import {
+  isNativeAndroid,
+  markNativeRestTimerFromAction,
+  subscribeNativeRestTimerActions,
+  syncNativeRestTimer,
+} from './lib/nativeBridge';
 import { DEFAULT_SETTINGS, norm } from './lib/seed';
 import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
 import { AppShell } from './components/layout/AppShell';
@@ -609,8 +614,12 @@ if (isDemoUrl()) {
       render();
       syncNativeRestTimer(S.liveWorkout, S.settings);
       subscribeNativeRestTimerActions((ev) => {
-        if (ev.type === 'adjust') liveActions.adjustRest(ev.deltaSec);
-        else liveActions.stopRest();
+        markNativeRestTimerFromAction(ev, S.liveWorkout, S.settings);
+        if (ev.type === 'skip' || (ev.type === 'adjust' && ev.completed)) {
+          liveActions.stopRest();
+        } else {
+          liveActions.adjustRest(ev.deltaSec, ev.restUntilMs);
+        }
       });
       scheduleAuthInit();
     })

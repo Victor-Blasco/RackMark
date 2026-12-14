@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { sanitizeSettings } from '../src/lib/db';
 import { isManualStrengthRow, mergeSamsungStrengthWithManual } from '../src/lib/samsungMerge';
+import { mergeExternalHealthPayload } from '../src/store/dataSyncActions';
 import type { StrengthRow } from '../src/types';
+import { makeTestState } from './helpers/makeState';
 
 const makeSettings = (customNames: Record<string, string> = {}) =>
   sanitizeSettings({ customNames });
@@ -210,5 +212,43 @@ describe('samsungMerge', () => {
     expect(second.toUpsert).toEqual(first.toUpsert);
     expect(second.toUpsert[0].durMin).toBe(9);
     expect(second.toUpsert[0].kcal).toBe(80);
+  });
+
+  it('mergeExternalHealthPayload fusiona medidas/bienestar sin perder campos previos y elimina cardio por deletedCardioIds', async () => {
+    const state = makeTestState({
+      demoMode: true,
+      cardio: [
+        { id: 'hc:keep-1', ts: 1000, date: '2026-12-12', type: 1001, durMin: 20, distKm: 1.5, avgHr: 110, kcal: 90 },
+        { id: 'hc:del-1', ts: 2000, date: '2026-12-13', type: 1002, durMin: 30, distKm: 5, avgHr: 150, kcal: 320 },
+      ],
+      measures: [{ date: '2026-12-13', waist: 78, weight: 74.5 }],
+      wellbeing: [{ date: '2026-12-13', hrv: 62, sleepMin: 400 }],
+    });
+
+    const stats = await mergeExternalHealthPayload(state, {
+      strength: [],
+      cardio: [
+        { id: 'hc:new-1', ts: 3000, date: '2026-12-14', type: 11007, durMin: 45, distKm: 18, avgHr: 138, kcal: 410 },
+      ],
+      measures: [{ date: '2026-12-13', weight: 74.2, bf: 13.8 }],
+      wellbeing: [{ date: '2026-12-13', sleepMin: 430, bedTime: '23:45', wakeTime: '06:55', steps: 9100 }],
+      deletedCardioIds: ['hc:del-1', 'hc:non-existent'],
+      syncMode: 'incremental',
+    });
+
+    expect(stats.cardioCount).toBe(1);
+    expect(stats.deletedCardioCount).toBe(1);
+    expect(stats.measuresCount).toBe(1);
+    expect(stats.wellbeingCount).toBe(1);
+    expect(state.cardio.map((c) => c.id)).toEqual(['hc:keep-1', 'hc:new-1']);
+    expect(state.measures[0]).toEqual({ date: '2026-12-13', waist: 78, weight: 74.2, bf: 13.8 });
+    expect(state.wellbeing[0]).toEqual({
+      date: '2026-12-13',
+      hrv: 62,
+      sleepMin: 430,
+      bedTime: '23:45',
+      wakeTime: '06:55',
+      steps: 9100,
+    });
   });
 });

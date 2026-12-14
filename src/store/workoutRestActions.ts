@@ -61,9 +61,23 @@ export function createWorkoutRestActions(
       });
     },
 
-    adjustRest(deltaSec: number) {
+    adjustRest(deltaSec: number, exactRestUntilMs?: number) {
       const live = getLive();
       if (!live) return;
+      const now = Date.now();
+      if (exactRestUntilMs != null) {
+        if (exactRestUntilMs <= now) {
+          commit(finalizePendingRest(live));
+          return;
+        }
+        const { restPausedRemSec: _paused, ...restClean } = live;
+        commit({
+          ...restClean,
+          restStartedAt: live.restStartedAt ?? now,
+          restUntil: exactRestUntilMs,
+        });
+        return;
+      }
       const delta = deltaSec || 0;
       if (live.restPausedRemSec != null) {
         if (delta < 0 && live.restPausedRemSec <= Math.abs(delta)) {
@@ -73,7 +87,6 @@ export function createWorkoutRestActions(
         commit({ ...live, restPausedRemSec: Math.max(1, live.restPausedRemSec + delta) });
         return;
       }
-      const now = Date.now();
       const remSec = live.restUntil != null ? Math.ceil((live.restUntil - now) / 1000) : 0;
       if (delta < 0 && live.restUntil != null && remSec <= Math.abs(delta)) {
         commit(finalizePendingRest(live));

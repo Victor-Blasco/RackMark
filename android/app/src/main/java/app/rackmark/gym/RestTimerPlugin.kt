@@ -32,6 +32,8 @@ class RestTimerPlugin : Plugin() {
         val routineName = call.getString("routineName") ?: ""
         val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
         val nextSetText = call.getString("nextSetText") ?: ""
+        val totalSec = call.getInt("totalSec") ?: 0
+        val finishedText = call.getString("finishedText") ?: ""
         if (restUntilMs <= System.currentTimeMillis()) {
             RestTimerService.cancel(context)
             call.resolve()
@@ -43,7 +45,16 @@ class RestTimerPlugin : Plugin() {
             requestPermissionForAlias("notifications", call, "onNotificationPermResult")
             return
         }
-        RestTimerService.start(context, restUntilMs, exerciseName, routineName, accentColor, nextSetText)
+        RestTimerService.start(
+            context,
+            restUntilMs,
+            exerciseName,
+            routineName,
+            accentColor,
+            nextSetText,
+            totalSec,
+            finishedText,
+        )
         call.resolve()
     }
 
@@ -55,8 +66,19 @@ class RestTimerPlugin : Plugin() {
             val routineName = call.getString("routineName") ?: ""
             val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
             val nextSetText = call.getString("nextSetText") ?: ""
+            val totalSec = call.getInt("totalSec") ?: 0
+            val finishedText = call.getString("finishedText") ?: ""
             if (restUntilMs > System.currentTimeMillis()) {
-                RestTimerService.start(context, restUntilMs, exerciseName, routineName, accentColor, nextSetText)
+                RestTimerService.start(
+                    context,
+                    restUntilMs,
+                    exerciseName,
+                    routineName,
+                    accentColor,
+                    nextSetText,
+                    totalSec,
+                    finishedText,
+                )
             }
         }
         call.resolve()
@@ -69,12 +91,23 @@ class RestTimerPlugin : Plugin() {
         val routineName = call.getString("routineName") ?: ""
         val accentColor = call.getString("accentColor") ?: RestTimerService.DEFAULT_ACCENT_HEX
         val nextSetText = call.getString("nextSetText") ?: ""
+        val totalSec = call.getInt("totalSec") ?: 0
+        val finishedText = call.getString("finishedText") ?: ""
         if (remSec <= 0) {
             RestTimerService.cancel(context)
         } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             getPermissionState("notifications") == PermissionState.GRANTED
         ) {
-            RestTimerService.pause(context, remSec, exerciseName, routineName, accentColor, nextSetText)
+            RestTimerService.pause(
+                context,
+                remSec,
+                exerciseName,
+                routineName,
+                accentColor,
+                nextSetText,
+                totalSec,
+                finishedText,
+            )
         }
         call.resolve()
     }
@@ -85,10 +118,19 @@ class RestTimerPlugin : Plugin() {
         call.resolve()
     }
 
-    private fun dispatchAction(type: String, deltaSec: Int) {
+    private fun dispatchAction(
+        type: String,
+        deltaSec: Int,
+        restUntilMs: Long = 0L,
+        totalSec: Int = 0,
+        completed: Boolean = false,
+    ) {
         val data = JSObject().apply {
             put("type", type)
             if (type == "adjust") put("deltaSec", deltaSec)
+            if (restUntilMs > 0L) put("restUntilMs", restUntilMs)
+            if (totalSec > 0) put("totalSec", totalSec)
+            if (completed) put("completed", true)
         }
         notifyListeners("restTimerAction", data)
     }
@@ -97,8 +139,14 @@ class RestTimerPlugin : Plugin() {
         @Volatile
         private var instanceRef: WeakReference<RestTimerPlugin>? = null
 
-        fun emitAction(type: String, deltaSec: Int) {
-            instanceRef?.get()?.dispatchAction(type, deltaSec)
+        fun emitAction(
+            type: String,
+            deltaSec: Int,
+            restUntilMs: Long = 0L,
+            totalSec: Int = 0,
+            completed: Boolean = false,
+        ) {
+            instanceRef?.get()?.dispatchAction(type, deltaSec, restUntilMs, totalSec, completed)
         }
     }
 }

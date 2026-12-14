@@ -10,6 +10,7 @@ class RestTimerAlarmReceiver : BroadcastReceiver() {
         val exName = intent.getStringExtra(RestTimerService.EXTRA_EXERCISE) ?: "Descanso"
         val accent = intent.getStringExtra(RestTimerService.EXTRA_ACCENT_COLOR) ?: RestTimerService.DEFAULT_ACCENT_HEX
         val untilMs = intent.getLongExtra(RestTimerService.EXTRA_UNTIL_MS, 0L)
-        RestTimerService.handleAlarmExpired(context, exName, accent, untilMs)
+        val finishedText = intent.getStringExtra(RestTimerService.EXTRA_FINISHED_TEXT) ?: ""
+        RestTimerService.handleAlarmExpired(context, exName, accent, untilMs, finishedText)
     }
 }

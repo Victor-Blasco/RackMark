@@ -8,6 +8,7 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     hostname: 'rackmark.local',
+    appStartPath: '/app.html',
   },
   android: {
     allowMixedContent: false,

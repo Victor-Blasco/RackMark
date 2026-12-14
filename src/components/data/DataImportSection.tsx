@@ -11,7 +11,7 @@ interface DataImportSectionProps {
   /** Importa archivos ZIP/CSV de Samsung, CSV de medidas o copia JSON. */
   onImportFiles: (kind: 'samsung' | 'measures' | 'backup', files: FileList | null) => Promise<void>;
   /** Sincroniza directamente con Health Connect o Samsung Health SDK en Android. */
-  onSyncNativeHealth?: (source: NativeHealthSource) => Promise<void>;
+  onSyncNativeHealth?: (source: NativeHealthSource, days?: number, full?: boolean) => Promise<void>;
   /** Cambia a la pestaña de medidas corporales. */
   onGoBody: () => void;
   /** Descarga la plantilla CSV de medidas corporales. */
@@ -53,10 +53,10 @@ export function DataImportSection({
     };
   }, [isAndroid]);
 
-  const handleNativeSync = (source: NativeHealthSource) => {
+  const handleNativeSync = (source: NativeHealthSource, full = false) => {
     if (!onSyncNativeHealth) return;
     setImportingKind('native');
-    void onSyncNativeHealth(source).finally(() => {
+    void onSyncNativeHealth(source, 30, full).finally(() => {
       setImportingKind(null);
       void nativeHealthSync.getStatus().then(setNativeStatus).catch(() => {});
     });
@@ -89,23 +89,38 @@ export function DataImportSection({
               type="button"
               class="btn-primary min-h-[44px]"
               disabled={busy || nativeStatus?.healthConnectAvailable === false}
-              onClick={() => handleNativeSync('health_connect')}
+              onClick={() => handleNativeSync('health_connect', false)}
             >
               <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
               {importingKind === 'native' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
             </button>
+            {nativeStatus?.hasChangesToken && (
+              <button
+                type="button"
+                class="btn min-h-[44px]"
+                disabled={busy || nativeStatus?.healthConnectAvailable === false}
+                onClick={() => handleNativeSync('health_connect', true)}
+              >
+                Sync completa (30 d)
+              </button>
+            )}
             {nativeStatus?.samsungSdkAvailable && (
               <button
                 type="button"
                 class="btn min-h-[44px]"
                 disabled={busy}
-                onClick={() => handleNativeSync('samsung_sdk')}
+                onClick={() => handleNativeSync('samsung_sdk', false)}
               >
                 <Icon name="refresh" className="h-4 w-4" />
                 Samsung Health SDK
               </button>
             )}
           </div>
+          {nativeStatus?.lastHealthSyncAt && (
+            <p class="text-[11px] text-gray-400">
+              Última sincronización: {new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastHealthSyncAt))} · modo incremental activo
+            </p>
+          )}
           {nativeStatus && !nativeStatus.healthConnectAvailable && (
             <p class="text-xs text-amber-300">
               {nativeStatus.healthConnectUpdateRequired

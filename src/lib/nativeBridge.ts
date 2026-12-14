@@ -7,6 +7,8 @@ export interface NativeHealthStatus {
   healthConnectAvailable: boolean;
   healthConnectUpdateRequired: boolean;
   samsungSdkAvailable: boolean;
+  hasChangesToken?: boolean;
+  lastHealthSyncAt?: number;
   grantedSources: NativeHealthSource[];
 }
 
@@ -15,16 +17,34 @@ export interface NativeHealthPayload {
   cardio: CardioRow[];
   measures?: Measure[];
   wellbeing: DailyWellbeing[];
+  deletedCardioIds?: string[];
+  syncMode?: 'incremental' | 'full';
   customNames?: Record<string, string>;
 }
 
 export type RestTimerActionEvent =
-  | { type: 'adjust'; deltaSec: number }
+  | { type: 'adjust'; deltaSec: number; restUntilMs?: number; totalSec?: number; completed?: boolean }
   | { type: 'skip' };
 
 interface RestTimerNativePlugin {
-  start(opts: { restUntilMs: number; exerciseName: string; routineName?: string; accentColor?: string; nextSetText?: string }): Promise<void>;
-  pause(opts: { remSec: number; exerciseName: string; routineName?: string; accentColor?: string; nextSetText?: string }): Promise<void>;
+  start(opts: {
+    restUntilMs: number;
+    exerciseName: string;
+    routineName?: string;
+    accentColor?: string;
+    nextSetText?: string;
+    totalSec?: number;
+    finishedText?: string;
+  }): Promise<void>;
+  pause(opts: {
+    remSec: number;
+    exerciseName: string;
+    routineName?: string;
+    accentColor?: string;
+    nextSetText?: string;
+    totalSec?: number;
+    finishedText?: string;
+  }): Promise<void>;
   cancel(): Promise<void>;
   addListener(
     eventName: 'restTimerAction',
@@ -35,7 +55,7 @@ interface RestTimerNativePlugin {
 interface HealthSyncNativePlugin {
   getStatus(): Promise<NativeHealthStatus>;
   requestPermissions(opts: { source: NativeHealthSource }): Promise<{ granted: boolean }>;
-  sync(opts: { source: NativeHealthSource; days: number }): Promise<NativeHealthPayload>;
+  sync(opts: { source: NativeHealthSource; days: number; full?: boolean }): Promise<NativeHealthPayload>;
 }
 
 export interface NativeAppCheckToken {
@@ -62,21 +82,76 @@ export function isNativeAndroid(): boolean {
 }
 
 let lastRestKey = 'idle';
+let adoptedNativeUntilMs: number | null = null;
+let adoptedNativeContextKey = '';
 
-function formatNextSetText(live?: LiveWorkout): string {
-  const ex = live?.exercises[live.curIdx];
-  if (!ex) return 'Siguiente serie cuando termine';
-  const nextIdx = ex.sets.findIndex((s) => !s.done);
-  if (nextIdx >= 0) {
-    const s = ex.sets[nextIdx];
-    const total = ex.sets.length;
+function resolveThemeAccent(settings?: Settings): string {
+  const isLight =
+    typeof document !== 'undefined'
+      ? document.documentElement.dataset.theme === 'light'
+      : settings?.theme === 'light';
+  return isLight ? '#0F766E' : '#2DD4BF';
+}
+
+function buildRestContextSnapshot(live?: LiveWorkout, settings?: Settings) {
+  const routineName = live?.day ?? '';
+  const accentColor = resolveThemeAccent(settings);
+  const { exerciseName, nextSetText, finishedText } = resolveRestNotificationContext(live);
+  const ctxKey = `${exerciseName}:${routineName}:${accentColor}:${nextSetText}:${finishedText}`;
+  return { routineName, accentColor, exerciseName, nextSetText, finishedText, ctxKey };
+}
+
+/** Resuelve ejercicio objetivo, subtítulo de siguiente serie y texto final de la notificación de descanso. */
+export function resolveRestNotificationContext(live?: LiveWorkout): {
+  exerciseName: string;
+  nextSetText: string;
+  finishedText: string;
+} {
+  const curEx = live?.exercises[live.curIdx];
+  const nextIdx = curEx ? curEx.sets.findIndex((s) => !s.done) : -1;
+  if (curEx && nextIdx >= 0) {
+    const s = curEx.sets[nextIdx];
+    const total = curEx.sets.length;
     const wStr = String(s.w).replace('.', ',');
-    if (s.w > 0 && s.r > 0) return `Siguiente: Serie ${nextIdx + 1} de ${total} · ${wStr} kg × ${s.r}`;
-    if (s.r > 0) return `Siguiente: Serie ${nextIdx + 1} de ${total} (${s.r} reps)`;
-    return `Siguiente: Serie ${nextIdx + 1} de ${total}`;
+    const nextSetText =
+      s.w > 0 && s.r > 0
+        ? `Siguiente: Serie ${nextIdx + 1} de ${total} · ${wStr} kg × ${s.r}`
+        : s.r > 0
+          ? `Siguiente: Serie ${nextIdx + 1} de ${total} (${s.r} reps)`
+          : `Siguiente: Serie ${nextIdx + 1} de ${total}`;
+    return {
+      exerciseName: curEx.name,
+      nextSetText,
+      finishedText: `Toca empezar la serie ${nextIdx + 1} de ${total} · ${curEx.name}`,
+    };
   }
-  const nextEx = live?.exercises.find((e, idx) => idx !== live.curIdx && e.sets.some((s) => !s.done));
-  return nextEx ? `Siguiente: ${nextEx.name}` : 'Última serie completada';
+
+  const nextEx =
+    live?.exercises.find((e, idx) => idx > live.curIdx && e.sets.some((s) => !s.done)) ??
+    live?.exercises.find((e, idx) => idx !== live.curIdx && e.sets.some((s) => !s.done));
+  if (nextEx) {
+    const firstIdx = nextEx.sets.findIndex((s) => !s.done);
+    const s = nextEx.sets[firstIdx];
+    const total = nextEx.sets.length;
+    const wStr = String(s.w).replace('.', ',');
+    const nextSetText =
+      s.w > 0 && s.r > 0
+        ? `Siguiente: Serie ${firstIdx + 1} de ${total} · ${wStr} kg × ${s.r}`
+        : s.r > 0
+          ? `Siguiente: Serie ${firstIdx + 1} de ${total} (${s.r} reps)`
+          : `Siguiente: Serie ${firstIdx + 1} de ${total}`;
+    return {
+      exerciseName: nextEx.name,
+      nextSetText,
+      finishedText: `Toca empezar ${nextEx.name}`,
+    };
+  }
+
+  return {
+    exerciseName: curEx?.name || live?.day || 'Entreno',
+    nextSetText: 'Última serie completada',
+    finishedText: 'Todas las series completadas',
+  };
 }
 
 /**
@@ -85,40 +160,88 @@ function formatNextSetText(live?: LiveWorkout): string {
  */
 export function syncNativeRestTimer(live?: LiveWorkout, settings?: Settings): void {
   if (!isNativeAndroid()) return;
-  const exName = live?.exercises[live.curIdx]?.name ?? 'Descanso';
-  const routineName = live?.day ?? '';
-  const isLight =
-    typeof document !== 'undefined'
-      ? document.documentElement.dataset.theme === 'light'
-      : settings?.theme === 'light';
-  const accentColor = isLight ? '#0F766E' : '#2DD4BF';
-  const nextSetText = formatNextSetText(live);
+  const { routineName, accentColor, exerciseName, nextSetText, finishedText, ctxKey } =
+    buildRestContextSnapshot(live, settings);
 
   if (live?.restPausedRemSec != null && live.restPausedRemSec > 0) {
+    adoptedNativeUntilMs = null;
+    adoptedNativeContextKey = '';
     const remSec = Math.round(live.restPausedRemSec);
-    const key = `paused:${remSec}:${exName}:${routineName}:${accentColor}:${nextSetText}`;
+    const totalSec = Math.max(remSec, live.targetRestSec || 1);
+    const key = `paused:${remSec}:${totalSec}:${ctxKey}`;
     if (key === lastRestKey) return;
     lastRestKey = key;
-    void RestTimer.pause({ remSec, exerciseName: exName, routineName, accentColor, nextSetText }).catch(() => {});
+    void RestTimer.pause({
+      remSec,
+      exerciseName,
+      routineName,
+      accentColor,
+      nextSetText,
+      totalSec,
+      finishedText,
+    }).catch(() => {});
     return;
   }
 
   if (live?.restUntil != null && live.restUntil > Date.now()) {
-    const key = `running:${live.restUntil}:${exName}:${routineName}:${accentColor}:${nextSetText}`;
+    const now = Date.now();
+    const remSecNow = Math.max(1, Math.round((live.restUntil - now) / 1000));
+    const totalSec = Math.max(remSecNow, live.targetRestSec || 1);
+    const key = `running:${live.restUntil}:${totalSec}:${ctxKey}`;
+    if (live.restUntil === adoptedNativeUntilMs && ctxKey === adoptedNativeContextKey) {
+      lastRestKey = key;
+      return;
+    }
+    adoptedNativeUntilMs = null;
+    adoptedNativeContextKey = '';
     if (key === lastRestKey) return;
     lastRestKey = key;
-    void RestTimer.start({ restUntilMs: live.restUntil, exerciseName: exName, routineName, accentColor, nextSetText }).catch(() => {});
+    void RestTimer.start({
+      restUntilMs: live.restUntil,
+      exerciseName,
+      routineName,
+      accentColor,
+      nextSetText,
+      totalSec,
+      finishedText,
+    }).catch(() => {});
     return;
   }
 
+  adoptedNativeUntilMs = null;
+  adoptedNativeContextKey = '';
   if (lastRestKey === 'idle') return;
   lastRestKey = 'idle';
   void RestTimer.cancel().catch(() => {});
 }
 
+/**
+ * Registra en caché el estado recién aplicado por una acción de la notificación nativa
+ * para evitar reenviar `start`/`cancel` de vuelta a Android en el siguiente `commitLive`.
+ */
+export function markNativeRestTimerFromAction(
+  event: RestTimerActionEvent,
+  live?: LiveWorkout,
+  settings?: Settings,
+): void {
+  if (event.type === 'skip' || (event.type === 'adjust' && event.completed)) {
+    lastRestKey = 'idle';
+    adoptedNativeUntilMs = null;
+    adoptedNativeContextKey = '';
+    return;
+  }
+  if (event.type === 'adjust' && event.restUntilMs != null && event.restUntilMs > 0) {
+    const { ctxKey } = buildRestContextSnapshot(live, settings);
+    adoptedNativeUntilMs = event.restUntilMs;
+    adoptedNativeContextKey = ctxKey;
+  }
+}
+
 /** Reinicia la caché local de estado del temporizador nativo (útil en tests). */
 export function resetNativeRestTimerCache(): void {
   lastRestKey = 'idle';
+  adoptedNativeUntilMs = null;
+  adoptedNativeContextKey = '';
 }
 
 /** Suscribe un manejador a los botones rápidos (`+15s` / `Omitir`) de la notificación nativa. */
@@ -162,11 +285,11 @@ export const nativeHealthSync = {
     return Boolean(res.granted);
   },
 
-  async sync(source: NativeHealthSource, days = 30): Promise<NativeHealthPayload> {
+  async sync(source: NativeHealthSource, days = 30, full = false): Promise<NativeHealthPayload> {
     if (!isNativeAndroid()) {
       return { strength: [], cardio: [], measures: [], wellbeing: [] };
     }
-    return HealthSync.sync({ source, days });
+    return HealthSync.sync({ source, days, full });
   },
 };
 
