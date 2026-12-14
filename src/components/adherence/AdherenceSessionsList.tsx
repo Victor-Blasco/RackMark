@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useScrollFade } from '../../hooks/useScrollFade';
 import { isoWeekStart } from '../../lib/analysis';
 import type { AdherenceSessionFilter, AdherenceSessionItem } from '../../store/adherenceSessions';
 import type { DayName } from '../../types';
@@ -43,6 +44,7 @@ export function AdherenceSessionsList({
   onInspectSession,
   onOpenStrengthSession,
 }: AdherenceSessionsListProps) {
+  const filtersRef = useScrollFade([filters.length]);
   const [filterId, setFilterId] = useState(() =>
     initialFilter && filters.some((f) => f.id === initialFilter) ? initialFilter : 'all',
   );
@@ -93,7 +95,7 @@ export function AdherenceSessionsList({
             </button>
           )}
         </div>
-        <div role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-0.5">
+        <div ref={filtersRef} role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-0.5">
           {filters.map((f) => {
             const checked = f.id === activeFilter;
             const cls = checked

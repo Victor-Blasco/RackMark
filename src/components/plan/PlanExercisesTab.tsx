@@ -1,3 +1,4 @@
+import { useScrollFade } from '../../hooks/useScrollFade';
 import type { PlanActions } from '../../store/planActions';
 import { getExerciseMapData, getExerciseMapFacets } from '../../store/planSelectors';
 import { fmtDate, type State } from '../../ui/shared';
@@ -23,6 +24,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
   const hiddenCount = state.settings.hiddenExercises?.length ?? 0;
   const mapRes = getExerciseMapData(state);
   const facets = getExerciseMapFacets(state);
+  const facetsRef = useScrollFade([facets.length]);
 
   return (
     <>
@@ -90,7 +92,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
             />
           </div>
           {facets.length > 0 && (
-            <div class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x-mobile pr-3 sm:pr-0 sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
+            <div ref={facetsRef} class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
               <button
                 type="button"
                 aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'}

@@ -173,6 +173,7 @@ export type ActiveModal =
   | { type: 'workoutSummary'; summary: WorkoutSummary };
 
 const ERROR_PATTERNS: [RegExp, string][] = [
+  [/auth\/permission-denied-on-the-service/i, 'Firebase ha denegado la petición desde este origen (revisa los referentes permitidos de la API key).'],
   [/permission-denied|insufficient permissions/i, 'Sin permisos en la nube. Cierra sesión y vuelve a entrar con tu cuenta verificada.'],
   [/offline|network-request-failed|unavailable|failed to fetch|load failed/i, 'Sin conexión estable. Tus datos están a salvo en el dispositivo y se sincronizarán al volver la red.'],
   [/popup-closed-by-user|cancelled-popup-request/i, 'Se cerró la ventana antes de completar el inicio de sesión.'],

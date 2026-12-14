@@ -1,3 +1,5 @@
+import { useScrollFade } from '../../hooks/useScrollFade';
+
 interface LogAddExerciseSectionProps {
   /** Total de ejercicios disponibles no incluidos aún en el borrador. */
   availableCount: number;
@@ -18,6 +20,7 @@ export function LogAddExerciseSection({
   onOpenPicker,
   onAddExercise,
 }: LogAddExerciseSectionProps) {
+  const suggestionsRef = useScrollFade([quickSuggestions.length]);
   return (
     <section id="log-add-section" class="space-y-3 pt-4 border-t border-white/10">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -28,7 +31,7 @@ export function LogAddExerciseSection({
       </div>
 
       {quickSuggestions.length > 0 && (
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-x pr-3 pb-0.5">
+        <div ref={suggestionsRef} class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto pb-0.5">
           <span class="shrink-0 text-xs text-gray-400">Sugeridos:</span>
           {quickSuggestions.slice(0, 5).map((n) => (
             <button

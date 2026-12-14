@@ -82,7 +82,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
         onCloudLogin={store.cloudLogin}
       />
       <div class="lg:pl-64">
-        <main id="main-content" tabIndex={-1} class="w-full space-y-4 p-2.5 pb-28 sm:p-5 lg:px-7 lg:py-6 xl:px-10 lg:pb-10 focus:outline-none">
+        <main id="main-content" tabIndex={-1} class="w-full space-y-4 px-4 py-3 pb-28 sm:p-5 lg:px-7 lg:py-6 xl:px-10 lg:pb-10 focus:outline-none">
           {state.demoMode && (
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs">
               <span class="text-blue-200">

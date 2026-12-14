@@ -50,7 +50,7 @@ export function MobileHeader({ state, statsText, unsynced, onSelectTab, onSelect
   const subLabel = inAnalyticsBar ? 'Vistas de análisis' : 'Cuenta y datos';
 
   return (
-    <header class="sticky top-0 z-30 border-b border-borderDark bg-navDark px-3 py-2 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden">
+    <header class="sticky top-0 z-30 border-b border-borderDark bg-navDark px-4 py-2 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden">
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
         <div class="flex min-w-0 items-center gap-2.5">
           <img src="/logo.svg" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 object-contain" />

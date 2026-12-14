@@ -131,7 +131,8 @@ describe('aiController', () => {
     await vi.waitFor(() => {
       expect(mockGenerateAnalysis).toHaveBeenCalledTimes(1);
     });
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(1);
+    expect(mockFetchAiQuota).toHaveBeenCalledTimes(1);
+    expect(mockConsumeAiQuota).not.toHaveBeenCalled();
 
     deferred.resolve(sampleAiResult);
     await Promise.all([p1, p2]);
@@ -214,13 +215,13 @@ describe('aiController', () => {
     vi.advanceTimersByTime(11_000);
     mockGenerateAnalysis.mockRejectedValueOnce(new Error('Fallo temporal de red'));
     await ctrl.runAi();
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(1);
     expect(state.aiJob?.status).toBe('error');
     expect((await loadAiJob())?.status).toBe('error');
 
     mockGenerateAnalysis.mockResolvedValueOnce({ ...sampleAiResult, summary: 'Reintento exitoso' });
     await ctrl.retryAi();
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(3);
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
     expect(state.settings.ai?.summary).toBe('Reintento exitoso');
     expect(await loadAiJob()).toBeUndefined();
 
@@ -239,8 +240,8 @@ describe('aiController', () => {
     await demoCtrl.refreshQuota();
     await demoCtrl.resumeAiJob();
 
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(3);
-    expect(mockFetchAiQuota).not.toHaveBeenCalled();
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
+    expect(mockFetchAiQuota).toHaveBeenCalledTimes(3);
     expect(await loadAiJob()).toBeUndefined();
     expect(demoToasts[0]).toContain('modo demo');
   });

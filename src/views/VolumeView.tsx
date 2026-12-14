@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { useScrollFade } from '../hooks/useScrollFade';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { ChartCanvas } from '../components/common/ChartCanvas';
 import { Collapsible } from '../components/common/Collapsible';
@@ -34,9 +35,9 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
   const [showAllWeeks, setShowAllWeeks] = useState(false);
   const [showAllMuscles, setShowAllMuscles] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   const visibleWeeks = showAllWeeks || vm.weeks.length <= 6 ? vm.weeks : vm.weeks.slice(-6);
+  const scrollRef = useScrollFade([visibleWeeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
   const activeMuscles = vm.muscles.filter((m) => visibleWeeks.some((w) => (vm.vol.get(m)?.get(w) ?? 0) > 0));
   const hasInactiveMuscles = activeMuscles.length > 0 && activeMuscles.length < vm.muscles.length;
   const visibleMuscles = showAllMuscles || !hasInactiveMuscles ? vm.muscles : activeMuscles;
@@ -159,7 +160,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
             tabIndex={0}
             role="region"
             aria-label="Series efectivas por músculo y semana"
-            class="relative overflow-x-auto scroll-fade-right pr-4 pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
+            class="relative overflow-x-auto scroll-fade-auto pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
           >
             <table class="w-full text-center text-xs sm:text-sm border-separate border-spacing-0">
               <caption class="sr-only">Series efectivas por músculo y semana</caption>

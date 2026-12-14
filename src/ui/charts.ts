@@ -54,7 +54,7 @@ export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguratio
   const scales: Record<string, Record<string, unknown>> = { ...rawScales };
   const rawPlugins = (opts.plugins as Record<string, Record<string, unknown>> | undefined) ?? {};
   const rawLegend = rawPlugins.legend ?? {};
-  const datasets = (cfg.data?.datasets ?? []) as unknown as Record<string, unknown>[];
+  const datasets = cfg.data?.datasets ?? [];
   const pointCount = cfg.data?.labels?.length ?? 0;
 
   if (cfg.type === 'line') {
@@ -71,6 +71,7 @@ export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguratio
       const yScale = scales[k] ?? {};
       const yTicks = (yScale.ticks as Record<string, unknown> | undefined) ?? {};
       scales[k] = {
+        display: 'auto',
         offset: true,
         ...yScale,
         ticks: { maxTicksLimit: 6, font: { size: 11 }, callback: formatChartTick, ...yTicks },
@@ -108,6 +109,13 @@ export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguratio
     },
   };
 
+  const rawTransitions = (opts.transitions as Record<string, unknown> | undefined) ?? {};
+  const transitions = {
+    ...rawTransitions,
+    hide: { animation: { duration: 0 }, animations: { x: { duration: 0 }, y: { duration: 0 } } },
+    show: { animation: { duration: 0 }, animations: { x: { duration: 0 }, y: { duration: 0 } } },
+  };
+
   return {
     ...cfg,
     data: { ...cfg.data, datasets: nextDatasets },
@@ -115,8 +123,9 @@ export function normalizeChartConfig(cfg: ChartConfiguration): ChartConfiguratio
       interaction: { mode: 'index', intersect: false },
       ...opts,
       animation: reducedMotion ? false : (opts.animation ?? false),
+      transitions,
       plugins: { ...rawPlugins, legend },
       scales,
     },
-  } as ChartConfiguration;
+  } as unknown as ChartConfiguration;
 }

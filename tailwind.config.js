@@ -18,6 +18,7 @@ export default {
         dragDark: withAlpha('--c-drag'),
         borderDark: withAlpha('--c-border'),
         electricBlue: withAlpha('--c-accent'),
+        accentFg: withAlpha('--c-accent-fg'),
         emeraldGreen: withAlpha('--c-emerald'),
         coralRed: withAlpha('--c-coral'),
         amberGold: withAlpha('--c-amber'),

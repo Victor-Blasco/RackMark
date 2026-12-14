@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { useScrollFade } from '../../hooks/useScrollFade';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { Measure, MEASURE_FIELDS } from '../../types';
 import { fmtDate } from '../../ui/shared';
@@ -122,6 +123,7 @@ export function MeasuresHistoryTable({
   const desktopCols = activeTab === 'all' || !activeGroupDef
     ? tableCols
     : tableCols.filter((c) => activeGroupDef.keys.includes(c.key));
+  const tableScrollRef = useScrollFade([desktopCols.length, measuresDesc.length]);
 
   return (
     <div class="space-y-3">
@@ -151,10 +153,11 @@ export function MeasuresHistoryTable({
             onDeleteMeasure={onDeleteMeasure}
           />
           <div
+            ref={tableScrollRef}
             tabIndex={0}
             role="region"
             aria-label="Historial de mediciones corporales"
-            class={`relative hidden md:block overflow-x-auto rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${desktopCols.length > 5 ? 'scroll-fade-right pr-4' : ''}`}
+            class="relative hidden md:block overflow-x-auto rounded-lg scroll-fade-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           >
             <table class="w-full text-right text-sm border-collapse">
               <caption class="sr-only">Historial de mediciones corporales</caption>

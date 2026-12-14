@@ -346,7 +346,10 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       closeAuthModalIfOpen();
     } catch (e) {
       const code = (e as { code?: string })?.code;
-      if (code !== 'auth/popup-closed-by-user') ctx.toast(`Error al iniciar sesión: ${humanizeError(e)}`);
+      if (code !== 'auth/popup-closed-by-user') {
+        console.error('[auth] cloudLogin failed', e);
+        ctx.toast(`Error al iniciar sesión: ${humanizeError(e)}`);
+      }
     }
   };
 

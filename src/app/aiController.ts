@@ -65,6 +65,15 @@ export function createAiController(deps: AiControllerDeps): AiController {
       S.settings = nextSettings;
       S.aiTab = 0;
       markSettingsDirty();
+      if (S.user?.emailVerified) {
+        try {
+          const { consumeAiQuota } = await loadAiQuota();
+          const res = await consumeAiQuota(S.user.uid);
+          S.aiQuota = res.quota;
+        } catch (e) {
+          if (import.meta.env.DEV) console.warn('[ai] could not record quota usage', { error: (e as Error).name });
+        }
+      }
       try {
         await clearAiJob();
       } catch (e) {
@@ -120,16 +129,17 @@ export function createAiController(deps: AiControllerDeps): AiController {
     await runAiJob(job);
   }
 
-  async function reserveQuota(uid: string): Promise<boolean> {
+  async function hasAvailableQuota(uid: string): Promise<boolean> {
     try {
-      const { AI_DAILY_LIMIT, consumeAiQuota } = await loadAiQuota();
-      const res = await consumeAiQuota(uid);
-      deps.state.aiQuota = res.quota;
+      const { fetchAiQuota } = await loadAiQuota();
+      const quota = await fetchAiQuota(uid);
+      deps.state.aiQuota = quota;
       deps.render();
-      if (!res.allowed) {
-        deps.toast(`Has alcanzado el límite de ${AI_DAILY_LIMIT} informes de IA por hoy. Mañana se restablecerá tu cupo.`);
+      if (quota.remaining <= 0) {
+        deps.toast(`Has alcanzado el límite de ${quota.limit} informes de IA por hoy. Mañana se restablecerá tu cupo.`);
+        return false;
       }
-      return res.allowed;
+      return true;
     } catch (e) {
       deps.toast(`No se pudo comprobar tu cupo diario de IA: ${humanizeError(e)}`);
       return false;
@@ -186,7 +196,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       };
       await saveAiJob(job);
       S.aiJob = job;
-      if (!(await reserveQuota(S.user.uid))) {
+      if (!(await hasAvailableQuota(S.user.uid))) {
         try {
           await clearAiJob();
         } catch {
@@ -234,7 +244,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       };
       await saveAiJob(resetJob);
       S.aiJob = resetJob;
-      if (!(await reserveQuota(S.user.uid))) {
+      if (!(await hasAvailableQuota(S.user.uid))) {
         try {
           await saveAiJob(job);
           S.aiJob = job;
