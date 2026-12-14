@@ -38,14 +38,15 @@ export function WellbeingSection({
 }: WellbeingSectionProps) {
   const [sleepMode, setSleepMode] = useState<'duration' | 'schedule'>('duration');
   const activeSleepCfg = sleepMode === 'schedule' && sleepScheduleChartCfg ? sleepScheduleChartCfg : sleepChartCfg;
-  const hasHrv = wellStats.avgHrv != null;
+  const hasEnergy = wellStats.avgEnergyScore != null;
+  const hasRhr = wellStats.avgRhr != null;
 
   return (
     <section class="space-y-4 pb-5 border-b border-white/10">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-bold text-white">Sueño, horarios y pasos</h2>
-          <p class="text-xs text-gray-400">Registra manualmente o importa desde Samsung Health.</p>
+          <p class="text-xs text-gray-400">Registra manualmente o sincroniza desde el reloj.</p>
         </div>
         <button
           type="button"
@@ -87,14 +88,14 @@ export function WellbeingSection({
         <div>
           <span class="block text-xs text-gray-400">Recuperación y pulso</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
-            {wellStats.avgHrv != null ? `${wellStats.avgHrv} ms` : wellStats.avgRhr != null ? `${wellStats.avgRhr} lpm` : '—'}
+            {hasEnergy ? `${wellStats.avgEnergyScore}/100` : hasRhr ? `${wellStats.avgRhr} lpm` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
-            {wellStats.avgHrv != null && wellStats.avgRhr != null
-              ? `En reposo: ${wellStats.avgRhr} lpm`
-              : wellStats.avgHrv != null
-                ? 'Variabilidad nocturna (HRV)'
-                : wellStats.avgRhr != null
+            {hasEnergy && hasRhr
+              ? `Energy Score · reposo ${wellStats.avgRhr} lpm`
+              : hasEnergy
+                ? 'Energy Score medio'
+                : hasRhr
                   ? 'Pulsaciones en reposo'
                   : 'Opcional (reloj o manual)'}
           </span>
@@ -106,14 +107,20 @@ export function WellbeingSection({
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-bold text-white">
-                {hasHrv ? `Sueño y recuperación · HRV (${rangeLabel})` : `Sueño (${rangeLabel})`}
+                {hasEnergy
+                  ? `Sueño y Energy Score (${rangeLabel})`
+                  : hasRhr
+                    ? `Sueño y FC en reposo (${rangeLabel})`
+                    : `Sueño (${rangeLabel})`}
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">
                 {sleepMode === 'schedule' && sleepScheduleChartCfg
                   ? 'Ventana de sueño por noche (en ámbar: acostarse tras las 00:30).'
-                  : hasHrv
-                    ? 'HRV (variabilidad cardíaca): valores más altos suelen indicar mejor recuperación · línea en 7 h.'
-                    : 'Horas dormidas por noche · línea discontinua en 7 h.'}
+                  : hasEnergy
+                    ? 'Energy Score (0–100): recuperación diaria · línea en 7 h.'
+                    : hasRhr
+                      ? 'FC en reposo nocturna (lpm) · línea en 7 h.'
+                      : 'Horas dormidas por noche · línea discontinua en 7 h.'}
               </p>
             </div>
             {sleepScheduleChartCfg && (

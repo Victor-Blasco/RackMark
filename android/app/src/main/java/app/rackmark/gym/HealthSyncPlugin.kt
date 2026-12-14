@@ -46,17 +46,24 @@ class HealthSyncPlugin : Plugin() {
     fun getStatus(call: PluginCall) {
         scope.launch {
             val avail = HealthConnectReader.availability(context)
+            val samsungAvailable = HealthConnectReader.isSamsungHealthSdkPresent(context) &&
+                SamsungHealthReader.isAvailable(context)
             val grantedList = JSArray()
             if (avail.available && HealthConnectReader.hasAllPermissions(context)) {
                 grantedList.put("health_connect")
             }
+            if (samsungAvailable && runCatching { SamsungHealthReader.hasAllPermissions(context) }.getOrDefault(false)) {
+                grantedList.put("samsung_sdk")
+            }
             val res = JSObject()
                 .put("healthConnectAvailable", avail.available)
                 .put("healthConnectUpdateRequired", avail.updateRequired)
-                .put("samsungSdkAvailable", HealthConnectReader.isSamsungHealthSdkPresent(context))
+                .put("samsungSdkAvailable", samsungAvailable)
                 .put("hasChangesToken", HealthConnectReader.hasChangesToken(context))
+                .put("hasSamsungChangesToken", SamsungHealthReader.hasChangesCheckpoint(context))
                 .put("grantedSources", grantedList)
             HealthConnectReader.lastSyncAt(context)?.let { res.put("lastHealthSyncAt", it) }
+            SamsungHealthReader.lastSyncAt(context)?.let { res.put("lastSamsungSyncAt", it) }
             call.resolve(res)
         }
     }
@@ -64,8 +71,19 @@ class HealthSyncPlugin : Plugin() {
     @PluginMethod
     override fun requestPermissions(call: PluginCall) {
         val source = call.getString("source") ?: "health_connect"
-        if (source != "health_connect") {
-            call.reject("Samsung Health Data SDK requiere añadir el conector .aar oficial en Fase 2.")
+        if (source == "samsung_sdk") {
+            scope.launch {
+                try {
+                    if (!SamsungHealthReader.isAvailable(context)) {
+                        call.resolve(JSObject().put("granted", false))
+                        return@launch
+                    }
+                    val granted = SamsungHealthReader.requestPermissions(activity)
+                    call.resolve(JSObject().put("granted", granted))
+                } catch (err: Exception) {
+                    call.reject("Error solicitando permisos en Samsung Health: ${err.message}", err)
+                }
+            }
             return
         }
         val avail = HealthConnectReader.availability(context)
@@ -95,12 +113,17 @@ class HealthSyncPlugin : Plugin() {
         val source = call.getString("source") ?: "health_connect"
         val days = call.getInt("days") ?: 30
         val full = call.getBoolean("full") ?: false
-        if (source != "health_connect") {
-            call.reject("Samsung Health Data SDK requiere añadir el conector .aar oficial en Fase 2.")
-            return
-        }
         scope.launch {
             try {
+                if (source == "samsung_sdk") {
+                    if (!SamsungHealthReader.hasAllPermissions(context)) {
+                        call.reject("Faltan permisos de lectura en Samsung Health.")
+                        return@launch
+                    }
+                    val payload = SamsungHealthReader.readPayload(context, days, full)
+                    call.resolve(payload)
+                    return@launch
+                }
                 if (!HealthConnectReader.hasAllPermissions(context)) {
                     call.reject("Faltan permisos de lectura en Health Connect.")
                     return@launch
@@ -108,7 +131,8 @@ class HealthSyncPlugin : Plugin() {
                 val payload = HealthConnectReader.readPayload(context, days, full)
                 call.resolve(payload)
             } catch (err: Exception) {
-                call.reject("Error leyendo Health Connect: ${err.message}", err)
+                val label = if (source == "samsung_sdk") "Samsung Health" else "Health Connect"
+                call.reject("Error leyendo $label: ${err.message}", err)
             }
         }
     }

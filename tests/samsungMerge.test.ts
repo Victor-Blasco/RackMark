@@ -251,4 +251,31 @@ describe('samsungMerge', () => {
       steps: 9100,
     });
   });
+
+  it('mergeExternalHealthPayload deduplica cardio entre hc: y sh: y fusiona muscle BIA y energyScore', async () => {
+    const state = makeTestState({
+      demoMode: true,
+      cardio: [
+        { id: 'hc:run-1', ts: 1700000000000, date: '2026-12-14', type: 1002, durMin: 35, distKm: 6.1, avgHr: 152, kcal: 410 },
+      ],
+      measures: [{ date: '2026-12-14', waist: 79, weight: 74.1 }],
+      wellbeing: [{ date: '2026-12-14', sleepMin: 420 }],
+    });
+
+    await mergeExternalHealthPayload(state, {
+      strength: [],
+      cardio: [
+        { id: 'sh:run-xyz', ts: 1700000030000, date: '2026-12-14', type: 1002, durMin: 35.2, distKm: 6.15, avgHr: 153, kcal: 415, vo2: 49.4 },
+      ],
+      measures: [{ date: '2026-12-14', weight: 74.1, bf: 13.4, muscle: 35.8 }],
+      wellbeing: [{ date: '2026-12-14', energyScore: 86 }],
+      syncMode: 'full',
+    });
+
+    expect(state.cardio).toHaveLength(1);
+    expect(state.cardio[0].id).toBe('hc:run-1');
+    expect(state.cardio[0].vo2).toBe(49.4);
+    expect(state.measures[0]).toEqual({ date: '2026-12-14', waist: 79, weight: 74.1, bf: 13.4, muscle: 35.8 });
+    expect(state.wellbeing[0]).toEqual({ date: '2026-12-14', sleepMin: 420, energyScore: 86 });
+  });
 });

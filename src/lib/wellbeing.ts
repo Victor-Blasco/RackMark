@@ -41,6 +41,7 @@ export interface WellbeingSummaryStats {
   stepDays: number;
   avgHrv?: number;
   avgRhr?: number;
+  avgEnergyScore?: number;
 }
 
 const avgNum = (vals: number[]): number | undefined =>
@@ -64,8 +65,10 @@ export function summarizeWellbeingStats(rows: DailyWellbeing[]): WellbeingSummar
   const avgStepsRaw = avgNum(stepsList);
   const hrvList = rows.map((w) => w.hrv).filter((v): v is number => v != null && v > 0);
   const rhrList = rows.map((w) => w.rhr).filter((v): v is number => v != null && v > 0);
+  const energyList = rows.map((w) => w.energyScore).filter((v): v is number => v != null && v > 0);
   const avgHrvRaw = avgNum(hrvList);
   const avgRhrRaw = avgNum(rhrList);
+  const avgEnergyRaw = avgNum(energyList);
 
   return {
     ...(avgSleepMin != null ? { avgSleepHours: Math.round((avgSleepMin / 60) * 10) / 10 } : {}),
@@ -80,5 +83,6 @@ export function summarizeWellbeingStats(rows: DailyWellbeing[]): WellbeingSummar
     stepDays: stepsList.length,
     ...(avgHrvRaw != null ? { avgHrv: Math.round(avgHrvRaw) } : {}),
     ...(avgRhrRaw != null ? { avgRhr: Math.round(avgRhrRaw) } : {}),
+    ...(avgEnergyRaw != null ? { avgEnergyScore: Math.round(avgEnergyRaw) } : {}),
   };
 }

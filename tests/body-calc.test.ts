@@ -916,22 +916,28 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(dataHtml).toContain('Descargar plantilla CSV');
     expect(dataHtml).toContain('Samsung Health → Ajustes');
 
-    // C: Constancia en dos secciones (entrenos sin VO2 vs sueño con HRV), sin HRV oculto y texto de volumen con explicación
+    // C: Constancia en dos secciones (entrenos sin VO2 vs sueño con Energy Score / RHR) y texto de volumen con explicación
     const adhHtml = renderToString(h(AdherenceView, { state: { ...base, tab: 'adherence' } }));
     expect(adhHtml).toContain('Calendario y entrenos');
     expect(adhHtml).toContain('Sueño y actividad');
     expect(adhHtml).not.toContain('VO2');
-    const adhWellHtml = renderToString(h(AdherenceView, { state: { ...base, tab: 'adherence' }, initialSection: 'wellbeing' }));
-    expect(adhWellHtml).toContain('Sueño y recuperación · HRV');
-    expect(adhWellHtml).toContain('HRV (variabilidad cardíaca)');
-    const adhNoHrvHtml = renderToString(
+    const adhWellHtml = renderToString(
+      h(AdherenceView, {
+        state: { ...base, tab: 'adherence', wellbeing: [{ date: today, sleepMin: 450, energyScore: 86, rhr: 54, steps: 8000 }] },
+        initialSection: 'wellbeing',
+      }),
+    );
+    expect(adhWellHtml).toContain('Sueño y Energy Score');
+    expect(adhWellHtml).toContain('86/100');
+    expect(adhWellHtml).toContain('Energy Score · reposo 54 lpm');
+    const adhRhrOnlyHtml = renderToString(
       h(AdherenceView, {
         state: { ...base, tab: 'adherence', wellbeing: [{ date: today, sleepMin: 450, rhr: 54, steps: 8000 }] },
         initialSection: 'wellbeing',
       }),
     );
-    expect(adhNoHrvHtml).not.toContain('Sueño y recuperación · HRV');
-    expect(adhNoHrvHtml).toContain('Pulsaciones en reposo');
+    expect(adhRhrOnlyHtml).toContain('Sueño y FC en reposo');
+    expect(adhRhrOnlyHtml).toContain('Pulsaciones en reposo');
     const logHtml = renderToString(h(LogWorkoutView, { state: { ...base, tab: 'log', logDraft: initLogDraft(base, 'Push', today) } }));
     expect(logHtml).toContain('Nota de hoy');
     const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...base, tab: 'Push' } }));

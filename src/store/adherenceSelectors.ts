@@ -74,8 +74,10 @@ export function buildAdherenceViewModel(state: State) {
     .sort((a, b) => a.date.localeCompare(b.date));
   const wellStats = summarizeWellbeingStats(wellScope);
   const hasSleepHours = wellScope.some((w) => w.sleepMin != null);
-  const hasHrv = wellScope.some((w) => w.hrv != null);
-  const hasSleep = hasSleepHours || hasHrv;
+  const hasEnergy = wellScope.some((w) => w.energyScore != null);
+  const hasRhr = !hasEnergy && wellScope.some((w) => w.rhr != null);
+  const hasSecondary = hasEnergy || hasRhr;
+  const hasSleep = hasSleepHours || hasSecondary;
   const hasSteps = wellScope.some((w) => w.steps != null);
   const accent = chartAccentColor();
 
@@ -104,13 +106,13 @@ export function buildAdherenceViewModel(state: State) {
       });
     }
   }
-  if (hasHrv) {
-    const hrvColor = hasSleepHours ? '#94A3A8' : chartAccentColor();
+  if (hasSecondary) {
+    const secColor = hasSleepHours ? '#94A3A8' : chartAccentColor();
     sleepDatasets.push({
-      label: 'HRV (ms)',
-      data: wellScope.map((w) => w.hrv ?? null),
-      borderColor: hrvColor,
-      backgroundColor: hrvColor,
+      label: hasEnergy ? 'Energy Score' : 'FC reposo (lpm)',
+      data: wellScope.map((w) => (hasEnergy ? w.energyScore ?? null : w.rhr ?? null)),
+      borderColor: secColor,
+      backgroundColor: secColor,
       ...(hasSleepHours ? { borderWidth: 1.75 } : { borderWidth: 2.5 }),
       yAxisID: hasSleepHours ? 'y1' : 'y',
       tension: 0.25,
@@ -120,7 +122,7 @@ export function buildAdherenceViewModel(state: State) {
 
   const hasSchedules = wellStats.scheduleDays > 0;
   const sleepChartOpts: ChartConfiguration<'line'>['options'] | undefined =
-    hasSchedules || (hasSleepHours && hasHrv)
+    hasSchedules || (hasSleepHours && hasSecondary)
       ? {
           ...(hasSchedules
             ? {
@@ -137,7 +139,7 @@ export function buildAdherenceViewModel(state: State) {
                 },
               }
             : {}),
-          ...(hasSleepHours && hasHrv
+          ...(hasSleepHours && hasSecondary
             ? { scales: { y: { position: 'left' }, y1: { position: 'right', grid: { drawOnChartArea: false } } } }
             : {}),
         }

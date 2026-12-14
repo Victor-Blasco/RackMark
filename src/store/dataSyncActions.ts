@@ -14,7 +14,7 @@ import { nativeHealthSync, type NativeHealthPayload, type NativeHealthSource } f
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
-import type { AiTone, DailyWellbeing, Measure, ThemeMode } from '../types';
+import type { AiTone, CardioRow, DailyWellbeing, Measure, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState, removeRecords } from './demoSafeStorage';
 import { humanizeError } from './types';
@@ -27,6 +27,31 @@ function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[
   return incoming.map((item) => {
     const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as Measure;
     return { ...(byDate.get(item.date) ?? {}), ...clean };
+  });
+}
+
+function dedupeIncomingCardio(existing: CardioRow[], incoming: CardioRow[]): CardioRow[] {
+  if (!incoming.length) return [];
+  const byId = new Map(existing.map((c) => [c.id, c]));
+  return incoming.map((item) => {
+    if (byId.has(item.id)) return item;
+    const match = existing.find(
+      (c) =>
+        c.id !== item.id &&
+        c.date === item.date &&
+        Math.abs(c.ts - item.ts) <= 120_000 &&
+        Math.abs(c.durMin - item.durMin) <= 1,
+    );
+    if (!match) return item;
+    return {
+      ...match,
+      type: item.type || match.type,
+      durMin: item.durMin || match.durMin,
+      distKm: item.distKm || match.distKm,
+      avgHr: item.avgHr || match.avgHr,
+      kcal: item.kcal || match.kcal,
+      vo2: item.vo2 ?? match.vo2,
+    };
   });
 }
 
@@ -53,6 +78,7 @@ export async function mergeExternalHealthPayload(
   const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
   const measures = imp.measures ?? [];
   const mergedMeasures = mergeMeasuresByDate(S.measures, measures);
+  const cardioToUpsert = dedupeIncomingCardio(S.cardio, imp.cardio);
   const delIds = new Set(imp.deletedCardioIds ?? []);
   const cardioDeletes = delIds.size
     ? S.cardio.filter((c) => delIds.has(c.id)).map((c) => ({ key: c.id, date: c.date }))
@@ -60,7 +86,7 @@ export async function mergeExternalHealthPayload(
 
   if (S.demoMode) {
     if (mergeRes.toUpsert.length) await persistRecords(S, 'strength', mergeRes.toUpsert);
-    if (imp.cardio.length) await persistRecords(S, 'cardio', imp.cardio);
+    if (cardioToUpsert.length) await persistRecords(S, 'cardio', cardioToUpsert);
     if (cardioDeletes.length) await removeRecords(S, 'cardio', cardioDeletes);
     if (mergedMeasures.length) await persistRecords(S, 'measures', mergedMeasures);
     if (imp.wellbeing.length) {
@@ -76,9 +102,9 @@ export async function mergeExternalHealthPayload(
       await putMany('strength', mergeRes.toUpsert);
       markBucketUpserts('strength', mergeRes.toUpsert);
     }
-    if (imp.cardio.length) {
-      await putMany('cardio', imp.cardio);
-      markBucketUpserts('cardio', imp.cardio);
+    if (cardioToUpsert.length) {
+      await putMany('cardio', cardioToUpsert);
+      markBucketUpserts('cardio', cardioToUpsert);
     }
     if (cardioDeletes.length) {
       await removeRecords(S, 'cardio', cardioDeletes);
@@ -100,7 +126,7 @@ export async function mergeExternalHealthPayload(
   return {
     addedStrength: mergeRes.toUpsert.length,
     mergedDays: mergeRes.mergedDays,
-    cardioCount: imp.cardio.length,
+    cardioCount: cardioToUpsert.length,
     deletedCardioCount: cardioDeletes.length,
     wellbeingCount: imp.wellbeing.length,
     measuresCount: mergedMeasures.length,
@@ -175,13 +201,14 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
 
     async syncNativeHealth(source: NativeHealthSource, days = 30, full = false) {
       const S = state();
+      const sourceLabel = source === 'samsung_sdk' ? 'Samsung Health' : 'Health Connect';
       try {
         const granted = await nativeHealthSync.requestPermissions(source);
         if (!granted) {
-          deps.toast('Permiso denegado. Puedes conceder acceso en los ajustes de Health Connect.');
+          deps.toast(`Permiso denegado. Puedes conceder acceso en los ajustes de ${sourceLabel}.`);
           return;
         }
-        deps.toast(full ? 'Sincronizando últimos 30 días…' : 'Buscando cambios en Health Connect…');
+        deps.toast(full ? `Sincronizando últimos 30 días (${sourceLabel})…` : `Buscando cambios en ${sourceLabel}…`);
         const payload = await nativeHealthSync.sync(source, days, full);
         const stats = await mergeExternalHealthPayload(S, payload);
         const totalChanged =
@@ -191,7 +218,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           stats.wellbeingCount +
           stats.measuresCount;
         if (payload.syncMode === 'incremental' && totalChanged === 0) {
-          deps.toast('Health Connect al día · sin cambios nuevos.');
+          deps.toast(`${sourceLabel} al día · sin cambios nuevos.`);
           return;
         }
         await deps.reload();

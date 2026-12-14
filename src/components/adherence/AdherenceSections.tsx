@@ -24,7 +24,11 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
     ? [
         wb.sleepMin != null ? `Sueño ${r1(wb.sleepMin / 60)} h` : null,
         wb.steps != null ? `${wb.steps.toLocaleString('es-ES')} pasos` : null,
-        wb.hrv != null ? `HRV ${Math.round(wb.hrv)} ms` : null,
+        wb.energyScore != null
+          ? `Energy ${Math.round(wb.energyScore)}`
+          : wb.rhr != null
+            ? `${Math.round(wb.rhr)} lpm`
+            : null,
       ].filter(Boolean)
     : [];
 

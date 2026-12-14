@@ -81,44 +81,64 @@ export function DataImportSection({
           <div>
             <h2 class="font-bold text-white">Sincronización directa (Android)</h2>
             <p class="text-xs text-gray-400 mt-0.5">
-              Lee pasos, sueño, pulso, HRV, medidas y cardio directamente desde Health Connect sin exportar archivos ZIP.
+              Lee pasos, sueño, pulso en reposo, medidas, Energy Score y cardio directamente sin exportar archivos ZIP.
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="btn-primary min-h-[44px]"
-              disabled={busy || nativeStatus?.healthConnectAvailable === false}
-              onClick={() => handleNativeSync('health_connect', false)}
-            >
-              <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-              {importingKind === 'native' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
-            </button>
-            {nativeStatus?.hasChangesToken && (
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="btn min-h-[44px]"
+                class="btn-primary min-h-[44px]"
                 disabled={busy || nativeStatus?.healthConnectAvailable === false}
-                onClick={() => handleNativeSync('health_connect', true)}
+                onClick={() => handleNativeSync('health_connect', false)}
               >
-                Sync completa (30 d)
+                <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                {importingKind === 'native' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
               </button>
-            )}
+              {nativeStatus?.hasChangesToken && (
+                <button
+                  type="button"
+                  class="btn min-h-[44px]"
+                  disabled={busy || nativeStatus?.healthConnectAvailable === false}
+                  onClick={() => handleNativeSync('health_connect', true)}
+                >
+                  Sync completa (30 d)
+                </button>
+              )}
+            </div>
             {nativeStatus?.samsungSdkAvailable && (
-              <button
-                type="button"
-                class="btn min-h-[44px]"
-                disabled={busy}
-                onClick={() => handleNativeSync('samsung_sdk', false)}
-              >
-                <Icon name="refresh" className="h-4 w-4" />
-                Samsung Health SDK
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="btn min-h-[44px]"
+                  disabled={busy}
+                  onClick={() => handleNativeSync('samsung_sdk', false)}
+                >
+                  <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+                  Samsung Health SDK (BIA + Energy)
+                </button>
+                {nativeStatus.hasSamsungChangesToken && (
+                  <button
+                    type="button"
+                    class="btn min-h-[44px]"
+                    disabled={busy}
+                    onClick={() => handleNativeSync('samsung_sdk', true)}
+                  >
+                    Samsung 30 d
+                  </button>
+                )}
+              </div>
             )}
           </div>
-          {nativeStatus?.lastHealthSyncAt && (
+          {(nativeStatus?.lastHealthSyncAt || nativeStatus?.lastSamsungSyncAt) && (
             <p class="text-[11px] text-gray-400">
-              Última sincronización: {new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastHealthSyncAt))} · modo incremental activo
+              {nativeStatus.lastHealthSyncAt
+                ? `Health Connect: ${new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastHealthSyncAt))}`
+                : ''}
+              {nativeStatus.lastHealthSyncAt && nativeStatus.lastSamsungSyncAt ? ' · ' : ''}
+              {nativeStatus.lastSamsungSyncAt
+                ? `Samsung SDK: ${new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastSamsungSyncAt))}`
+                : ''}
             </p>
           )}
           {nativeStatus && !nativeStatus.healthConnectAvailable && (

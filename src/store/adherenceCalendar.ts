@@ -34,7 +34,8 @@ export interface CalendarCardioItem {
 export interface CalendarWellbeingSummary {
   sleepMin?: number;
   steps?: number;
-  hrv?: number;
+  energyScore?: number;
+  rhr?: number;
 }
 
 export interface CalendarDayActivity {
@@ -127,9 +128,9 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
     ensure(c.date).cardio.push({ typeLabel: cardioTypeLabel(c.type), durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
   }
   for (const w of state.wellbeing) {
-    if (w.sleepMin == null && w.steps == null && w.hrv == null && w.rhr == null) continue;
+    if (w.sleepMin == null && w.steps == null && w.energyScore == null && w.rhr == null) continue;
     const act = byDate[w.date] ?? { iso: w.date, inBounds: inRange(w.date, bounds), strength: [], cardio: [], multi: false };
-    act.wellbeing = { sleepMin: w.sleepMin, steps: w.steps, hrv: w.hrv };
+    act.wellbeing = { sleepMin: w.sleepMin, steps: w.steps, energyScore: w.energyScore, rhr: w.rhr };
     byDate[w.date] = act;
   }
   for (const act of Object.values(byDate)) {

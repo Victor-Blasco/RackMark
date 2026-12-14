@@ -9,3 +9,4 @@ firebase-debug.log
 .worktrees
 .idea
 GEMINI.md
+android/app/libs/*.aar

@@ -9,6 +9,8 @@ export interface NativeHealthStatus {
   samsungSdkAvailable: boolean;
   hasChangesToken?: boolean;
   lastHealthSyncAt?: number;
+  hasSamsungChangesToken?: boolean;
+  lastSamsungSyncAt?: number;
   grantedSources: NativeHealthSource[];
 }
 
