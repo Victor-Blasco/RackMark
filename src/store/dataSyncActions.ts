@@ -10,15 +10,86 @@ import {
 import { buildSessionKeepCleanup, type DuplicateSessionItem } from '../lib/dedupSessions';
 import { exportStrengthCsv } from '../lib/exportCsv';
 import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
+import { nativeHealthSync, type NativeHealthPayload, type NativeHealthSource } from '../lib/nativeBridge';
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
-import type { AiTone, DailyWellbeing, ThemeMode } from '../types';
+import type { AiTone, DailyWellbeing, Measure, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState, removeRecords } from './demoSafeStorage';
 import { humanizeError } from './types';
 
 const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024;
+
+function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[] {
+  if (!incoming.length) return [];
+  const byDate = new Map(existing.map((m) => [m.date, m]));
+  return incoming.map((item) => {
+    const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as Measure;
+    return { ...(byDate.get(item.date) ?? {}), ...clean };
+  });
+}
+
+/** Fusiona e inserta registros externos (Samsung Health ZIP/SDK o Health Connect) en el estado y almacenamiento local. */
+export async function mergeExternalHealthPayload(
+  S: State,
+  imp: NativeHealthPayload,
+): Promise<{ addedStrength: number; mergedDays: number; cardioCount: number; wellbeingCount: number; measuresCount: number; customCount: number }> {
+  const customNames = imp.customNames ?? {};
+  if (Object.keys(customNames).length > 0) {
+    S.settings = sanitizeSettings({
+      ...S.settings,
+      customNames: { ...S.settings.customNames, ...customNames },
+    });
+  }
+  const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
+  const measures = imp.measures ?? [];
+  const mergedMeasures = mergeMeasuresByDate(S.measures, measures);
+
+  if (S.demoMode) {
+    if (mergeRes.toUpsert.length) await persistRecords(S, 'strength', mergeRes.toUpsert);
+    if (imp.cardio.length) await persistRecords(S, 'cardio', imp.cardio);
+    if (mergedMeasures.length) await persistRecords(S, 'measures', mergedMeasures);
+    if (imp.wellbeing.length) {
+      const existingWb = new Map(S.wellbeing.map((w) => [w.date, w]));
+      const mergedWb = imp.wellbeing.map((item) => {
+        const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as DailyWellbeing;
+        return { ...(existingWb.get(item.date) ?? {}), ...clean };
+      });
+      await persistRecords(S, 'wellbeing', mergedWb);
+    }
+  } else {
+    if (mergeRes.toUpsert.length) {
+      await putMany('strength', mergeRes.toUpsert);
+      markBucketUpserts('strength', mergeRes.toUpsert);
+    }
+    if (imp.cardio.length) {
+      await putMany('cardio', imp.cardio);
+      markBucketUpserts('cardio', imp.cardio);
+    }
+    if (mergedMeasures.length) {
+      await putMany('measures', mergedMeasures);
+      markBucketUpserts('measures', mergedMeasures);
+    }
+    if (imp.wellbeing.length) {
+      await mergeWellbeing(imp.wellbeing);
+      markBucketUpserts('wellbeing', imp.wellbeing);
+    }
+    if (Object.keys(customNames).length > 0) {
+      await saveSettings(S.settings);
+      markSettingsDirty();
+    }
+  }
+
+  return {
+    addedStrength: mergeRes.toUpsert.length,
+    mergedDays: mergeRes.mergedDays,
+    cardioCount: imp.cardio.length,
+    wellbeingCount: imp.wellbeing.length,
+    measuresCount: mergedMeasures.length,
+    customCount: Object.keys(customNames).length,
+  };
+}
 
 /** Dependencias para exportación, importaciones pesadas, nube y tono IA. */
 export interface DataSyncActionDeps {
@@ -85,6 +156,28 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       deps.downloadFile?.('plantilla-medidas-rackmark.csv', MEASURES_CSV_TEMPLATE, 'text/csv;charset=utf-8');
     },
 
+    async syncNativeHealth(source: NativeHealthSource, days = 30) {
+      const S = state();
+      try {
+        const granted = await nativeHealthSync.requestPermissions(source);
+        if (!granted) {
+          deps.toast('Permiso denegado. Puedes conceder acceso en los ajustes de Health Connect.');
+          return;
+        }
+        deps.toast('Sincronizando datos de salud…');
+        const payload = await nativeHealthSync.sync(source, days);
+        const stats = await mergeExternalHealthPayload(S, payload);
+        await deps.reload();
+        deps.render();
+        deps.queueSync();
+        deps.toast(
+          `Sincronizado: ${stats.cardioCount} cardio, ${stats.wellbeingCount} días de bienestar y ${stats.measuresCount} medidas.`,
+        );
+      } catch (e) {
+        deps.toast(`No se pudo sincronizar salud: ${humanizeError(e)}`);
+      }
+    },
+
     async importFiles(kind: 'samsung' | 'measures' | 'backup', fileList: FileList | null) {
       if (!fileList?.length) return;
       const files = [...fileList];
@@ -94,30 +187,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           deps.toast('Procesando exportación…');
           const imp = await importSamsungInWorker(files);
           const before = S.strength.length;
-          S.settings = sanitizeSettings({
-            ...S.settings,
-            customNames: { ...S.settings.customNames, ...imp.customNames },
-          });
-          const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
-          if (S.demoMode) {
-            await persistRecords(S, 'strength', mergeRes.toUpsert);
-            await persistRecords(S, 'cardio', imp.cardio);
-            const existingWb = new Map(S.wellbeing.map((w) => [w.date, w]));
-            const mergedWb = imp.wellbeing.map((item) => {
-              const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as DailyWellbeing;
-              return { ...(existingWb.get(item.date) ?? {}), ...clean };
-            });
-            await persistRecords(S, 'wellbeing', mergedWb);
-          } else {
-            await putMany('strength', mergeRes.toUpsert);
-            await putMany('cardio', imp.cardio);
-            await mergeWellbeing(imp.wellbeing);
-            await saveSettings(S.settings);
-            markBucketUpserts('strength', mergeRes.toUpsert);
-            markBucketUpserts('cardio', imp.cardio);
-            markBucketUpserts('wellbeing', imp.wellbeing);
-            markSettingsDirty();
-          }
+          const stats = await mergeExternalHealthPayload(S, imp);
           await deps.reload();
           deps.render();
           deps.queueSync();
@@ -127,14 +197,14 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
             .filter((ref, index, refs) => refs.indexOf(ref) === index);
           const parts = [
             `${S.strength.length - before} ejercicios nuevos (${imp.strength.length} leídos)`,
-            ...(mergeRes.mergedDays > 0
+            ...(stats.mergedDays > 0
               ? [
-                  `${mergeRes.mergedDays} ${mergeRes.mergedDays === 1 ? 'día enriquecido' : 'días enriquecidos'} con pulso/kcal de Samsung sin tocar tus series`,
+                  `${stats.mergedDays} ${stats.mergedDays === 1 ? 'día enriquecido' : 'días enriquecidos'} con pulso/kcal de Samsung sin tocar tus series`,
                 ]
               : []),
-            `${imp.cardio.length} cardio`,
-            `${imp.wellbeing.length} días de bienestar`,
-            `${Object.keys(imp.customNames).length} nombres`,
+            `${stats.cardioCount} cardio`,
+            `${stats.wellbeingCount} días de bienestar`,
+            `${stats.customCount} nombres`,
           ];
           deps.toast(
             `Importado: ${parts.join(', ')}.${

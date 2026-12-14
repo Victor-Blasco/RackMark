@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RackMark</string>
+    <string name="title_activity_main">RackMark</string>
+    <string name="package_name">app.rackmark.gym</string>
+    <string name="custom_url_scheme">app.rackmark.gym</string>
+</resources>

@@ -3,6 +3,7 @@ import { h, render as renderPreact } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { analyze } from './lib/analysis';
 import { getAll, loadAiJob, loadSettings, loadSyncJob, sanitizeSettings, saveSettings } from './lib/db';
+import { isNativeAndroid, subscribeNativeRestTimerActions, syncNativeRestTimer } from './lib/nativeBridge';
 import { DEFAULT_SETTINGS, norm } from './lib/seed';
 import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
 import { AppShell } from './components/layout/AppShell';
@@ -30,12 +31,14 @@ import { createAiController } from './app/aiController';
 import { createSyncController } from './app/syncController';
 
 let swUpdatePending = false;
-const updateSW = registerSW({
-  onNeedRefresh() {
-    swUpdatePending = true;
-    renderChrome();
-  },
-});
+const updateSW = isNativeAndroid()
+  ? () => Promise.resolve()
+  : registerSW({
+      onNeedRefresh() {
+        swUpdatePending = true;
+        renderChrome();
+      },
+    });
 
 const initialTab = () => {
   try {
@@ -330,6 +333,7 @@ const liveActions = createLiveWorkoutActions({
   commitLive: (live) => {
     S.liveWorkout = live;
     saveLiveSafe(live);
+    syncNativeRestTimer(live, S.settings);
     renderChrome();
   },
   reload,
@@ -603,6 +607,11 @@ if (isDemoUrl()) {
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
       render();
+      syncNativeRestTimer(S.liveWorkout, S.settings);
+      subscribeNativeRestTimerActions((ev) => {
+        if (ev.type === 'adjust') liveActions.adjustRest(ev.deltaSec);
+        else liveActions.stopRest();
+      });
       scheduleAuthInit();
     })
     .catch((e) => {

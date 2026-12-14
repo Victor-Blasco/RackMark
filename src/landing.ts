@@ -1,6 +1,11 @@
 import './landing.css';
+import { isNativeAndroid } from './lib/nativeBridge';
 import { resolveLandingRedirect } from './landingRedirect';
 import { formatTimer, remainingSeconds } from './landingTraining';
+
+if (isNativeAndroid()) {
+  window.location.replace(`/app.html${window.location.search}${window.location.hash}`);
+}
 
 const isStandalone =
   (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -10,7 +15,7 @@ const redirectTarget = resolveLandingRedirect({
   isStandalone,
 });
 
-if (redirectTarget) {
+if (!isNativeAndroid() && redirectTarget) {
   window.location.replace(redirectTarget);
 }
 

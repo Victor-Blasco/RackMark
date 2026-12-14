@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { CustomProvider, initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   createUserWithEmailAndPassword,
   deleteUser,
@@ -10,6 +10,7 @@ import {
   reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -18,6 +19,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore/lite';
+import { isNativeAndroid, nativeGetAppCheckToken, nativeGoogleSignIn } from './nativeBridge';
 
 const authDomain =
   typeof window !== 'undefined' &&
@@ -40,16 +42,26 @@ const auth = getAuth(app);
 export const fs = getFirestore(app);
 
 const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
+const googleWebClientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID?.trim() || '';
 
-if (typeof window !== 'undefined' && recaptchaSiteKey) {
-  if (import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN !== 'false') {
-    (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
-      import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+if (typeof window !== 'undefined') {
+  if (isNativeAndroid()) {
+    initializeAppCheck(app, {
+      provider: new CustomProvider({
+        getToken: () => nativeGetAppCheckToken(false),
+      }),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } else if (recaptchaSiteKey) {
+    if (import.meta.env.DEV && import.meta.env.VITE_APPCHECK_DEBUG_TOKEN !== 'false') {
+      (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }).FIREBASE_APPCHECK_DEBUG_TOKEN =
+        import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || true;
+    }
+    initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
   }
-  initializeAppCheck(app, {
-    provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
-    isTokenAutoRefreshEnabled: true,
-  });
 }
 
 export type CloudUser = Pick<User, 'uid' | 'email' | 'displayName' | 'photoURL' | 'emailVerified'>;
@@ -61,6 +73,15 @@ function toCloudUser(u: User | null): CloudUser | null {
 }
 
 export async function signInGoogle(): Promise<User | null> {
+  if (isNativeAndroid()) {
+    if (!googleWebClientId) {
+      throw new Error('Configura VITE_GOOGLE_WEB_CLIENT_ID y la app Android en Firebase para usar Google en la APK.');
+    }
+    const idToken = await nativeGoogleSignIn(googleWebClientId);
+    if (!idToken) return null;
+    const cred = await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+    return cred.user;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   try {

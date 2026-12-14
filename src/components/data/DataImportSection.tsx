@@ -1,9 +1,17 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import {
+  isNativeAndroid,
+  nativeHealthSync,
+  type NativeHealthSource,
+  type NativeHealthStatus,
+} from '../../lib/nativeBridge';
 import { Icon } from '../common/Icon';
 
 interface DataImportSectionProps {
   /** Importa archivos ZIP/CSV de Samsung, CSV de medidas o copia JSON. */
   onImportFiles: (kind: 'samsung' | 'measures' | 'backup', files: FileList | null) => Promise<void>;
+  /** Sincroniza directamente con Health Connect o Samsung Health SDK en Android. */
+  onSyncNativeHealth?: (source: NativeHealthSource) => Promise<void>;
   /** Cambia a la pestaña de medidas corporales. */
   onGoBody: () => void;
   /** Descarga la plantilla CSV de medidas corporales. */
@@ -21,12 +29,38 @@ const IMPORT_LABELS = ['Fuerza', 'Cardio', 'Bienestar', 'Medidas'];
  */
 export function DataImportSection({
   onImportFiles,
+  onSyncNativeHealth,
   onGoBody,
   onDownloadTemplate,
   onExportBackup,
   onExportStrengthCsv,
 }: DataImportSectionProps) {
-  const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | null>(null);
+  const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | 'native' | null>(null);
+  const [nativeStatus, setNativeStatus] = useState<NativeHealthStatus | null>(null);
+  const isAndroid = isNativeAndroid();
+
+  useEffect(() => {
+    if (!isAndroid) return;
+    let mounted = true;
+    void nativeHealthSync
+      .getStatus()
+      .then((st) => {
+        if (mounted) setNativeStatus(st);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [isAndroid]);
+
+  const handleNativeSync = (source: NativeHealthSource) => {
+    if (!onSyncNativeHealth) return;
+    setImportingKind('native');
+    void onSyncNativeHealth(source).finally(() => {
+      setImportingKind(null);
+      void nativeHealthSync.getStatus().then(setNativeStatus).catch(() => {});
+    });
+  };
 
   const handleFile = (kind: 'samsung' | 'measures' | 'backup', input: HTMLInputElement) => {
     const files = input.files;
@@ -42,6 +76,46 @@ export function DataImportSection({
 
   return (
     <>
+      {isAndroid && onSyncNativeHealth && (
+        <div class="space-y-3 pb-5 border-b border-white/10">
+          <div>
+            <h2 class="font-bold text-white">Sincronización directa (Android)</h2>
+            <p class="text-xs text-gray-400 mt-0.5">
+              Lee pasos, sueño, pulso, HRV, medidas y cardio directamente desde Health Connect sin exportar archivos ZIP.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="btn-primary min-h-[44px]"
+              disabled={busy || nativeStatus?.healthConnectAvailable === false}
+              onClick={() => handleNativeSync('health_connect')}
+            >
+              <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'native' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+              {importingKind === 'native' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
+            </button>
+            {nativeStatus?.samsungSdkAvailable && (
+              <button
+                type="button"
+                class="btn min-h-[44px]"
+                disabled={busy}
+                onClick={() => handleNativeSync('samsung_sdk')}
+              >
+                <Icon name="refresh" className="h-4 w-4" />
+                Samsung Health SDK
+              </button>
+            )}
+          </div>
+          {nativeStatus && !nativeStatus.healthConnectAvailable && (
+            <p class="text-xs text-amber-300">
+              {nativeStatus.healthConnectUpdateRequired
+                ? 'Actualiza la app Health Connect en Google Play para activar la lectura.'
+                : 'Health Connect no está disponible en este dispositivo.'}
+            </p>
+          )}
+        </div>
+      )}
+
       <div data-tour="data-import" class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-white/10">
         <div class="space-y-3 pb-5 border-b border-white/10 xl:pb-0 xl:border-b-0 xl:border-r xl:border-white/10 xl:pr-6">
           <div>

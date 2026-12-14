@@ -72,6 +72,7 @@ export function DataView({ state: propState }: DataViewProps) {
 
       <DataImportSection
         onImportFiles={dataSync.importFiles}
+        onSyncNativeHealth={dataSync.syncNativeHealth}
         onGoBody={() => setTab('body')}
         onDownloadTemplate={dataSync.downloadMeasuresTemplate}
         onExportBackup={dataSync.exportBackupFile}

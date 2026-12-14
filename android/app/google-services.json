@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "205930773826",
+    "project_id": "gymapp-vbg",
+    "storage_bucket": "gymapp-vbg.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205930773826:android:3e09bbbd33c52e38f1dcdb",
+        "android_client_info": {
+          "package_name": "app.rackmark.gym"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "205930773826-ot07tqr4r374seqfsh9gj5jgncnpd0i6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBtX6QFwTZbgrVoRyYOCNAMdcL7byORjoc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "205930773826-ot07tqr4r374seqfsh9gj5jgncnpd0i6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
