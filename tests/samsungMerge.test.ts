@@ -277,5 +277,21 @@ describe('samsungMerge', () => {
     expect(state.cardio[0].vo2).toBe(49.4);
     expect(state.measures[0]).toEqual({ date: '2026-12-14', waist: 79, weight: 74.1, bf: 13.4, muscle: 35.8 });
     expect(state.wellbeing[0]).toEqual({ date: '2026-12-14', sleepMin: 420, energyScore: 86 });
+
+    // Re-sincronizar hc:run-1 sin vo2 conserva vo2 previo; intra-lote se fusiona y distinto tipo no se mezcla
+    await mergeExternalHealthPayload(state, {
+      strength: [],
+      cardio: [
+        { id: 'hc:run-1', ts: 1700000000000, date: '2026-12-14', type: 1002, durMin: 35, distKm: 6.1, avgHr: 152, kcal: 412 },
+        { id: 'hc:walk-1', ts: 1700010000000, date: '2026-12-14', type: 1001, durMin: 20, distKm: 1.8, avgHr: 104, kcal: 90 },
+        { id: 'sh:walk-1', ts: 1700010030000, date: '2026-12-14', type: 1001, durMin: 20, distKm: 1.85, avgHr: 106, kcal: 95 },
+        { id: 'sh:bike-1', ts: 1700010030000, date: '2026-12-14', type: 11007, durMin: 20, distKm: 7.0, avgHr: 130, kcal: 180 },
+      ],
+      wellbeing: [],
+    });
+
+    expect(state.cardio.find((c) => c.id === 'hc:run-1')?.vo2).toBe(49.4);
+    expect(state.cardio.filter((c) => c.type === 1001)).toHaveLength(1);
+    expect(state.cardio.some((c) => c.id === 'sh:bike-1')).toBe(true);
   });
 });

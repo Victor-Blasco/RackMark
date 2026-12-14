@@ -30,29 +30,53 @@ function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[
   });
 }
 
+function mergeCardioRecord(base: CardioRow, incoming: CardioRow): CardioRow {
+  return {
+    ...base,
+    type: incoming.type || base.type,
+    durMin: incoming.durMin || base.durMin,
+    distKm: incoming.distKm || base.distKm,
+    avgHr: incoming.avgHr || base.avgHr,
+    kcal: incoming.kcal || base.kcal,
+    vo2: incoming.vo2 ?? base.vo2,
+  };
+}
+
 function dedupeIncomingCardio(existing: CardioRow[], incoming: CardioRow[]): CardioRow[] {
   if (!incoming.length) return [];
   const byId = new Map(existing.map((c) => [c.id, c]));
-  return incoming.map((item) => {
-    if (byId.has(item.id)) return item;
-    const match = existing.find(
+  const pool = [...existing];
+  const upserts = new Map<string, CardioRow>();
+
+  for (const item of incoming) {
+    const exact = byId.get(item.id);
+    if (exact) {
+      const merged = mergeCardioRecord(exact, item);
+      byId.set(merged.id, merged);
+      upserts.set(merged.id, merged);
+      continue;
+    }
+    const match = pool.find(
       (c) =>
-        c.id !== item.id &&
         c.date === item.date &&
         Math.abs(c.ts - item.ts) <= 120_000 &&
-        Math.abs(c.durMin - item.durMin) <= 1,
+        Math.abs(c.durMin - item.durMin) <= 1 &&
+        (c.type === 0 || item.type === 0 || c.type === item.type),
     );
-    if (!match) return item;
-    return {
-      ...match,
-      type: item.type || match.type,
-      durMin: item.durMin || match.durMin,
-      distKm: item.distKm || match.distKm,
-      avgHr: item.avgHr || match.avgHr,
-      kcal: item.kcal || match.kcal,
-      vo2: item.vo2 ?? match.vo2,
-    };
-  });
+    if (match) {
+      const merged = mergeCardioRecord(match, item);
+      byId.set(merged.id, merged);
+      const idx = pool.findIndex((c) => c.id === merged.id);
+      if (idx >= 0) pool[idx] = merged;
+      upserts.set(merged.id, merged);
+    } else {
+      byId.set(item.id, item);
+      pool.push(item);
+      upserts.set(item.id, item);
+    }
+  }
+
+  return [...upserts.values()];
 }
 
 /** Fusiona e inserta registros externos (Samsung Health ZIP/SDK o Health Connect) en el estado y almacenamiento local. */
@@ -167,6 +191,7 @@ export type DataSyncActions = ReturnType<typeof createDataSyncActions>;
  */
 export function createDataSyncActions(deps: DataSyncActionDeps) {
   const state = () => deps.getState();
+  let syncInFlight = false;
 
   return {
     async exportBackupFile() {
@@ -200,6 +225,11 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
     },
 
     async syncNativeHealth(source: NativeHealthSource, days = 30, full = false) {
+      if (syncInFlight) {
+        deps.toast('Ya hay una sincronización o importación en curso.');
+        return;
+      }
+      syncInFlight = true;
       const S = state();
       const sourceLabel = source === 'samsung_sdk' ? 'Samsung Health' : 'Health Connect';
       try {
@@ -231,11 +261,18 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         );
       } catch (e) {
         deps.toast(`No se pudo sincronizar salud: ${humanizeError(e)}`);
+      } finally {
+        syncInFlight = false;
       }
     },
 
     async importFiles(kind: 'samsung' | 'measures' | 'backup', fileList: FileList | null) {
       if (!fileList?.length) return;
+      if (syncInFlight) {
+        deps.toast('Ya hay una sincronización o importación en curso.');
+        return;
+      }
+      syncInFlight = true;
       const files = [...fileList];
       const S = state();
       try {
@@ -312,6 +349,8 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         }
       } catch (err) {
         deps.toast(`Error al importar: ${humanizeError(err, 'revisa que el archivo tenga un formato válido.')}`);
+      } finally {
+        syncInFlight = false;
       }
     },
 

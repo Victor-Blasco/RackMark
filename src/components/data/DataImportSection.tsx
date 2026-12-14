@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   isNativeAndroid,
   nativeHealthSync,
@@ -37,19 +37,24 @@ export function DataImportSection({
 }: DataImportSectionProps) {
   const [importingKind, setImportingKind] = useState<'samsung' | 'measures' | 'backup' | 'native' | null>(null);
   const [nativeStatus, setNativeStatus] = useState<NativeHealthStatus | null>(null);
+  const mountedRef = useRef(true);
   const isAndroid = isNativeAndroid();
 
   useEffect(() => {
-    if (!isAndroid) return;
-    let mounted = true;
+    mountedRef.current = true;
+    if (!isAndroid) {
+      return () => {
+        mountedRef.current = false;
+      };
+    }
     void nativeHealthSync
       .getStatus()
       .then((st) => {
-        if (mounted) setNativeStatus(st);
+        if (mountedRef.current) setNativeStatus(st);
       })
       .catch(() => {});
     return () => {
-      mounted = false;
+      mountedRef.current = false;
     };
   }, [isAndroid]);
 
@@ -57,8 +62,14 @@ export function DataImportSection({
     if (!onSyncNativeHealth) return;
     setImportingKind('native');
     void onSyncNativeHealth(source, 30, full).finally(() => {
+      if (!mountedRef.current) return;
       setImportingKind(null);
-      void nativeHealthSync.getStatus().then(setNativeStatus).catch(() => {});
+      void nativeHealthSync
+        .getStatus()
+        .then((st) => {
+          if (mountedRef.current) setNativeStatus(st);
+        })
+        .catch(() => {});
     });
   };
 
@@ -68,7 +79,7 @@ export function DataImportSection({
     setImportingKind(kind);
     void onImportFiles(kind, files).finally(() => {
       input.value = '';
-      setImportingKind(null);
+      if (mountedRef.current) setImportingKind(null);
     });
   };
 

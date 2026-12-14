@@ -20,7 +20,7 @@ import androidx.health.connect.client.records.SleepSessionRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.WeightRecord
-import androidx.health.connect.client.request.AggregateGroupByDurationRequest
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -30,6 +30,8 @@ import com.getcapacitor.JSObject
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.Period
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
@@ -45,6 +47,7 @@ object HealthConnectReader {
     private const val PREFS_NAME = "rackmark_health_sync"
     private const val KEY_CHANGES_TOKEN = "hc_changes_token"
     private const val KEY_LAST_SYNC_AT = "hc_last_sync_at"
+    private const val KEY_CARDIO_IDS = "hc_cardio_ids"
     private const val MAX_CONCURRENT_AGGREGATES = 8
 
     val READ_PERMISSIONS: Set<String> = setOf(
@@ -135,25 +138,28 @@ object HealthConnectReader {
         val clampedDays = days.coerceIn(1, 365)
         val zone = ZoneId.systemDefault()
         val end = Instant.now()
-        val start = LocalDate.now(zone).minusDays(clampedDays.toLong()).atStartOfDay(zone).toInstant()
+        val startDate = LocalDate.now(zone).minusDays(clampedDays.toLong())
+        val start = startDate.atStartOfDay(zone).toInstant()
+        val startLocal = startDate.atStartOfDay()
+        val endLocal = LocalDateTime.now(zone)
         val freshToken = client.getChangesToken(ChangesTokenRequest(recordTypes = TRACKED_CHANGE_TYPES))
 
         val wbByDate = linkedMapOf<String, JSObject>()
         fun ensureWb(date: String): JSObject =
             wbByDate.getOrPut(date) { JSObject().put("date", date) }
 
-        // 1. Pasos diarios agregados por día natural
-        val stepsBuckets = client.aggregateGroupByDuration(
-            AggregateGroupByDurationRequest(
+        // 1. Pasos diarios agregados por día natural (Period.ofDays evita desplazamiento tras cambio DST)
+        val stepsBuckets = client.aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
                 metrics = setOf(StepsRecord.COUNT_TOTAL),
-                timeRangeFilter = TimeRangeFilter.between(start, end),
-                timeRangeSlicer = Duration.ofDays(1),
+                timeRangeFilter = TimeRangeFilter.between(startLocal, endLocal),
+                timeRangeSlicer = Period.ofDays(1),
             ),
         )
         for (bucket in stepsBuckets) {
             val count = bucket.result[StepsRecord.COUNT_TOTAL] ?: continue
             if (count <= 0L) continue
-            val date = HealthConnectMapper.toLocalDate(bucket.startTime, null)
+            val date = bucket.startTime.toLocalDate().toString()
             val prev = ensureWb(date).optInt("steps", 0)
             ensureWb(date).put("steps", maxOf(prev, count.toInt()))
         }
@@ -216,8 +222,14 @@ object HealthConnectReader {
         // 5. Sesiones de ejercicio / cardio (agregación paralela)
         val sessions = readAll(client, ExerciseSessionRecord::class, start, end)
         val cardioArr = buildCardioItems(client, sessions)
+        val knownCardioIds = loadKnownCardioIds(context).toMutableSet()
+        for (sess in sessions) {
+            if (!HealthConnectMapper.isStrengthType(sess.exerciseType)) {
+                knownCardioIds.add(sess.metadata.id)
+            }
+        }
 
-        saveSyncState(context, freshToken)
+        saveSyncState(context, freshToken, knownCardioIds)
 
         val wbArr = JSArray().apply { wbByDate.values.forEach { put(it) } }
         val measuresArr = JSArray().apply { measuresByDate.values.forEach { put(it) } }
@@ -257,6 +269,7 @@ object HealthConnectReader {
         val dirtyMuscleDates = linkedSetOf<LocalDate>()
         val upsertedCardioById = linkedMapOf<String, ExerciseSessionRecord>()
         val deletedCardioIds = linkedSetOf<String>()
+        val knownCardioIds = loadKnownCardioIds(context).toMutableSet()
 
         var nextToken = initialToken
         var rawChangeCount = 0
@@ -298,15 +311,17 @@ object HealthConnectReader {
                             is ExerciseSessionRecord -> {
                                 if (!HealthConnectMapper.isStrengthType(rec.exerciseType)) {
                                     upsertedCardioById[rec.metadata.id] = rec
+                                    knownCardioIds.add(rec.metadata.id)
                                     deletedCardioIds.remove("hc:${rec.metadata.id}")
                                 }
                             }
                         }
                     }
                     is DeletionChange -> {
-                        val idKey = "hc:${change.recordId}"
                         upsertedCardioById.remove(change.recordId)
-                        deletedCardioIds.add(idKey)
+                        if (knownCardioIds.remove(change.recordId)) {
+                            deletedCardioIds.add("hc:${change.recordId}")
+                        }
                     }
                 }
             }
@@ -426,7 +441,7 @@ object HealthConnectReader {
         val wbArr = JSArray().apply { wbByDate.values.forEach { put(it) } }
         val measuresArr = JSArray().apply { measuresByDate.values.forEach { put(it) } }
 
-        saveSyncState(context, nextToken)
+        saveSyncState(context, nextToken, knownCardioIds)
 
         Log.i(
             "HealthConnectReader",
@@ -589,10 +604,14 @@ object HealthConnectReader {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun saveSyncState(context: Context, token: String) {
+    private fun loadKnownCardioIds(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_CARDIO_IDS, emptySet()) ?: emptySet()
+
+    private fun saveSyncState(context: Context, token: String, cardioIds: Set<String>) {
         prefs(context).edit()
             .putString(KEY_CHANGES_TOKEN, token)
             .putLong(KEY_LAST_SYNC_AT, System.currentTimeMillis())
+            .putStringSet(KEY_CARDIO_IDS, cardioIds.toSet())
             .apply()
     }
 }

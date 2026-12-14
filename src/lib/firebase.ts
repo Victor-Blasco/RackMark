@@ -7,6 +7,7 @@ import {
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -149,6 +150,17 @@ export function isGoogleAuthUser(): boolean {
 
 export async function reauthenticateGoogle(): Promise<void> {
   if (!auth.currentUser) return;
+  if (isNativeAndroid()) {
+    if (!googleWebClientId) {
+      throw new Error('Configura VITE_GOOGLE_WEB_CLIENT_ID y la app Android en Firebase para reautenticar en la APK.');
+    }
+    const idToken = await nativeGoogleSignIn(googleWebClientId);
+    if (!idToken) {
+      throw new Error('Reautenticación cancelada.');
+    }
+    await reauthenticateWithCredential(auth.currentUser, GoogleAuthProvider.credential(idToken));
+    return;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   await reauthenticateWithPopup(auth.currentUser, provider);

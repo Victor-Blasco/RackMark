@@ -1,6 +1,8 @@
 package app.rackmark.gym
 
 import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
 import android.os.Build
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -23,6 +25,11 @@ class RestTimerPlugin : Plugin() {
 
     override fun load() {
         instanceRef = WeakReference(this)
+        flushPendingAction()
+    }
+
+    override fun handleOnDestroy() {
+        instanceRef = null
     }
 
     @PluginMethod
@@ -118,6 +125,27 @@ class RestTimerPlugin : Plugin() {
         call.resolve()
     }
 
+    @PluginMethod
+    fun canScheduleExactAlarms(call: PluginCall) {
+        val granted = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            true
+        } else {
+            context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+        }
+        call.resolve(JSObject().put("granted", granted))
+    }
+
+    private fun flushPendingAction() {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val type = prefs.getString(KEY_PENDING_TYPE, null) ?: return
+        val deltaSec = prefs.getInt(KEY_PENDING_DELTA, 0)
+        val untilMs = prefs.getLong(KEY_PENDING_UNTIL, 0L)
+        val totalSec = prefs.getInt(KEY_PENDING_TOTAL, 0)
+        val completed = prefs.getBoolean(KEY_PENDING_COMPLETED, false)
+        prefs.edit().clear().apply()
+        dispatchAction(type, deltaSec, untilMs, totalSec, completed)
+    }
+
     private fun dispatchAction(
         type: String,
         deltaSec: Int,
@@ -132,10 +160,17 @@ class RestTimerPlugin : Plugin() {
             if (totalSec > 0) put("totalSec", totalSec)
             if (completed) put("completed", true)
         }
-        notifyListeners("restTimerAction", data)
+        notifyListeners("restTimerAction", data, true)
     }
 
     companion object {
+        private const val PREFS_NAME = "rackmark_rest_timer"
+        private const val KEY_PENDING_TYPE = "pending_action_type"
+        private const val KEY_PENDING_DELTA = "pending_delta_sec"
+        private const val KEY_PENDING_UNTIL = "pending_until_ms"
+        private const val KEY_PENDING_TOTAL = "pending_total_sec"
+        private const val KEY_PENDING_COMPLETED = "pending_completed"
+
         @Volatile
         private var instanceRef: WeakReference<RestTimerPlugin>? = null
 
@@ -145,8 +180,22 @@ class RestTimerPlugin : Plugin() {
             restUntilMs: Long = 0L,
             totalSec: Int = 0,
             completed: Boolean = false,
+            context: Context? = null,
         ) {
-            instanceRef?.get()?.dispatchAction(type, deltaSec, restUntilMs, totalSec, completed)
+            val active = instanceRef?.get()
+            if (active != null) {
+                active.dispatchAction(type, deltaSec, restUntilMs, totalSec, completed)
+                return
+            }
+            if (context != null) {
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_PENDING_TYPE, type)
+                    .putInt(KEY_PENDING_DELTA, deltaSec)
+                    .putLong(KEY_PENDING_UNTIL, restUntilMs)
+                    .putInt(KEY_PENDING_TOTAL, totalSec)
+                    .putBoolean(KEY_PENDING_COMPLETED, completed)
+                    .apply()
+            }
         }
     }
 }

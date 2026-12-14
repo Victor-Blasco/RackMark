@@ -178,7 +178,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
             </a>
             <span aria-hidden="true">·</span>
             <a
-              href="/privacidad"
+              href="/privacidad.html"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"

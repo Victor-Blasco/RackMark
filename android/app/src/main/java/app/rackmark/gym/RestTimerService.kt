@@ -1,6 +1,7 @@
 package app.rackmark.gym
 
 import android.app.AlarmManager
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -65,7 +66,19 @@ class RestTimerService : Service() {
                 val incomingTotal = intent.getIntExtra(EXTRA_TOTAL_SEC, 0)
                 val finishedText = intent.getStringExtra(EXTRA_FINISHED_TEXT) ?: ""
                 if (untilMs <= System.currentTimeMillis()) {
+                    if (!isForegroundActive) {
+                        startForegroundCompat(
+                            buildRunningNotification(
+                                System.currentTimeMillis() + 1_000L,
+                                exName,
+                                routine,
+                                accent,
+                                nextSetText,
+                            ),
+                        )
+                    }
                     cancelPendingActionNotify()
+                    cancelPendingAlarmSchedule()
                     cancelTimers()
                     cancelAlarm(this)
                     stopForegroundCompat()
@@ -133,7 +146,7 @@ class RestTimerService : Service() {
                 clearDoneNotification(this)
                 stopForegroundCompat()
                 stopSelf()
-                RestTimerPlugin.emitAction("skip", 0)
+                RestTimerPlugin.emitAction("skip", 0, context = this)
             }
 
             ACTION_CANCEL -> {
@@ -162,7 +175,7 @@ class RestTimerService : Service() {
 
     private fun handleNotifAdjust(deltaSec: Int) {
         if (currentUntilMs <= 0L) {
-            RestTimerPlugin.emitAction("adjust", deltaSec)
+            RestTimerPlugin.emitAction("adjust", deltaSec, context = this)
             return
         }
         val nowWall = System.currentTimeMillis()
@@ -183,7 +196,7 @@ class RestTimerService : Service() {
         scheduleFinishCallback(nextUntil)
         scheduleProgressTick()
         scheduleAlarmDeferred(nextUntil)
-        RestTimerPlugin.emitAction("adjust", deltaSec, nextUntil, currentTotalSec)
+        RestTimerPlugin.emitAction("adjust", deltaSec, nextUntil, currentTotalSec, context = this)
     }
 
     private fun currentElapsedSec(untilMs: Long): Int {
@@ -343,7 +356,7 @@ class RestTimerService : Service() {
         stopForegroundCompat()
         stopSelf()
         if (fromUserAdjust != null) {
-            RestTimerPlugin.emitAction("adjust", fromUserAdjust, 0L, 0, completed = true)
+            RestTimerPlugin.emitAction("adjust", fromUserAdjust, 0L, 0, completed = true, context = this)
         }
     }
 
@@ -600,6 +613,7 @@ class RestTimerService : Service() {
             totalSec: Int = 0,
             finishedText: String = "",
         ) {
+            if (untilMs <= System.currentTimeMillis()) return
             val intent = Intent(context, RestTimerService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_UNTIL_MS, untilMs)
@@ -610,7 +624,7 @@ class RestTimerService : Service() {
                 putExtra(EXTRA_TOTAL_SEC, totalSec)
                 putExtra(EXTRA_FINISHED_TEXT, finishedText)
             }
-            ContextCompat.startForegroundService(context, intent)
+            startForegroundSafe(context, intent)
         }
 
         fun pause(
@@ -623,6 +637,7 @@ class RestTimerService : Service() {
             totalSec: Int = 0,
             finishedText: String = "",
         ) {
+            if (remSec <= 0) return
             val intent = Intent(context, RestTimerService::class.java).apply {
                 action = ACTION_PAUSE
                 putExtra(EXTRA_REM_SEC, remSec)
@@ -633,7 +648,19 @@ class RestTimerService : Service() {
                 putExtra(EXTRA_TOTAL_SEC, totalSec)
                 putExtra(EXTRA_FINISHED_TEXT, finishedText)
             }
-            ContextCompat.startForegroundService(context, intent)
+            startForegroundSafe(context, intent)
+        }
+
+        private fun startForegroundSafe(context: Context, intent: Intent) {
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (err: Exception) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && err is ForegroundServiceStartNotAllowedException) {
+                    return
+                }
+                if (err is IllegalStateException) return
+                throw err
+            }
         }
 
         fun cancel(context: Context) {

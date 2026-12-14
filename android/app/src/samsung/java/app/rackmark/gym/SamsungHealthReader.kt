@@ -180,7 +180,9 @@ object SamsungHealthReader : SamsungHealthBridge {
         val changeFilter = InstantTimeFilter.of(Instant.ofEpochMilli(sinceMs), endInstant)
         val zone = ZoneId.systemDefault()
         val endLocal = LocalDateTime.ofInstant(endInstant, zone)
-        val stepsStartLocal = LocalDate.now(zone).minusDays(2).atStartOfDay()
+        val sinceDate = Instant.ofEpochMilli(sinceMs).atZone(zone).toLocalDate()
+        val minFloor = LocalDate.now(zone).minusDays(90)
+        val stepsStartLocal = maxOf(minFloor, minOf(LocalDate.now(zone).minusDays(2), sinceDate)).atStartOfDay()
 
         val bodyChangesDef = async { readAllChanges(store, DataTypes.BODY_COMPOSITION, changeFilter) }
         val energyChangesDef = async {

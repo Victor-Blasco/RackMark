@@ -39,7 +39,7 @@ export function SettingsRelatedLinks({ onOpenData, onOpenExercises, onOpenPhases
           <p class="text-sm font-semibold text-white">Privacidad</p>
           <p class="text-xs text-gray-400">Cómo se almacenan tus datos locales y en la nube.</p>
         </div>
-        <a href="/privacidad" target="_blank" rel="noopener noreferrer" class="btn-sm shrink-0">Leer</a>
+        <a href="/privacidad.html" target="_blank" rel="noopener noreferrer" class="btn-sm shrink-0">Leer</a>
       </div>
     </div>
   );
