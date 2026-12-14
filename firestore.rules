@@ -27,7 +27,6 @@ service cloud.firestore {
     //       - hiddenExercises: list (optional, size <= 500)
     //       - phases: list (size <= 100)
     //       - onboardingCompleted: bool (optional)
-    //       - geminiKey: string (size <= 256, optional legacy field)
     //       - aiTone: string (optional, in ['simple', 'technical'])
     //       - ai: map (keys in ['date', 'tone', 'summary', 'overview', 'byExercise']; tone optional in ['simple', 'technical'])
     //       - theme: string (optional, in ['dark', 'light', 'system'])
@@ -136,7 +135,7 @@ service cloud.firestore {
         && d.keys().hasOnly([
           'routines', 'routineMeta', 'profile', 'customNames', 'refNames',
           'aliases', 'muscles', 'loadTypes', 'notes', 'hiddenExercises', 'phases',
-          'onboardingCompleted', 'geminiKey', 'aiTone', 'ai', 'theme'
+          'onboardingCompleted', 'aiTone', 'ai', 'theme'
         ])
         && (!('routines' in d) || isValidRoutines(d.routines))
         // Dynamic routine keys cannot be iterated in CEL without risking the 1,000-expression limit; subfields (color, sub, freq) are sanitized client-side
@@ -151,7 +150,6 @@ service cloud.firestore {
         && isOptionalListMax(d, 'hiddenExercises', 500)
         && isOptionalListMax(d, 'phases', 100)
         && (!('onboardingCompleted' in d) || d.onboardingCompleted is bool)
-        && isOptionalStringMax(d, 'geminiKey', 256)
         && (!('aiTone' in d) || (d.aiTone is string && d.aiTone in ['simple', 'technical']))
         && (!('ai' in d) || isValidAiResult(d.ai))
         && (!('theme' in d) || (d.theme is string && d.theme in ['dark', 'light', 'system']));

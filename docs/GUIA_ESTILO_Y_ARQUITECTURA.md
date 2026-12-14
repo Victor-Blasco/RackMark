@@ -263,7 +263,7 @@ Cualquier cambio en `Settings`, rutinas, fases o buckets de sincronización **ex
 - `buckets`: colecciones `items` y `deleted` con máximo `5000` entradas (`cardio_all`, `measures_all`, `strength_<YYYY|legacy>`, `wellbeing_<YYYY|legacy>`).
 - Marcas temporales en milisegundos epoch con margen máximo de `+24h` por desfase de reloj; los tombstones tienen TTL de 90 días.
 - Campo `kind` inmutable en documentos de sincronización; regla `deny` por defecto al final de `firestore.rules`.
-- Campo legacy opcional `geminiKey` acotado a `<= 256` caracteres únicamente en `firestore.rules` (en `src/` ya no existe y `sanitizeSettings()` lo descarta; pendiente de retirada definitiva en §5.4).
+- La clave legacy `geminiKey` ya está retirada tanto de `src/` (`sanitizeSettings()` la descarta) como de `firestore.rules`.
 - **Saneamiento y limpieza de sesión:** toda escritura o ingesta de `Settings` (incluyendo pulls remotos en `sync.ts` e importaciones en `main.ts`) debe pasar por `sanitizeSettings()`, un `remote wipe` debe limpiar tanto `gymapp_log_draft` como `gymapp_live_workout`, y los lotes `writeBatch(fs)` deben respetar el límite de 500 operaciones de Firestore.
 
 #### Estado visible de sincronización, conflictos e IA
@@ -334,7 +334,5 @@ Los bloques de refactorización de auditoría v2 y migración a Preact han queda
 
 ### 5.4 Hoja de Ruta Pendiente
 
-1. **Retirada definitiva de `geminiKey` en `firestore.rules`:** eliminar la clave legacy opcional de `isValidSettingsPayload` (mediante el subagente `firestore-rules-author`) tras completar la migración de cuentas antiguas.
-2. **Descanso con pantalla bloqueada en Web/PWA:** resuelto en Android nativo mediante `RestTimerService`; en navegador móvil queda pendiente evaluar **Screen Wake Lock API** opcional durante sesiones `En vivo` o aviso al volver de segundo plano.
-3. **Auditoría automática de accesibilidad:** incorporar chequeos automatizados (`axe-core`) sobre vistas clave en verificación E2E/CI para validar contraste y roles ARIA de forma continua.
-4. **Soporte opcional de unidades (`lb`):** valorar selector de unidad visual manteniendo `kg` como unidad canónica almacenada en IndexedDB y Cloud Firestore.
+1. **Auditoría automática de accesibilidad:** incorporar chequeos automatizados (`axe-core`) sobre vistas clave en verificación E2E/CI para validar contraste y roles ARIA de forma continua.
+2. **Soporte opcional de unidades (`lb`):** valorar selector de unidad visual manteniendo `kg` como unidad canónica almacenada en IndexedDB y Cloud Firestore.
