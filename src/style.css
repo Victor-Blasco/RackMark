@@ -283,6 +283,41 @@ body {
   }
 }
 
+/* Scrollbars finos y discretos en modales/listas (Modern Web Guidance + fallback WebKit) */
+.overflow-y-auto,
+.overflow-auto {
+  --scrollbar-thumb: rgba(148, 163, 168, 0.35);
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+html[data-theme='light'] .overflow-y-auto,
+html[data-theme='light'] .overflow-auto {
+  --scrollbar-thumb: rgba(15, 23, 26, 0.25);
+}
+
+@supports not (scrollbar-color: auto) {
+  .overflow-y-auto,
+  .overflow-auto {
+    scrollbar-width: auto;
+  }
+  .overflow-y-auto::-webkit-scrollbar,
+  .overflow-auto::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .overflow-y-auto::-webkit-scrollbar-thumb,
+  .overflow-auto::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+  .overflow-y-auto::-webkit-scrollbar-track,
+  .overflow-auto::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
 /* Alto contraste para texto sobre botones/badges de acento (oscuro en dark mode, blanco en light mode) */
 .bg-electricBlue.text-white,
 .bg-blue-600.text-white {

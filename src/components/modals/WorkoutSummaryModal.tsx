@@ -117,7 +117,7 @@ export function WorkoutSummaryModal({
             <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Resumen de ejercicios</h3>
             <span class="text-[11px] text-gray-400">vs sesión anterior</span>
           </div>
-          <div class="divide-y divide-white/[0.06] max-h-48 overflow-y-auto pr-1">
+          <div class="divide-y divide-white/[0.06] max-h-48 overflow-y-auto pr-3">
             {summary.exerciseItems.map((ex, idx) => (
               <div key={`${ex.name}-${idx}`} class="flex items-center justify-between gap-3 py-2 text-xs">
                 <div class="min-w-0">

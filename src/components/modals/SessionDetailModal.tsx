@@ -147,7 +147,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
             <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Ejercicios</h3>
             <span class="text-[11px] text-gray-400">Progreso vs anterior</span>
           </div>
-          <div class="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-1">
+          <div class="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-3">
             {detail.exercises.map((ex, idx) => (
               <div key={`${ex.name}-${idx}`} class="py-2 text-xs space-y-0.5">
                 <div class="flex items-baseline justify-between gap-3">

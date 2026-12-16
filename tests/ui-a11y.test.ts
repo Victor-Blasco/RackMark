@@ -783,7 +783,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const cleanHomeHtml = renderToString(h(HomeView, { state: baseState }));
     expect(cleanHomeHtml).not.toContain('e1RM');
     expect(cleanHomeHtml).not.toContain('Métrica de progresión');
-    const cleanDayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: baseState }));
+    const cleanDayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...baseState, ranges: { Push: 'Todo' } } }));
     expect(cleanDayHtml).not.toContain('e1RM');
     expect(cleanDayHtml).toContain('Máximo total en un día');
   });
