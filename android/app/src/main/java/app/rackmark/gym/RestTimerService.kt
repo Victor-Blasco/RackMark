@@ -561,8 +561,9 @@ class RestTimerService : Service() {
     companion object {
         private const val LEGACY_CHANNEL_ONGOING = "rackmark_rest_ongoing"
         private const val LEGACY_CHANNEL_DONE = "rackmark_rest_done"
+        private const val LEGACY_CHANNEL_DONE_V2 = "rackmark_rest_done_v2"
         const val CHANNEL_ONGOING = "rackmark_rest_ongoing_v2"
-        const val CHANNEL_DONE = "rackmark_rest_done_v2"
+        const val CHANNEL_DONE = "rackmark_rest_done_v3"
         private val DONE_VIBRATION_PATTERN = longArrayOf(0L, 320L, 110L, 320L, 110L, 420L)
         private val DONE_VIBRATION_AMPLITUDES = intArrayOf(0, 255, 0, 255, 0, 255)
         const val ONGOING_NOTIF_ID = 4101
@@ -725,7 +726,7 @@ class RestTimerService : Service() {
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setDefaults(NotificationCompat.DEFAULT_SOUND or NotificationCompat.DEFAULT_LIGHTS)
                 .setContentIntent(pi)
                 .build()
             val mgr = context.getSystemService(NotificationManager::class.java)
@@ -765,6 +766,7 @@ class RestTimerService : Service() {
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
             mgr.deleteNotificationChannel(LEGACY_CHANNEL_ONGOING)
             mgr.deleteNotificationChannel(LEGACY_CHANNEL_DONE)
+            mgr.deleteNotificationChannel(LEGACY_CHANNEL_DONE_V2)
             if (mgr.getNotificationChannel(CHANNEL_ONGOING) == null) {
                 val ongoing = NotificationChannel(
                     CHANNEL_ONGOING,
@@ -786,8 +788,7 @@ class RestTimerService : Service() {
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
                     description = "Sonido y vibración al terminar el tiempo de descanso."
-                    enableVibration(true)
-                    vibrationPattern = DONE_VIBRATION_PATTERN
+                    enableVibration(false)
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
                 mgr.createNotificationChannel(done)

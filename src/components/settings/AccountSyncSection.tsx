@@ -133,14 +133,16 @@ export function AccountSyncSection({
   }
 
   const dangerZone = (
-    <div class="rounded-xl border border-coralRed/30 bg-coralRed/10 p-3.5 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold text-rose-300">Zona de peligro</p>
-        <p class="text-xs text-gray-400">Borra tu cuenta y todos tus datos en la nube de forma permanente.</p>
+    <div class="rounded-2xl border border-coralRed/30 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="font-bold text-coralRed">Zona de peligro</p>
+          <p class="text-xs text-gray-300 mt-0.5">Borra tu cuenta y todos tus datos en la nube de forma permanente.</p>
+        </div>
+        <button type="button" class="btn btn-danger" disabled={state.syncing} onClick={onDeleteAccount}>
+          <Icon name="trash" className="h-4 w-4" /> Eliminar cuenta
+        </button>
       </div>
-      <button type="button" class="btn-sm btn-danger min-h-[44px] sm:min-h-[34px]" disabled={state.syncing} onClick={onDeleteAccount}>
-        Eliminar cuenta
-      </button>
     </div>
   );
 
