@@ -1,3 +1,4 @@
+import { consumeIsFirstWorkout, trackEvent } from '../lib/analytics';
 import type { DayName, LogDraft } from '../types';
 import type { State } from '../ui/shared';
 import { removeRecords } from './demoSafeStorage';
@@ -62,10 +63,17 @@ export function createLogHistoryActions(
       );
       if (!saved) return;
       const savedDay = draft.day;
+      const isEdit = Boolean(draft.sessionId);
       deps.commitDraft(undefined);
       await deps.reload();
       if (savedDay !== 'Libre') deps.setTab(savedDay);
       deps.queueSync();
+      trackEvent('workout_completed', {
+        mode: savedDay === 'Libre' ? 'free' : 'log',
+        is_first: state.demoMode ? false : consumeIsFirstWorkout(),
+        demo: Boolean(state.demoMode),
+        is_edit: isEdit,
+      });
       deps.toast(`Sesión guardada: ${saved} ${saved === 1 ? 'ejercicio' : 'ejercicios'}.`);
     },
 

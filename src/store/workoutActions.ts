@@ -1,3 +1,4 @@
+import { consumeIsFirstWorkout, setsCountBucket, trackEvent } from '../lib/analytics';
 import { norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LoadType } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
@@ -66,6 +67,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
     start(day: DayName | 'Libre' = 'Libre') {
       deps.commitLive(initLiveWorkout(deps.getState(), day));
+      trackEvent('live_started', { mode: day === 'Libre' ? 'free' : 'live' });
       deps.scrollToTop?.();
     },
 
@@ -82,7 +84,9 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
         });
         if (!confirmed) return;
       }
+      const doneCount = live.exercises.reduce((acc, e) => acc + e.sets.filter(isCompletedSet).length, 0);
       deps.commitLive(undefined);
+      trackEvent('live_abandoned', { sets_bucket: setsCountBucket(doneCount) });
       deps.toast('Entreno descartado.');
     },
 
@@ -136,6 +140,11 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       }
       deps.showSummary(summary);
       deps.queueSync();
+      trackEvent('workout_completed', {
+        mode: curLive.day === 'Libre' ? 'free' : 'live',
+        is_first: latestState.demoMode ? false : consumeIsFirstWorkout(),
+        demo: Boolean(latestState.demoMode),
+      });
     },
 
     prevExercise() {

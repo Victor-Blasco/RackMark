@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { clearAiJob, loadAiJob, sanitizeSettings, saveAiJob, saveSettings } from '../lib/db';
 import { markSettingsDirty } from '../lib/syncMeta';
 import { humanizeError } from '../store/types';
@@ -83,6 +84,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       }
       S.aiJob = undefined;
       deps.queueSync();
+      trackEvent('ai_report_generated', { tone: running.tone });
       deps.toast('Análisis generado.');
     } catch (e) {
       const message = humanizeError(e, 'No se pudo generar el análisis.');

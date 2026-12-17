@@ -1,4 +1,5 @@
 import './landing.css';
+import { trackEvent } from './lib/analytics';
 import { isNativeAndroid } from './lib/nativeBridge';
 import { resolveLandingRedirect } from './landingRedirect';
 import { formatTimer, remainingSeconds } from './landingTraining';
@@ -260,6 +261,7 @@ function initAnalyticsTabs(): void {
 }
 
 function initLandingUI(): void {
+  trackEvent('landing_view');
   initMobileMenu();
   initTrainingPreview();
   initAnalyticsTabs();

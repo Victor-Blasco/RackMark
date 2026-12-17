@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { clearSyncJob, loadSyncJob, saveSyncJob, wipeAll } from '../lib/db';
 import { DEFAULT_SETTINGS } from '../lib/seed';
 import {
@@ -344,6 +345,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       await initAuth();
       await fb.signInGoogle();
       closeAuthModalIfOpen();
+      trackEvent('cloud_login', { method: 'google' });
     } catch (e) {
       const code = (e as { code?: string })?.code;
       if (code !== 'auth/popup-closed-by-user') {
@@ -363,6 +365,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
       await initAuth();
       await fb.signInEmail(email, password);
       closeAuthModalIfOpen();
+      trackEvent('cloud_login', { method: 'email' });
       return true;
     } catch (e) {
       ctx.toast(`Error al iniciar sesión: ${humanizeError(e)}`);
@@ -384,6 +387,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
         ctx.state.user = { ...ctx.state.user, displayName: cleanName };
       }
       closeAuthModalIfOpen();
+      trackEvent('cloud_login', { method: 'signup' });
       ctx.toast('Cuenta creada. Revisa tu correo para verificarla y activar la sincronización.');
       return true;
     } catch (e) {

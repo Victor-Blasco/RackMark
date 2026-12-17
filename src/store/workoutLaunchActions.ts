@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import type { DayName, LiveWorkout, LogDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
 import { confirmSwitchLogDraft } from './draftSetHelpers';
@@ -93,6 +94,7 @@ export function createWorkoutLaunchActions(deps: WorkoutLaunchDeps) {
         if (!S.liveWorkout || S.liveWorkout.day !== day) {
           S.liveWorkout = initLiveWorkout(S, day);
           deps.saveLive(S.liveWorkout);
+          trackEvent('live_started', { mode: 'live' });
         }
       }
       deps.setTab('workout');

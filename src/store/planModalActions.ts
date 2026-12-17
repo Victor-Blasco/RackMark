@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { ROUTINE_COLORS, norm } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
 import { routineNames, type State } from '../ui/shared';
@@ -116,6 +117,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         if (!deps.getLastRoutine() || !S.settings.routines[deps.getLastRoutine()]) deps.setLastRoutine(rawName);
         S.activeModal = null;
         await deps.persist();
+        trackEvent('routine_created', { source: 'manual' });
         deps.toast(`Rutina "${rawName}" creada.`);
         return undefined;
       }

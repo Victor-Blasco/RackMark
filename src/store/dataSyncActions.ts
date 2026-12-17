@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import {
   exportBackup,
   importBackup,
@@ -254,6 +255,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         await deps.reload();
         deps.render();
         deps.queueSync();
+        trackEvent('health_sync', { source });
         const delText = stats.deletedCardioCount > 0 ? `, ${stats.deletedCardioCount} borrados` : '';
         const modeLabel = payload.syncMode === 'incremental' ? 'cambios aplicados' : 'últimos 30 d';
         deps.toast(
@@ -284,6 +286,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           await deps.reload();
           deps.render();
           deps.queueSync();
+          trackEvent('health_sync', { source: 'zip' });
           const unresolvedCustomIds = imp.strength
             .map((row) => row.ref)
             .filter((ref) => !ref.startsWith('name:') && !ref.startsWith('type:') && !S.settings.customNames[ref])

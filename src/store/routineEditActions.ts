@@ -1,4 +1,5 @@
 import { findAnalyzedExercise } from '../lib/analysis';
+import { trackEvent } from '../lib/analytics';
 import { ROUTINE_TEMPLATES, norm } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
 import { moveItem } from '../ui/reorder';
@@ -97,6 +98,7 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       if (!tpl || !confirmOpts || !(await deps.askConfirm(confirmOpts))) return;
       applyRoutineTemplateToState(state(), key, deps.getLastRoutine, deps.setLastRoutine, deps.syncWorkoutRoutineNames, undefined, deps.setTab);
       await deps.persist();
+      trackEvent('routine_created', { source: 'template' });
       deps.toast(`Plantilla "${tpl.label}" aplicada.`);
     },
 

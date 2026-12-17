@@ -1,3 +1,4 @@
+import { trackEvent } from '../lib/analytics';
 import { parseDecimal } from '../lib/seed';
 import type { Measure } from '../types';
 import { todayIso, type State } from '../ui/shared';
@@ -98,6 +99,7 @@ export function createWizardActions(deps: WizardActionDeps) {
       const today = todayIso();
       if (w.templateKey !== 'keep' && w.templateKey !== 'none') {
         applyRoutineTemplateToState(state, w.templateKey, deps.getLastRoutine, deps.setLastRoutine, deps.syncWorkoutRoutineNames, w.daysPerWeek);
+        trackEvent('routine_created', { source: 'wizard' });
       }
 
       const nextSettings = {

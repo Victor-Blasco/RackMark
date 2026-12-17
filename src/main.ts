@@ -2,6 +2,7 @@ import './style.css';
 import { h, render as renderPreact } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { analyze } from './lib/analysis';
+import { trackAppOpen, trackEvent } from './lib/analytics';
 import { getAll, loadAiJob, loadSettings, loadSyncJob, sanitizeSettings, saveSettings } from './lib/db';
 import {
   isNativeAndroid,
@@ -479,6 +480,9 @@ const dataSyncActions = createDataSyncActions({
 
 function navigateTab(tab: string) {
   setTab(tab);
+  if (S.tab === 'plan' && routineNames(S.settings).length === 0) {
+    trackEvent('routines_empty_view');
+  }
   render();
   window.scrollTo(0, 0);
 }
@@ -517,6 +521,7 @@ async function activateDemoMode() {
     history.replaceState(null, '', u.pathname + u.search + u.hash);
   }
   render();
+  trackAppOpen({ demo: true, loggedIn: false });
 }
 
 function exitDemoMode() {
@@ -627,6 +632,7 @@ if (isDemoUrl()) {
         }
       });
       scheduleAuthInit();
+      trackAppOpen({ demo: false, loggedIn: Boolean(loadSyncMeta().uid) });
     })
     .catch((e) => {
       renderChrome();
