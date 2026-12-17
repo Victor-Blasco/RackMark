@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import type { Settings } from '../../types';
 import { fmtDate, todayIso } from '../../ui/shared';
+import { DateInput } from '../common/DateInput';
 import { Icon } from '../common/Icon';
 
 const QUICK_PHASES = ['Volumen limpio', 'Definición', 'Mantenimiento', 'Fuerza'];
@@ -90,14 +91,14 @@ export function PlanPhasesSection({ phases, onAddPhase, onDeletePhase }: PlanPha
             aria-label="Nombre de la fase"
             required
           />
-          <input
-            class="inp w-full sm:w-44 text-base sm:text-sm"
-            type="date"
+          <DateInput
             name="start"
             value={start}
-            onInput={(e) => setStart(e.currentTarget.value)}
-            aria-label="Fecha de inicio de la fase"
+            ariaLabel="Fecha de inicio de la fase"
             required
+            className="w-full sm:w-44"
+            inputClassName="text-base sm:text-sm"
+            onChange={setStart}
           />
           <button class="btn-primary-sm" type="submit">Añadir fase</button>
         </form>

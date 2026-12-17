@@ -3,10 +3,9 @@ import type { IconName } from '../ui/icons';
 import { routineNames, type PlanTab, type State } from '../ui/shared';
 
 export const ANALYTICS_TABS: { id: string; label: string; icon: IconName }[] = [
-  { id: 'body', label: 'Cuerpo', icon: 'body' },
-  { id: 'volume', label: 'Volumen', icon: 'chart' },
   { id: 'adherence', label: 'Constancia', icon: 'calendar' },
-  { id: 'phases', label: 'Fases', icon: 'calendar' },
+  { id: 'volume', label: 'Volumen', icon: 'chart' },
+  { id: 'body', label: 'Cuerpo', icon: 'body' },
   { id: 'calc', label: 'Calculadoras', icon: 'calc' },
 ];
 
@@ -61,47 +60,62 @@ export function activeTabTitle(state: State): string {
   return TAB_TITLES[state.tab] ?? (isRoutineTab(state, state.tab) ? `Rutina ${state.tab}` : 'RackMark');
 }
 
+/** Devuelve el título compacto de sección para la cabecera superior móvil. */
+export function mobileHeaderTitle(state: State): string {
+  if (ANALYTICS_IDS.has(state.tab)) return 'Análisis';
+  if (isRoutineTab(state, state.tab) || state.tab === 'plan' || state.tab === 'phases') return 'Rutinas';
+  if (SYSTEM_IDS.has(state.tab)) return 'Ajustes';
+  return activeTabTitle(state);
+}
+
+/** Estado semántico de sincronización que decide el icono del indicador móvil. */
+export type SyncKind = 'local' | 'offline' | 'verify' | 'syncing' | 'error' | 'pending' | 'synced';
+
+/** Resultado de `syncStatusInfo`: estado, texto descriptivo y clase de color. */
+export interface SyncStatus {
+  kind: SyncKind;
+  text: string;
+  cls: string;
+}
+
 /**
  * Calcula texto y color del indicador de sincronización con la nube.
  *
  * @param state - Estado global con usuario y trabajos de sync.
  * @param unsynced - Indica si hay cambios locales pendientes.
  * @param online - Estado de conectividad del navegador.
- * @returns Par `{ text, cls }` listo para pintar en cabecera y barra lateral.
+ * @returns `{ kind, text, cls }` listo para pintar en cabecera (icono por `kind`) y barra lateral (texto).
  */
 export function syncStatusInfo(
   state: State,
   unsynced: boolean,
   online = typeof navigator === 'undefined' ? true : navigator.onLine,
-): { text: string; cls: string } {
-  if (!state.user) return { text: online ? 'En este dispositivo' : 'Sin conexión · local', cls: 'text-gray-400' };
-  if (!state.user.emailVerified) return { text: 'Correo pendiente de verificar', cls: 'text-amberGold' };
-  if (state.syncing) return { text: 'Sincronizando…', cls: 'text-blue-300' };
-  if (state.syncJob?.status === 'error') return { text: 'Error de sincronización · reintentando', cls: 'text-rose-300' };
-  if (state.syncJob?.status === 'pending') return { text: 'Guardado local · pendiente de subir', cls: 'text-amberGold' };
+): SyncStatus {
+  if (!state.user) return { kind: online ? 'local' : 'offline', text: online ? 'En este dispositivo' : 'Sin conexión · local', cls: 'text-gray-400' };
+  if (!state.user.emailVerified) return { kind: 'verify', text: 'Correo pendiente de verificar', cls: 'text-amberGold' };
+  if (state.syncing) return { kind: 'syncing', text: 'Sincronizando…', cls: 'text-blue-300' };
+  if (state.syncJob?.status === 'error') return { kind: 'error', text: 'Error de sincronización · reintentando', cls: 'text-rose-300' };
+  if (state.syncJob?.status === 'pending') return { kind: 'pending', text: 'Guardado local · pendiente de subir', cls: 'text-amberGold' };
   if (!online) {
     return unsynced
-      ? { text: 'Offline · pendiente de subir', cls: 'text-amberGold' }
-      : { text: 'Sin conexión · caché offline', cls: 'text-gray-400' };
+      ? { kind: 'pending', text: 'Offline · pendiente de subir', cls: 'text-amberGold' }
+      : { kind: 'offline', text: 'Sin conexión · caché offline', cls: 'text-gray-400' };
   }
-  if (unsynced) return { text: 'Pendiente de sincronizar', cls: 'text-amberGold' };
-  return { text: 'Sincronizado', cls: 'text-emerald-400' };
+  if (unsynced) return { kind: 'pending', text: 'Pendiente de sincronizar', cls: 'text-amberGold' };
+  return { kind: 'synced', text: 'Sincronizado', cls: 'text-emerald-400' };
 }
 
 /**
  * Calcula los contadores globales de cabecera y navegación del shell raíz.
  *
  * @param state - Estado global con sesiones, medidas y borradores activos.
- * @returns Resumen textual y conteo de series/ejercicios activos.
+ * @returns Conteo de series y ejercicios activos en vivo y en borrador.
  */
-export function buildShellCounters(state: State): { statsText: string; liveCount: number; draftCount: number } {
-  const statsText = state.strength.length
-    ? `${state.analysis.sessions.length} sesiones · ${state.measures.length} medidas`
-    : 'Sin sesiones aún';
+export function buildShellCounters(state: State): { liveCount: number; draftCount: number } {
   const liveCount = state.liveWorkout?.exercises.reduce(
     (acc, e) => acc + e.sets.filter((s) => s.done && s.r > 0).length,
     0,
   ) ?? 0;
   const draftCount = state.logDraft?.exercises.filter((e) => e.sets.some((s) => s.done && s.r > 0)).length ?? 0;
-  return { statsText, liveCount, draftCount };
+  return { liveCount, draftCount };
 }

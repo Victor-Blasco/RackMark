@@ -44,9 +44,8 @@ export function MobileBottomNav({
   onSelectTab,
   onSelectPlanTab,
 }: MobileBottomNavProps) {
-  const inPhases = state.tab === 'phases' || (state.tab === 'plan' && state.planTab === 'phases');
-  const inRoutine = isRoutineTab(state, state.tab) || (state.tab === 'plan' && !inPhases);
-  const inAnalytics = ANALYTICS_IDS.has(state.tab) || inPhases;
+  const inRoutine = isRoutineTab(state, state.tab) || state.tab === 'plan' || state.tab === 'phases';
+  const inAnalytics = ANALYTICS_IDS.has(state.tab);
   const inTrain = state.tab === 'workout' || state.tab === 'log';
   const hasRoutines = routineNames(state.settings).length > 0;
   const unmappedCount = state.analysis.unmapped.length;

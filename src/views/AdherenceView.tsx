@@ -4,7 +4,7 @@ import { AdherenceSessionsList } from '../components/adherence/AdherenceSessions
 import { WellbeingSection } from '../components/adherence/WellbeingSection';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { RangePicker } from '../components/common/RangePicker';
-import { SegmentedControl } from '../components/common/SegmentedControl';
+import { SegmentedControl, type SegmentedOption } from '../components/common/SegmentedControl';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { buildAdherenceViewModel } from '../store/adherenceSelectors';
 import { useAppStore } from '../store/appStore';
@@ -17,8 +17,16 @@ interface AdherenceViewProps {
   initialSection?: 'workouts' | 'wellbeing';
 }
 
-const ADHERENCE_SECTIONS: ReadonlyArray<{ id: 'workouts' | 'wellbeing'; label: string }> = [
-  { id: 'workouts', label: 'Calendario y entrenos' },
+const ADHERENCE_SECTIONS: ReadonlyArray<SegmentedOption<'workouts' | 'wellbeing'>> = [
+  {
+    id: 'workouts',
+    label: (
+      <>
+        <span class="sm:hidden">Calendario</span>
+        <span class="hidden sm:inline">Calendario y entrenos</span>
+      </>
+    ),
+  },
   { id: 'wellbeing', label: 'Sueño y actividad' },
 ];
 
@@ -45,6 +53,14 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
       <ViewHeader
         title="Constancia y sueño"
         subtitle={`Constancia semanal, cardio, sueño y actividad diaria (${vm.bounds.label}).`}
+        mobileLeft={
+          <SegmentedControl
+            options={ADHERENCE_SECTIONS}
+            value={section}
+            ariaLabel="Sección de constancia y sueño"
+            onChange={setSection}
+          />
+        }
         right={
           <RangePicker
             active={vm.bounds.key}
@@ -56,53 +72,49 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
         }
       />
 
-      <SegmentedControl
-        options={ADHERENCE_SECTIONS}
-        value={section}
-        ariaLabel="Sección de constancia y sueño"
-        onChange={setSection}
-      />
+      <div class="hidden lg:block">
+        <SegmentedControl
+          options={ADHERENCE_SECTIONS}
+          value={section}
+          ariaLabel="Sección de constancia y sueño"
+          onChange={setSection}
+        />
+      </div>
 
       {section === 'workouts' ? (
         <>
           {!vm.hasStrength && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
-          <AiInsightBanner
-            state={state}
-            pattern={/recuperaci|sueñ|suen|neat|card/i}
-            aside={
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <span class="block text-xs text-gray-400">
-                    {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
-                  </span>
-                  <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
-                  <span class="block text-xs text-gray-400">
-                    {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
-                  </span>
-                </div>
-                <div>
-                  <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
-                  <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
-                  <span class="block text-xs text-gray-400">semanas completas</span>
-                </div>
-                <div>
-                  <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
-                  <span class="tabular-nums text-xl font-extrabold text-white">
-                    {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
-                  </span>
-                  <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
-                </div>
-                <div>
-                  <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
-                  <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
-                  <span class="block text-xs tabular-nums text-gray-400">
-                    {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
-                  </span>
-                </div>
-              </div>
-            }
-          />
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pb-1">
+            <div>
+              <span class="block text-xs text-gray-400">
+                {vm.isCurrentWeekOnly ? 'Esta semana' : `Media semanal (${vm.bounds.label})`}
+              </span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
+              <span class="block text-xs text-gray-400">
+                {vm.isCurrentWeekOnly && vm.avg === 1 ? 'día entrenado' : 'días entrenados'}
+              </span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Racha ≥{vm.targetDays} {vm.targetDays === 1 ? 'día' : 'días'}/sem.</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
+              <span class="block text-xs text-gray-400">semanas completas</span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Reparto ({vm.bounds.label})</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">
+                {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
+              </span>
+              <span class="block text-xs text-gray-400">{vm.routines.join(' · ')}</span>
+            </div>
+            <div>
+              <span class="block text-xs text-gray-400">Cardio ({vm.bounds.label})</span>
+              <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
+              <span class="block text-xs tabular-nums text-gray-400">
+                {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
+              </span>
+            </div>
+          </div>
 
           <AdherenceCalendar
             calendar={vm.calendar}
@@ -126,14 +138,17 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
           />
         </>
       ) : (
-        <WellbeingSection
-          rangeLabel={vm.bounds.label}
-          wellStats={vm.wellStats}
-          sleepChartCfg={vm.sleepChartCfg}
-          sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
-          stepsChartCfg={vm.stepsChartCfg}
-          onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
-        />
+        <div class="space-y-5">
+          <AiInsightBanner state={state} pattern={/recuperaci|sueñ|suen|neat|card/i} />
+          <WellbeingSection
+            rangeLabel={vm.bounds.label}
+            wellStats={vm.wellStats}
+            sleepChartCfg={vm.sleepChartCfg}
+            sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
+            stepsChartCfg={vm.stepsChartCfg}
+            onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
+          />
+        </div>
       )}
     </div>
   );

@@ -94,7 +94,8 @@ describe('Bloque 2 tokens, contraste y accesibilidad', () => {
 
     try {
       const homeHtml = renderToString(h(HomeView, { state }));
-      expect(homeHtml).toContain('<h1 class="text-lg font-extrabold text-white">Resumen</h1>');
+      expect(homeHtml).toContain('>Resumen</h1>');
+      expect(homeHtml).toContain('sr-only lg:not-sr-only');
       expect(homeHtml).toContain('aria-label="Filtro temporal"');
       expect(homeHtml).not.toContain('Periodo de análisis');
       expect(homeHtml).toContain('% Grasa');
@@ -171,7 +172,6 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     const sidebarHtml = renderToString(
       h(Sidebar, {
         state,
-        statsText: 'sin datos',
         liveCount: 0,
         draftCount: 0,
         unsynced: false,
@@ -185,7 +185,6 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     const mobHead = renderToString(
       h(MobileHeader, {
         state,
-        statsText: 'sin datos',
         unsynced: false,
         onSelectTab: () => {},
         onCloudLogin: () => {},
@@ -193,7 +192,7 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     );
     expect(mobHead).not.toContain('<h1');
     expect(mobHead).toContain('src="/logo.svg"');
-    expect(mobHead).toContain('<p class="truncate text-sm font-extrabold leading-tight text-white">');
+    expect(mobHead).toContain('<p class="truncate text-lg font-extrabold leading-tight text-white">');
     expect(mobHead).toContain('role="tablist"');
     expect(
       renderToString(
@@ -646,13 +645,14 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const mobHtml = renderToString(
       h(MobileHeader, {
         state,
-        statsText: '18 sesiones · 12 medidas',
         unsynced: false,
         onSelectTab: () => {},
         onCloudLogin: () => {},
       }),
     );
-    expect(mobHtml.indexOf('En este dispositivo')).toBeLessThan(mobHtml.indexOf('18 ses.'));
+    expect(mobHtml).toMatch(/En este dispositivo|Sin conexión · local/);
+    expect(mobHtml).not.toContain('18 ses.');
+    expect(mobHtml).not.toContain('12 med.');
 
     // Prioridad 7 & 8 & 10: Log RIR cabecera desktop, singular "1 serie", DataView inputs estilizados y aria-live en Plan
     const logDraft = initLogDraft(state, 'Push', '2026-11-15');
@@ -709,7 +709,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
       ranges: {},
     };
     const sidebarHtml = renderToString(
-      h(Sidebar, { state: baseState, statsText: '1 ses.', liveCount: 0, draftCount: 0, unsynced: false, onSelectTab: () => {}, onCloudLogin: () => {} }),
+      h(Sidebar, { state: baseState, liveCount: 0, draftCount: 0, unsynced: false, onSelectTab: () => {}, onCloudLogin: () => {} }),
     );
     expect(sidebarHtml).not.toContain('btn-primary');
     expect(sidebarHtml).not.toContain('px-3.5 py-2.5 text-sm font-bold text-white');
@@ -892,7 +892,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     const dataHtml = renderToString(h(DataView, { state: { ...base, tab: 'data' } }));
     expect(dataHtml).toContain('class="btn btn-danger"');
 
-    const headerHtml = renderToString(h(MobileHeader, { state: { ...base, tab: 'home', authReady: true }, statsText: '1 sesion', unsynced: false, onSelectTab: () => {}, onCloudLogin: () => {} }));
+    const headerHtml = renderToString(h(MobileHeader, { state: { ...base, tab: 'home', authReady: true }, unsynced: false, onSelectTab: () => {}, onCloudLogin: () => {} }));
     expect(headerHtml).toContain('bg-navDark');
     expect(ICON_PATHS.login).not.toContain('stroke=');
 
@@ -1111,6 +1111,7 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
     expect(syncStatusInfo({ ...baseState, user: unverifiedUser }, false, true)).toEqual({
       text: 'Correo pendiente de verificar',
       cls: 'text-amberGold',
+      kind: 'verify',
     });
 
     const loggedOutHtml = renderToString(h(SettingsView, { state: baseState }));

@@ -40,10 +40,8 @@ export function HomeHeroStrip({
   onChangeFrom,
   onChangeTo,
 }: HomeHeroStripProps) {
-  const { lastS, hasFilter, bounds, activeDays, nextRoutine, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
-  const activitySummary = hasFilter
-    ? `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días · ${activeDays} en ${bounds.label}`
-    : `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días`;
+  const { lastS, hasFilter, bounds, nextRoutine, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
+  const activitySummary = `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días`;
   const startLabel = hasActiveWorkout ? 'Continuar entreno' : nextRoutine ? `Iniciar ${nextRoutine}` : 'Iniciar entreno';
 
   return (
@@ -51,6 +49,11 @@ export function HomeHeroStrip({
       <ViewHeader
         title="Resumen"
         subtitle={hasFilter ? `Evolución y métricas (${bounds.label}).` : 'Evolución y métricas recientes.'}
+        mobileLeft={
+          <span class="text-xs font-medium text-gray-400 tabular-nums">
+            {activitySummary}{phase ? ` · ${phase.name}` : ''}
+          </span>
+        }
         right={
           <RangePicker
             active={bounds.key}
@@ -82,8 +85,8 @@ export function HomeHeroStrip({
             <div class="text-lg sm:text-xl font-extrabold text-white">
               {lastS ? (lastS.day ?? 'Sesión') : '—'}
             </div>
-            <p class="text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-              {activitySummary}{phase ? ` · ${phase.name}` : ''}{lastS?.durMin ? ` · ${Math.round(lastS.durMin)} min` : ''}{lastS?.avgHr ? ` · ${lastS.avgHr} lpm` : ''}
+            <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
+              {activitySummary}{phase ? ` · ${phase.name}` : ''}
             </p>
           </div>
         </div>
@@ -125,11 +128,11 @@ export function HomeHeroStrip({
               type="button"
               aria-label="Registrar sueño y pasos"
               onClick={onOpenWellbeing}
-              class="min-w-0 min-h-[44px] -mx-2 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
-              <span class="flex items-center justify-between gap-1 text-gray-400">
+              <span class="flex items-center justify-between gap-2 text-gray-400">
                 <span class="truncate">{fourthMetric.lbl}</span>
-                <span class="shrink-0 text-[11px] font-semibold text-blue-300">+ Sueño</span>
+                <span class="shrink-0 text-xs font-semibold text-blue-300">+ Sueño</span>
               </span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
                 <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>

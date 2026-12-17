@@ -50,7 +50,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
   const store = useAppStore();
   const { state } = store;
 
-  const { statsText, liveCount, draftCount } = buildShellCounters(state);
+  const { liveCount, draftCount } = buildShellCounters(state);
   const restUntil = state.liveWorkout?.restUntil;
   const restPausedRemSec = state.liveWorkout?.restPausedRemSec;
   const targetRestSec = state.liveWorkout?.targetRestSec;
@@ -61,7 +61,6 @@ export function AppShell({ onRestExpire }: AppShellProps) {
       <RestTimerWatcher restUntil={restUntil} onExpire={onRestExpire} />
       <Sidebar
         state={state}
-        statsText={statsText}
         liveCount={liveCount}
         draftCount={draftCount}
         unsynced={store.unsynced}
@@ -74,7 +73,6 @@ export function AppShell({ onRestExpire }: AppShellProps) {
       />
       <MobileHeader
         state={state}
-        statsText={statsText}
         unsynced={store.unsynced}
         onSelectTab={store.setTab}
         onSelectPlanTab={store.plan.openPlanTab}

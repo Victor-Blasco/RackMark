@@ -1,3 +1,4 @@
+import { SegmentedControl } from '../components/common/SegmentedControl';
 import { PhaseAnalyticsPanel } from '../components/plan/PhaseAnalyticsPanel';
 import { PlanExercisesTab } from '../components/plan/PlanExercisesTab';
 import { PlanPhasesSection } from '../components/plan/PlanPhasesSection';
@@ -42,6 +43,21 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
 
   return (
     <div class="space-y-5">
+      {(tab === 'exercises' || tab === 'phases') && (
+        <div class="lg:hidden">
+          <SegmentedControl
+            role="tablist"
+            ariaLabel="Sección de planificación"
+            options={[
+              { id: 'exercises' as const, label: 'Ejercicios' },
+              { id: 'phases' as const, label: 'Fases' },
+            ]}
+            value={tab}
+            onChange={(nextTab) => actions.openPlanTab(nextTab)}
+          />
+        </div>
+      )}
+
       {tab === 'routines' && routines.length > 0 && (
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 lg:border-b-0 lg:pb-0">
           <button

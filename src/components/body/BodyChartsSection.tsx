@@ -1,6 +1,7 @@
 import type { ChartConfiguration } from 'chart.js';
 import { PERIM } from '../../store/bodySelectors';
 import { ChartCanvas } from '../common/ChartCanvas';
+import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl } from '../common/SegmentedControl';
 
 interface BodyChartsSectionProps {
@@ -46,6 +47,8 @@ const COMP_OPTIONS: ReadonlyArray<{ id: 'weight' | 'muscle'; label: string }> = 
   { id: 'weight', label: 'Peso' },
   { id: 'muscle', label: 'Masa muscular' },
 ];
+
+const PERIM_OPTIONS = Object.entries(PERIM).map(([id, v]) => ({ id, label: v.label }));
 
 /**
  * Gráficas de composición corporal y perímetros con cinta en `Cuerpo y medidas`.
@@ -128,16 +131,14 @@ export function BodyChartsSection({
         <div class="min-w-0 flex flex-col gap-2">
           <div class="flex flex-col gap-2 sm:min-h-[38px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <h2 class="font-bold text-white">Medidas con cinta (cm)</h2>
-            <select
-              class="inp max-w-full sm:w-auto"
-              aria-label="Grupo de perímetros"
+            <ListboxSelect
+              options={PERIM_OPTIONS}
               value={activePerimeter}
-              onChange={(e) => onChangePerimeter(e.currentTarget.value)}
-            >
-              {Object.entries(PERIM).map(([k, v]) => (
-                <option key={k} value={k} selected={k === activePerimeter}>{v.label}</option>
-              ))}
-            </select>
+              ariaLabel="Grupo de perímetros"
+              align="end"
+              className="w-full sm:w-auto"
+              onChange={onChangePerimeter}
+            />
           </div>
           {perimCfg ? (
             <div class="chart-box mt-auto"><ChartCanvas id="c-perim" config={perimCfg} /></div>

@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { SyncKind, SyncStatus } from '../../store/navigation';
+import { Icon } from '../common/Icon';
+
+/** Milisegundos que el texto permanece visible tras un cambio de estado antes de fusionarse con el icono. */
+const ANNOUNCE_MS = 2800;
+
+const SYNC_ICONS: Record<SyncKind, 'deviceMobile' | 'cloudSlash' | 'warn' | 'refresh' | 'cloudArrowUp' | 'cloudCheck'> = {
+  local: 'deviceMobile',
+  offline: 'cloudSlash',
+  verify: 'warn',
+  syncing: 'refresh',
+  error: 'warn',
+  pending: 'cloudArrowUp',
+  synced: 'cloudCheck',
+};
+
+interface SyncStatusBadgeProps {
+  /** Estado calculado por `syncStatusInfo`. */
+  status: SyncStatus;
+}
+
+/**
+ * Indicador compacto de sincronización: un único icono por estado.
+ * Al cambiar de estado despliega el texto unos segundos y lo repliega hacia el icono;
+ * con la cuenta pendiente de verificar (`verify`) el texto permanece visible.
+ */
+export function SyncStatusBadge({ status }: SyncStatusBadgeProps) {
+  const [announced, setAnnounced] = useState(false);
+  const prevKind = useRef(status.kind);
+
+  useEffect(() => {
+    if (prevKind.current === status.kind) return;
+    prevKind.current = status.kind;
+    setAnnounced(true);
+    const timer = setTimeout(() => setAnnounced(false), ANNOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [status.kind]);
+
+  const expanded = announced || status.kind === 'verify';
+
+  return (
+    <span
+      role="status"
+      title={status.text}
+      class={`inline-flex h-8 items-center gap-1.5 rounded-full px-1 text-xs font-medium leading-tight ${status.cls}`}
+    >
+      <span class="sr-only">{status.text}</span>
+      <span
+        aria-hidden="true"
+        class={`overflow-hidden whitespace-nowrap text-right transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none ${expanded ? 'max-w-[11rem] opacity-100' : 'max-w-0 opacity-0'}`}
+      >
+        {status.text}
+      </span>
+      <span key={status.kind} class="sync-icon-in inline-flex">
+        <Icon name={SYNC_ICONS[status.kind]} className={`h-5 w-5 ${status.kind === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
+      </span>
+    </span>
+  );
+}

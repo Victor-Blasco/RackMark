@@ -61,6 +61,11 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
                 <span id="exercise-map-count" aria-live="polite" class="tabular-nums">{mapRes.countText}</span>
               </>
             }
+            mobileLeft={
+              <span class="text-xs font-medium text-gray-400 tabular-nums">
+                {allNames.length} ejercicios · {mapRes.countText}
+              </span>
+            }
             right={
               <div class="flex flex-wrap items-center gap-2">
                 {hiddenCount > 0 && (

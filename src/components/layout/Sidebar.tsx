@@ -7,8 +7,6 @@ import { SidebarAccountFooter } from './SidebarAccountFooter';
 interface SidebarProps {
   /** Estado global de la aplicación. */
   state: State;
-  /** Texto breve de estadísticas de sesiones y medidas en la cabecera. */
-  statsText: string;
   /** Número de series completadas en la sesión en vivo actual. */
   liveCount: number;
   /** Número de ejercicios con series marcadas en `Registrar hecho`. */
@@ -31,7 +29,7 @@ interface SidebarProps {
 
 /** Barra lateral fija para escritorio (`lg:`) con accesos a entrenar, rutinas, análisis, herramientas y cuenta. */
 export function Sidebar({
-  state, statsText, liveCount, draftCount, unsynced, restUntil, targetRestSec, onSelectTab, onSelectPlanTab, onNewRoutine, onCloudLogin,
+  state, liveCount, draftCount, unsynced, restUntil, targetRestSec, onSelectTab, onSelectPlanTab, onNewRoutine, onCloudLogin,
 }: SidebarProps) {
   const unmappedCount = state.analysis.unmapped.length;
   const activePlanTab = state.planTab ?? 'exercises';
@@ -42,7 +40,6 @@ export function Sidebar({
         <img src="/logo.svg" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 object-contain" />
         <div class="min-w-0">
           <p class="truncate text-sm font-extrabold text-white">RackMark</p>
-          <p class="truncate text-[11px] text-gray-400 tabular-nums">{statsText}</p>
         </div>
       </div>
 
@@ -104,6 +101,15 @@ export function Sidebar({
               <span class="flex-1 truncate text-left">Ejercicios</span>
               {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
             </button>
+            <button
+              type="button"
+              aria-current={state.tab === 'phases' || (state.tab === 'plan' && activePlanTab === 'phases') ? 'page' : undefined}
+              class={`nav-item ${state.tab === 'phases' || (state.tab === 'plan' && activePlanTab === 'phases') ? 'nav-item-on' : ''}`}
+              onClick={() => (onSelectPlanTab ? onSelectPlanTab('phases') : onSelectTab('phases'))}
+            >
+              <Icon name="calendar" className="h-4 w-4" />
+              <span>Fases</span>
+            </button>
           </div>
         </div>
 
@@ -111,16 +117,14 @@ export function Sidebar({
           <p class="nav-sec-lbl">Análisis y métricas</p>
           <div class="space-y-1">
             {ANALYTICS_TABS.map((a) => {
-              const active = a.id === 'phases'
-                ? state.tab === 'phases' || (state.tab === 'plan' && activePlanTab === 'phases')
-                : state.tab === a.id;
+              const active = state.tab === a.id;
               return (
                 <button
                   key={a.id}
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   class={`nav-item ${active ? 'nav-item-on' : ''}`}
-                  onClick={() => (a.id === 'phases' && onSelectPlanTab ? onSelectPlanTab('phases') : onSelectTab(a.id))}
+                  onClick={() => onSelectTab(a.id)}
                 >
                   <Icon name={a.icon} className="h-4 w-4" />
                   <span>{a.label}</span>

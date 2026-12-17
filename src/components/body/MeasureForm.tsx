@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Measure, NumericMeasureKey } from '../../types';
 import { fmtDate } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
+import { DateInput } from '../common/DateInput';
 import { Icon } from '../common/Icon';
 import { MeasureFieldInput, MeasurePerimGroups, type MeasureFieldDef } from './MeasureFieldInput';
 
@@ -110,7 +111,7 @@ export function MeasureForm(props: MeasureFormProps) {
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <label class="block">
             <span class="lbl">Fecha</span>
-            <input class="inp tabular-nums" type="date" name="date" value={activeDate} required onChange={(e) => onChangeDate(e.currentTarget.value)} />
+            <DateInput name="date" value={activeDate} required onChange={onChangeDate} />
           </label>
           {basicFields.map((f) => {
             const meta = getFieldInputMeta(f.key);

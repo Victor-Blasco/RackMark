@@ -51,6 +51,11 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
       <ViewHeader
         title="Volumen semanal"
         subtitle={`Series efectivas por grupo muscular · ${vm.weeks.length} ${vm.weeks.length === 1 ? 'semana' : 'semanas'} (${vm.bounds.label}).`}
+        mobileLeft={
+          <span class="text-xs font-medium text-gray-400">
+            {vm.weeks.length} {vm.weeks.length === 1 ? 'semana' : 'semanas'} · {vm.bounds.label}
+          </span>
+        }
         right={
           <RangePicker
             active={vm.bounds.key}

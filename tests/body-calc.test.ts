@@ -552,7 +552,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
       settings, analysis: analyze(streakRows, settings), sel: {}, perimeter: 'arms', muscleSel: 'Pecho',
       ranges: { home: 'Todo' },
     });
-    expect(homeVm.fourthMetric.lbl).toBe('Sueño / Pasos (7d)');
+    expect(homeVm.fourthMetric.lbl).toBe('Sueño / Pasos');
 
     // filterExByRange recalcula el veredicto del rango
     const ex = analyze(streakRows, settings).exercises.get('Press de banca')!;
@@ -776,7 +776,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(homeVm.rows.find((r) => r.e.name === 'Press de banca')?.aiStatus).toBe('Listo para subir');
 
     const home1mHtml = renderToString(h(HomeView, { state: activeState }));
-    expect(home1mHtml).toContain('Esta semana: 1/2 días · 1 en 1M');
+    expect(home1mHtml).toContain('Esta semana: 1/2 días');
 
     const homeTodoHtml = renderToString(
       h(HomeView, { state: { ...activeState, ranges: { home: 'Todo' } } }),

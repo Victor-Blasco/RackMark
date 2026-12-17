@@ -828,37 +828,47 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     );
     expect(navPlanHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
 
-    // 2. MobileHeader: rutinas + Catálogo en Push y barra deslizable de 5 pestañas en Análisis (incl. Fases)
+    // 2. MobileHeader: rutinas + Planificar en Push/Fases y barra plana de 4 pestañas en Análisis (sin Fases ni ses./med.)
     const headPush = renderToString(
       h(MobileHeader, {
         state: { ...baseState, tab: 'Push' },
-        statsText: 'sin datos',
         unsynced: false,
         onSelectTab: () => {},
         onCloudLogin: () => {},
       }),
     );
     expect(headPush).toContain('aria-label="Rutinas"');
-    expect(headPush).toContain('Ejercicios');
-    expect(headPush).not.toContain('>Plan</button>');
+    expect(headPush).toContain('Planificar');
+    expect(headPush).not.toContain('18 ses.');
+    expect(headPush).not.toContain('12 med.');
 
     const headPlan = renderToString(
       h(MobileHeader, {
         state: { ...baseState, tab: 'plan', planTab: 'phases' },
-        statsText: 'sin datos',
         unsynced: false,
         onSelectTab: () => {},
         onSelectPlanTab: () => {},
         onCloudLogin: () => {},
       }),
     );
-    expect(headPlan).toContain('aria-label="Vistas de análisis"');
-    expect(headPlan).toContain('flex items-center gap-0.5');
-    expect(headPlan).toContain('Cuerpo');
-    expect(headPlan).toContain('Volumen');
-    expect(headPlan).toContain('Constancia');
-    expect(headPlan).toContain('Fases');
-    expect(headPlan).toContain('Calc.');
+    expect(headPlan).toContain('aria-label="Rutinas"');
+    expect(headPlan).toContain('Planificar');
+
+    const headAnalytics = renderToString(
+      h(MobileHeader, {
+        state: { ...baseState, tab: 'adherence' },
+        unsynced: false,
+        onSelectTab: () => {},
+        onCloudLogin: () => {},
+      }),
+    );
+    expect(headAnalytics).toContain('aria-label="Vistas de análisis"');
+    expect(headAnalytics).toContain('grid-cols-4');
+    expect(headAnalytics).toContain('Constancia');
+    expect(headAnalytics).toContain('Volumen');
+    expect(headAnalytics).toContain('Cuerpo');
+    expect(headAnalytics).toContain('Calc.');
+    expect(headAnalytics).not.toContain('Fases');
 
     const navPhasesHtml = renderToString(
       h(MobileBottomNav, {
@@ -870,7 +880,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onSelectTab: () => {},
       }),
     );
-    expect(navPhasesHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Análisis<\/span>/s);
+    expect(navPhasesHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
 
     const navCatalogHtml = renderToString(
       h(MobileBottomNav, {
@@ -891,7 +901,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
           tab: 'workout',
           liveWorkout: { day: 'Push', date: '2026-11-28', startedAt: Date.now(), curIdx: 0, exercises: [], targetRestSec: 90 },
         },
-        statsText: 'sin datos',
         unsynced: false,
         onSelectTab: () => {},
         onCloudLogin: () => {},
@@ -948,7 +957,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     const sideHtml = renderToString(
       h(Sidebar, {
         state: { ...baseState, tab: 'plan', planTab: 'phases' },
-        statsText: 'sin datos',
         liveCount: 0,
         draftCount: 0,
         unsynced: false,
@@ -2074,7 +2082,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     const headerHtml = renderToString(
       h(MobileHeader, {
         state,
-        statsText: '0 ses.',
         unsynced: false,
         onSelectTab: () => {},
         onNewRoutine: () => {},

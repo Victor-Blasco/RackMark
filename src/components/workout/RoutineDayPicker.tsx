@@ -29,7 +29,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
           <button
             key={item.day}
             type="button"
-            class={`flex min-h-[68px] w-full items-center justify-between gap-3 rounded-xl py-3.5 px-1 text-left transition-colors active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${item.isSuggested ? 'bg-electricBlue/[0.06]' : 'hover:bg-white/[0.03]'}`}
+            class={`flex min-h-[68px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${item.isSuggested ? 'bg-electricBlue/[0.06]' : 'hover:bg-white/[0.03]'}`}
             onClick={() => onStartWorkout(item.day)}
           >
             <div class="min-w-0 flex-1 space-y-0.5">
@@ -53,7 +53,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
 
         <button
           type="button"
-          class="flex min-h-[64px] w-full items-center justify-between gap-3 rounded-xl py-3.5 px-1 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex min-h-[64px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => onStartWorkout('Libre')}
         >
           <div class="space-y-0.5">
@@ -66,7 +66,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
         {items.length === 0 && onCreateRoutine && (
           <button
             type="button"
-            class="flex min-h-[60px] w-full items-center justify-between gap-3 rounded-xl py-3 px-1 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex min-h-[60px] w-full items-center justify-between gap-3 py-3 px-2.5 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onCreateRoutine}
           >
             <div class="space-y-0.5">

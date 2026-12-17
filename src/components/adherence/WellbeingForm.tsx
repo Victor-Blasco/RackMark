@@ -3,6 +3,7 @@ import { parseDecimal } from '../../lib/seed';
 import { diffSleepMinutes, HHMM_RE } from '../../lib/wellbeing';
 import type { DailyWellbeing } from '../../types';
 import { todayIso } from '../../ui/shared';
+import { DateInput } from '../common/DateInput';
 import { Icon } from '../common/Icon';
 
 interface WellbeingFormProps {
@@ -32,9 +33,8 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
     existing?.sleepMin != null ? String(Math.round((existing.sleepMin / 60) * 10) / 10) : '',
   );
   const [stepsRaw, setStepsRaw] = useState(() => (existing?.steps != null ? String(existing.steps) : ''));
-  const [hrvRaw, setHrvRaw] = useState(() => (existing?.hrv != null ? String(existing.hrv) : ''));
   const [rhrRaw, setRhrRaw] = useState(() => (existing?.rhr != null ? String(existing.rhr) : ''));
-  const [extraOpen, setExtraOpen] = useState(() => Boolean(existing?.hrv != null || existing?.rhr != null));
+  const [extraOpen, setExtraOpen] = useState(() => Boolean(existing?.rhr != null));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,9 +47,8 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
     setWakeTime(row?.wakeTime ?? '');
     setHoursRaw(row?.sleepMin != null ? String(Math.round((row.sleepMin / 60) * 10) / 10) : '');
     setStepsRaw(row?.steps != null ? String(row.steps) : '');
-    setHrvRaw(row?.hrv != null ? String(row.hrv) : '');
     setRhrRaw(row?.rhr != null ? String(row.rhr) : '');
-    setExtraOpen(Boolean(row?.hrv != null || row?.rhr != null));
+    setExtraOpen(Boolean(row?.rhr != null));
     setError(null);
   }, [date, wellbeing]);
 
@@ -75,12 +74,6 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
       setError('Los pasos diarios deben estar entre 1 y 200.000.');
       return;
     }
-    const hrvNum = parseDecimal(hrvRaw);
-    if (hrvRaw.trim() !== '' && (hrvNum == null || hrvNum <= 0 || hrvNum > 300)) {
-      setExtraOpen(true);
-      setError('El HRV debe estar entre 1 y 300 ms.');
-      return;
-    }
     const rhrNum = parseDecimal(rhrRaw);
     if (rhrRaw.trim() !== '' && (rhrNum == null || rhrNum < 25 || rhrNum > 220)) {
       setExtraOpen(true);
@@ -91,7 +84,6 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
     setError(null);
     const sleepMin = hours != null ? Math.round(hours * 60) : undefined;
     const steps = stepsNum != null ? Math.round(stepsNum) : undefined;
-    const hrv = hrvNum != null ? Math.round(hrvNum) : undefined;
     const rhr = rhrNum != null ? Math.round(rhrNum) : undefined;
 
     const ok = await onSave({
@@ -100,7 +92,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
       ...(HHMM_RE.test(bedTime) ? { bedTime } : {}),
       ...(HHMM_RE.test(wakeTime) ? { wakeTime } : {}),
       ...(steps != null ? { steps } : {}),
-      ...(hrv != null ? { hrv } : {}),
+      ...(existing?.hrv != null ? { hrv: existing.hrv } : {}),
       ...(rhr != null ? { rhr } : {}),
     });
     if (ok) onCancel();
@@ -130,7 +122,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div class="col-span-2 sm:col-span-1">
             <label class="lbl" for="wb-date">Fecha</label>
-            <input id="wb-date" type="date" class={INP_CLS} value={date} onInput={(e) => setDate(e.currentTarget.value)} />
+            <DateInput id="wb-date" value={date} onChange={setDate} />
           </div>
           <div>
             <label class="lbl" for="wb-bed">Acostarse</label>
@@ -192,31 +184,16 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             class="btn-sm min-h-[44px] sm:min-h-[36px]"
             onClick={() => setExtraOpen((v) => !v)}
           >
-            {extraOpen ? '− Ocultar datos de reloj' : '+ Datos de reloj (HRV / pulsaciones)'}
+            {extraOpen ? '− Ocultar pulsaciones' : '+ Pulsaciones en reposo (lpm)'}
           </button>
         </div>
 
         {extraOpen && (
-          <div id="wb-extra-fields" class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
-            <p class="col-span-2 text-xs text-gray-400">
-              Datos opcionales que suelen medir los relojes inteligentes o pulseras de actividad.
+          <div id="wb-extra-fields" class="space-y-2 pt-2 border-t border-white/10">
+            <p class="text-xs text-gray-400">
+              Dato opcional que suelen medir los relojes inteligentes o pulseras de actividad.
             </p>
-            <div>
-              <label class="lbl" for="wb-hrv">Recuperación · HRV (ms)</label>
-              <input
-                id="wb-hrv"
-                type="text"
-                inputMode="numeric"
-                placeholder="Ej. 62"
-                class={`${INP_CLS} tabular-nums`}
-                value={hrvRaw}
-                onInput={(e) => {
-                  setHrvRaw(e.currentTarget.value);
-                  if (error) setError(null);
-                }}
-              />
-            </div>
-            <div>
+            <div class="max-w-xs">
               <label class="lbl" for="wb-rhr">Pulsaciones en reposo (lpm)</label>
               <input
                 id="wb-rhr"

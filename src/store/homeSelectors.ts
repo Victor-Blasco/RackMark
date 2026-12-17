@@ -94,7 +94,7 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
   const stepsMain = mean(wScope.map((w) => w.steps));
   if (sleepMain != null || stepsMain != null) {
     const stepsText = stepsMain != null ? ` · ${stepsMain >= 1000 ? `${r1(stepsMain / 1000)}k` : Math.round(stepsMain)}` : '';
-    return { lbl: `Sueño / Pasos (${scopeLbl})`, val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
+    return { lbl: 'Sueño / Pasos', val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
   }
   const rhrMain = mean(wScope.map((w) => w.rhr));
   const hrvMain = mean(wScope.map((w) => w.hrv));

@@ -43,6 +43,11 @@ export function BodyView({ state: propState }: BodyViewProps) {
       <ViewHeader
         title="Cuerpo y medidas"
         subtitle={`Peso con tendencia de 7 días, composición corporal y perímetros${vm.hasFilter ? ` · ${vm.bounds.label}` : ''}.`}
+        mobileLeft={
+          <span class="text-xs font-medium text-gray-400">
+            Peso y medidas{vm.hasFilter ? ` · ${vm.bounds.label}` : ''}
+          </span>
+        }
         right={
           <RangePicker
             active={vm.bounds.key}

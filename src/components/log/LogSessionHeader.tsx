@@ -1,5 +1,6 @@
 import type { DayName } from '../../types';
 import { routineColor, type State } from '../../ui/shared';
+import { DateInput } from '../common/DateInput';
 import { Icon } from '../common/Icon';
 
 interface LogSessionHeaderProps {
@@ -85,7 +86,7 @@ export function LogSessionHeader({
         <div class="flex items-center justify-between gap-2">
           <label class="flex items-center gap-2 text-xs text-gray-400 shrink-0">
             <span>Fecha</span>
-            <input class="inp w-auto min-h-[44px] tabular-nums" type="date" value={date} aria-label="Fecha de la sesión" onChange={(e) => onChangeDate(e.currentTarget.value)} />
+            <DateInput value={date} ariaLabel="Fecha de la sesión" className="w-auto" inputClassName="min-h-[44px]" onChange={onChangeDate} />
           </label>
           {totalSetsCount > 0 && (
             <button

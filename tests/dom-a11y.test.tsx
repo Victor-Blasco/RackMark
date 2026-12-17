@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { RangePicker } from '../src/components/common/RangePicker';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { UserAvatar } from '../src/components/common/UserAvatar';
 import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
@@ -732,6 +733,37 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     await waitFor(() => {
       expect(savedBtn.getAttribute('aria-expanded')).toBe('false');
       expect(getByRole('status').textContent).toContain('Nota guardada');
+    });
+  });
+
+  it('RangePicker abre el popover móvil, selecciona un rango y cierra con Escape devolviendo el foco', async () => {
+    function RangeHarness() {
+      const [range, setRange] = useState<'1M' | '3M' | '6M' | '1A' | 'Todo' | 'Custom'>('1M');
+      return <RangePicker active={range} onSelectRange={setRange} />;
+    }
+
+    const { getByRole, queryByRole } = render(<RangeHarness />);
+    const trigger = getByRole('button', { name: 'Filtro temporal' });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.textContent).toContain('1M');
+
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(getByRole('listbox', { name: 'Filtro temporal' })).not.toBeNull();
+
+    fireEvent.click(getByRole('option', { name: '3 meses (3M)' }));
+    await waitFor(() => {
+      expect(queryByRole('listbox', { name: 'Filtro temporal' })).toBeNull();
+      expect(trigger.textContent).toContain('3M');
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    fireEvent.click(trigger);
+    expect(getByRole('listbox', { name: 'Filtro temporal' })).not.toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => {
+      expect(queryByRole('listbox', { name: 'Filtro temporal' })).toBeNull();
+      expect(document.activeElement).toBe(trigger);
     });
   });
 });

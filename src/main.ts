@@ -77,7 +77,7 @@ const saveLiveSafe = (w?: LiveWorkout) => {
   if (!S.demoMode) saveLive(w);
 };
 let lastRoutine: DayName = 'Push';
-let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'body';
+let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
 const root = document.getElementById('app')!;
 initThemeListener(() => S.settings?.theme ?? 'dark', () => render());
 
