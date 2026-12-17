@@ -1,5 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
-import { judge, type ExSession, type ExStats } from '../lib/analysis';
+import { formatWorkSetsText, judge, type ExSession, type ExStats } from '../lib/analysis';
 import type { Measure, NumericMeasureKey } from '../types';
 import {
   fmtDate,
@@ -111,7 +111,7 @@ export function exerciseChartConfig(sessions: ExSession[], color: string): Chart
             },
             afterBody: (items) => {
               const s = items[0] ? sessions[items[0].dataIndex] : undefined;
-              return s ? [`Series: ${s.sets.map((x) => `${r1(x.w)}×${x.r}`).join(' · ')}`] : [];
+              return s ? [`Series: ${formatWorkSetsText(s.sets, r1)}`] : [];
             },
           },
         },

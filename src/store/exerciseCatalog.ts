@@ -1,4 +1,4 @@
-import { findAnalyzedExercise, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
+import { findAnalyzedExercise, formatWorkSetsText, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
 import { CATALOG_EXERCISES, MUSCLE_DAY, norm } from '../lib/seed';
 import type { DayName, LogExDraft, SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
@@ -61,7 +61,9 @@ export function defaultSetsForEx(
   done = false,
 ): SetRec[] {
   const ex = findAnalyzedExercise(state.analysis, name);
-  if (ex?.last?.sets.length) return ex.last.sets.map((s) => ({ w: s.w, r: s.r, done }));
+  if (ex?.last?.sets.length) {
+    return ex.last.sets.map((s) => ({ w: s.w, r: s.r, done, ...(s.kind ? { kind: s.kind } : {}) }));
+  }
   return Array.from({ length: fallbackSets }, () => ({ w: 0, r: fallbackReps, done }));
 }
 
@@ -92,7 +94,7 @@ export function exerciseContext(state: State, day: DayName | 'Libre', ex: LogExD
   const hist = findAnalyzedExercise(state.analysis, ex.name);
   const tgt = day !== 'Libre' ? (state.settings.routines[day] ?? []).find((r) => norm(r.name) === k) : hist?.target;
   const lastRef = hist?.last
-    ? `Última (${short(hist.last.date)}): ${hist.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ')}`
+    ? `Última (${short(hist.last.date)}): ${formatWorkSetsText(hist.last.sets)}`
     : 'Sin historial previo';
   const freshAi = isAiFreshForEx(state, hist) ? findAiExercise(state.settings.ai, ex.name) : undefined;
   const prescription = freshAi?.prescription ?? hist?.prescription ?? '';

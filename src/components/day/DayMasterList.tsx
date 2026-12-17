@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ChartConfiguration } from 'chart.js';
-import type { ExStats } from '../../lib/analysis';
+import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import { norm } from '../../lib/seed';
 import type { AiEntry, RoutineEx } from '../../types';
 import { captureFlipRects, playFlipRects } from '../../ui/reorder';
@@ -33,7 +33,7 @@ interface DayMasterListProps {
 }
 
 const lastSummary = (x: ExStats, rangeLabel: string) => {
-  if (x.last) return `${short(x.last.date)} · ${x.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ')}`;
+  if (x.last) return `${short(x.last.date)} · ${formatWorkSetsText(x.last.sets)}`;
   if (x.n === 0 && x.target) return `Objetivo ${x.target.sets}×${x.target.reps} · Sin estrenar`;
   return `Sin registros en ${rangeLabel}`;
 };

@@ -182,7 +182,7 @@ describe('security hardening', () => {
 
     expect(sanitizeSettings({ theme: 'light' }).theme).toBe('light');
     expect(sanitizeSettings({ theme: 'system' }).theme).toBe('system');
-    expect(sanitizeSettings({ theme: 'neon-invalid' }).theme).toBe('dark');
+    expect(sanitizeSettings({ theme: 'neon-invalid' }).theme).toBe('system');
 
     const freqSanitized = sanitizeSettings({
       routineMeta: {

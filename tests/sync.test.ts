@@ -352,7 +352,7 @@ describe('cloud sync helpers', () => {
     })).toBe(true);
     expect(hasCustomSettings({
       ...DEFAULT_SETTINGS,
-      theme: 'system',
+      theme: 'dark',
     })).toBe(true);
 
     const mergedHidden = mergeSyncSettings(

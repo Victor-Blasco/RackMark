@@ -17,7 +17,7 @@ export function playRestBeep(): void {
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.08, now + i * 0.16);
+      gain.gain.setValueAtTime(0.45, now + i * 0.16);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.14);
       osc.connect(gain);
       gain.connect(ctx.destination);

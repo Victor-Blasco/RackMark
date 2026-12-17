@@ -80,11 +80,11 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     // Fondos en paralelas (weighted, BW=80): (80+10)*10 = 900 kg. Total = 2500 kg.
     const sess = state.analysis.sessions.find((s) => s.id === 'sess-push-1');
     expect(sess?.tonnageKg).toBe(2500);
-    expect(sess?.sets).toBe(4);
+    expect(sess?.sets).toBe(3);
 
     const detail = buildSessionDetail(state, 'sess-push-1');
     expect(detail).not.toBeNull();
-    expect(detail?.totalSets).toBe(4);
+    expect(detail?.totalSets).toBe(3);
     expect(detail?.totalTonnageKg).toBe(2500);
     expect(detail?.exerciseCount).toBe(2);
 

@@ -11,11 +11,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -555,8 +560,11 @@ class RestTimerService : Service() {
 
     companion object {
         private const val LEGACY_CHANNEL_ONGOING = "rackmark_rest_ongoing"
+        private const val LEGACY_CHANNEL_DONE = "rackmark_rest_done"
         const val CHANNEL_ONGOING = "rackmark_rest_ongoing_v2"
-        const val CHANNEL_DONE = "rackmark_rest_done"
+        const val CHANNEL_DONE = "rackmark_rest_done_v2"
+        private val DONE_VIBRATION_PATTERN = longArrayOf(0L, 320L, 110L, 320L, 110L, 420L)
+        private val DONE_VIBRATION_AMPLITUDES = intArrayOf(0, 255, 0, 255, 0, 255)
         const val ONGOING_NOTIF_ID = 4101
         const val DONE_NOTIF_ID = 4102
         const val DEFAULT_ACCENT_HEX = "#2DD4BF"
@@ -722,6 +730,33 @@ class RestTimerService : Service() {
                 .build()
             val mgr = context.getSystemService(NotificationManager::class.java)
             mgr?.notify(DONE_NOTIF_ID, notif)
+            vibrateRestFinished(context)
+        }
+
+        private fun vibrateRestFinished(context: Context) {
+            val audio = context.getSystemService(AudioManager::class.java)
+            if (audio?.ringerMode == AudioManager.RINGER_MODE_SILENT) return
+            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vibrator?.hasVibrator() != true) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = VibrationEffect.createWaveform(DONE_VIBRATION_PATTERN, DONE_VIBRATION_AMPLITUDES, -1)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val attrs = VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_NOTIFICATION)
+                        .build()
+                    vibrator.vibrate(effect, attrs)
+                } else {
+                    vibrator.vibrate(effect)
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(DONE_VIBRATION_PATTERN, -1)
+            }
         }
 
         @Synchronized
@@ -729,6 +764,7 @@ class RestTimerService : Service() {
             if (channelsEnsured || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
             mgr.deleteNotificationChannel(LEGACY_CHANNEL_ONGOING)
+            mgr.deleteNotificationChannel(LEGACY_CHANNEL_DONE)
             if (mgr.getNotificationChannel(CHANNEL_ONGOING) == null) {
                 val ongoing = NotificationChannel(
                     CHANNEL_ONGOING,
@@ -751,6 +787,7 @@ class RestTimerService : Service() {
                 ).apply {
                     description = "Sonido y vibración al terminar el tiempo de descanso."
                     enableVibration(true)
+                    vibrationPattern = DONE_VIBRATION_PATTERN
                     lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 }
                 mgr.createNotificationChannel(done)

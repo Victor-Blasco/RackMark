@@ -19,13 +19,15 @@ export interface ExerciseProgressDelta {
 
 /** Formatea una lista compacta de series (`3×8 · 82,5 kg` o `80×8 · 82,5×8`). */
 export function formatSetsSummary(sets: SetRec[], loadType: LoadType): string {
-  if (!sets.length) return '';
-  const allSame = sets.every((s) => s.w === sets[0].w && s.r === sets[0].r);
+  const work = sets.filter(isWorkSet);
+  const visible = work.length ? work : sets;
+  if (!visible.length) return '';
+  const allSame = visible.every((s) => s.w === visible[0].w && s.r === visible[0].r);
   const suffix = loadType === 'weighted' ? ' +BW' : loadType === 'assisted' ? ' −BW' : '';
   if (allSame) {
-    return `${sets.length}×${sets[0].r} · ${r1(sets[0].w)} kg${suffix}`;
+    return `${visible.length}×${visible[0].r} · ${r1(visible[0].w)} kg${suffix}`;
   }
-  return sets.map((s) => `${r1(s.w)}×${s.r}`).join(' · ');
+  return visible.map((s) => `${s.kind === 'D' ? 'D ' : ''}${r1(s.w)}×${s.r}`).join(' · ');
 }
 
 /** Calcula si un ejercicio logró PR histórico y su delta frente a la sesión inmediatamente anterior. */

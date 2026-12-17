@@ -79,7 +79,7 @@ const saveLiveSafe = (w?: LiveWorkout) => {
 let lastRoutine: DayName = 'Push';
 let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
 const root = document.getElementById('app')!;
-initThemeListener(() => S.settings?.theme ?? 'dark', () => render());
+initThemeListener(() => S.settings?.theme ?? 'system', () => render());
 
 function downloadBrowserFile(name: string, data: string, type: string): void {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -484,7 +484,7 @@ function navigateTab(tab: string) {
 }
 
 function handleRestExpire() {
-  try { navigator?.vibrate?.([40, 40, 40]); } catch { /* opcional */ }
+  try { navigator?.vibrate?.([220, 100, 220, 100, 320]); } catch { /* opcional */ }
   playRestBeep();
   if (S.tab !== 'workout') toast('Descanso completado · listo para la siguiente serie.');
 }

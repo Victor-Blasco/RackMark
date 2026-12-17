@@ -4,6 +4,19 @@ import { BUILTIN_REF_NAMES, DEFAULT_LOAD_TYPES, DEFAULT_MUSCLES, MUSCLE_DAY, isV
 export const epley = (w: number, r: number) => (r <= 1 ? w : w * (1 + r / 30));
 export const isWorkSet = (s: SetRec) => s.kind !== 'W';
 export const isCountedSet = (s: SetRec) => s.kind !== 'W' && s.kind !== 'D';
+/** Crédito de series efectivas: calentamiento = 0, dropset = 0,5, serie normal/fallo = 1. */
+export const effectiveSetCredit = (s: SetRec) => (s.kind === 'W' ? 0 : s.kind === 'D' ? 0.5 : 1);
+/** Suma series efectivas redondeando a 1 decimal. */
+export const countEffectiveSets = (sets: SetRec[]) =>
+  Math.round(sets.reduce((sum, s) => sum + effectiveSetCredit(s), 0) * 10) / 10;
+/** Devuelve solo las series de trabajo (o todas si únicamente hay calentamiento). */
+export const workSetsOrAll = (sets: SetRec[]) => {
+  const work = sets.filter(isWorkSet);
+  return work.length ? work : sets;
+};
+/** Formatea las series de trabajo como texto compacto (`80×8 · 82,5×6`). */
+export const formatWorkSetsText = (sets: SetRec[], fmtNum: (n: number) => string = (n) => String(n)) =>
+  workSetsOrAll(sets).map((s) => `${fmtNum(s.w)}×${s.r}`).join(' · ');
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 export function resolveName(ref: string, s: Settings): string {
@@ -284,9 +297,10 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
     if (row.day && !sm.day) sm.day = row.day;
     sm.names.add(name);
     if (!isDuplicateSets) {
-      sm.sets += validSets.length;
+      const workSets = validSets.filter(isWorkSet);
+      sm.sets += workSets.length;
       const loadType = loadTypeOf(name, s);
-      for (const ws of validSets.filter(isWorkSet)) {
+      for (const ws of workSets) {
         sm.tonnageKg += effectiveLoadKg(ws.w, loadType, bw) * ws.r;
       }
       addPhysio(sm.phys, row);
@@ -398,7 +412,7 @@ export function weeklyVolume(
     if (from && row.date < from) continue;
     if (to && row.date > to) continue;
     const validSets = row.sets.filter((x) =>
-      x && Number.isFinite(x.w) && x.w >= 0 && Number.isFinite(x.r) && x.r > 0 && isCountedSet(x),
+      x && Number.isFinite(x.w) && x.w >= 0 && Number.isFinite(x.r) && x.r > 0 && isWorkSet(x),
     );
     if (!validSets.length) continue;
     const name = resolveName(row.ref, s);
@@ -408,7 +422,7 @@ export function weeklyVolume(
     const m = musclesOf(name, s);
     if (!m) continue;
     const wk = isoWeekStart(row.date);
-    const sets = validSets.length;
+    const sets = countEffectiveSets(validSets);
     for (const [muscle, factor] of effectiveMuscleCredits(m)) {
       const w = out.get(muscle) ?? new Map<string, number>();
       w.set(wk, (w.get(wk) ?? 0) + sets * factor);

@@ -1045,7 +1045,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const vol = weeklyVolume(rows, cleanSet);
     const chestMap = vol.get('Pecho');
     const weekTotal = [...(chestMap?.values() ?? [])].reduce((a, b) => a + b, 0);
-    expect(weekTotal).toBe(1);
+    expect(weekTotal).toBe(1.5);
   });
 
   it('soporta historial rápido (ExerciseHistoryDrawer) y ejercicios con peso corporal (+BW / asistido)', () => {

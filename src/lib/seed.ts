@@ -404,5 +404,5 @@ export const DEFAULT_SETTINGS: Settings = {
   phases: [],
   profile: {},
   aiTone: 'simple',
-  theme: 'dark',
+  theme: 'system',
 };

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { STATUS_LEGEND, type ExStats } from '../../lib/analysis';
+import { formatWorkSetsText, STATUS_LEGEND, type ExStats } from '../../lib/analysis';
 import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -140,7 +140,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
                   </span>
                 </div>
                 <div class="pl-1 tabular-nums text-sm font-medium text-gray-200 truncate">
-                  {e.last ? `${short(e.last.date)} · ${e.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ')}` : 'Sin registros'}
+                  {e.last ? `${short(e.last.date)} · ${formatWorkSetsText(e.last.sets)}` : 'Sin registros'}
                 </div>
                 <div class="pl-1 pt-0.5 truncate"><StatusInline stats={e} aiStatus={aiStatus} /></div>
               </button>
@@ -159,7 +159,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
               </thead>
               <tbody class="divide-y divide-white/10">
                 {visibleRows.map(({ d, c, e, aiStatus }) => {
-                  const setsTxt = e.last ? e.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ') : '';
+                  const setsTxt = e.last ? formatWorkSetsText(e.last.sets) : '';
                   return (
                     <tr
                       key={`${d}|${e.name}`}

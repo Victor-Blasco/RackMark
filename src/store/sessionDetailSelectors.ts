@@ -1,8 +1,8 @@
 import {
+  countEffectiveSets,
   effectiveLoadKg,
   effectiveMuscleCredits,
   findAnalyzedExercise,
-  isCountedSet,
   isWorkSet,
   latestBodyWeight,
   loadTypeOf,
@@ -119,12 +119,11 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
     const loadType = loadTypeOf(name, state.settings);
     const workSets = validSets.filter(isWorkSet);
     const activeForStats = workSets.length ? workSets : validSets;
-    const counted = workSets.filter(isCountedSet);
-    const creditSets = counted.length;
+    const creditSets = countEffectiveSets(workSets);
     const exReps = activeForStats.reduce((sum, s) => sum + s.r, 0);
     const exTonnage = workSets.reduce((sum, s) => sum + effectiveLoadKg(s.w, loadType, bw) * s.r, 0);
 
-    computedSets += validSets.length;
+    computedSets += workSets.length;
     computedTonnage += exTonnage;
     totalReps += exReps;
 
@@ -139,10 +138,10 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
     exercises.push({
       name,
       primaryMuscle: m?.p || 'Sin grupo',
-      setsCount: validSets.length,
+      setsCount: activeForStats.length,
       tonnageKg: Math.round(exTonnage),
       totalReps: exReps,
-      setsSummary: formatSetsSummary(validSets, loadType),
+      setsSummary: formatSetsSummary(activeForStats, loadType),
       loadType,
       ...(prog.e1rm != null ? { e1rm: prog.e1rm } : {}),
       ...(prog.maxReps != null ? { maxReps: prog.maxReps } : {}),

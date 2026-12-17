@@ -18,11 +18,11 @@ export function readStoredTheme(): ThemeMode {
   } catch {
     // Almacenamiento local no disponible (SSR o navegación privada restrictiva)
   }
-  return 'dark';
+  return 'system';
 }
 
 /** Resuelve el tema efectivo (`'dark'` o `'light'`) teniendo en cuenta la preferencia del sistema. */
-export function resolveEffectiveTheme(mode: ThemeMode = 'dark'): 'dark' | 'light' {
+export function resolveEffectiveTheme(mode: ThemeMode = 'system'): 'dark' | 'light' {
   if (mode === 'system') {
     if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
       return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
@@ -33,7 +33,7 @@ export function resolveEffectiveTheme(mode: ThemeMode = 'dark'): 'dark' | 'light
 }
 
 /** Aplica el tema efectivo en `<html>`, `<meta name="theme-color">` y defaults de Chart.js. */
-export function applyTheme(mode: ThemeMode = 'dark'): 'dark' | 'light' {
+export function applyTheme(mode: ThemeMode = 'system'): 'dark' | 'light' {
   try {
     if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_STORAGE_KEY, mode);
   } catch {

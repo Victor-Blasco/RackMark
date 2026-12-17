@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ChartConfiguration } from 'chart.js';
-import type { ExStats } from '../../lib/analysis';
+import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import { norm } from '../../lib/seed';
 import { STATUS_STYLE } from '../../store/homeSelectors';
 import type { AiEntry, RoutineEx } from '../../types';
@@ -56,7 +56,7 @@ export function DayMobileAccordion({
         const rIdx = routineRows.findIndex((r) => norm(r.name) === norm(x.name));
         const rRow = rIdx >= 0 ? routineRows[rIdx] : undefined;
         const summary = x.last
-          ? `${short(x.last.date)} · ${x.last.sets.map((s) => `${s.w}×${s.r}`).join(' · ')}`
+          ? `${short(x.last.date)} · ${formatWorkSetsText(x.last.sets)}`
           : x.n === 0 && x.target
             ? `Objetivo ${x.target.sets}×${x.target.reps} · Sin estrenar`
             : `Sin registros en ${rangeLabel}`;

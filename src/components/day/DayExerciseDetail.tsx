@@ -1,6 +1,6 @@
 import type { ChartConfiguration } from 'chart.js';
 import { useEffect, useState } from 'preact/hooks';
-import { describeStatus, type ExStats } from '../../lib/analysis';
+import { describeStatus, formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import type { AiEntry } from '../../types';
 import { fmtDate, r1, short } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
@@ -128,7 +128,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
                   class={`grid items-center gap-x-3 gap-y-1 py-2.5 text-sm ${hasAnyTelemetry ? 'grid-cols-[5.5rem_1fr] sm:grid-cols-[6rem_1fr_9.5rem]' : 'grid-cols-[5.5rem_1fr] sm:grid-cols-[6rem_1fr]'}`}
                 >
                   <span class="font-medium text-gray-300 tabular-nums">{fmtDate(x.date)}</span>
-                  <span class="font-semibold text-gray-100 tabular-nums">{x.sets.map((s) => `${s.w}×${s.r}`).join(' · ')}</span>
+                  <span class="font-semibold text-gray-100 tabular-nums">{formatWorkSetsText(x.sets)}</span>
                   {hasAnyTelemetry && (
                     <span class={`col-span-2 sm:col-span-1 text-[13px] text-gray-400 tabular-nums sm:text-right ${hasTel ? '' : 'hidden sm:block'}`}>
                       {x.avgHr ? <span class="text-cyan-300">{Math.round(x.avgHr)}{x.maxHr ? `/${Math.round(x.maxHr)}` : ''} lpm</span> : null}

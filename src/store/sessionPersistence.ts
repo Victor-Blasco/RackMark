@@ -1,4 +1,4 @@
-import { effectiveLoadKg, findAnalyzedExercise, latestBodyWeight, loadTypeOf } from '../lib/analysis';
+import { effectiveLoadKg, findAnalyzedExercise, isWorkSet, latestBodyWeight, loadTypeOf } from '../lib/analysis';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
@@ -120,7 +120,7 @@ export function buildWorkoutSummary(
   const exerciseItems: NonNullable<WorkoutSummary['exerciseItems']> = [];
   for (const ex of validEx) {
     const doneSets = ex.sets.filter(isCompletedSet);
-    const workSets = doneSets.filter((s) => s.kind !== 'W');
+    const workSets = doneSets.filter(isWorkSet);
     const countedSets = workSets.filter((s) => s.kind !== 'D');
     const effSets = countedSets.length ? countedSets : workSets;
     const loadType = loadTypeOf(ex.name, state.settings);
@@ -129,11 +129,11 @@ export function buildWorkoutSummary(
     let exTonnage = 0;
     for (const s of workSets) exTonnage += effectiveLoadKg(s.w, loadType, bw) * s.r;
 
-    sets += countedSets.length;
+    sets += workSets.length;
     tonnageKg += exTonnage;
     totalReps += exReps;
     if (plannedNorms && !plannedNorms.has(norm(ex.name))) {
-      extraExercises.push({ name: ex.name, sets: countedSets.length || doneSets.length, reps: effSets[0]?.r ?? doneSets[0]?.r ?? 10 });
+      extraExercises.push({ name: ex.name, sets: workSets.length || doneSets.length, reps: effSets[0]?.r ?? doneSets[0]?.r ?? 10 });
     }
     const prev = findAnalyzedExercise(state.analysis, ex.name);
     const prevSessions = prev ? prev.sessions.filter((s) => s.date < live.date) : [];
@@ -141,8 +141,8 @@ export function buildWorkoutSummary(
     if (prog.isPr) prNames.push(ex.name);
     exerciseItems.push({
       name: ex.name,
-      setsSummary: formatSetsSummary(doneSets, loadType),
-      setsCount: doneSets.length,
+      setsSummary: formatSetsSummary(activeForStats, loadType),
+      setsCount: activeForStats.length,
       tonnageKg: Math.round(exTonnage),
       totalReps: exReps,
       deltaLabel: prog.deltaLabel,
