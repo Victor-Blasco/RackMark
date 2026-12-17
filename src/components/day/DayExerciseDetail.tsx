@@ -1,6 +1,7 @@
 import type { ChartConfiguration } from 'chart.js';
 import { useEffect, useState } from 'preact/hooks';
 import { describeStatus, formatWorkSetsText, type ExStats } from '../../lib/analysis';
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { AiEntry } from '../../types';
 import { fmtDate, r1, short } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
@@ -67,12 +68,12 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
             >
               <Icon name="info" className="h-4 w-4" />
             </button>
-            <span class="text-xs text-gray-400 tabular-nums">Objetivo {e.target ? `${e.target.sets}×${e.target.reps}` : '—'} · {e.n} {e.n === 1 ? 'sesión' : 'sesiones'}</span>
+            <span class="text-xs text-gray-400 tabular-nums">Objetivo {e.target ? formatRoutineTargetBadge(e.target) : '—'} · {e.n} {e.n === 1 ? 'sesión' : 'sesiones'}</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn-sm btn-accent" onClick={onStartWorkout}>Entrenar hoy</button>
-          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="edit" className="h-3.5 w-3.5" /> Mis notas</button>
+          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="note" className="h-3.5 w-3.5" /> Mis notas</button>
         </div>
       </div>
 

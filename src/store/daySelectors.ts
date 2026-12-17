@@ -1,4 +1,5 @@
 import type { ExStats } from '../lib/analysis';
+import { formatRepsTarget } from '../lib/routineTarget';
 import { norm } from '../lib/seed';
 import type { DayName } from '../types';
 import { findAiExercise, inRange, isAiFreshForEx, resolveRange, routineColor, routineNames, type State } from '../ui/shared';
@@ -42,7 +43,7 @@ export function buildDayRoutineViewModel(state: State, day: DayName) {
         maxE1rm: 0,
         status: 'Pendiente de estrenar',
         statusColor: 'electricBlue' as const,
-        prescription: `Estrena este ejercicio hoy: objetivo ${r.sets} series de ${r.reps} repeticiones con un peso que controles dejando 1–2 repeticiones en reserva.`,
+        prescription: `Estrena este ejercicio hoy: objetivo ${r.sets} series de ${formatRepsTarget(r.reps, r.repsMax)} repeticiones con un peso que controles dejando 1–2 repeticiones en reserva.`,
       });
     }
   }

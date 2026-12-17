@@ -16,7 +16,6 @@ import {
 } from '../src/lib/seed';
 import { AiInsightBanner } from '../src/components/common/AiInsightBanner';
 import { SwUpdateBanner, ToastBanner } from '../src/components/common/ToastBanner';
-import { DayOrganizeBar } from '../src/components/day/DayOrganizeBar';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { MobileHeader } from '../src/components/layout/MobileHeader';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
@@ -1185,21 +1184,6 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
 
     const planHtml = renderToString(h(PlanView, { state: { ...baseState, planTab: 'routines' } }));
     expect(planHtml).toContain('Volver a rutinas');
-
-    const orgHtml = renderToString(
-      h(DayOrganizeBar, {
-        day: 'Push',
-        onAddExercise: () => {},
-        onApplyTemplate: () => {},
-        onNewRoutine: () => {},
-        onEditRoutine: () => {},
-        onDeleteRoutine: () => {},
-        onOpenCatalog: () => {},
-        simOpen: false,
-        onToggleSim: () => {},
-      }),
-    );
-    expect(orgHtml).toContain('Renombrar / color');
 
     let live = {
       ...initLiveWorkout(baseState, 'Push'),

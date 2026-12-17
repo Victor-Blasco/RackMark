@@ -1,0 +1,343 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { expandSetPlan, normalizeRoutineEx } from '../../lib/routineTarget';
+import type { DayName, RoutineEx, RoutineSetSpec } from '../../types';
+import { Icon } from '../common/Icon';
+import { ModalShell } from '../common/ModalShell';
+import { SegmentedControl } from '../common/SegmentedControl';
+import { RoutineSetPlanRow } from './RoutineSetPlanRow';
+
+interface RoutineExerciseModalProps {
+  /** Rutina a la que pertenece el ejercicio. */
+  day: DayName;
+  /** Posición actual (base 0) del ejercicio dentro de la rutina. */
+  rowIdx: number;
+  /** Total de ejercicios en la rutina (para habilitar/deshabilitar Subir y Bajar). */
+  totalRows: number;
+  /** Configuración actual del ejercicio en la rutina. */
+  exercise: RoutineEx;
+  /** Guarda los cambios normalizados en la rutina. */
+  onSave: (nextEx: RoutineEx) => void | Promise<void>;
+  /** Desplaza el ejercicio arriba (`-1`) o abajo (`+1`) dentro de la rutina. */
+  onMove: (dir: number) => void;
+  /** Quita este ejercicio de la rutina y cierra el modal. */
+  onDelete: () => void;
+  /** Cierra el modal sin guardar cambios. */
+  onClose: () => void;
+}
+
+function computeRowMeta(rows: RoutineSetSpec[]): { tagLabel: string; nextDropNum: number }[] {
+  return rows.map((s, si) => {
+    let effIdx = 0;
+    for (let j = 0; j <= si; j++) if (rows[j].kind !== 'W' && rows[j].kind !== 'D') effIdx++;
+    let dropIdx = 0;
+    for (let j = si; j >= 0 && rows[j].kind === 'D'; j--) dropIdx++;
+    const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+    return { tagLabel, nextDropNum: dropIdx + 1 };
+  });
+}
+
+/**
+ * Modal unificado para editar un ejercicio dentro de una rutina:
+ * objetivo de reps fijas o rango, descanso, series (`W/S/F/D`), reordenación y borrado.
+ */
+export function RoutineExerciseModal({
+  day,
+  rowIdx,
+  totalRows,
+  exercise,
+  onSave,
+  onMove,
+  onDelete,
+  onClose,
+}: RoutineExerciseModalProps) {
+  const hasRange = exercise.repsMax != null && exercise.repsMax > exercise.reps;
+  const [rangeMode, setRangeMode] = useState<'fixed' | 'range'>(hasRange ? 'range' : 'fixed');
+  const [repsMinRaw, setRepsMinRaw] = useState(String(exercise.reps));
+  const [repsMaxRaw, setRepsMaxRaw] = useState(String(exercise.repsMax ?? exercise.reps + 2));
+  const [restMinRaw, setRestMinRaw] = useState(exercise.restSec != null ? String(Math.floor(exercise.restSec / 60)) : '');
+  const [restRemRaw, setRestRemRaw] = useState(exercise.restSec != null ? String(exercise.restSec % 60).padStart(2, '0') : '');
+  const nextRowKeyRef = useRef(1);
+  const attachKeys = (specs: RoutineSetSpec[]) => specs.map((s) => ({ ...s, _key: nextRowKeyRef.current++ }));
+  const [setRows, setSetRows] = useState<(RoutineSetSpec & { _key: number })[]>(() => attachKeys(expandSetPlan(exercise)));
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const nextRange = exercise.repsMax != null && exercise.repsMax > exercise.reps;
+    setRangeMode(nextRange ? 'range' : 'fixed');
+    setRepsMinRaw(String(exercise.reps));
+    setRepsMaxRaw(String(exercise.repsMax ?? exercise.reps + 2));
+    setRestMinRaw(exercise.restSec != null ? String(Math.floor(exercise.restSec / 60)) : '');
+    setRestRemRaw(exercise.restSec != null ? String(exercise.restSec % 60).padStart(2, '0') : '');
+    setSetRows(attachKeys(expandSetPlan(exercise)));
+    setError(null);
+  }, [day, exercise]);
+
+  const parsedMin = Math.max(1, Math.min(100, parseInt(repsMinRaw || '0', 10) || exercise.reps));
+  const parsedMax = Math.max(1, Math.min(100, parseInt(repsMaxRaw || '0', 10) || parsedMin + 2));
+  const mainCount = setRows.filter((s) => s.kind === 'S' || s.kind === 'F').length;
+  const warmCount = setRows.filter((s) => s.kind === 'W').length;
+  const dropCount = setRows.filter((s) => s.kind === 'D').length;
+  const rowMeta = computeRowMeta(setRows);
+
+  const handleSubmit = (e: Event) => {
+    e.preventDefault();
+    const minVal = parseInt(repsMinRaw, 10);
+    if (!Number.isFinite(minVal) || minVal < 1 || minVal > 100) {
+      setError('Indica un número válido de repeticiones (1–100).');
+      return;
+    }
+    let maxVal: number | undefined;
+    if (rangeMode === 'range') {
+      const rawMax = parseInt(repsMaxRaw, 10);
+      if (!Number.isFinite(rawMax) || rawMax <= minVal || rawMax > 100) {
+        setError(`El máximo del rango debe ser mayor que ${minVal} (hasta 100).`);
+        return;
+      }
+      maxVal = rawMax;
+    }
+    if (mainCount < 1) {
+      setError('Debe quedar al menos 1 serie efectiva principal (S o F).');
+      return;
+    }
+    const hasRest = restMinRaw.trim() !== '' || restRemRaw.trim() !== '';
+    const rm = Math.max(0, Math.min(15, parseInt(restMinRaw || '0', 10) || 0));
+    const rs = Math.max(0, Math.min(59, parseInt(restRemRaw || '0', 10) || 0));
+    const restTotal = rm * 60 + rs;
+    if (hasRest && restTotal > 0 && restTotal < 15) {
+      setError('El descanso personalizado mínimo es de 0:15 (o déjalo vacío para usar el global).');
+      return;
+    }
+
+    const next = normalizeRoutineEx({
+      name: exercise.name,
+      sets: mainCount,
+      reps: minVal,
+      ...(maxVal != null ? { repsMax: maxVal } : {}),
+      ...(hasRest && restTotal >= 15 ? { restSec: restTotal } : {}),
+      setPlan: setRows.map(({ _key, ...spec }) => spec),
+    });
+    void onSave(next);
+  };
+
+  return (
+    <ModalShell
+      id="rx-modal"
+      labelledBy="rxModalTitle"
+      scrollInside={false}
+      panelClass="max-w-md border-white/10 max-h-[90dvh]"
+      onClose={onClose}
+    >
+      <form id="f-routine-exercise" class="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
+        <div class="flex items-start justify-between gap-2 border-b border-white/10 px-5 py-4">
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Rutina {day} · Ejercicio {rowIdx + 1} de {totalRows}</p>
+            <h2 id="rxModalTitle" class="mt-0.5 truncate text-base font-extrabold text-white">{exercise.name}</h2>
+          </div>
+          <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
+            <Icon name="close" className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-5">
+          {error && (
+            <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+              {error}
+            </p>
+          )}
+
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="lbl mb-0">Objetivo de repeticiones</span>
+              <SegmentedControl
+                role="radiogroup"
+                variant="subtle"
+                ariaLabel="Modo de repeticiones"
+                options={[
+                  { id: 'fixed', label: 'Reps fijas' },
+                  { id: 'range', label: 'Rango' },
+                ]}
+                value={rangeMode}
+                onChange={(val) => {
+                  setRangeMode(val);
+                  setError(null);
+                  if (val === 'range' && parsedMax <= parsedMin) {
+                    setRepsMaxRaw(String(Math.min(100, parsedMin + 2)));
+                  }
+                }}
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <span class="lbl">{rangeMode === 'range' ? 'Rango (mín – máx)' : 'Repeticiones'}</span>
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="rxRepsMin"
+                    type="number"
+                    min="1"
+                    max="100"
+                    inputMode="numeric"
+                    aria-label={rangeMode === 'range' ? 'Repeticiones mínimas objetivo' : 'Repeticiones objetivo'}
+                    class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
+                    value={repsMinRaw}
+                    onInput={(e) => { setRepsMinRaw(e.currentTarget.value); setError(null); }}
+                  />
+                  {rangeMode === 'range' && (
+                    <>
+                      <span class="text-sm text-gray-400" aria-hidden="true">–</span>
+                      <input
+                        id="rxRepsMax"
+                        type="number"
+                        min="2"
+                        max="100"
+                        inputMode="numeric"
+                        aria-label="Repeticiones máximas objetivo"
+                        class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
+                        value={repsMaxRaw}
+                        onInput={(e) => { setRepsMaxRaw(e.currentTarget.value); setError(null); }}
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span class="lbl">Descanso (min:seg)</span>
+                <div class="flex items-center gap-1">
+                  <input
+                    type="number"
+                    min="0"
+                    max="15"
+                    inputMode="numeric"
+                    placeholder="1"
+                    aria-label="Minutos de descanso objetivo"
+                    class="inp min-h-[44px] sm:min-h-[38px] text-center font-semibold tabular-nums text-base sm:text-sm"
+                    value={restMinRaw}
+                    onInput={(e) => { setRestMinRaw(e.currentTarget.value); setError(null); }}
+                  />
+                  <span class="text-sm font-bold text-gray-400" aria-hidden="true">:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    step="5"
+                    inputMode="numeric"
+                    placeholder="30"
+                    aria-label="Segundos de descanso objetivo"
+                    class="inp min-h-[44px] sm:min-h-[38px] text-center font-semibold tabular-nums text-base sm:text-sm"
+                    value={restRemRaw}
+                    onInput={(e) => { setRestRemRaw(e.currentTarget.value); setError(null); }}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-white/10 pt-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Series ({setRows.length})</h3>
+                <p class="text-[11px] text-gray-400 tabular-nums">
+                  {mainCount} {mainCount === 1 ? 'efectiva' : 'efectivas'}
+                  {warmCount > 0 ? ` · ${warmCount} calent.` : ''}
+                  {dropCount > 0 ? ` · ${dropCount} ${dropCount === 1 ? 'bajada' : 'bajadas'}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={setRows.length >= 20}
+                class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-35"
+                onClick={() => {
+                  setError(null);
+                  setSetRows((prev) => [...prev, { kind: 'S', _key: nextRowKeyRef.current++ }]);
+                }}
+              >
+                <Icon name="plus" className="h-3.5 w-3.5" /> Añadir serie
+              </button>
+            </div>
+
+            <div class="divide-y divide-white/10 border-y border-white/10">
+              {setRows.map((spec, idx) => (
+                <RoutineSetPlanRow
+                  key={spec._key}
+                  index={idx}
+                  tagLabel={rowMeta[idx].tagLabel}
+                  nextDropNum={rowMeta[idx].nextDropNum}
+                  spec={spec}
+                  rangeMode={rangeMode === 'range'}
+                  defaultReps={parsedMin}
+                  defaultRepsMax={rangeMode === 'range' && parsedMax > parsedMin ? parsedMax : undefined}
+                  canDelete={setRows.length > 1 && (spec.kind === 'W' || spec.kind === 'D' || mainCount > 1)}
+                  canAddDrop={setRows.length < 20}
+                  onChangeKind={(nextKind) => {
+                    setError(null);
+                    setSetRows((prev) => prev.map((row, i) => (i === idx ? { ...row, kind: nextKind } : row)));
+                  }}
+                  onAddDrop={() => {
+                    setError(null);
+                    setSetRows((prev) => {
+                      if (prev.length >= 20) return prev;
+                      const inserted = { kind: 'D' as const, _key: nextRowKeyRef.current++ };
+                      return [...prev.slice(0, idx + 1), inserted, ...prev.slice(idx + 1)];
+                    });
+                  }}
+                  onChangeReps={(reps, repsMax) => {
+                    setError(null);
+                    setSetRows((prev) => prev.map((row, i) => {
+                      if (i !== idx) return row;
+                      const base: RoutineSetSpec & { _key: number } = { kind: row.kind, _key: row._key };
+                      if (reps != null) base.reps = reps;
+                      if (repsMax != null) base.repsMax = repsMax;
+                      return base;
+                    }));
+                  }}
+                  onDelete={() => {
+                    setError(null);
+                    setSetRows((prev) => prev.filter((_, i) => i !== idx));
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={rowIdx === 0}
+                aria-label={`Subir ${exercise.name} en ${day}`}
+                class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-30"
+                onClick={() => onMove(-1)}
+              >
+                <Icon name="caretUp" className="h-3.5 w-3.5" /> Subir
+              </button>
+              <button
+                type="button"
+                disabled={rowIdx >= totalRows - 1}
+                aria-label={`Bajar ${exercise.name} en ${day}`}
+                class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-30"
+                onClick={() => onMove(1)}
+              >
+                <Icon name="caretDown" className="h-3.5 w-3.5" /> Bajar
+              </button>
+            </div>
+            <button
+              type="button"
+              class="btn-danger btn-sm min-h-[44px] sm:min-h-[34px]"
+              onClick={onDelete}
+            >
+              <Icon name="trash" className="h-3.5 w-3.5" /> Quitar de {day}
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-3">
+          <button type="button" class="btn" onClick={onClose}>Cancelar</button>
+          <button type="submit" class="btn-primary">
+            <Icon name="save" className="h-4 w-4" /> Guardar
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}

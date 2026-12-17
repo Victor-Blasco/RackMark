@@ -1,8 +1,8 @@
 import type { ExStats } from '../../lib/analysis';
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import { STATUS_STYLE } from '../../store/homeSelectors';
 import type { AiEntry, RoutineEx } from '../../types';
-import { DayOrganizeControls } from './DayOrganizeControls';
-import { InlineTargetEditor } from './InlineTargetEditor';
+import { Icon } from '../common/Icon';
 
 interface DayDesktopOptionProps {
   /** Índice base 0 de la opción dentro del listbox. */
@@ -19,25 +19,17 @@ interface DayDesktopOptionProps {
   routineRow?: RoutineEx;
   /** Índice dentro de `settings.routines[day]`. */
   routineIdx: number;
-  /** Total de ejercicios en la rutina actual. */
-  routineTotal: number;
-  /** Activa los botones de reordenar y borrar fila. */
-  organizeMode: boolean;
   /** Selecciona este ejercicio en el panel detalle. */
   onSelect: () => void;
   /** Navegación por teclado dentro del listbox. */
   onKeyDown: (ev: KeyboardEvent) => void;
-  /** Guarda series, repeticiones y descanso objetivo in-situ. */
-  onUpdateTarget?: (idx: number, setsRaw: string, repsRaw: string, restSec?: number) => void;
-  /** Mueve la fila hacia arriba o abajo. */
-  onMoveRow?: (idx: number, dir: number) => void;
-  /** Elimina la fila de la rutina. */
-  onDeleteRow?: (idx: number) => void;
+  /** Abre el modal de edición detallada del ejercicio de rutina. */
+  onEditRoutineEx?: (idx: number) => void;
   /** Añade un ejercicio fuera de rutina al día actual. */
   onAddToRoutine?: (exName: string) => void;
 }
 
-/** Fila seleccionable del listbox de escritorio con controles hermanos para edición `3×8 ✎` y orden. */
+/** Fila seleccionable del listbox de escritorio con acceso discreto al modal de edición del ejercicio. */
 export function DayDesktopOption({
   idx,
   exercise: x,
@@ -46,22 +38,16 @@ export function DayDesktopOption({
   advice,
   routineRow: rRow,
   routineIdx: rIdx,
-  routineTotal,
-  organizeMode,
   onSelect,
   onKeyDown,
-  onUpdateTarget,
-  onMoveRow,
-  onDeleteRow,
+  onEditRoutineEx,
   onAddToRoutine,
 }: DayDesktopOptionProps) {
   const st = STATUS_STYLE[x.statusColor] ?? STATUS_STYLE.gray;
 
   return (
     <div
-      data-sort-item
-      data-sort-key={x.name}
-      class={`group w-full px-4 py-3.5 transition-colors space-y-2 first:rounded-t-2xl last:rounded-b-2xl ${sel ? 'bg-electricBlue/10 shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'hover:bg-white/[0.03]'}`}
+      class={`group w-full px-4 py-3.5 transition-colors space-y-1.5 first:rounded-t-2xl last:rounded-b-2xl ${sel ? 'bg-electricBlue/10 shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'hover:bg-white/[0.03]'}`}
     >
       <div
         id={`day-opt-${idx}`}
@@ -83,20 +69,25 @@ export function DayDesktopOption({
         <p class="mt-1 text-[13px] font-medium text-gray-300 tabular-nums truncate">{summary}</p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-1.5">
+      <div class="flex items-center justify-end gap-1">
         {rRow ? (
-          organizeMode && onUpdateTarget ? (
-            <InlineTargetEditor
-              exName={x.name}
-              sets={rRow.sets}
-              reps={rRow.reps}
-              restSec={rRow.restSec}
-              subtle={!sel}
-              onSave={(s, r, rest) => onUpdateTarget(rIdx, s, r, rest)}
-            />
-          ) : (
-            <span class="text-xs text-gray-400 tabular-nums">{rRow.sets}×{rRow.reps}</span>
-          )
+          <>
+            <span class="text-xs text-gray-400 tabular-nums">{formatRoutineTargetBadge(rRow)}</span>
+            {onEditRoutineEx && (
+              <button
+                type="button"
+                aria-label={`Editar ${x.name} en la rutina`}
+                title="Editar series, reps y descanso"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 opacity-75 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEditRoutineEx(rIdx);
+                }}
+              >
+                <Icon name="edit" className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </>
         ) : (
           <div class="flex items-center gap-1.5">
             <span class="text-xs text-gray-400 tabular-nums">{x.n} ses.</span>
@@ -111,15 +102,6 @@ export function DayDesktopOption({
               </button>
             )}
           </div>
-        )}
-        {organizeMode && rRow && onMoveRow && onDeleteRow && (
-          <DayOrganizeControls
-            exName={x.name}
-            idx={rIdx}
-            total={routineTotal}
-            onMoveRow={onMoveRow}
-            onDeleteRow={onDeleteRow}
-          />
         )}
       </div>
     </div>

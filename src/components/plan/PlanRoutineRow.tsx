@@ -1,3 +1,4 @@
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { RoutineEx } from '../../types';
 import { Icon } from '../common/Icon';
 
@@ -16,6 +17,8 @@ interface PlanRoutineRowProps {
   muscleLabel: string;
   /** Abre el selector NFD para sustituir el ejercicio. */
   onOpenPicker: () => void;
+  /** Abre el modal avanzado para editar series `W/S/F/D`, rangos y descanso. */
+  onEditAdvanced?: () => void;
   /** Actualiza las series objetivo. */
   onChangeSets: (val: string) => void;
   /** Actualiza las repeticiones objetivo. */
@@ -37,6 +40,7 @@ export function PlanRoutineRow({
   exercise,
   muscleLabel,
   onOpenPicker,
+  onEditAdvanced,
   onChangeSets,
   onChangeReps,
   onChangeRest,
@@ -91,6 +95,17 @@ export function PlanRoutineRow({
           </div>
         )}
         <div class="flex shrink-0 items-center gap-0.5">
+          {onEditAdvanced && (
+            <button
+              type="button"
+              class="icon-btn rounded-lg text-gray-400 hover:text-white"
+              aria-label={`Configurar series y rango de ${exLbl}`}
+              title={`Personalizar (${formatRoutineTargetBadge(exercise)})`}
+              onClick={onEditAdvanced}
+            >
+              <Icon name="gear" className="h-3.5 w-3.5" />
+            </button>
+          )}
           <button type="button" class="icon-btn rounded-lg" disabled={index === 0} aria-label={`Subir ${exLbl} en ${routine}`} title="Subir" onClick={() => onMove(-1)}><Icon name="caretUp" className="h-3.5 w-3.5" /></button>
           <button type="button" class="icon-btn rounded-lg" disabled={index === total - 1} aria-label={`Bajar ${exLbl} en ${routine}`} title="Bajar" onClick={() => onMove(1)}><Icon name="caretDown" className="h-3.5 w-3.5" /></button>
           <button type="button" class="icon-btn rounded-lg text-coralRed hover:bg-coralRed/10" aria-label={`Eliminar ${exLbl} de ${routine}`} onClick={onDelete}><Icon name="close" className="h-4 w-4" /></button>

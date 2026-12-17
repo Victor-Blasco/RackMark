@@ -52,7 +52,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
     await wipeAll();
   });
 
-  it('recorre los 9 pasos, activa entreno demo temporal en paso 4, fija planTab en paso 6 y restaura todo al cerrar', () => {
+  it('recorre los 10 pasos, activa entreno demo temporal en paso 4, fija planTab en paso 7 y restaura todo al cerrar', () => {
     const initialLive = initLiveWorkout(makeTestState(), 'Push');
     const state = makeTestState({
       tab: 'settings',
@@ -74,7 +74,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
     });
 
     tour.start();
-    expect(TOUR_STEPS).toHaveLength(9);
+    expect(TOUR_STEPS).toHaveLength(10);
     expect(state.activeModal).toBeNull();
     expect(state.tour?.stepIdx).toBe(0);
     expect(state.tour?.returnTab).toBe('settings');
@@ -101,19 +101,23 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(state.liveWorkout).toBeDefined();
     expect(state.liveWorkout?.exercises.length).toBeGreaterThan(0);
 
-    // Paso 5 (rutina) limpia el demoLive temporal
+    // Paso 5 y 6 (rutina + editar ejercicios) limpian el demoLive temporal
     tour.next();
     expect(state.tour?.stepIdx).toBe(4);
     expect(state.liveWorkout).toBeUndefined();
 
-    // Paso 6 (catálogo) activa planTab = 'exercises'
     tour.next();
     expect(state.tour?.stepIdx).toBe(5);
+    expect(state.liveWorkout).toBeUndefined();
+
+    // Paso 7 (catálogo) activa planTab = 'exercises'
+    tour.next();
+    expect(state.tour?.stepIdx).toBe(6);
     expect(state.tab).toBe('plan');
     expect(state.planTab).toBe('exercises');
 
-    // Avanzar hasta paso 9
-    for (let i = 6; i < TOUR_STEPS.length; i += 1) {
+    // Avanzar hasta paso 10
+    for (let i = 7; i < TOUR_STEPS.length; i += 1) {
       tour.next();
       expect(state.tour?.stepIdx).toBe(i);
     }
@@ -124,6 +128,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
       'workout',
       'workout',
       'workout',
+      firstRoutine,
       firstRoutine,
       'plan',
       'adherence',
@@ -175,9 +180,18 @@ describe('Tutorial guiado interactivo (tour)', () => {
     tour.next(); // step 4 (demoLive con rutina sintética)
     expect(emptyState.liveWorkout?.day).toBe('Ejemplo');
 
+    tour.next(); // step 5 (demoRoutine con rutina Push de ejemplo)
+    expect(emptyState.tab).toBe('Push');
+    expect(emptyState.settings.routines.Push?.length).toBeGreaterThan(0);
+
+    tour.next(); // step 6 (routine-edit mantiene rutina Push de ejemplo)
+    expect(emptyState.tab).toBe('Push');
+    expect(emptyState.settings.routines.Push?.length).toBeGreaterThan(0);
+
     tour.skip();
     expect(emptyState.tour).toBeUndefined();
     expect(emptyState.liveWorkout).toBeUndefined();
+    expect(emptyState.settings.routines).toEqual({ Vacia: [] });
     expect(emptyState.tab).toBe('body');
     expect(hasSeenTour()).toBe(true);
   });
@@ -241,7 +255,8 @@ describe('Tutorial guiado interactivo (tour)', () => {
   });
 
   it('renderiza anclas data-tour, textos renovados, Ejercicios/Catálogo de ejercicios y overlay sin bg-black/75', () => {
-    expect(TOUR_STEPS[7]?.body).toContain('Importa tus datos');
+    expect(TOUR_STEPS[5]?.id).toBe('routine-edit');
+    expect(TOUR_STEPS[8]?.body).toContain('Importa tus datos');
     expect(PLAN_TABS.find((t) => t.id === 'exercises')?.label).toBe('Ejercicios');
     expect(activeTabTitle(makeTestState({ tab: 'plan', planTab: 'exercises' }))).toBe('Ejercicios');
 
@@ -285,6 +300,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(pickerHtml).toContain('data-tour="train-log-btn"');
     expect(liveActiveHtml).toContain('data-tour="live-active-ex"');
     expect(routineHtml).toContain('data-tour="routine-header"');
+    expect(routineHtml).toContain('data-tour="routine-exercises"');
     expect(planHtml).toContain('Ejercicios');
     expect(planHtml).toContain('data-tour="plan-catalog-head"');
     expect(adherenceHtml).toContain('data-tour="analytics-main"');

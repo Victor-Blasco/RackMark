@@ -1,4 +1,5 @@
 import type { DayName, LoadType, Settings, StrengthRow, MuscleMap, Measure, RoutineEx, SetRec } from '../types';
+import { formatRepsTarget, targetMainSetsCount } from './routineTarget';
 import { BUILTIN_REF_NAMES, DEFAULT_LOAD_TYPES, DEFAULT_MUSCLES, MUSCLE_DAY, isValidIsoDate, norm, todayIso } from './seed';
 
 export const epley = (w: number, r: number) => (r <= 1 ? w : w * (1 + r / 30));
@@ -112,26 +113,28 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
   const last = sessions[sessions.length - 1];
   if (!last) return { status: 'Sin datos', statusColor: 'gray', prescription: 'Importa tus sesiones para ver recomendaciones.' };
   const minReps = t?.reps ?? 10;
-  const nSets = t?.sets ?? 2;
+  const maxReps = t?.repsMax && t.repsMax > minReps ? t.repsMax : minReps;
+  const repsLabel = formatRepsTarget(minReps, t?.repsMax);
+  const nSets = targetMainSetsCount(t);
   const atTop = last.sets.filter((x) => isCountedSet(x) && x.w === last.top);
-  const hit = atTop.length >= nSets && atTop.slice(0, nSets).every((x) => x.r >= minReps);
-  const missing = Math.max(0, nSets * minReps - atTop.slice(0, nSets).reduce((a, b) => a + b.r, 0));
+  const hit = atTop.length >= nSets && atTop.slice(0, nSets).every((x) => x.r >= maxReps);
+  const missing = Math.max(0, nSets * maxReps - atTop.slice(0, nSets).reduce((a, b) => a + b.r, 0));
 
   if (last.top === 0) {
     if (hit) {
       return { status: 'Añadir lastre o reps', statusColor: 'emeraldGreen',
-        prescription: `Completaste ${nSets}×${minReps} con peso corporal. Añade lastre (+2,5 kg) o busca ${minReps + 2} reps.` };
+        prescription: `Completaste ${nSets}×${maxReps} con peso corporal. Añade lastre (+2,5 kg) o busca ${maxReps + 2} reps.` };
     }
     const bwCmp = sessions.filter((x) => x.top === 0);
     const bwPrev = bwCmp[bwCmp.length - 2];
     const bwMaxReps = Math.max(...bwCmp.map((x) => x.repsAtTop));
     if (bwCmp.length > 1 && last.repsAtTop >= bwMaxReps && last.repsAtTop > (bwPrev?.repsAtTop ?? 0)) {
       return { status: 'Récord personal (reps)', statusColor: 'electricBlue',
-        prescription: `Nuevo máximo con peso corporal (${last.repsAtTop} reps). Sigue hasta ${nSets}×${minReps}.` };
+        prescription: `Nuevo máximo con peso corporal (${last.repsAtTop} reps). Sigue hasta ${nSets}×${repsLabel}.` };
     }
     if (bwPrev && last.repsAtTop > bwPrev.repsAtTop) {
       return { status: `Progresando (+${last.repsAtTop - bwPrev.repsAtTop} reps)`, statusColor: 'emeraldGreen',
-        prescription: `Buen avance con peso corporal (${last.repsAtTop} reps). Faltan ${missing} reps para ${nSets}×${minReps}.` };
+        prescription: `Buen avance con peso corporal (${last.repsAtTop} reps). Faltan ${missing} reps para ${nSets}×${maxReps}.` };
     }
     const bwRecent = bwCmp.slice(-4);
     if (bwRecent.length === 4 && bwRecent[3].repsAtTop <= bwRecent[0].repsAtTop) {
@@ -139,7 +142,7 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
         prescription: '4 sesiones sin subir repeticiones con peso corporal. Alarga el descanso a 3 min o cambia el tempo.' };
     }
     return { status: 'Consolidando', statusColor: 'amberGold',
-      prescription: `Mantén peso corporal buscando ${nSets}×${minReps} (faltan ${missing} reps).` };
+      prescription: `Mantén peso corporal buscando ${nSets}×${repsLabel} (faltan ${missing} reps).` };
   }
 
   const cmp = sessions.filter((x) => x.top >= last.top * 0.6 && x.top <= last.top * 1.6);
@@ -149,28 +152,28 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
 
   if (hit) {
     return { status: 'Subir carga', statusColor: 'emeraldGreen',
-      prescription: `Completaste ${nSets}×${minReps} con ${last.top} kg. Sube a ${last.top + inc} kg y busca ${nSets}×${minReps}.` };
+      prescription: `Completaste ${nSets}×${maxReps} con ${last.top} kg. Sube a ${last.top + inc} kg y busca ${nSets}×${repsLabel}.` };
   }
   if (!prev && sessions.length > 1) {
     if (sessions.slice(0, -1).every((x) => x.top === 0)) {
       return { status: `Progresando (+${round(last.top)} kg)`, statusColor: 'emeraldGreen',
-        prescription: `Primer registro con lastre (${last.top} kg). Mantén esta carga buscando ${nSets}×${minReps}.` };
+        prescription: `Primer registro con lastre (${last.top} kg). Mantén esta carga buscando ${nSets}×${repsLabel}.` };
     }
     return { status: 'Cambio de carga', statusColor: 'amberGold',
       prescription: `Carga muy distinta a las sesiones previas (${last.top} kg). ¿Cambio de máquina o unidad? Revisa los datos antes de decidir.` };
   }
   if (prev && last.top > prev.top) {
     return { status: `Progresando (+${round(last.top - prev.top)} kg)`, statusColor: 'emeraldGreen',
-      prescription: `Mantén ${last.top} kg y consolida: faltan ${missing} reps para ${nSets}×${minReps}.` };
+      prescription: `Mantén ${last.top} kg y consolida: faltan ${missing} reps para ${nSets}×${maxReps}.` };
   }
   if (cmp.length > 2 && last.e1rm >= maxE * 0.999 && last.e1rm > (prev?.e1rm ?? 0)) {
     return { status: 'Récord de fuerza estimada', statusColor: 'electricBlue',
-      prescription: `Nuevo máximo estimado (${round(last.e1rm)} kg). Mantén ${last.top} kg hasta ${nSets}×${minReps}.` };
+      prescription: `Nuevo máximo estimado (${round(last.e1rm)} kg). Mantén ${last.top} kg hasta ${nSets}×${repsLabel}.` };
   }
   if (prev && last.top === prev.top && last.repsAtTop > prev.repsAtTop) {
     const diffReps = last.repsAtTop - prev.repsAtTop;
     return { status: `Progresando (+${diffReps} ${diffReps === 1 ? 'rep' : 'reps'})`, statusColor: 'emeraldGreen',
-      prescription: `Buen avance (+${diffReps} ${diffReps === 1 ? 'rep' : 'reps'}) con ${last.top} kg. Sigue hasta ${nSets}×${minReps} (faltan ${missing} reps).` };
+      prescription: `Buen avance (+${diffReps} ${diffReps === 1 ? 'rep' : 'reps'}) con ${last.top} kg. Sigue hasta ${nSets}×${maxReps} (faltan ${missing} reps).` };
   }
   const recent = cmp.slice(-4);
   const stalled = recent.length === 4 && recent.every((x) => x.top === last.top) && recent[3].repsAtTop <= recent[0].repsAtTop;
@@ -179,10 +182,10 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
     return { status: stalled ? 'Estancado' : 'Ajustar carga (reps bajas)', statusColor: 'coralRed',
       prescription: stalled
         ? `4 sesiones sin mejora con ${last.top} kg. Alarga el descanso a 3 min o baja a ${Math.max(0, last.top - inc)} kg y progresa en reps.`
-        : `Reps medias ${round(avgReps)} frente al objetivo de ${minReps}. Considera bajar a ${Math.max(0, last.top - inc)} kg.` };
+        : `Reps medias ${round(avgReps)} frente al objetivo de ${repsLabel}. Considera bajar a ${Math.max(0, last.top - inc)} kg.` };
   }
   return { status: 'Consolidando', statusColor: 'amberGold',
-    prescription: `Mantén ${last.top} kg buscando ${nSets}×${minReps} (faltan ${missing} reps) antes de subir a ${last.top + inc} kg.` };
+    prescription: `Mantén ${last.top} kg buscando ${nSets}×${maxReps} (faltan ${missing} reps) antes de subir a ${last.top + inc} kg.` };
 }
 
 /** Leyenda resumida de los estados automáticos de progresión en fuerza. */
@@ -197,8 +200,10 @@ export const STATUS_LEGEND: ReadonlyArray<{ label: string; dot: string; desc: st
 
 /** Explica en lenguaje claro la regla que originó el estado actual del ejercicio. */
 export function describeStatus(e: ExStats, aiStatus?: string): string {
-  const nSets = e.target?.sets ?? 2;
+  const nSets = targetMainSetsCount(e.target);
   const minReps = e.target?.reps ?? 10;
+  const maxReps = e.target?.repsMax && e.target.repsMax > minReps ? e.target.repsMax : minReps;
+  const repsLabel = formatRepsTarget(minReps, e.target?.repsMax);
   const last = e.last;
   const prefix = aiStatus && aiStatus !== e.status
     ? `Estado del Coach IA («${aiStatus}»). Regla local (${e.status}): `
@@ -209,29 +214,29 @@ export function describeStatus(e: ExStats, aiStatus?: string): string {
   const inc = top >= 80 ? 5 : 2.5;
   const s = e.status;
   if (s === 'Subir carga') {
-    return `${prefix}completaste al menos ${nSets}×${minReps} con ${top} kg; el siguiente salto sugerido es +${inc} kg (+2,5 kg por debajo de 80 kg y +5 kg desde 80 kg).`;
+    return `${prefix}completaste al menos ${nSets}×${maxReps} con ${top} kg; el siguiente salto sugerido es +${inc} kg (+2,5 kg por debajo de 80 kg y +5 kg desde 80 kg).`;
   }
   if (s === 'Añadir lastre o reps') {
-    return `${prefix}completaste ${nSets}×${minReps} con peso corporal (0 kg); ya puedes añadir lastre (+2,5 kg) o ampliar repeticiones.`;
+    return `${prefix}completaste ${nSets}×${maxReps} con peso corporal (0 kg); ya puedes añadir lastre (+2,5 kg) o ampliar repeticiones.`;
   }
   if (s === 'Cambio de carga') {
     return `${prefix}la carga actual (${top} kg) queda fuera del margen comparable (60%–160%) frente a sesiones anteriores.`;
   }
   if (s.startsWith('Récord personal')) {
     const metric = top === 0 ? `${last.repsAtTop} reps máximas` : `${round(last.e1rm)} kg de e1RM`;
-    return `${prefix}alcanzaste tu mejor marca comparable (${metric}) mientras buscas consolidar ${nSets}×${minReps}.`;
+    return `${prefix}alcanzaste tu mejor marca comparable (${metric}) mientras buscas consolidar ${nSets}×${repsLabel}.`;
   }
   if (s.startsWith('Progresando')) {
     const what = top === 0 ? 'tus repeticiones' : s.includes('rep') ? `tus repeticiones máximas con ${top} kg` : 'tu carga máxima';
-    return `${prefix}superaste ${what} frente a la sesión comparable anterior camino a ${nSets}×${minReps}.`;
+    return `${prefix}superaste ${what} frente a la sesión comparable anterior camino a ${nSets}×${repsLabel}.`;
   }
   if (s === 'Estancado') {
     return `${prefix}llevas 4 sesiones comparables seguidas con ${top === 0 ? 'peso corporal' : `${top} kg`} sin mejorar tus repeticiones máximas.`;
   }
   if (s.startsWith('Ajustar carga')) {
-    return `${prefix}la media de repeticiones con ${top} kg quedó más de 3 reps por debajo de tu objetivo (${minReps} reps).`;
+    return `${prefix}la media de repeticiones con ${top} kg quedó más de 3 reps por debajo de tu objetivo (${repsLabel} reps).`;
   }
-  return `${prefix}aún faltan repeticiones para completar ${nSets}×${minReps} con ${top === 0 ? 'peso corporal' : `${top} kg`}, sin señales de estancamiento en las últimas 4 sesiones.`;
+  return `${prefix}aún faltan repeticiones para completar ${nSets}×${maxReps} con ${top === 0 ? 'peso corporal' : `${top} kg`}, sin señales de estancamiento en las últimas 4 sesiones.`;
 }
 
 interface PhysioAcc { hrs: number[]; maxHr: number; durMin: number; kcal: number }

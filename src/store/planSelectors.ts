@@ -1,4 +1,5 @@
 import { effectiveMuscleCredits, musclesOf } from '../lib/analysis';
+import { plannedEffectiveSets } from '../lib/routineTarget';
 import { MUSCLES, norm } from '../lib/seed';
 import type { Settings } from '../types';
 import { normalizeSelectionText } from '../ui/selection';
@@ -79,15 +80,16 @@ export function plannedVolumeBreakdown(settings: Settings): {
     totalWeeklySessions += freq;
     if (freq <= 0) continue;
     for (const item of settings.routines[r] ?? []) {
-      if (!item.name || !(item.sets > 0)) continue;
-      totalPlannedSets += item.sets * freq;
+      const effSets = plannedEffectiveSets(item);
+      if (!item.name || !(effSets > 0)) continue;
+      totalPlannedSets += effSets * freq;
       const m = musclesOf(item.name, settings);
       if (!m?.p) {
         unmapped.push({ routine: r, exercise: item.name });
         continue;
       }
       for (const [muscle, factor] of effectiveMuscleCredits(m)) {
-        const effective = item.sets * factor * freq;
+        const effective = effSets * factor * freq;
         totals.set(muscle, (totals.get(muscle) ?? 0) + effective);
         const list = byMuscle.get(muscle);
         if (!list) continue;
@@ -95,7 +97,7 @@ export function plannedVolumeBreakdown(settings: Settings): {
           routine: r,
           freq,
           exercise: item.name,
-          sets: item.sets,
+          sets: effSets,
           factor,
           effective,
         });

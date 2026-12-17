@@ -1,4 +1,4 @@
-import type { LiveWorkout } from '../types';
+import type { LiveWorkout, RoutineEx } from '../types';
 import { routineNames, todayIso, type PlanTab, type State } from '../ui/shared';
 import { initLiveWorkout } from './workoutSelectors';
 
@@ -13,11 +13,13 @@ export interface TourStep {
   resolveTab: (state: State) => string;
   /** Si es verdadero, carga un entrenamiento en vivo temporal en memoria para enseñar la pantalla activa. */
   demoLive?: boolean;
+  /** Si es verdadero y el usuario no tiene rutinas con ejercicios, carga una rutina de ejemplo en memoria. */
+  demoRoutine?: boolean;
   /** Subpestaña opcional de Planificación que debe activarse al entrar en el paso. */
   planTab?: PlanTab;
 }
 
-/** Pasos del recorrido de 9 pantallas: 1 bloque visible = 1 idea concreta. */
+/** Pasos del recorrido de 10 pantallas: 1 bloque visible = 1 idea concreta. */
 export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     id: 'home',
@@ -51,9 +53,18 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     id: 'routine',
     title: 'Tus rutinas',
-    body: 'Aquí ves el resumen y progreso de esta rutina, cambias el rango de fechas y puedes organizar sus ejercicios.',
+    body: 'Aquí ves el resumen y progreso de esta rutina y cambias el rango de fechas. Desde ⋮ Opciones puedes añadir ejercicio, aplicar plantillas, editar rutina, crear una nueva o ver el volumen semanal.',
     selector: '[data-tour="routine-header"]',
     resolveTab: (state) => routineNames(state.settings)[0] ?? 'plan',
+    demoRoutine: true,
+  },
+  {
+    id: 'routine-edit',
+    title: 'Añadir y editar ejercicios',
+    body: 'Pulsa el lápiz en cualquier ejercicio para personalizar series (calentamiento, efectivas, al fallo o dropsets), rango de reps y descanso. Desde ⋮ Opciones puedes añadir más ejercicios.',
+    selector: '[data-tour="routine-exercises"]',
+    resolveTab: (state) => routineNames(state.settings)[0] ?? 'plan',
+    demoRoutine: true,
   },
   {
     id: 'catalog',
@@ -85,6 +96,27 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
     resolveTab: () => 'settings',
   },
 ];
+
+/**
+ * Construye una rutina de ejemplo efímera en memoria para ilustrar los pasos de rutinas
+ * cuando el usuario aún no ha creado ninguna.
+ */
+export function buildTourDemoRoutines(): Record<string, RoutineEx[]> {
+  return {
+    Push: [
+      {
+        name: 'Press de banca',
+        sets: 3,
+        reps: 8,
+        repsMax: 12,
+        restSec: 150,
+        setPlan: [{ kind: 'W', reps: 12 }, { kind: 'S' }, { kind: 'S' }, { kind: 'F' }],
+      },
+      { name: 'Press inclinado con mancuernas', sets: 3, reps: 10, restSec: 120 },
+      { name: 'Elevaciones laterales', sets: 3, reps: 12, repsMax: 15, restSec: 90 },
+    ],
+  };
+}
 
 /**
  * Construye una sesión en vivo efímera en memoria para ilustrar el paso de entreno en vivo del tutorial.

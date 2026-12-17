@@ -1,4 +1,5 @@
 import { findAnalyzedExercise, isCountedSet, isWorkSet } from '../lib/analysis';
+import { formatRoutineTargetBadge } from '../lib/routineTarget';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
 import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
@@ -33,7 +34,7 @@ export function initLiveWorkout(state: State, day: DayName | 'Libre'): LiveWorko
     : (state.settings.routines[day] ?? []).map((r) => ({
         name: r.name,
         done: false,
-        sets: defaultSetsForEx(state, r.name, r.sets, r.reps, false),
+        sets: defaultSetsForEx(state, r.name, r.sets, r.reps, false, r),
         note: '',
       }));
   return {
@@ -71,7 +72,7 @@ export function liveExQuickInfo(
       ? `Últ. ${hist.last.top} kg × ${hist.last.repsAtTop}`
       : 'Sin historial';
   return {
-    infoLine: `${tgt ? `Obj ${tgt.sets}×${tgt.reps} · ` : ''}${quickInfo}`,
+    infoLine: `${tgt ? `Obj ${formatRoutineTargetBadge(tgt)} · ` : ''}${quickInfo}`,
     doneInEx,
     allDoneInEx,
   };

@@ -1,9 +1,8 @@
-import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ChartConfiguration } from 'chart.js';
 import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import { norm } from '../../lib/seed';
 import type { AiEntry, RoutineEx } from '../../types';
-import { captureFlipRects, playFlipRects } from '../../ui/reorder';
 import { short } from '../../ui/shared';
 import { DayDesktopOption } from './DayDesktopOption';
 import { DayExerciseDetail } from './DayExerciseDetail';
@@ -13,7 +12,6 @@ interface DayMasterListProps {
   day: string;
   exercises: ExStats[];
   routineRows?: RoutineEx[];
-  organizeMode?: boolean;
   desktopCur?: string;
   mobileCur?: string;
   desktopEx?: ExStats;
@@ -26,15 +24,13 @@ interface DayMasterListProps {
   onSelectEx: (name: string) => void;
   onStartWorkout: () => void;
   onEditNote: (exName: string) => void;
-  onUpdateTarget?: (idx: number, setsRaw: string, repsRaw: string, restSec?: number) => void;
-  onMoveRow?: (idx: number, dir: number) => void;
-  onDeleteRow?: (idx: number) => void;
+  onEditRoutineEx?: (idx: number) => void;
   onAddToRoutine?: (exName: string) => void;
 }
 
 const lastSummary = (x: ExStats, rangeLabel: string) => {
   if (x.last) return `${short(x.last.date)} · ${formatWorkSetsText(x.last.sets)}`;
-  if (x.n === 0 && x.target) return `Objetivo ${x.target.sets}×${x.target.reps} · Sin estrenar`;
+  if (x.n === 0 && x.target) return `Objetivo ${formatRoutineTargetBadge(x.target)} · Sin estrenar`;
   return `Sin registros en ${rangeLabel}`;
 };
 
@@ -43,20 +39,10 @@ const lastSummary = (x: ExStats, rangeLabel: string) => {
  */
 export function DayMasterList(props: DayMasterListProps) {
   const {
-    day, exercises, routineRows = [], organizeMode = false, desktopCur, desktopEx, desktopChartCfg,
+    day, exercises, routineRows = [], desktopCur, desktopEx, desktopChartCfg,
     rangeLabel, aiDate, userNotes, aiFor, onSelectEx, onStartWorkout, onEditNote,
-    onUpdateTarget, onMoveRow, onDeleteRow, onAddToRoutine,
+    onEditRoutineEx, onAddToRoutine,
   } = props;
-  const listRef = useRef<HTMLDivElement>(null);
-  const pendingFlipRef = useRef<{ rects: Map<string, DOMRect>; key: string } | null>(null);
-  const orderKey = exercises.map((x) => x.name).join('\0');
-
-  useLayoutEffect(() => {
-    const pending = pendingFlipRef.current;
-    if (!pending) return;
-    pendingFlipRef.current = null;
-    playFlipRects(listRef.current, pending.rects, pending.key);
-  }, [orderKey]);
 
   const onOptionKeyDown = (e: KeyboardEvent, idx: number, name: string) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
@@ -86,7 +72,6 @@ export function DayMasterList(props: DayMasterListProps) {
 
       <div class="hidden lg:grid lg:grid-cols-12 lg:gap-5 xl:gap-6 lg:items-start">
         <div
-          ref={listRef}
           class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 rounded-2xl border border-white/10 bg-cardDark divide-y divide-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           role="listbox"
           aria-orientation="vertical"
@@ -108,17 +93,9 @@ export function DayMasterList(props: DayMasterListProps) {
                 advice={aiFor(x)}
                 routineRow={rIdx >= 0 ? routineRows[rIdx] : undefined}
                 routineIdx={rIdx}
-                routineTotal={routineRows.length}
-                organizeMode={organizeMode}
                 onSelect={() => onSelectEx(x.name)}
                 onKeyDown={(ev) => onOptionKeyDown(ev, idx, x.name)}
-                onUpdateTarget={onUpdateTarget}
-                onMoveRow={onMoveRow ? (i, dir) => {
-                  const rects = captureFlipRects(listRef.current);
-                  if (rects.size) pendingFlipRef.current = { rects, key: x.name };
-                  onMoveRow(i, dir);
-                } : undefined}
-                onDeleteRow={onDeleteRow}
+                onEditRoutineEx={onEditRoutineEx}
                 onAddToRoutine={onAddToRoutine}
               />
             );

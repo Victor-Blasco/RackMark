@@ -2,6 +2,7 @@ import { Icon } from '../common/Icon';
 import { RangePicker } from '../common/RangePicker';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { fmtDate, type DateBounds, type RangeKey } from '../../ui/shared';
+import { DayRoutineOptionsMenu } from './DayRoutineOptionsMenu';
 
 interface DayRoutineHeaderProps {
   day: string;
@@ -12,14 +13,21 @@ interface DayRoutineHeaderProps {
   hasFilter: boolean;
   customRange?: { from?: string; to?: string };
   unmappedCount: number;
-  organizeOpen: boolean;
+  tplOpen: boolean;
+  simOpen: boolean;
   showingExtra: boolean;
   primaryCount: number;
   extraCount: number;
   onInspectLastSession?: () => void;
   onOpenAllSessions?: () => void;
   onOpenUnmapped: () => void;
-  onToggleOrganize: () => void;
+  onAddExercise: () => void;
+  onToggleTemplates: () => void;
+  onNewRoutine: () => void;
+  onEditRoutine: () => void;
+  onToggleSim: () => void;
+  onOpenCatalog: () => void;
+  onDeleteRoutine: () => void;
   onOpenLog: () => void;
   onStartWorkout: () => void;
   onSetScope: (scope: 'routine' | 'extra') => void;
@@ -28,12 +36,13 @@ interface DayRoutineHeaderProps {
   onChangeTo: (val: string) => void;
 }
 
-/** Cabecera de `Rutina` con resumen de última sesión, botones rápidos y filtros. */
+/** Cabecera de `Rutina` con resumen de última sesión, menú compacto de opciones y filtros. */
 export function DayRoutineHeader({
   day, dayColor, sessCount, lastSess, bounds, customRange, unmappedCount,
-  organizeOpen, showingExtra, primaryCount, extraCount,
+  tplOpen, simOpen, showingExtra, primaryCount, extraCount,
   onInspectLastSession, onOpenAllSessions,
-  onOpenUnmapped, onToggleOrganize, onOpenLog, onStartWorkout, onSetScope,
+  onOpenUnmapped, onAddExercise, onToggleTemplates, onNewRoutine, onEditRoutine,
+  onToggleSim, onOpenCatalog, onDeleteRoutine, onOpenLog, onStartWorkout, onSetScope,
   onSelectRange, onChangeFrom, onChangeTo,
 }: DayRoutineHeaderProps) {
   return (
@@ -116,14 +125,18 @@ export function DayRoutineHeader({
               {unmappedCount} sin nombre
             </button>
           )}
-          <button
-            type="button"
-            aria-pressed={organizeOpen ? 'true' : 'false'}
-            class={`btn-sm sm:text-sm ${organizeOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : ''}`}
-            onClick={onToggleOrganize}
-          >
-            <Icon name={organizeOpen ? 'check' : 'edit'} className="h-3.5 w-3.5" /> {organizeOpen ? 'Listo' : 'Editar rutina'}
-          </button>
+          <DayRoutineOptionsMenu
+            day={day}
+            tplOpen={tplOpen}
+            simOpen={simOpen}
+            onAddExercise={onAddExercise}
+            onToggleTemplates={onToggleTemplates}
+            onNewRoutine={onNewRoutine}
+            onEditRoutine={onEditRoutine}
+            onToggleSim={onToggleSim}
+            onOpenCatalog={onOpenCatalog}
+            onDeleteRoutine={onDeleteRoutine}
+          />
           <button type="button" class="btn-sm sm:text-sm" onClick={onOpenLog}>Registrar hecho</button>
           <button type="button" class="btn-primary-sm flex-1 sm:flex-initial sm:text-sm whitespace-nowrap" onClick={onStartWorkout}>
             <Icon name="play" className="h-3.5 w-3.5" /> Iniciar {day}

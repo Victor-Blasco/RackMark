@@ -8,6 +8,7 @@ import type {
   DayName,
   LiveWorkout,
   LogDraft,
+  RoutineEx,
   Measure,
   Settings,
   StrengthRow,
@@ -61,6 +62,8 @@ export interface TourState {
   savedLiveWorkout?: LiveWorkout;
   /** Pestaña previa de `planTab` para restaurarla al cerrar. */
   savedPlanTab?: PlanTab;
+  /** Rutinas previas del usuario, guardadas en memoria durante el tour para restaurarlas al cerrar. */
+  savedRoutines?: Record<string, RoutineEx[]>;
 }
 
 export interface DateBounds {
@@ -160,6 +163,7 @@ export type ActiveModal =
   | { type: 'auth'; mode?: 'login' | 'signup' | 'reset' }
   | { type: 'wizard'; draft: WizardDraft }
   | { type: 'exercise'; routine?: string; rowIdx?: number; fromLog?: boolean; initialName?: string }
+  | { type: 'routineExercise'; day: DayName; rowIdx: number }
   | { type: 'routineExercisePicker'; routine: string; replaceRowIdx?: number }
   | { type: 'logExercisePicker'; supersetForIdx?: number }
   | { type: 'homeExercisePicker' }

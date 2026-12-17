@@ -1,6 +1,6 @@
 import { findAnalyzedExercise, formatWorkSetsText, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
 import { CATALOG_EXERCISES, MUSCLE_DAY, norm } from '../lib/seed';
-import type { DayName, LogExDraft, SetRec } from '../types';
+import type { DayName, LogExDraft, RoutineEx, SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
 
 /**
@@ -59,10 +59,39 @@ export function defaultSetsForEx(
   fallbackSets = 2,
   fallbackReps = 10,
   done = false,
+  target?: RoutineEx,
 ): SetRec[] {
   const ex = findAnalyzedExercise(state.analysis, name);
-  if (ex?.last?.sets.length) {
-    return ex.last.sets.map((s) => ({ w: s.w, r: s.r, done, ...(s.kind ? { kind: s.kind } : {}) }));
+  const lastSets = ex?.last?.sets ?? [];
+
+  if (target?.setPlan?.length) {
+    const warmHist = lastSets.filter((s) => s.kind === 'W');
+    const dropHist = lastSets.filter((s) => s.kind === 'D');
+    const mainHist = lastSets.filter((s) => s.kind !== 'W' && s.kind !== 'D');
+    const fallbackW = mainHist[0]?.w ?? lastSets[0]?.w ?? 0;
+    let wi = 0;
+    let di = 0;
+    let mi = 0;
+    return target.setPlan.map((spec) => {
+      const match = spec.kind === 'W'
+        ? warmHist[wi++]
+        : spec.kind === 'D'
+          ? (dropHist[di++] ?? lastSets.find((s) => s.kind === 'D'))
+          : (mainHist[mi++] ?? mainHist[mainHist.length - 1]);
+      const baseReps = spec.reps ?? target.reps ?? fallbackReps;
+      const w = match?.w ?? (spec.kind === 'W' ? Math.round((fallbackW * 0.5) / 2.5) * 2.5 : fallbackW);
+      const r = match?.r ?? baseReps;
+      return {
+        w,
+        r,
+        done,
+        ...(spec.kind !== 'S' ? { kind: spec.kind } : {}),
+      };
+    });
+  }
+
+  if (lastSets.length) {
+    return lastSets.map((s) => ({ w: s.w, r: s.r, done, ...(s.kind ? { kind: s.kind } : {}) }));
   }
   return Array.from({ length: fallbackSets }, () => ({ w: 0, r: fallbackReps, done }));
 }

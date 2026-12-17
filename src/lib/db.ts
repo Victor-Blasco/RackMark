@@ -1,7 +1,8 @@
 import { MEASURE_FIELDS } from '../types';
 import type {
-  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, Settings, StrengthRow, SyncJob,
+  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, RoutineSetSpec, SetKind, Settings, StrengthRow, SyncJob,
 } from '../types';
+import { normalizeRoutineEx } from './routineTarget';
 import { DEFAULT_SETTINGS, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, UNSAFE_KEYS } from './seed';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -270,12 +271,30 @@ function sanitizeRoutines(raw: unknown): Record<DayName, RoutineEx[]> | null {
       const reps = fin(ex.reps);
       if (!sets || sets <= 0 || !reps || reps <= 0) return [];
       const restSec = fin(ex.restSec);
-      return [{
+      const repsMax = fin(ex.repsMax);
+      const setPlan: RoutineSetSpec[] | undefined = Array.isArray(ex.setPlan)
+        ? ex.setPlan.flatMap((item): RoutineSetSpec[] => {
+            if (!isObj(item)) return [];
+            const kind = item.kind === 'W' || item.kind === 'S' || item.kind === 'F' || item.kind === 'D' ? (item.kind as SetKind) : null;
+            if (!kind) return [];
+            const r = fin(item.reps);
+            const rMax = fin(item.repsMax);
+            if (r !== undefined && r > 0) {
+              const cleanR = Math.min(100, Math.round(r));
+              const cleanMax = rMax !== undefined && rMax > cleanR ? Math.min(100, Math.round(rMax)) : undefined;
+              return [{ kind, reps: cleanR, ...(cleanMax !== undefined ? { repsMax: cleanMax } : {}) }];
+            }
+            return [{ kind }];
+          }).slice(0, 20)
+        : undefined;
+      return [normalizeRoutineEx({
         name: ex.name.trim(),
         sets,
         reps,
+        ...(repsMax !== undefined ? { repsMax } : {}),
         ...(restSec !== undefined && restSec >= 15 && restSec <= 1800 ? { restSec: Math.round(restSec) } : {}),
-      }];
+        ...(setPlan?.length ? { setPlan } : {}),
+      })];
     });
   }
   return cleanRoutines;

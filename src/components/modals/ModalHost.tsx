@@ -9,6 +9,7 @@ import { ExerciseModal } from './ExerciseModal';
 import { ExercisePickerModals } from './ExercisePickerModals';
 import { MeasureModal } from './MeasureModal';
 import { NoteModal } from './NoteModal';
+import { RoutineExerciseModal } from './RoutineExerciseModal';
 import { RoutineModal } from './RoutineModal';
 import { SessionDetailModal } from './SessionDetailModal';
 import { TourPromptModal } from './TourPromptModal';
@@ -150,6 +151,23 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+    case 'routineExercise': {
+      const list = state.settings.routines[modal.day] ?? [];
+      const row = list[modal.rowIdx];
+      if (!row) return null;
+      return (
+        <RoutineExerciseModal
+          day={modal.day}
+          rowIdx={modal.rowIdx}
+          totalRows={list.length}
+          exercise={row}
+          onSave={(nextEx) => store.plan.saveRoutineExercise(modal.day, modal.rowIdx, nextEx)}
+          onMove={(dir) => void store.plan.moveRoutineRow(modal.day, modal.rowIdx, dir)}
+          onDelete={() => void store.plan.deleteRoutineRow(modal.day, modal.rowIdx)}
+          onClose={store.closeModal}
+        />
+      );
+    }
     default:
       return <ExercisePickerModals state={state} modal={modal} store={store} />;
   }

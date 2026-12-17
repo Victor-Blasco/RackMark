@@ -124,7 +124,20 @@ export const MEASURE_FIELDS: { key: NumericMeasureKey; label: string; unit: stri
   { key: 'calfR', label: 'Gemelo der.', unit: 'cm' },
 ];
 
-export interface RoutineEx { name: string; sets: number; reps: number; restSec?: number }
+export interface RoutineSetSpec {
+  kind: SetKind;
+  reps?: number;
+  repsMax?: number;
+}
+
+export interface RoutineEx {
+  name: string;
+  sets: number;
+  reps: number;
+  repsMax?: number;
+  restSec?: number;
+  setPlan?: RoutineSetSpec[];
+}
 export interface MuscleMap { p: string; s: string[] }
 export type AiTone = 'simple' | 'technical';
 export type ThemeMode = 'dark' | 'light' | 'system';

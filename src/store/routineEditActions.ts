@@ -1,5 +1,6 @@
 import { findAnalyzedExercise } from '../lib/analysis';
 import { trackEvent } from '../lib/analytics';
+import { normalizeRoutineEx } from '../lib/routineTarget';
 import { ROUTINE_TEMPLATES, norm } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
 import { moveItem } from '../ui/reorder';
@@ -41,8 +42,15 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
   };
 
   const reorderRoutineRows = async (day: string, from: number, to: number) => {
-    const list = [...(state().settings.routines[day] ?? [])];
+    const S = state();
+    const list = [...(S.settings.routines[day] ?? [])];
     if (!moveItem(list, from, to)) return;
+    if (S.activeModal?.type === 'routineExercise' && S.activeModal.day === day) {
+      const cur = S.activeModal.rowIdx;
+      if (cur === from) S.activeModal = { ...S.activeModal, rowIdx: to };
+      else if (from < to && cur > from && cur <= to) S.activeModal = { ...S.activeModal, rowIdx: cur - 1 };
+      else if (to < from && cur >= to && cur < from) S.activeModal = { ...S.activeModal, rowIdx: cur + 1 };
+    }
     await updateRoutineRows(day, () => list);
   };
 
@@ -50,7 +58,23 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
     if (!state().settings.routines[day]?.[idx]) return;
     const max = field === 'sets' ? 20 : 100;
     const val = Math.max(1, Math.min(max, Math.round(Number(raw) || 1)));
-    await updateRoutineRows(day, (list) => list.map((item, i) => (i === idx ? { ...item, [field]: val } : item)));
+    await updateRoutineRows(day, (list) => list.map((item, i) => {
+      if (i !== idx) return item;
+      if (field === 'reps') {
+        const keepMax = item.repsMax != null && item.repsMax > val ? item.repsMax : undefined;
+        const next: RoutineEx = { ...item, reps: val };
+        if (keepMax != null) next.repsMax = keepMax;
+        else delete next.repsMax;
+        return normalizeRoutineEx(next);
+      }
+      if (!item.setPlan?.length) return { ...item, sets: val };
+      const warm = item.setPlan.filter((s) => s.kind === 'W');
+      const eff = item.setPlan.filter((s) => s.kind !== 'W');
+      const nextEff = eff.length < val
+        ? [...eff, ...Array.from({ length: val - eff.length }, () => ({ kind: 'S' as const }))]
+        : eff.slice(0, val);
+      return normalizeRoutineEx({ ...item, sets: val, setPlan: [...warm, ...nextEff] });
+    }));
   };
 
   return {
@@ -126,8 +150,13 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
     },
 
     async deleteRoutineRow(day: string, idx: number) {
-      const removed = state().settings.routines[day]?.[idx];
+      const S = state();
+      const removed = S.settings.routines[day]?.[idx];
       if (!removed) return;
+      if (S.activeModal?.type === 'routineExercise' && S.activeModal.day === day) {
+        if (S.activeModal.rowIdx === idx) S.activeModal = null;
+        else if (S.activeModal.rowIdx > idx) S.activeModal = { ...S.activeModal, rowIdx: S.activeModal.rowIdx - 1 };
+      }
       await updateRoutineRows(day, (list) => list.filter((_, i) => i !== idx));
       deps.toast(`Eliminado «${removed.name || 'fila vacía'}» de ${day}.`, {
         label: 'Deshacer',
@@ -174,6 +203,23 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
         const { restSec: _prev, ...base } = item;
         return clean != null ? { ...base, restSec: clean } : base;
       }));
+    },
+
+    openRoutineExerciseModal(day: DayName, rowIdx: number) {
+      const S = state();
+      if (!S.settings.routines[day]?.[rowIdx]) return;
+      S.activeModal = { type: 'routineExercise', day, rowIdx };
+      deps.render();
+    },
+
+    async saveRoutineExercise(day: DayName, idx: number, nextEx: RoutineEx) {
+      const S = state();
+      const existing = S.settings.routines[day]?.[idx];
+      if (!existing) return;
+      const normalized = normalizeRoutineEx({ ...nextEx, name: existing.name });
+      if (S.activeModal?.type === 'routineExercise') S.activeModal = null;
+      await updateRoutineRows(day, (list) => list.map((item, i) => (i === idx ? normalized : item)));
+      deps.toast(`Guardado «${normalized.name}».`);
     },
 
     async changeRoutineFreq(day: string, nextFreq: number) {

@@ -92,7 +92,7 @@ export function initLogDraft(
       const k = norm(r.name);
       if (used.has(k)) continue;
       used.add(k);
-      exercises.push({ name: r.name, done: false, sets: defaultSetsForEx(state, r.name, r.sets, r.reps, false), note: '' });
+      exercises.push({ name: r.name, done: false, sets: defaultSetsForEx(state, r.name, r.sets, r.reps, false, r), note: '' });
     }
   }
 

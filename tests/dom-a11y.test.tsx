@@ -11,7 +11,7 @@ import { createWizardDraft } from '../src/store/wizardSelectors';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { OnboardingHome } from '../src/components/home/OnboardingHome';
-import { InlineTargetEditor } from '../src/components/day/InlineTargetEditor';
+import { RoutineExerciseModal } from '../src/components/modals/RoutineExerciseModal';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
 import { AccountSyncSection } from '../src/components/settings/AccountSyncSection';
@@ -238,30 +238,55 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(queryByRole('menu')).toBeNull();
   });
 
-  it('InlineTargetEditor ignora Enter durante composición IME y guarda con Enter normal', () => {
+  it('RoutineExerciseModal permite configurar rango de reps, tipos W/S/F, añadir bajada ↳D debajo y guardar', () => {
     const onSave = vi.fn();
-    const { getByLabelText, getByRole, queryByLabelText } = render(
-      <InlineTargetEditor exName="Press de banca" sets={3} reps={8} onSave={onSave} />,
+    const onMove = vi.fn();
+    const onDelete = vi.fn();
+    const onClose = vi.fn();
+    const { getByRole, getByLabelText, getByText } = render(
+      <RoutineExerciseModal
+        day="Push"
+        rowIdx={0}
+        totalRows={2}
+        exercise={{ name: 'Press de banca', sets: 2, reps: 8, restSec: 120 }}
+        onSave={onSave}
+        onMove={onMove}
+        onDelete={onDelete}
+        onClose={onClose}
+      />,
     );
 
-    fireEvent.click(getByRole('button', { name: /Editar series y reps objetivo de Press de banca/ }));
-    const setsInput = getByLabelText('Series objetivo de Press de banca') as HTMLInputElement;
-    const repsInput = getByLabelText('Repeticiones objetivo de Press de banca') as HTMLInputElement;
+    fireEvent.click(getByRole('radio', { name: 'Rango' }));
+    const minInp = getByLabelText('Repeticiones mínimas objetivo') as HTMLInputElement;
+    const maxInp = getByLabelText('Repeticiones máximas objetivo') as HTMLInputElement;
+    fireEvent.input(minInp, { target: { value: '8' } });
+    fireEvent.input(maxInp, { target: { value: '12' } });
 
-    fireEvent.input(setsInput, { target: { value: '4' } });
-    fireEvent.input(repsInput, { target: { value: '10' } });
+    fireEvent.click(getByRole('button', { name: /Añadir serie/ }));
+    expect(getByText(/3 efectivas/)).toBeTruthy();
 
-    fireEvent.keyDown(setsInput, { key: 'Enter', isComposing: true });
-    expect(onSave).not.toHaveBeenCalled();
-    expect(queryByLabelText('Series objetivo de Press de banca')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Serie 1: Efectiva \(S1\)/ }));
+    fireEvent.click(getByRole('menuitem', { name: /Calentamiento \(W\)/ }));
+    expect(getByText(/2 efectivas · 1 calent\./)).toBeTruthy();
 
-    fireEvent.keyDown(setsInput, { key: 'Enter', keyCode: 229 });
-    expect(onSave).not.toHaveBeenCalled();
-    expect(queryByLabelText('Series objetivo de Press de banca')).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /Serie 3: Efectiva \(S2\)/ }));
+    fireEvent.click(getByRole('menuitem', { name: /Al fallo \(F\)/ }));
 
-    fireEvent.keyDown(setsInput, { key: 'Enter', isComposing: false });
-    expect(onSave).toHaveBeenCalledWith('4', '10', undefined);
-    expect(queryByLabelText('Series objetivo de Press de banca')).toBeNull();
+    // Añadir dropset sobre F2 inserta una nueva subserie ↳D1 debajo sin sobrescribir F2
+    fireEvent.click(getByRole('button', { name: /Serie 3: Al fallo \(F2\)/ }));
+    fireEvent.click(getByRole('menuitem', { name: /\+ Serie descendente \(↳ D\)/ }));
+    expect(getByText(/2 efectivas · 1 calent\. · 1 bajada/)).toBeTruthy();
+    expect(getByRole('button', { name: /Serie 4: Dropset \(↳D1\)/ })).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /Guardar/ }));
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Press de banca',
+      sets: 3,
+      reps: 8,
+      repsMax: 12,
+      restSec: 120,
+      setPlan: [{ kind: 'W' }, { kind: 'S' }, { kind: 'F' }, { kind: 'D' }],
+    });
   });
 
   it('DayDesktopOption mantiene role="option" libre de botones o inputs descendientes', () => {
@@ -285,20 +310,15 @@ describe('DOM & A11y interactions (happy-dom)', () => {
         summary="80 kg × 8"
         routineRow={{ name: 'Press de banca', sets: 3, reps: 8 }}
         routineIdx={0}
-        routineTotal={2}
-        organizeMode={true}
         onSelect={() => {}}
         onKeyDown={() => {}}
-        onUpdateTarget={() => {}}
-        onMoveRow={() => {}}
-        onDeleteRow={() => {}}
+        onEditRoutineEx={() => {}}
       />,
     );
 
     const option = getByRole('option');
     expect(option.querySelectorAll('button, input')).toHaveLength(0);
-    expect(getByRole('button', { name: /Editar series y reps objetivo de Press de banca/ })).toBeTruthy();
-    expect(getByRole('button', { name: /Quitar Press de banca/ })).toBeTruthy();
+    expect(getByRole('button', { name: /Editar Press de banca en la rutina/ })).toBeTruthy();
   });
 
   it('ToastBanner apila múltiples notificaciones y mantiene accesible el botón Deshacer', () => {

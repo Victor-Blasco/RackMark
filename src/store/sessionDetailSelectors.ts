@@ -9,6 +9,7 @@ import {
   musclesOf,
   resolveName,
 } from '../lib/analysis';
+import { plannedEffectiveSets } from '../lib/routineTarget';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LoadType, Settings } from '../types';
 import { routineColor, routineNames, type State } from '../ui/shared';
@@ -184,9 +185,10 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   const plannedByMuscle = new Map<string, number>();
   for (const r of routineRows) {
     const rm = musclesOf(r.name, state.settings);
-    if (!rm) continue;
+    const effSets = plannedEffectiveSets(r);
+    if (!rm || !(effSets > 0)) continue;
     for (const [muscle, factor] of effectiveMuscleCredits(rm)) {
-      plannedByMuscle.set(muscle, (plannedByMuscle.get(muscle) ?? 0) + r.sets * factor);
+      plannedByMuscle.set(muscle, (plannedByMuscle.get(muscle) ?? 0) + effSets * factor);
     }
   }
 

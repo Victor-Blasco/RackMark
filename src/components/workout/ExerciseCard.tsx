@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { effectiveLoadKg } from '../../lib/analysis';
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LiveWorkoutActions } from '../../store/workoutActions';
 import type { LogExDraft, Settings } from '../../types';
@@ -65,7 +66,7 @@ export function ExerciseCard({
           <div class="min-w-0 flex-1">
             <h2 class="text-xl font-extrabold text-white leading-tight">{ex.name}</h2>
             <p class="mt-0.5 text-xs text-gray-300 tabular-nums">
-              {ctx.tgt && <><span class="text-gray-400">Objetivo {ctx.tgt.sets}×{ctx.tgt.reps}</span> · </>}
+              {ctx.tgt && <><span class="text-gray-400">Objetivo {formatRoutineTargetBadge(ctx.tgt)}</span> · </>}
               {ctx.lastRef}
             </p>
             {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (

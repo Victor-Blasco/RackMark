@@ -128,6 +128,7 @@ export function PlanRoutinesTab({ state, actions, onOpenRoutineTab }: PlanRoutin
                       key={rowKey} routine={activeRoutine} index={i} total={list.length} sortKey={rowKey}
                       exercise={r} muscleLabel={muscleLabel}
                       onOpenPicker={() => actions.openRoutineExercisePicker(activeRoutine, i)}
+                      onEditAdvanced={() => actions.openRoutineExerciseModal(activeRoutine, i)}
                       onChangeSets={(val) => void actions.changeRoutineExSets(activeRoutine, i, val)}
                       onChangeReps={(val) => void actions.changeRoutineExReps(activeRoutine, i, val)}
                       onChangeRest={(sec) => void actions.changeRoutineExRest(activeRoutine, i, sec)}

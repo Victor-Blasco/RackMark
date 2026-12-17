@@ -3,6 +3,7 @@ import type { AiResult, AiTone, CardioRow, DailyWellbeing, Measure, Settings } f
 import { currentPhase, effectiveMuscleCredits, musclesOf, type Analysis, type ExStats } from './analysis';
 import { app } from './firebase';
 import { daysAgoIso, todayIso } from './seed';
+import { formatRoutineTargetBadge } from './routineTarget';
 import { fromNocturnalMinutes, HHMM_RE, toNocturnalMinutes } from './wellbeing';
 
 let aiInstance: AI | undefined;
@@ -181,7 +182,7 @@ function formatExerciseEntry(e: ExStats, day: string, s: Settings, since56: stri
   const map = musclesOf(e.name, s);
   return {
     dia: day,
-    ...(includeTarget && e.target ? { objetivo: `${e.target.sets}x${e.target.reps}` } : {}),
+    ...(includeTarget && e.target ? { objetivo: formatRoutineTargetBadge(e.target) } : {}),
     ...(map?.p ? { musculo: map.p } : {}),
     estado_reglas: e.status,
     ...(e.avgHr ? { fc_media_historica: e.avgHr } : {}),

@@ -22,8 +22,8 @@ import { PlanCatalogList } from '../src/components/plan/PlanCatalogList';
 import { PhaseAnalyticsPanel } from '../src/components/plan/PhaseAnalyticsPanel';
 import { PlanSidebarWidgets } from '../src/components/plan/PlanSidebarWidgets';
 import { DayMasterList } from '../src/components/day/DayMasterList';
-import { DayOrganizeBar } from '../src/components/day/DayOrganizeBar';
 import { DayRoutineHeader } from '../src/components/day/DayRoutineHeader';
+import { DayRoutineOptionsMenu } from '../src/components/day/DayRoutineOptionsMenu';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { fmtMMSS } from '../src/ui/restAudio';
@@ -1652,9 +1652,9 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(vm.primary.map((e) => e.name)).toEqual(['Press inclinado con mancuernas', 'Press de banca']);
 
     const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state }));
-    expect(dayHtml).toContain('Editar rutina');
+    expect(dayHtml).toContain('Opciones de rutina Push');
     expect(dayHtml).not.toContain('Ver volumen');
-    expect(dayHtml).not.toContain('Editar series y reps objetivo de Press de banca: 3×8');
+    expect(dayHtml).toContain('Editar Press de banca en la rutina');
     expect(dayHtml).toContain('3×8');
 
     const editMasterHtml = renderToString(
@@ -1662,7 +1662,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         day: 'Push',
         exercises: vm.visibleList,
         routineRows: settings.routines.Push,
-        organizeMode: true,
         desktopCur: vm.desktopCur,
         mobileCur: vm.mobileCur,
         desktopEx: vm.desktopEx,
@@ -1674,28 +1673,26 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onSelectEx: () => {},
         onStartWorkout: () => {},
         onEditNote: () => {},
-        onUpdateTarget: () => {},
+        onEditRoutineEx: () => {},
       }),
     );
-    expect(editMasterHtml).toContain('Editar series y reps objetivo de Press de banca: 3×8');
+    expect(editMasterHtml).toContain('Editar Press de banca en la rutina');
 
-    const orgHtml = renderToString(
-      h(DayOrganizeBar, {
+    const menuHtml = renderToString(
+      h(DayRoutineOptionsMenu, {
         day: 'Push',
+        tplOpen: false,
+        simOpen: false,
         onAddExercise: () => {},
-        onApplyTemplate: () => {},
+        onToggleTemplates: () => {},
         onNewRoutine: () => {},
         onEditRoutine: () => {},
-        onDeleteRoutine: () => {},
-        onOpenCatalog: () => {},
-        simOpen: false,
         onToggleSim: () => {},
+        onOpenCatalog: () => {},
+        onDeleteRoutine: () => {},
       }),
     );
-    expect(orgHtml).toContain('+ Añadir ejercicio');
-    expect(orgHtml).toContain('Ver volumen');
-    expect(orgHtml).toContain('Renombrar / color');
-    expect(orgHtml).toContain('Ejercicios →');
+    expect(menuHtml).toContain('Opciones de rutina Push');
 
     const simInlineHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
     expect(simInlineHtml).toContain('Simulador de volumen semanal');
@@ -2078,7 +2075,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. MobileHeader muestra botón Nueva rutina y DayOrganizeBar / PlanRoutinesTab permiten borrar con 1 rutina
+    // 1. MobileHeader muestra botón Nueva rutina y PlanRoutinesTab permite borrar con 1 rutina
     const headerHtml = renderToString(
       h(MobileHeader, {
         state,
@@ -2089,20 +2086,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       }),
     );
     expect(headerHtml).toContain('aria-label="Nueva rutina"');
-    const orgHtml = renderToString(
-      h(DayOrganizeBar, {
-        day: 'Push',
-        onAddExercise: () => {},
-        onApplyTemplate: () => {},
-        onNewRoutine: () => {},
-        onEditRoutine: () => {},
-        onDeleteRoutine: () => {},
-        onOpenCatalog: () => {},
-        simOpen: false,
-        onToggleSim: () => {},
-      }),
-    );
-    expect(orgHtml).toContain('Borrar Push');
     const planSingleHtml = renderToString(h(PlanView, { state: { ...state, tab: 'plan', planTab: 'routines' } }));
     expect(planSingleHtml).toContain('aria-label="Eliminar rutina Push"');
     expect(planSingleHtml).not.toContain('aria-label="Eliminar rutina Push" disabled');
@@ -2237,14 +2220,21 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         bounds: { key: '3M', from: null, to: null, label: '3 meses' },
         hasFilter: false,
         unmappedCount: 0,
-        organizeOpen: false,
+        tplOpen: false,
+        simOpen: false,
         showingExtra: false,
         primaryCount: 2,
         extraCount: 0,
         onInspectLastSession: () => {},
         onOpenAllSessions: () => {},
         onOpenUnmapped: () => {},
-        onToggleOrganize: () => {},
+        onAddExercise: () => {},
+        onToggleTemplates: () => {},
+        onNewRoutine: () => {},
+        onEditRoutine: () => {},
+        onToggleSim: () => {},
+        onOpenCatalog: () => {},
+        onDeleteRoutine: () => {},
         onOpenLog: () => {},
         onStartWorkout: () => {},
         onSetScope: () => {},

@@ -1,5 +1,5 @@
 import { isValidTab } from './navigation';
-import { buildTourDemoLiveWorkout, markTourSeen, TOUR_STEPS } from './tourSteps';
+import { buildTourDemoLiveWorkout, buildTourDemoRoutines, markTourSeen, TOUR_STEPS } from './tourSteps';
 import type { State } from './types';
 
 /** Dependencias necesarias para controlar el flujo del tutorial guiado. */
@@ -27,6 +27,7 @@ export function createTourActions(deps: TourActionDeps) {
       : 'home';
     S.liveWorkout = S.tour?.savedLiveWorkout;
     S.planTab = S.tour?.savedPlanTab;
+    if (S.tour?.savedRoutines) S.settings.routines = S.tour.savedRoutines;
     markTourSeen();
     S.tour = undefined;
     deps.setTab(fallback);
@@ -42,13 +43,17 @@ export function createTourActions(deps: TourActionDeps) {
     const step = TOUR_STEPS[clamped];
     if (!step) return;
     const prevReturn = S.tour?.returnTab ?? (isValidTab(S, S.tab) ? S.tab : 'home');
+    const savedRoutines = S.tour?.savedRoutines ?? S.settings.routines;
     S.tour = {
       stepIdx: clamped,
       returnTab: prevReturn,
       savedLiveWorkout: S.tour?.savedLiveWorkout,
       savedPlanTab: S.tour?.savedPlanTab,
+      savedRoutines,
     };
     S.liveWorkout = step.demoLive ? buildTourDemoLiveWorkout(S) : undefined;
+    const hasUserRoutines = Object.values(savedRoutines).some((rows) => rows.length > 0);
+    S.settings.routines = step.demoRoutine && !hasUserRoutines ? buildTourDemoRoutines() : savedRoutines;
     if (step.planTab) S.planTab = step.planTab;
     deps.setTab(step.resolveTab(S));
   };
@@ -63,6 +68,7 @@ export function createTourActions(deps: TourActionDeps) {
         returnTab,
         savedLiveWorkout: S.liveWorkout,
         savedPlanTab: S.planTab,
+        savedRoutines: S.settings.routines,
       };
       applyStepState(S, 0);
     },
