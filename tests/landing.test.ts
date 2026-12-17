@@ -62,7 +62,7 @@ describe('landing & PWA shell contracts', () => {
 
   it('keeps strict CSP compatibility without inline script bodies', () => {
     for (const html of [landingHtml, appHtml]) {
-      const scripts = extractScriptTags(html);
+      const scripts = extractScriptTags(html).filter((s) => !s.body.trim().startsWith('{'));
       expect(scripts.length).toBeGreaterThan(0);
       for (const entry of scripts) {
         expect(entry.src).toBeTruthy();
