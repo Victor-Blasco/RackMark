@@ -1,5 +1,6 @@
 import { ANALYTICS_TABS } from '../../store/navigation';
 import { routineColor, routineNames, type PlanTab, type State } from '../../ui/shared';
+import { AppLogo } from '../common/AppLogo';
 import { Icon } from '../common/Icon';
 import { RestTimerBadge } from './RestTimerPill';
 import { SidebarAccountFooter } from './SidebarAccountFooter';
@@ -37,7 +38,7 @@ export function Sidebar({
   return (
     <aside aria-label="Navegación de escritorio" class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-borderDark/80 bg-navDark">
       <div class="flex items-center gap-3 border-b border-borderDark/80 px-4 py-4">
-        <img src="/logo.svg" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 object-contain" />
+        <AppLogo className="h-8 w-8 shrink-0" />
         <div class="min-w-0">
           <p class="truncate text-sm font-extrabold text-white">RackMark</p>
         </div>

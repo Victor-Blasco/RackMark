@@ -9,6 +9,7 @@ import {
   syncStatusInfo,
 } from '../../store/navigation';
 import { routineColor, routineNames, type PlanTab, type State } from '../../ui/shared';
+import { AppLogo } from '../common/AppLogo';
 import { Icon } from '../common/Icon';
 import { SyncStatusBadge } from './SyncStatusBadge';
 
@@ -64,7 +65,7 @@ export function MobileHeader({ state, unsynced, onSelectTab, onSelectPlanTab, on
     >
       <div class="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
         <div class="flex min-w-0 items-center gap-2.5">
-          <img src="/logo.svg" alt="" aria-hidden="true" class="h-8 w-8 shrink-0 object-contain" />
+          <AppLogo className="h-8 w-8 shrink-0" />
           <p class="truncate text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
         </div>
         <div class="flex shrink-0 items-center gap-2">

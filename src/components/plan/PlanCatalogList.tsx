@@ -25,11 +25,15 @@ interface PlanCatalogListProps {
   onQuickAdd?: (routine: string, name: string) => void;
   /** Quita un ejercicio ya incluido en la rutina destino. */
   onQuickRemove?: (routine: string, name: string) => void;
+  /** Número de coincidencias ocultas tras el límite actual. */
+  remainingCount?: number;
+  /** Amplía el límite de ejercicios visibles en la lista. */
+  onShowMore?: () => void;
 }
 
 /** Lista filtrada del catálogo en Plan para añadir o quitar ejercicios en un clic. */
 export function PlanCatalogList({
-  items, targetRoutine, searchQuery, existingCounts, hasActiveFilters, onClearFilters, onCreateExercise, addLabel = '+ Añadir', addedLabel = 'Añadido', onQuickAdd, onQuickRemove,
+  items, targetRoutine, searchQuery, existingCounts, hasActiveFilters, onClearFilters, onCreateExercise, addLabel = '+ Añadir', addedLabel = 'Añadido', onQuickAdd, onQuickRemove, remainingCount = 0, onShowMore,
 }: PlanCatalogListProps) {
   const q = searchQuery.trim();
   if (!items.length) {
@@ -58,7 +62,7 @@ export function PlanCatalogList({
       {items.map((item) => {
         const added = (existingCounts?.get(item.name) ?? 0) > 0;
         return (
-          <div key={item.name} class="flex items-center justify-between gap-2 py-2.5">
+          <div key={item.name} class="flex items-center justify-between gap-2 py-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="truncate text-sm font-medium text-gray-100" title={item.name}>{item.name}</span>
@@ -100,6 +104,13 @@ export function PlanCatalogList({
           </div>
         );
       })}
+      {remainingCount > 0 && onShowMore && (
+        <div class="py-3 text-center">
+          <button type="button" class="btn-sm w-full sm:w-auto" onClick={onShowMore}>
+            Mostrar más ({remainingCount} restantes)
+          </button>
+        </div>
+      )}
     </>
   );
 }

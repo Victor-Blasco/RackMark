@@ -144,7 +144,7 @@ function matchesExerciseQuery(name: string, m: ReturnType<typeof musclesOf>, tok
 export function getPlanCatalogData(
   state: State,
   opts?: { query?: string; muscles?: string[]; routine?: string; candidates?: string[]; limit?: number },
-): { targetRoutine: string; countText: string; items: PlanCatalogItem[] } {
+): { targetRoutine: string; countText: string; totalMatches: number; items: PlanCatalogItem[] } {
   const routines = routineNames(state.settings);
   const preferred = opts?.routine || state.planRoutine;
   const targetRoutine = preferred && routines.includes(preferred) ? preferred : (routines[0] ?? '');
@@ -170,7 +170,7 @@ export function getPlanCatalogData(
     const m = musclesOf(name, state.settings);
     return { name, primary: m?.p, secondary: m?.s ?? [] };
   });
-  return { targetRoutine, countText: `${matches.length}/${names.length}`, items };
+  return { targetRoutine, countText: `${matches.length}/${names.length}`, totalMatches: matches.length, items };
 }
 
 function getExerciseMapCandidates(state: State): string[] {

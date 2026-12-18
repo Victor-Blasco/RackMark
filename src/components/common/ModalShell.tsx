@@ -37,7 +37,7 @@ export function ModalShell({
   role = 'dialog',
   labelledBy,
   describedBy,
-  wrapperClass = 'p-4',
+  wrapperClass = 'pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-3 sm:p-4',
   backdropClass = '',
   closeOnBackdrop = true,
   panelClass = 'max-w-md border-white/10 p-5 space-y-4',
@@ -86,7 +86,7 @@ export function ModalShell({
         aria-hidden="true"
         onClick={closeOnBackdrop ? onClose : undefined}
       />
-      <div class={`relative z-10 my-auto max-h-full w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}>
+      <div class={`relative z-10 my-auto ${/\bmax-h-/.test(panelClass) ? '' : 'max-h-full '}w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}>
         {children}
       </div>
     </div>

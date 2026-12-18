@@ -180,7 +180,8 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
     );
     expect(sidebarHtml).toContain('bg-navDark');
     expect(sidebarHtml).toContain('RackMark');
-    expect(sidebarHtml).toContain('src="/logo.svg"');
+    expect(sidebarHtml).toContain('viewBox="195 306 634 412"');
+    expect(sidebarHtml).toContain('rgb(var(--c-accent))');
     const mobHead = renderToString(
       h(MobileHeader, {
         state,
@@ -190,7 +191,8 @@ describe('Bloque 3 gráficas, shellView e iconos', () => {
       }),
     );
     expect(mobHead).not.toContain('<h1');
-    expect(mobHead).toContain('src="/logo.svg"');
+    expect(mobHead).toContain('viewBox="195 306 634 412"');
+    expect(mobHead).toContain('rgb(var(--c-accent))');
     expect(mobHead).toContain('<p class="truncate text-lg font-extrabold leading-tight text-white">');
     expect(mobHead).toContain('role="tablist"');
     expect(

@@ -315,7 +315,8 @@ describe('P2 desktop lab, routineShort & planned volume', () => {
     expect(pickerHtml).toContain('id="add-routine-ex-modal"');
     expect(pickerHtml).toContain('id="planExSearch"');
     expect(pickerHtml).toContain('+ Añadir');
-    expect(pickerHtml).toContain('Sentadilla hack');
+    expect(pickerHtml).toContain('Mostrar más');
+    expect(getPlanCatalogData(state, { query: 'sentadilla', routine: 'Torso' }).items.some((i) => i.name === 'Sentadilla hack')).toBe(true);
 
     const exerciseMapHtml = renderToString(h(PlanView, { state: { ...state, tab: 'plan', planTab: 'exercises' } }));
     expect(exerciseMapHtml).toContain('min-w-0 space-y-3');
@@ -1618,7 +1619,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     );
     expect(modalHtml).toContain('Elegir ejercicio destino');
     expect(modalHtml).toContain('id="planExSearch"');
-    expect(modalHtml).toContain('Elevación de gemelos sentado');
+    expect(modalHtml).toContain('Mostrar más');
     expect(modalHtml).not.toContain('Sóleo Sentado');
   });
 

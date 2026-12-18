@@ -37,28 +37,34 @@ export function AddRoutineExerciseModal({
 }: AddRoutineExerciseModalProps) {
   const [query, setQuery] = useState('');
   const [selectedMuscles, setSelectedMuscles] = useState<string[]>([]);
+  const [extraLimit, setExtraLimit] = useState(0);
   const musclesRef = useScrollFade();
 
-  const toggleMuscle = (m: string) =>
+  const toggleMuscle = (m: string) => {
+    setExtraLimit(0);
     setSelectedMuscles((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]));
+  };
 
   const sourceNames = existingNames ?? (state.settings.routines[routine] ?? []).map((r) => r.name);
   const existingCounts = new Map<string, number>();
   for (const name of sourceNames) {
     if (name) existingCounts.set(name, (existingCounts.get(name) ?? 0) + 1);
   }
-  const catalog = getPlanCatalogData(state, { query, muscles: selectedMuscles, routine, candidates, limit: 80 });
   const hasFilters = Boolean(query.trim() || selectedMuscles.length);
+  const visibleLimit = (hasFilters ? 40 : 15) + extraLimit;
+  const catalog = getPlanCatalogData(state, { query, muscles: selectedMuscles, routine, candidates, limit: visibleLimit });
+  const remainingCount = Math.max(0, catalog.totalMatches - catalog.items.length);
 
   return (
     <ModalShell
       id="add-routine-ex-modal"
       labelledBy="addRoutineExTitle"
-      wrapperClass="p-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4"
-      panelClass="max-w-xl border-white/10 flex flex-col overflow-hidden max-h-[82dvh] sm:max-h-[85dvh]"
+      scrollInside={false}
+      wrapperClass="pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-3 sm:p-4"
+      panelClass="max-w-xl border-white/10 max-h-[72dvh] sm:max-h-[80dvh]"
       onClose={onClose}
     >
-      <div class="shrink-0 space-y-3 border-b border-white/10 px-4 pt-4 pb-3 sm:px-5">
+      <div class="shrink-0 space-y-2.5 border-b border-white/10 px-4 pt-3.5 pb-2.5 sm:px-5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <h2 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? `Añadir ejercicio a ${routine}`}</h2>
@@ -80,8 +86,8 @@ export function AddRoutineExerciseModal({
           ariaLabel="Buscar ejercicio o músculo"
           clearBtnClass="icon-btn absolute right-1 top-1/2 -translate-y-1/2 sm:h-9 sm:w-9"
           clearIconClass="h-3.5 w-3.5"
-          onInput={setQuery}
-          onClear={() => setQuery('')}
+          onInput={(v) => { setExtraLimit(0); setQuery(v); }}
+          onClear={() => { setExtraLimit(0); setQuery(''); }}
         />
 
         <div ref={musclesRef} role="group" aria-label="Filtrar por grupos musculares" class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap">
@@ -89,7 +95,7 @@ export function AddRoutineExerciseModal({
             type="button"
             aria-pressed={selectedMuscles.length === 0}
             class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selectedMuscles.length === 0 ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-400 hover:text-white'}`}
-            onClick={() => setSelectedMuscles([])}
+            onClick={() => { setExtraLimit(0); setSelectedMuscles([]); }}
           >
             Todos
           </button>
@@ -117,16 +123,18 @@ export function AddRoutineExerciseModal({
           searchQuery={query}
           existingCounts={existingCounts}
           hasActiveFilters={hasFilters}
-          onClearFilters={() => { setQuery(''); setSelectedMuscles([]); }}
+          onClearFilters={() => { setExtraLimit(0); setQuery(''); setSelectedMuscles([]); }}
           onCreateExercise={onCreateExercise ? () => onCreateExercise(routine, query.trim() || undefined) : undefined}
           addLabel={addLabel}
           addedLabel={addedLabel}
+          remainingCount={remainingCount}
+          onShowMore={() => setExtraLimit((n) => n + 25)}
           onQuickAdd={(r, name) => void onAdd(r, name)}
           onQuickRemove={onRemove ? (r, name) => void onRemove(r, name) : undefined}
         />
       </div>
 
-      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3.5 sm:px-5">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-5">
         {onCreateExercise && (
           <div class="flex flex-wrap items-center gap-2">
             <span class="hidden sm:inline text-xs text-gray-400">¿No encuentras el ejercicio?</span>
