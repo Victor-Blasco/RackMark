@@ -54,7 +54,7 @@ export function DayMobileAccordion({
                 onClick={() => onSelectEx(open ? '__closed__' : x.name)}
               >
                 <div class="min-w-0 space-y-0.5">
-                  <p class="text-sm font-bold text-white truncate">{x.name}</p>
+                  <p class="min-h-[2.75em] text-sm font-bold leading-snug text-white line-clamp-2 break-words" title={x.name}>{x.name}</p>
                   <p class="text-[13px] font-medium text-gray-300 tabular-nums truncate">{summary}</p>
                 </div>
                 <span class={`shrink-0 inline-flex items-center gap-1 text-[11px] font-bold ${st.text}`} title={advice?.status ?? x.status}>

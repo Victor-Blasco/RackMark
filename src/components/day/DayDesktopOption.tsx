@@ -59,7 +59,7 @@ export function DayDesktopOption({
         onKeyDown={onKeyDown}
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="text-sm font-bold text-white truncate">{x.name}</span>
+          <span class="min-h-[2.75em] text-sm font-bold leading-snug text-white line-clamp-2 break-words" title={x.name}>{x.name}</span>
           <span class={`inline-flex shrink-0 items-center gap-1 text-[11px] font-bold ${st.text}`} title={advice?.status ?? x.status}>
             <span class={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
             <span aria-hidden="true">{st.glyph}</span>
