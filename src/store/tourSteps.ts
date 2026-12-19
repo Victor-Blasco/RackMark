@@ -1,5 +1,5 @@
 import type { LiveWorkout, RoutineEx } from '../types';
-import { routineNames, todayIso, type PlanTab, type State } from '../ui/shared';
+import { routineNames, todayIso, type State } from '../ui/shared';
 import { initLiveWorkout } from './workoutSelectors';
 
 export const TOUR_STORAGE_KEY = 'rackmark_tour_done';
@@ -15,11 +15,9 @@ export interface TourStep {
   demoLive?: boolean;
   /** Si es verdadero y el usuario no tiene rutinas con ejercicios, carga una rutina de ejemplo en memoria. */
   demoRoutine?: boolean;
-  /** Subpestaña opcional de Planificación que debe activarse al entrar en el paso. */
-  planTab?: PlanTab;
 }
 
-/** Pasos del recorrido de 10 pantallas: 1 bloque visible = 1 idea concreta. */
+/** Pasos del recorrido de 6 pantallas: 1 bloque visible = 1 idea concreta (divulgación progresiva). */
 export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     id: 'home',
@@ -31,21 +29,14 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     id: 'train-picker',
     title: 'Elige tu entrenamiento',
-    body: 'Selecciona la rutina que te toca hoy o inicia un entreno libre para añadir ejercicios sobre la marcha.',
+    body: 'Selecciona la rutina que te toca hoy o inicia un entreno libre. Si entrenaste sin el móvil, más abajo puedes registrar una sesión ya hecha.',
     selector: '[data-tour="train-picker-list"]',
-    resolveTab: () => 'workout',
-  },
-  {
-    id: 'train-log',
-    title: 'Registrar un entreno ya hecho',
-    body: '¿Entrenaste sin el móvil? Desde aquí puedes apuntar una sesión terminada sin iniciar temporizadores.',
-    selector: '[data-tour="train-log-btn"]',
     resolveTab: () => 'workout',
   },
   {
     id: 'train-live',
     title: 'Entrenar en vivo',
-    body: 'Ves un ejercicio a la vez para apuntar peso y reps rápido; el descanso arranca al completar una serie y en ⋯ tienes historial, notas y más opciones.',
+    body: 'Ves un ejercicio a la vez para apuntar peso y reps rápido; el descanso arranca al completar una serie y en el menú del ejercicio tienes historial, notas y más opciones.',
     selector: '[data-tour="live-active-ex"]',
     resolveTab: () => 'workout',
     demoLive: true,
@@ -53,26 +44,10 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
   {
     id: 'routine',
     title: 'Tus rutinas',
-    body: 'Aquí ves el resumen y progreso de esta rutina y cambias el rango de fechas. Desde ⋮ Opciones puedes añadir ejercicio, aplicar plantillas, editar rutina, crear una nueva o ver el volumen semanal.',
+    body: 'Aquí ves el progreso de la rutina. Con el lápiz de cada ejercicio personalizas series, reps y descanso, y en el menú de opciones añades ejercicios o creas otra rutina.',
     selector: '[data-tour="routine-header"]',
     resolveTab: (state) => routineNames(state.settings)[0] ?? 'plan',
     demoRoutine: true,
-  },
-  {
-    id: 'routine-edit',
-    title: 'Añadir y editar ejercicios',
-    body: 'Pulsa el lápiz en cualquier ejercicio para personalizar series (calentamiento, efectivas, al fallo o dropsets), rango de reps y descanso. Desde ⋮ Opciones puedes añadir más ejercicios.',
-    selector: '[data-tour="routine-exercises"]',
-    resolveTab: (state) => routineNames(state.settings)[0] ?? 'plan',
-    demoRoutine: true,
-  },
-  {
-    id: 'catalog',
-    title: 'Catálogo de ejercicios',
-    body: 'Crea ejercicios nuevos, edita su grupo muscular y mantén ordenada tu biblioteca de ejercicios.',
-    selector: '[data-tour="plan-catalog-head"]',
-    resolveTab: () => 'plan',
-    planTab: 'exercises',
   },
   {
     id: 'analytics',
@@ -80,13 +55,6 @@ export const TOUR_STEPS: ReadonlyArray<TourStep> = [
     body: 'Consulta tu constancia y pulsa cualquier día del calendario para ver tu sesión o registrar sueño y pasos.',
     selector: '[data-tour="analytics-main"]',
     resolveTab: () => 'adherence',
-  },
-  {
-    id: 'data',
-    title: 'Importar y respaldar datos',
-    body: 'Importa tus datos desde Samsung Health o una copia de seguridad, y descarga respaldos completos cuando quieras.',
-    selector: '[data-tour="data-import"]',
-    resolveTab: () => 'data',
   },
   {
     id: 'settings',

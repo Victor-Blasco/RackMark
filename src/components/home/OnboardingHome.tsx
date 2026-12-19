@@ -3,7 +3,6 @@ import { WIZARD_GOALS } from '../../store/wizardSelectors';
 import { routineColor, routineNames, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
-import { QuickStartGuideModal } from '../modals/QuickStartGuideModal';
 
 interface OnboardingHomeProps {
   /** Estado global con configuración y medidas iniciales. */
@@ -35,7 +34,6 @@ export function OnboardingHome({
   onStartTour,
 }: OnboardingHomeProps) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const [guideOpen, setGuideOpen] = useState(false);
   const routines = routineNames(state.settings);
   const onboarded = Boolean(state.settings.onboardingCompleted);
   const goalLabel = WIZARD_GOALS.find((g) => g.id === state.settings.profile.goal)?.label;
@@ -165,26 +163,15 @@ export function OnboardingHome({
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-1">
+      {onStartTour && (
         <button
           type="button"
           class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-300 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          onClick={() => setGuideOpen(true)}
+          onClick={onStartTour}
         >
-          Cómo empezar (3 pasos)
+          Ver tutorial guiado (1 min)
         </button>
-        {onStartTour && (
-          <button
-            type="button"
-            class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-400 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            onClick={onStartTour}
-          >
-            ¿Primera vez? Ver tutorial guiado (1 min)
-          </button>
-        )}
-      </div>
-
-      {guideOpen && !state.activeModal && <QuickStartGuideModal onClose={() => setGuideOpen(false)} />}
+      )}
     </div>
   );
 }

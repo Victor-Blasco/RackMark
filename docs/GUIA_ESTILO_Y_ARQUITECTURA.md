@@ -1,4 +1,4 @@
-# Guía de Estilo, UX y Arquitectura — GymApp
+﻿# Guía de Estilo, UX y Arquitectura — GymApp
 
 Documento rector del diseño visual, ergonomía por dispositivo, fronteras de arquitectura e invariantes técnicos de **GymApp** (PWA *offline-first* en español para seguimiento de fuerza, composición corporal, bienestar y planificación).
 
@@ -52,6 +52,7 @@ El usuario distingue explícitamente entre entrenar **ahora mismo** y registrar 
 - **Tamaño mínimo táctil:** Todo botón, chip, enlace o control interactivo de uso frecuente debe alcanzar **`>= 44px × 44px`** (`min-h-[44px]` / `h-11`). En **controles primarios de `En vivo`** (steppers de `Peso`/`Reps` y check de serie en `SetRow.tsx`, más botones de `RestTimerBar.tsx` en ejecución), la altura mínima en móvil sube a **`>= 48px`** (`h-12` / `min-h-[48px]`) para operar con fatiga y sudor sin errores de pulsación.
 - **Prevención de doble tap / zoom iOS:** Mantener `touch-action: manipulation` en controles táctiles y usar **`text-base sm:text-sm`** (`16px` en móvil, `14px` en escritorio) en todos los `<input>` numéricos y de texto.
 - **Botones primarios claros:** Acciones de confirmación (`Terminar`, `Listo`, `Guardar`) con jerarquía inequívoca y separación física suficiente frente a acciones destructivas (`Descartar`, `Eliminar`).
+- **Escala de espaciado:** Solo múltiplos de 4 px de Tailwind: `8` (`gap-2`) dentro de un grupo, `24` (`gap-6`) entre grupos y `16` (`p-4`) como padding uniforme en los cuatro lados de superficies elevadas. Sin valores arbitrarios (`mt-[13px]`). Un único margen lateral compartido por todos los bloques de una vista y `>= 8px` entre controles táctiles adyacentes.
 
 ### 2.4 Reglas de Escritorio, Tablas y Accesibilidad (A11y)
 
@@ -64,6 +65,7 @@ El usuario distingue explícitamente entre entrenar **ahora mismo** y registrar 
 ### 2.5 Estados Vacíos, Carga, Error y Modo Offline
 
 - **Primer uso y estados vacíos:** Si no hay historial previo, `HomeView.tsx` muestra `OnboardingHome` y la primera sesión dispara el asistente (`WizardModal.tsx`). Todas las tablas, gráficas y selectores filtrables deben ofrecer un mensaje claro y una acción directa (crear rutina, añadir primer ejercicio, registrar primera medida) en lugar de huecos en blanco.
+- **Divulgación progresiva:** Muestra solo lo necesario para la tarea actual. Las funciones avanzadas (IA, importación Samsung, calculadoras, opciones por serie) van tras `<Collapsible />`, menú `⋯` o Ajustes hasta que hagan falta; se ocultan, no se eliminan, y siempre con acceso directo a un toque. Referencia: `OnboardingHome` con "Más formas de empezar".
 - **Estados de carga sin saltos:** Operaciones asíncronas (`state.busy`, `state.syncing`, generación IA en `AiJobStatusBanner.tsx`) muestran progreso localizado y deshabilitan el disparador afectado, **sin desmontar la vista ni destruir el borrador o foco** de entrada.
 - **Errores recuperables:** Errores de importación, IA o red se comunican en lenguaje claro vía `ToastBanner` o banner contextual (`AiJobStatusBanner` con botón de reintento, `SyncJob` con backoff exponencial en `syncController.ts`).
 - **Modo sin conexión visible:** Dado el enfoque *offline-first*, los cambios locales se guardan siempre primero en IndexedDB / `localStorage`, y el estado real de red y cola pendiente (`Solo local`, `Offline · pendiente de subir`, `Sin conexión · caché offline`) se expone de forma visible en `MobileHeader.tsx` y `SidebarAccountFooter.tsx` mediante `syncStatusInfo()`.

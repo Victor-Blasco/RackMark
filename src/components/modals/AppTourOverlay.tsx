@@ -23,39 +23,50 @@ interface SpotRect {
   vh: number;
 }
 
-const PAD = 6;
+const PAD = 8;
+const EDGE = 8;
+const GAP = 12;
+const MARGIN = 16;
+const CARD_MIN_H = 210;
+const CARD_DOCK_H = 232;
+const MOBILE_MAX_W = 640;
+const MOBILE_NAV_SELECTOR = 'nav[aria-label="Navegación principal móvil"]';
 
-function clampRectToViewport(r: DOMRect, vw: number, vh: number): SpotRect | null {
-  if (r.width <= 0 || r.height <= 0) return null;
-  const top = Math.max(4, Math.round(r.top - PAD));
-  const left = Math.max(4, Math.round(r.left - PAD));
-  const right = Math.min(vw - 4, Math.round(r.right + PAD));
-  const bottom = Math.min(vh - 4, Math.round(r.bottom + PAD));
-  const width = Math.max(0, right - left);
-  const height = Math.max(0, bottom - top);
-  if (width === 0 || height === 0) return null;
-  return { top, left, width, height, vw, vh };
+interface TourLayout {
+  spot: SpotRect;
+  card: Record<string, string>;
 }
 
-function computeCardStyle(rect: SpotRect | null): Record<string, string> {
-  if (!rect) {
-    return { top: '24%', left: '16px', right: '16px', marginInline: 'auto' };
-  }
-  const gap = 12;
-  const cardW = Math.min(rect.vw - 32, 384);
-  const left = rect.vw < 480 ? 16 : Math.max(16, Math.min(rect.left, rect.vw - cardW - 16));
-  const bottomEdge = rect.top + rect.height;
-  const spaceBelow = rect.vh - bottomEdge - gap - 12;
-  const spaceAbove = rect.top - gap - 12;
+/** Altura visible de la barra inferior móvil (0 en escritorio, donde está oculta). */
+function getBottomNavHeight(): number {
+  return document.querySelector<HTMLElement>(MOBILE_NAV_SELECTOR)?.getBoundingClientRect().height ?? 0;
+}
 
-  if (spaceBelow >= 210) {
-    return { top: `${bottomEdge + gap}px`, left: `${left}px` };
-  }
-  if (spaceAbove >= 210) {
-    return { bottom: `${rect.vh - rect.top + gap}px`, left: `${left}px` };
-  }
-  const centerLeft = Math.max(16, Math.round((rect.vw - cardW) / 2));
-  return { bottom: '16px', left: `${centerLeft}px` };
+/**
+ * Calcula el recorte del spotlight y la posición del tooltip sin tapar el objetivo ni la barra inferior.
+ * En móvil el tooltip ocupa el ancho completo con margen `MARGIN`; si no cabe junto al objetivo, se acopla
+ * sobre la barra inferior y el spotlight se acorta para no quedar bajo el tooltip.
+ */
+function computeLayout(r: DOMRect, vw: number, vh: number, navH: number): TourLayout | null {
+  if (r.width <= 0 || r.height <= 0) return null;
+  const bottomLimit = vh - navH - EDGE;
+  const top = Math.max(EDGE, Math.round(r.top - PAD));
+  const left = Math.max(EDGE, Math.round(r.left - PAD));
+  const right = Math.min(vw - EDGE, Math.round(r.right + PAD));
+  const bottom = Math.min(bottomLimit, Math.round(r.bottom + PAD));
+  if (right <= left || bottom <= top) return null;
+  const spot: SpotRect = { top, left, width: right - left, height: bottom - top, vw, vh };
+
+  const cardW = Math.min(vw - 2 * MARGIN, 384);
+  const x: Record<string, string> = vw < MOBILE_MAX_W
+    ? { left: `${MARGIN}px`, right: `${MARGIN}px` }
+    : { left: `${Math.max(MARGIN, Math.min(left, vw - cardW - MARGIN))}px` };
+
+  if (bottomLimit - bottom - GAP >= CARD_MIN_H) return { spot, card: { top: `${bottom + GAP}px`, ...x } };
+  if (top - GAP - EDGE >= CARD_MIN_H) return { spot, card: { bottom: `${vh - top + GAP}px`, ...x } };
+
+  const height = Math.max(48, Math.min(spot.height, bottomLimit - CARD_DOCK_H - GAP - top));
+  return { spot: { ...spot, height }, card: { bottom: `${navH + MARGIN}px`, ...x } };
 }
 
 /**
@@ -69,14 +80,14 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrolledStepRef = useRef<string | null>(null);
-  const [rect, setRect] = useState<SpotRect | null>(null);
+  const [layout, setLayout] = useState<TourLayout | null>(null);
 
   useFocusTrap(dialogRef, true, onSkip);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
     scrolledStepRef.current = null;
-    setRect(null);
+    setLayout(null);
 
     let ro: ResizeObserver | undefined;
     let raf = 0;
@@ -87,31 +98,22 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
       if (scrolledStepRef.current !== step.id) {
         scrolledStepRef.current = step.id;
         const raw = el.getBoundingClientRect();
-        if (raw.top < 16 || raw.bottom > window.innerHeight - 16) {
-          el.scrollIntoView?.({ block: 'nearest', behavior: 'auto' });
+        const visibleH = window.innerHeight - getBottomNavHeight();
+        if (raw.top < MARGIN || raw.bottom > visibleH - MARGIN) {
+          el.scrollIntoView?.({ block: raw.height > visibleH - CARD_DOCK_H ? 'start' : 'nearest', behavior: 'auto' });
         }
         if (!ro && typeof ResizeObserver !== 'undefined') {
           ro = new ResizeObserver(() => updateRect());
           ro.observe(el);
         }
       }
-      const next = clampRectToViewport(el.getBoundingClientRect(), window.innerWidth, window.innerHeight);
-      setRect((prev) => {
-        if (!next && !prev) return prev;
-        if (
-          next &&
-          prev &&
-          prev.top === next.top &&
-          prev.left === next.left &&
-          prev.width === next.width &&
-          prev.height === next.height &&
-          prev.vw === next.vw &&
-          prev.vh === next.vh
-        ) {
-          return prev;
-        }
-        return next;
-      });
+      const next = computeLayout(
+        el.getBoundingClientRect(),
+        window.innerWidth,
+        window.innerHeight,
+        getBottomNavHeight(),
+      );
+      setLayout((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
       return true;
     };
 
@@ -142,7 +144,8 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
     };
   }, [step.id, step.selector]);
 
-  const cardStyle = computeCardStyle(rect);
+  const rect = layout?.spot;
+  const cardStyle = layout?.card ?? { top: '24%', left: `${MARGIN}px`, right: `${MARGIN}px`, marginInline: 'auto' };
   const progressPct = Math.round(((stepIdx + 1) / total) * 100);
 
   return (
@@ -194,7 +197,7 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
         aria-labelledby="tourStepTitle"
         aria-describedby="tourStepBody"
         style={cardStyle}
-        class="fixed z-10 w-[min(calc(100vw-2rem),24rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl popover-in space-y-3"
+        class="fixed z-10 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl popover-in space-y-3"
       >
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold uppercase tracking-wide text-blue-300 tabular-nums">

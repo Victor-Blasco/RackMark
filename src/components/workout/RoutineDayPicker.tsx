@@ -80,7 +80,6 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
 
       <div class="pt-1 text-center">
         <button
-          data-tour="train-log-btn"
           type="button"
           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onGoToLog}

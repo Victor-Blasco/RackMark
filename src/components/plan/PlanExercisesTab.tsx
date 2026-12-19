@@ -52,7 +52,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
       )}
 
       <div class="min-w-0 space-y-3">
-        <div data-tour="plan-catalog-head">
+        <div>
           <ViewHeader
             title={`Ejercicios (${allNames.length})`}
             subtitle={

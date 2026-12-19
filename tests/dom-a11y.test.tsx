@@ -569,10 +569,10 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(onToggleDone).toHaveBeenCalledTimes(1);
   });
 
-  it('WorkoutSummaryModal guarda nota de sensaciones y OnboardingHome abre y recorre la guía de 3 pasos', () => {
+  it('WorkoutSummaryModal guarda nota de sensaciones', () => {
     const onSaveSessionNote = vi.fn();
     const onClose = vi.fn();
-    const { container, getByLabelText, getByRole, getByText, queryByRole } = render(
+    const { container, getByLabelText, getByRole } = render(
       <WorkoutSummaryModal
         summary={{
           sessionId: 'manual-2026-12-09-push',
@@ -596,26 +596,6 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     fireEvent.click(getByRole('button', { name: 'Guardar y continuar' }));
     expect(onSaveSessionNote).toHaveBeenCalledWith('manual-2026-12-09-push', 'Muy buenas sensaciones');
     expect(onClose).toHaveBeenCalledTimes(1);
-    cleanup();
-
-    const state = makeTestState();
-    render(
-      <OnboardingHome
-        state={state}
-        onOpenWizard={() => {}}
-        onStartWorkout={() => {}}
-        onGoLog={() => {}}
-        onNavigateTab={() => {}}
-      />,
-    );
-    fireEvent.click(getByRole('button', { name: 'Cómo empezar (3 pasos)' }));
-    expect(getByText('Rutina o entreno libre')).not.toBeNull();
-    fireEvent.click(getByRole('button', { name: /Siguiente/ }));
-    expect(getByText('Un ejercicio cada vez')).not.toBeNull();
-    fireEvent.click(getByRole('button', { name: /Siguiente/ }));
-    expect(getByText('Volumen real y recuperación')).not.toBeNull();
-    fireEvent.click(getByRole('button', { name: 'Empezar ahora' }));
-    expect(queryByRole('dialog')).toBeNull();
   });
 
   it('UserAvatar muestra photoURL de Google, cae a inicial si falla y prioriza avatar personalizado', async () => {

@@ -14,7 +14,7 @@ export interface TourActionDeps {
 export type TourActions = ReturnType<typeof createTourActions>;
 
 /**
- * Crea la máquina de estados inmutable del spotlight tour de 9 pasos.
+ * Crea la máquina de estados inmutable del spotlight tour de 6 pasos.
  *
  * @param deps - Puentes de estado, navegación, renderizado y avisos.
  * @returns Métodos para iniciar, avanzar, retroceder, omitir o finalizar el tutorial.
@@ -26,7 +26,6 @@ export function createTourActions(deps: TourActionDeps) {
       ? S.tour.returnTab
       : 'home';
     S.liveWorkout = S.tour?.savedLiveWorkout;
-    S.planTab = S.tour?.savedPlanTab;
     if (S.tour?.savedRoutines) S.settings.routines = S.tour.savedRoutines;
     markTourSeen();
     S.tour = undefined;
@@ -48,13 +47,11 @@ export function createTourActions(deps: TourActionDeps) {
       stepIdx: clamped,
       returnTab: prevReturn,
       savedLiveWorkout: S.tour?.savedLiveWorkout,
-      savedPlanTab: S.tour?.savedPlanTab,
       savedRoutines,
     };
     S.liveWorkout = step.demoLive ? buildTourDemoLiveWorkout(S) : undefined;
     const hasUserRoutines = Object.values(savedRoutines).some((rows) => rows.length > 0);
     S.settings.routines = step.demoRoutine && !hasUserRoutines ? buildTourDemoRoutines() : savedRoutines;
-    if (step.planTab) S.planTab = step.planTab;
     deps.setTab(step.resolveTab(S));
   };
 
@@ -67,7 +64,6 @@ export function createTourActions(deps: TourActionDeps) {
         stepIdx: 0,
         returnTab,
         savedLiveWorkout: S.liveWorkout,
-        savedPlanTab: S.planTab,
         savedRoutines: S.settings.routines,
       };
       applyStepState(S, 0);

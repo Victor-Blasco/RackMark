@@ -60,8 +60,6 @@ export interface TourState {
   returnTab: string;
   /** Sesión en vivo previa del usuario, guardada en memoria durante el tour para restaurarla al cerrar. */
   savedLiveWorkout?: LiveWorkout;
-  /** Pestaña previa de `planTab` para restaurarla al cerrar. */
-  savedPlanTab?: PlanTab;
   /** Rutinas previas del usuario, guardadas en memoria durante el tour para restaurarlas al cerrar. */
   savedRoutines?: Record<string, RoutineEx[]>;
 }

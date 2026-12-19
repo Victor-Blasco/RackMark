@@ -100,7 +100,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
     return (
       <div class="space-y-4">
         {header}
-        <div data-tour="routine-exercises" class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
+        <div class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
           <p>Esta rutina aún no tiene ejercicios asignados.</p>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="btn-primary-sm" onClick={() => plan.openRoutineExercisePicker(day)}>+ Añadir ejercicio</button>
@@ -125,7 +125,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
         <PlanSidebarWidgets state={state} inline />
       </Collapsible>
 
-      <div data-tour="routine-exercises">
+      <div>
         <DayMasterList
           day={day}
           exercises={vm.visibleList}

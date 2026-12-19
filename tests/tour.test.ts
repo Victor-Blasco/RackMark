@@ -52,11 +52,10 @@ describe('Tutorial guiado interactivo (tour)', () => {
     await wipeAll();
   });
 
-  it('recorre los 10 pasos, activa entreno demo temporal en paso 4, fija planTab en paso 7 y restaura todo al cerrar', () => {
+  it('recorre los 6 pasos, activa entreno demo temporal en paso 3 y restaura todo al cerrar', () => {
     const initialLive = initLiveWorkout(makeTestState(), 'Push');
     const state = makeTestState({
       tab: 'settings',
-      planTab: 'phases',
       liveWorkout: initialLive,
       activeModal: { type: 'tourPrompt' },
     });
@@ -74,7 +73,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
     });
 
     tour.start();
-    expect(TOUR_STEPS).toHaveLength(10);
+    expect(TOUR_STEPS).toHaveLength(6);
     expect(state.activeModal).toBeNull();
     expect(state.tour?.stepIdx).toBe(0);
     expect(state.tour?.returnTab).toBe('settings');
@@ -84,7 +83,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
     tour.prev();
     expect(state.tour?.stepIdx).toBe(0);
 
-    // Avanzar paso 1 -> 2 -> 3 -> 4 (demoLive)
+    // Avanzar paso 1 -> 2 -> 3 (demoLive)
     tour.next();
     expect(state.tour?.stepIdx).toBe(1);
     expect(state.tab).toBe('workout');
@@ -93,53 +92,27 @@ describe('Tutorial guiado interactivo (tour)', () => {
     tour.next();
     expect(state.tour?.stepIdx).toBe(2);
     expect(state.tab).toBe('workout');
-    expect(state.liveWorkout).toBeUndefined();
-
-    tour.next();
-    expect(state.tour?.stepIdx).toBe(3);
-    expect(state.tab).toBe('workout');
     expect(state.liveWorkout).toBeDefined();
     expect(state.liveWorkout?.exercises.length).toBeGreaterThan(0);
 
-    // Paso 5 y 6 (rutina + editar ejercicios) limpian el demoLive temporal
+    // Paso 4 (rutinas) limpia el demoLive temporal
     tour.next();
-    expect(state.tour?.stepIdx).toBe(4);
+    expect(state.tour?.stepIdx).toBe(3);
     expect(state.liveWorkout).toBeUndefined();
 
-    tour.next();
-    expect(state.tour?.stepIdx).toBe(5);
-    expect(state.liveWorkout).toBeUndefined();
-
-    // Paso 7 (catálogo) activa planTab = 'exercises'
-    tour.next();
-    expect(state.tour?.stepIdx).toBe(6);
-    expect(state.tab).toBe('plan');
-    expect(state.planTab).toBe('exercises');
-
-    // Avanzar hasta paso 10
-    for (let i = 7; i < TOUR_STEPS.length; i += 1) {
+    // Avanzar hasta el último paso
+    for (let i = 4; i < TOUR_STEPS.length; i += 1) {
       tour.next();
       expect(state.tour?.stepIdx).toBe(i);
     }
 
     const firstRoutine = Object.keys(state.settings.routines)[0];
-    expect(tabs).toEqual([
-      'home',
-      'workout',
-      'workout',
-      'workout',
-      firstRoutine,
-      firstRoutine,
-      'plan',
-      'adherence',
-      'data',
-      'settings',
-    ]);
+    expect(tabs).toEqual(['home', 'workout', 'workout', firstRoutine, 'adherence', 'settings']);
 
-    // Retroceder y finalizar restaura tab, liveWorkout y planTab previos
+    // Retroceder y finalizar restaura tab y liveWorkout previos
     tour.prev();
     expect(state.tour?.stepIdx).toBe(TOUR_STEPS.length - 2);
-    expect(state.tab).toBe('data');
+    expect(state.tab).toBe('adherence');
 
     tour.next();
     expect(state.tour?.stepIdx).toBe(TOUR_STEPS.length - 1);
@@ -148,7 +121,6 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(state.tour).toBeUndefined();
     expect(state.tab).toBe('settings');
     expect(state.liveWorkout).toBe(initialLive);
-    expect(state.planTab).toBe('phases');
     expect(hasSeenTour()).toBe(true);
     expect(toasts.at(-1)).toMatch(/Tutorial completado/);
   });
@@ -175,16 +147,11 @@ describe('Tutorial guiado interactivo (tour)', () => {
     });
 
     tour.start();
-    tour.next(); // step 2
-    tour.next(); // step 3
-    tour.next(); // step 4 (demoLive con rutina sintética)
+    tour.next(); // paso 2
+    tour.next(); // paso 3 (demoLive con rutina sintética)
     expect(emptyState.liveWorkout?.day).toBe('Ejemplo');
 
-    tour.next(); // step 5 (demoRoutine con rutina Push de ejemplo)
-    expect(emptyState.tab).toBe('Push');
-    expect(emptyState.settings.routines.Push?.length).toBeGreaterThan(0);
-
-    tour.next(); // step 6 (routine-edit mantiene rutina Push de ejemplo)
+    tour.next(); // paso 4 (demoRoutine con rutina Push de ejemplo)
     expect(emptyState.tab).toBe('Push');
     expect(emptyState.settings.routines.Push?.length).toBeGreaterThan(0);
 
@@ -255,8 +222,7 @@ describe('Tutorial guiado interactivo (tour)', () => {
   });
 
   it('renderiza anclas data-tour, textos renovados, Ejercicios/Catálogo de ejercicios y overlay sin bg-black/75', () => {
-    expect(TOUR_STEPS[5]?.id).toBe('routine-edit');
-    expect(TOUR_STEPS[8]?.body).toContain('Importa tus datos');
+    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['home', 'train-picker', 'train-live', 'routine', 'analytics', 'settings']);
     expect(PLAN_TABS.find((t) => t.id === 'exercises')?.label).toBe('Ejercicios');
     expect(activeTabTitle(makeTestState({ tab: 'plan', planTab: 'exercises' }))).toBe('Ejercicios');
 
@@ -297,12 +263,9 @@ describe('Tutorial guiado interactivo (tour)', () => {
 
     expect(homeHtml).toContain('data-tour="home-main"');
     expect(pickerHtml).toContain('data-tour="train-picker-list"');
-    expect(pickerHtml).toContain('data-tour="train-log-btn"');
     expect(liveActiveHtml).toContain('data-tour="live-active-ex"');
     expect(routineHtml).toContain('data-tour="routine-header"');
-    expect(routineHtml).toContain('data-tour="routine-exercises"');
     expect(planHtml).toContain('Ejercicios');
-    expect(planHtml).toContain('data-tour="plan-catalog-head"');
     expect(adherenceHtml).toContain('data-tour="analytics-main"');
     expect(adherenceHtml).toContain('+ Añadir sueño / pasos de este día');
     expect(adherenceHtml).toContain('Calendario y entrenos');
@@ -329,7 +292,6 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(volumeHtml).toContain('Series efectivas por músculo y semana');
     expect(volumeHtml).toContain('Sin datos de tendencia');
     expect(volumeHtml).not.toContain('<canvas');
-    expect(dataHtml).toContain('data-tour="data-import"');
     expect(settingsHtml).toContain('data-tour="settings-tour"');
     expect(settingsHtml).toContain('Ver tutorial');
   });
