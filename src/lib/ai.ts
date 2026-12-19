@@ -1,4 +1,4 @@
-import { AIError, getAI, getGenerativeModel, GoogleAIBackend, type AI } from 'firebase/ai';
+import { AIError, getAI, getGenerativeModel, GoogleAIBackend, Schema, ThinkingLevel, type AI } from 'firebase/ai';
 import type { AiResult, AiTone, CardioRow, DailyWellbeing, Measure, Settings } from '../types';
 import { currentPhase, effectiveMuscleCredits, musclesOf, type Analysis, type ExStats } from './analysis';
 import { app } from './firebase';
@@ -193,12 +193,9 @@ function formatExerciseEntry(e: ExStats, day: string, s: Settings, since56: stri
       .filter((x) => x.date >= since56)
       .map((x) => ({
         fecha: x.date,
-        series: x.sets.map(
-          (y) =>
-            `${y.w}kg x${y.r}` +
-            `${y.rir != null ? ` · RIR ${y.rir}` : ''}` +
-            `${y.restSec != null ? ` · ${y.restSec}s` : ''}`,
-        ),
+        series: x.sets
+          .map((y) => `${y.w}x${y.r}${y.rir != null ? ` r${y.rir}` : ''}${y.restSec != null ? ` ${y.restSec}s` : ''}`)
+          .join(', '),
         e1rm: x.e1rm,
         ...(x.avgHr ? { fc_media: x.avgHr } : {}),
         ...(x.maxHr ? { fc_max: x.maxHr } : {}),
@@ -209,7 +206,10 @@ function formatExerciseEntry(e: ExStats, day: string, s: Settings, since56: stri
   };
 }
 
-/** Resumen compacto: 8 semanas por ejercicio (con RIR, descanso y pulso), volumen semanal, tendencias y recuperación. */
+/**
+ * Resumen compacto: 8 semanas por ejercicio (con RIR, descanso y pulso), volumen semanal, tendencias y recuperación.
+ * Solo incluye datos agregados o no repetidos para mantener el prompt pequeño.
+ */
 export function buildPayload(
   a: Analysis,
   ms: Measure[],
@@ -243,18 +243,8 @@ export function buildPayload(
     fase: currentPhase(s)?.name ?? 'sin definir',
     perfil: s.profile,
     resumen_composicion: buildBodySummary(ms, since7, since28),
-    medidas_recientes: ms.slice(-5),
     ...(weeklyVolume ? { volumen_semanal: weeklyVolume } : {}),
     ejercicios: exercises,
-    sesiones_fuerza_recientes: a.sessions.slice(-15).map((x) => ({
-      fecha: x.date,
-      rutina: x.day ?? 'Otro',
-      series: x.sets,
-      ...(x.durMin ? { dur_min: x.durMin } : {}),
-      ...(x.avgHr ? { fc_media: x.avgHr } : {}),
-      ...(x.maxHr ? { fc_max: x.maxHr } : {}),
-      ...(x.kcal ? { kcal: x.kcal } : {}),
-    })),
     cardio_reciente: {
       resumen_8_sem: {
         sesiones: cardio56.length,
@@ -275,18 +265,6 @@ export function buildPayload(
     recuperacion_y_actividad: {
       ultimos_7_dias: summarizeWellbeingWindow(wellSorted.filter((w) => w.date >= since7)),
       ultimos_28_dias: summarizeWellbeingWindow(wellSorted.filter((w) => w.date >= since28)),
-      detalle_ultimos_14_dias: wellSorted.slice(-14).map((w) => ({
-        fecha: w.date,
-        ...(w.sleepMin ? { sueno_h: roundDec(w.sleepMin / 60, 1) } : {}),
-        ...(w.bedTime ? { acostarse: w.bedTime } : {}),
-        ...(w.wakeTime ? { despertarse: w.wakeTime } : {}),
-        ...(w.sleepScore ? { sueno_score: w.sleepScore } : {}),
-        ...(w.sleepEff ? { sueno_ef: w.sleepEff } : {}),
-        ...(w.steps ? { pasos: w.steps } : {}),
-        ...(w.rhr ? { fc_reposo: w.rhr } : {}),
-        ...(w.hrv ? { hrv: w.hrv } : {}),
-        ...(w.energyScore ? { vitalidad: w.energyScore } : {}),
-      })),
     },
   };
 }
@@ -358,41 +336,77 @@ const TONE_SPEC: Record<
   },
 };
 
-/** Construye el prompt JSON estructurado adaptado al nivel técnico solicitado. */
+/** Esquema de salida que Gemini debe respetar; `byExercise` va como lista porque el esquema no admite claves dinámicas. */
+const RESPONSE_SCHEMA = Schema.object({
+  properties: {
+    summary: Schema.string({ description: 'Resumen ejecutivo de 2 frases integrando fuerza, composición corporal y recuperación.' }),
+    overview: Schema.object({
+      properties: {
+        overallStatus: Schema.string({ description: 'Estado global en máx. 12 palabras.' }),
+        highlights: Schema.array({ items: Schema.string(), minItems: 3, maxItems: 3 }),
+        sections: Schema.array({
+          minItems: 4,
+          maxItems: 4,
+          items: Schema.object({
+            properties: {
+              title: Schema.string(),
+              verdict: Schema.enumString({ enum: ['good', 'warning', 'neutral'] }),
+              text: Schema.string(),
+            },
+            propertyOrdering: ['title', 'verdict', 'text'],
+          }),
+        }),
+      },
+      propertyOrdering: ['overallStatus', 'highlights', 'sections'],
+    }),
+    byExercise: Schema.array({
+      items: Schema.object({
+        properties: {
+          name: Schema.string({ description: 'Nombre exacto del ejercicio tal como aparece en los datos.' }),
+          status: Schema.string(),
+          prescription: Schema.string(),
+          biomech: Schema.string(),
+        },
+        optionalProperties: ['biomech'],
+        propertyOrdering: ['name', 'status', 'prescription', 'biomech'],
+      }),
+    }),
+  },
+  propertyOrdering: ['summary', 'overview', 'byExercise'],
+});
+
+const DATA_LEGEND: Record<AiTone, string> = {
+  simple:
+    'Formato de los datos: cada serie es "kg x repeticiones"; " rN" indica cuántas repeticiones quedaban en reserva y " Ns" los segundos de descanso. Usa estos datos para razonar, pero no menciones esas siglas ni los nombres de los campos en el texto.',
+  technical:
+    'Formato de los datos: cada serie es "kg x reps", con " rN" = RIR registrado y " Ns" = descanso en segundos; e1rm es la fuerza máxima estimada de la sesión.',
+};
+
+const VERDICT_CRITERIA =
+  '"verdict" de cada sección, según los datos de esa sección y la fase actual: ' +
+  '"good" si la métrica avanza hacia el objetivo de la fase o se mantiene en rango; ' +
+  '"warning" solo si hay un deterioro sostenido que los datos demuestren (varias semanas de estancamiento o caída, sueño o actividad claramente bajos, ritmo de peso fuera de rango), nunca por simple prudencia; ' +
+  '"neutral" si no hay tendencia clara o faltan datos.';
+
+/** Construye el prompt adaptado al nivel técnico; la estructura JSON la impone `RESPONSE_SCHEMA`. */
 export function buildPrompt(payload: unknown, tone: AiTone = 'technical'): string {
   const spec = TONE_SPEC[tone];
-  const sectionsJson = spec.titles
-    .map(
-      (title, i) =>
-        `      {\n        "title": "${title}",\n        "verdict": "good" | "warning" | "neutral",\n        "text": "${spec.sectionHints[i]}"\n      }`,
-    )
-    .join(',\n');
+  const sections = spec.titles.map((title, i) => `${i + 1}. "${title}": ${spec.sectionHints[i]}`).join('\n');
 
   return (
     `${spec.intro}\n\n` +
-    'Debes responder ÚNICAMENTE con un objeto JSON válido con la siguiente estructura:\n' +
-    '{\n' +
-    '  "summary": "Resumen ejecutivo directo de 2 frases integrando fuerza, composición corporal y recuperación.",\n' +
-    '  "overview": {\n' +
-    '    "overallStatus": "Frase corta de estado global (máx. 12 palabras)",\n' +
-    '    "highlights": [\n' +
-    '      "Dato concreto 1 sobre tu progresión o retención de fuerza",\n' +
-    '      "Dato concreto 2 sobre tendencia corporal, cintura o actividad diaria",\n' +
-    '      "Dato concreto 3 sobre descanso, sueño o ajuste prioritario"\n' +
-    '    ],\n' +
-    '    "sections": [\n' +
-    `${sectionsJson}\n` +
-    '    ]\n' +
-    '  },\n' +
-    '  "byExercise": {\n' +
-    '    "<nombre exacto del ejercicio>": {\n' +
-    `      "status": "${spec.exerciseHint.status}",\n` +
-    `      "prescription": "${spec.exerciseHint.prescription}",\n` +
-    `      "biomech": "${spec.exerciseHint.biomech}"\n` +
-    '    }\n' +
-    '  }\n' +
-    '}\n\n' +
-    `${spec.closing}\n\nDATOS DEL USUARIO:\n` +
+    'Responde con el JSON del esquema indicado. Contenido de cada campo:\n' +
+    '- "summary": resumen ejecutivo directo de 2 frases integrando fuerza, composición corporal y recuperación.\n' +
+    '- "overview.overallStatus": frase corta de estado global (máx. 12 palabras).\n' +
+    '- "overview.highlights": 3 datos concretos, en este orden: progresión o retención de fuerza; tendencia corporal, cintura o actividad diaria; descanso, sueño o ajuste prioritario.\n' +
+    '- "overview.sections": exactamente 4 secciones con estos títulos literales y en este orden:\n' +
+    `${sections}\n` +
+    `  ${VERDICT_CRITERIA}\n` +
+    '- "byExercise": una entrada por ejercicio de los datos, con "name" igual al nombre exacto.\n' +
+    `  "status": ${spec.exerciseHint.status}.\n` +
+    `  "prescription": ${spec.exerciseHint.prescription}\n` +
+    `  "biomech": ${spec.exerciseHint.biomech}\n\n` +
+    `${spec.closing}\n\n${DATA_LEGEND[tone]}\n\nDATOS DEL USUARIO:\n` +
     JSON.stringify(payload)
   );
 }
@@ -428,16 +442,16 @@ function parseAndValidateAiResponse(raw: string, tone: AiTone): AiResult {
     : [];
 
   const byExercise: AiResult['byExercise'] = {};
-  if (parsed.byExercise && typeof parsed.byExercise === 'object' && !Array.isArray(parsed.byExercise)) {
-    for (const [name, entry] of Object.entries(parsed.byExercise as Record<string, unknown>)) {
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
-      const rec = entry as Record<string, unknown>;
-      const status = typeof rec.status === 'string' ? rec.status.trim() : '';
-      const prescription = typeof rec.prescription === 'string' ? rec.prescription.trim() : '';
-      if (!status || !prescription) continue;
-      const biomech = typeof rec.biomech === 'string' ? rec.biomech.trim() : '';
-      byExercise[name] = { status, prescription, ...(biomech ? { biomech } : {}) };
-    }
+  const rawExercises = Array.isArray(parsed.byExercise) ? parsed.byExercise : [];
+  for (const entry of rawExercises) {
+    if (!entry || typeof entry !== 'object') continue;
+    const rec = entry as Record<string, unknown>;
+    const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+    const status = typeof rec.status === 'string' ? rec.status.trim() : '';
+    const prescription = typeof rec.prescription === 'string' ? rec.prescription.trim() : '';
+    if (!name || !status || !prescription) continue;
+    const biomech = typeof rec.biomech === 'string' ? rec.biomech.trim() : '';
+    byExercise[name] = { status, prescription, ...(biomech ? { biomech } : {}) };
   }
 
   return {
@@ -463,7 +477,11 @@ export async function generateAnalysisFromPayload(payload: Record<string, unknow
     try {
       const model = getGenerativeModel(ai, {
         model: modelName,
-        generationConfig: { responseMimeType: 'application/json' },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: RESPONSE_SCHEMA,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        },
       });
       const res = await withTimeout(
         (signal) => model.generateContent(prompt, { signal, timeout: AI_MODEL_TIMEOUT_MS }),

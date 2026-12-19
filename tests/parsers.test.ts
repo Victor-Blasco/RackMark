@@ -172,7 +172,7 @@ describe('frecuencia cardiaca, sueño, pasos, vitalidad e IA', () => {
     const payload = buildPayload(a, [], s, cardio, wellbeing);
 
     expect((payload.ejercicios as Record<string, { fc_media_historica?: number }>)['Jalones al pecho'].fc_media_historica).toBe(128);
-    expect(payload.sesiones_fuerza_recientes[0]).toMatchObject({ fc_media: 128, fc_max: 149, dur_min: 10, kcal: 96 });
+    expect(payload).not.toHaveProperty('sesiones_fuerza_recientes');
     expect(payload.cardio_reciente.resumen_8_sem).toMatchObject({ sesiones: 1, km_totales: 4.2, vo2_max_reciente: 48 });
     expect(payload.recuperacion_y_actividad.ultimos_7_dias).toMatchObject({ pasos_media: 9117, fc_reposo_media: 55, hrv_media_ms: 100 });
   });

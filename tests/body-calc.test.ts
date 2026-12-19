@@ -72,6 +72,8 @@ describe('ai tone & chart axis offset', () => {
     expect(simplePrompt).toContain('Peso y forma física');
     expect(simplePrompt).toContain('sin jerga ni siglas técnicas');
     expect(simplePrompt).not.toContain('Fatiga Sistémica');
+    expect(simplePrompt).not.toContain('RIR registrado');
+    expect(techPrompt).toContain('RIR registrado');
 
     expect(techPrompt).toContain('"summary"');
     expect(techPrompt).toContain('"byExercise"');
@@ -108,9 +110,9 @@ describe('ai tone & chart axis offset', () => {
     );
 
     expect(payload.volumen_semanal?.series_efectivas_semana.Pecho).toBeGreaterThan(0);
-    const bench = (payload.ejercicios as Record<string, { musculo?: string; sesiones: { series: string[] }[] }>)['Press de banca'];
+    const bench = (payload.ejercicios as Record<string, { musculo?: string; sesiones: { series: string }[] }>)['Press de banca'];
     expect(bench.musculo).toBe('Pecho');
-    expect(bench.sesiones[0].series[0]).toContain('· 120s');
+    expect(bench.sesiones[0].series).toBe('80x8 r2 120s, 80x8 120s');
     expect(payload.resumen_composicion).toMatchObject({
       peso_media_7d_kg: 79,
       cambio_cintura_cm: -1,
