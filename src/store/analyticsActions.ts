@@ -142,6 +142,12 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       deps.render();
     },
 
+    openVolumeDetail(muscle: string, weekStart: string) {
+      if (!muscle || !isValidIsoDate(weekStart)) return;
+      state().activeModal = { type: 'volumeDetail', muscle, weekStart };
+      deps.render();
+    },
+
     openSessionsFromVolume(weekIso?: string) {
       const S = state();
       const volRange = S.ranges?.volume ?? '3M';

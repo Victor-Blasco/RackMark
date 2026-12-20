@@ -1,6 +1,7 @@
 import { useAppStore } from '../../store/appStore';
 import { buildBodyViewModel } from '../../store/bodySelectors';
 import { buildSessionDetail } from '../../store/sessionDetailSelectors';
+import { buildVolumeDetail } from '../../store/volumeDetailSelectors';
 import { resolveActiveModal } from '../../store/types';
 import { routineNames, type State } from '../../ui/shared';
 import { AuthModal } from './AuthModal';
@@ -13,6 +14,7 @@ import { RoutineExerciseModal } from './RoutineExerciseModal';
 import { RoutineModal } from './RoutineModal';
 import { SessionDetailModal } from './SessionDetailModal';
 import { TourPromptModal } from './TourPromptModal';
+import { VolumeMuscleModal } from './VolumeMuscleModal';
 import { WellbeingModal } from './WellbeingModal';
 import { WizardModal } from './WizardModal';
 import { WorkoutSummaryModal } from './WorkoutSummaryModal';
@@ -97,6 +99,15 @@ export function ModalHost({ state: propState }: ModalHostProps) {
         <SessionDetailModal
           detail={buildSessionDetail(state, modal.sessionId)}
           onEditSession={(id, date, day) => void store.log.editHistorySession(id, date, day)}
+          onClose={store.closeModal}
+        />
+      );
+    case 'volumeDetail':
+      return (
+        <VolumeMuscleModal
+          detail={buildVolumeDetail(state, modal.muscle, modal.weekStart)}
+          onInspectSession={store.openSessionDetail}
+          onOpenWeekSessions={(weekStart) => store.analytics.openSessionsFromVolume(weekStart)}
           onClose={store.closeModal}
         />
       );

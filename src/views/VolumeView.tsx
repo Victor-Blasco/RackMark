@@ -151,7 +151,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           )}
         </div>
         <p class="text-xs text-gray-400">
-          Toca un músculo para ver su gráfica abajo · Toca una semana para abrir sus sesiones.
+          Toca un número para ver ejercicios y sesiones · Toca un músculo para su gráfica o una semana para abrir Constancia.
           {visibleWeeks.length > 5 && <span class="lg:hidden"> · Desliza para ver las {visibleWeeks.length} semanas.</span>}
         </p>
         <Collapsible id="volume-help" open={helpOpen} keepMounted>
@@ -212,14 +212,24 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                         const v = vm.vol.get(m)?.get(w) ?? 0;
                         const isCurrentWeek = w === vm.curWeek;
                         const mRange = volumeRangeForMuscle(m, vm.range);
+                        const statusSr = !isCurrentWeek && !mRange.isAccessory && v > 0 && v < mRange.min
+                          ? ' (bajo)'
+                          : v > mRange.max
+                            ? ' (alto)'
+                            : '';
                         return (
-                          <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-2.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, mRange.min, mRange.max, mRange.isAccessory)}`}>
-                            {v ? (
-                              <>
+                          <td key={w} class={`border-t border-gray-800 min-w-[3.5rem] sm:min-w-[3.75rem] px-1 py-0.5 tabular-nums font-bold whitespace-nowrap ${cellColor(v, isCurrentWeek, mRange.min, mRange.max, mRange.isAccessory)}`}>
+                            {v > 0 ? (
+                              <button
+                                type="button"
+                                aria-label={`${m}, semana del ${short(w)}: ${r1(v)} ${v === 1 ? 'serie efectiva' : 'series efectivas'}${statusSr}. Ver ejercicios y sesiones`}
+                                title={`Ver ejercicios y sesiones de ${m} (${short(w)})`}
+                                class="inline-flex min-h-[44px] sm:min-h-[34px] min-w-[44px] sm:min-w-[34px] w-full items-center justify-center rounded-lg px-2 py-1 tabular-nums font-bold underline decoration-dotted decoration-gray-400/60 underline-offset-4 transition-colors hover:bg-white/10 hover:decoration-solid active:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                                onClick={() => analytics.openVolumeDetail(m, w)}
+                              >
                                 {r1(v)}
-                                {!isCurrentWeek && !mRange.isAccessory && v < mRange.min && <span class="sr-only"> (bajo)</span>}
-                                {v > mRange.max && <span class="sr-only"> (alto)</span>}
-                              </>
+                                {statusSr && <span class="sr-only">{statusSr}</span>}
+                              </button>
                             ) : (
                               '·'
                             )}

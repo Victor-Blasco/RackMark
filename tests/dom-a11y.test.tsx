@@ -12,6 +12,7 @@ import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { OnboardingHome } from '../src/components/home/OnboardingHome';
 import { RoutineExerciseModal } from '../src/components/modals/RoutineExerciseModal';
+import { VolumeMuscleModal } from '../src/components/modals/VolumeMuscleModal';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
 import { AccountSyncSection } from '../src/components/settings/AccountSyncSection';
@@ -22,6 +23,9 @@ import { SetRow } from '../src/components/workout/SetRow';
 import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
 import type { ExStats } from '../src/lib/analysis';
 import { clearCustomAvatar, saveCustomAvatar } from '../src/lib/avatarStorage';
+import { AppStoreProvider, type AppStoreValue } from '../src/store/appStore';
+import { buildVolumeDetail } from '../src/store/volumeDetailSelectors';
+import { VolumeView } from '../src/views/VolumeView';
 import type { SetKind, SetRec } from '../src/types';
 import { makeTestState } from './helpers/makeState';
 
@@ -765,5 +769,88 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       expect(queryByRole('listbox', { name: 'Filtro temporal' })).toBeNull();
       expect(document.activeElement).toBe(trigger);
     });
+  });
+
+  it('VolumeView abre el desglose semanal al pulsar un número y VolumeMuscleModal enlaza sesiones, Constancia y Escape', async () => {
+    const state = makeTestState({
+      tab: 'volume',
+      ranges: { volume: 'Custom' },
+      customRanges: { volume: { from: '2026-11-23', to: '2026-11-29' } },
+      strength: [
+        {
+          id: 'vm-1',
+          sessionId: 'sess-vol-1',
+          ts: Date.parse('2026-11-24T10:00:00Z'),
+          date: '2026-11-24',
+          ref: 'name:Press de banca',
+          day: 'Push',
+          sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }],
+        },
+      ],
+    });
+    const openVolumeDetail = vi.fn();
+    const storeMock = {
+      state,
+      lastRoutine: 'Push',
+      lastAnalytics: 'volume',
+      unsynced: false,
+      swUpdatePending: false,
+      setTab: () => {},
+      cloudLogin: () => {},
+      enterDemoMode: () => {},
+      exitDemoMode: () => {},
+      resolveConfirm: () => {},
+      closeModal: () => {},
+      saveNoteModal: async () => {},
+      saveSessionNote: async () => {},
+      closeWorkoutSummary: () => {},
+      dismissSwUpdate: () => {},
+      reloadSwUpdate: () => {},
+      openFixedNote: () => {},
+      openSessionDetail: () => {},
+      live: {},
+      log: {},
+      plan: {},
+      wizard: {},
+      tour: {},
+      analytics: { openVolumeDetail, openSessionsFromVolume: () => {}, selectMuscle: () => {} },
+      dataSync: {},
+    } as unknown as AppStoreValue;
+
+    const { getByRole } = render(
+      <AppStoreProvider value={storeMock}>
+        <VolumeView state={state} />
+      </AppStoreProvider>,
+    );
+    fireEvent.click(getByRole('button', { name: /Pecho, semana del 23\/11: 2 series efectivas/ }));
+    expect(openVolumeDetail).toHaveBeenCalledWith('Pecho', '2026-11-23');
+    cleanup();
+
+    const detail = buildVolumeDetail(state, 'Pecho', '2026-11-23');
+    const onInspectSession = vi.fn();
+    const onOpenWeekSessions = vi.fn();
+    const onClose = vi.fn();
+    const modal = render(
+      <VolumeMuscleModal
+        detail={detail}
+        onInspectSession={onInspectSession}
+        onOpenWeekSessions={onOpenWeekSessions}
+        onClose={onClose}
+      />,
+    );
+
+    const dialog = modal.getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe('volumeDetailTitle');
+
+    fireEvent.click(modal.getByRole('button', { name: /Ver detalle de la sesión Push del 24\/11\/2026/ }));
+    expect(onInspectSession).toHaveBeenCalledWith('sess-vol-1');
+
+    fireEvent.click(modal.getByRole('button', { name: 'Ver semana en Constancia →' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenWeekSessions).toHaveBeenCalledWith('2026-11-23');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

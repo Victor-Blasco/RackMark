@@ -171,6 +171,7 @@ export type ActiveModal =
   | { type: 'measure'; date?: string }
   | { type: 'wellbeing'; date?: string }
   | { type: 'sessionDetail'; sessionId: string }
+  | { type: 'volumeDetail'; muscle: string; weekStart: string }
   | { type: 'tourPrompt' }
   | { type: 'workoutSummary'; summary: WorkoutSummary };
 

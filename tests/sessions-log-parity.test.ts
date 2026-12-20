@@ -4,13 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { ModalHost } from '../src/components/modals/ModalHost';
 import { SessionDetailModal } from '../src/components/modals/SessionDetailModal';
 import { ExerciseCardMenu } from '../src/components/workout/ExerciseCardMenu';
-import { analyze, loadTypeOf } from '../src/lib/analysis';
+import { analyze, loadTypeOf, weeklyVolume } from '../src/lib/analysis';
 import { sanitizeSettings } from '../src/lib/db';
 import { todayIso } from '../src/lib/seed';
 import { createAnalyticsActions } from '../src/store/analyticsActions';
 import { createLogWorkoutActions } from '../src/store/logActions';
 import { initLogDraft } from '../src/store/logSelectors';
 import { buildSessionDetail } from '../src/store/sessionDetailSelectors';
+import { buildVolumeDetail } from '../src/store/volumeDetailSelectors';
 import type { LogDraft, StrengthRow } from '../src/types';
 import type { State } from '../src/ui/shared';
 import { AdherenceView } from '../src/views/AdherenceView';
@@ -360,5 +361,131 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(adhHtml).toContain('Editar sueño y pasos del');
     expect(adhHtml).toContain('Sueño 7,5 h · 9100 pasos');
     expect(adhHtml).not.toContain('id="f-wellbeing"');
+  });
+
+  it('buildVolumeDetail iguala weeklyVolume y ModalHost/VolumeView exponen el desglose semanal por músculo', () => {
+    const rows: StrengthRow[] = [
+      {
+        id: 'v-1',
+        sessionId: 'sess-push',
+        ts: Date.parse('2026-11-23T10:00:00Z'),
+        date: '2026-11-23',
+        ref: 'name:Press de banca',
+        day: 'Push',
+        sets: [
+          { w: 40, r: 10, kind: 'W' },
+          { w: 80, r: 8 },
+          { w: 80, r: 8 },
+          { w: 60, r: 10, kind: 'D' },
+        ],
+      },
+      {
+        id: 'v-1-dup',
+        sessionId: 'sess-push',
+        ts: Date.parse('2026-11-23T10:05:00Z'),
+        date: '2026-11-23',
+        ref: 'name:Press de banca',
+        day: 'Push',
+        sets: [
+          { w: 80, r: 8 },
+          { w: 80, r: 8 },
+          { w: 60, r: 10, kind: 'D' },
+        ],
+      },
+      {
+        id: 'v-2',
+        sessionId: 'sess-free',
+        ts: Date.parse('2026-11-26T18:00:00Z'),
+        date: '2026-11-26',
+        ref: 'name:Extensión de tríceps en polea',
+        sets: [{ w: 30, r: 12 }, { w: 30, r: 12 }],
+      },
+      {
+        id: 'v-out',
+        sessionId: 'sess-prev-wk',
+        ts: Date.parse('2026-11-20T10:00:00Z'),
+        date: '2026-11-20',
+        ref: 'name:Press de banca',
+        day: 'Push',
+        sets: [{ w: 80, r: 8 }],
+      },
+    ];
+    const state = makeBaseState(rows);
+    state.ranges = { volume: 'Custom' };
+    state.customRanges = { volume: { from: '2026-11-23', to: '2026-11-27' } };
+
+    const matrix = weeklyVolume(rows, state.settings, '2026-11-23', '2026-11-27');
+    const detail = buildVolumeDetail(state, 'Tríceps', '2026-11-23');
+    expect(detail).not.toBeNull();
+    const rawTotal = matrix.get('Tríceps')?.get('2026-11-23') ?? 0;
+    expect(detail?.totalEffectiveSets).toBe(Math.round(rawTotal * 10) / 10);
+    // Press de banca (2,5 ef. × 0,5 = 1,25 -> 1,3 redondeado) + Extensión (2 ef. × 1 = 2)
+    expect(detail?.totalEffectiveSets).toBe(3.3);
+    expect(detail?.directSets).toBe(2);
+    expect(detail?.supportSets).toBe(1.3);
+    expect(detail?.clippedByRange).toBe(true);
+    expect(detail?.boundsLabel).toBe('23/11–27/11');
+    expect(detail?.sessions.map((s) => s.day)).toEqual(['Push', 'Push']);
+    expect(detail?.sessions[0]?.exercises[0]).toMatchObject({
+      name: 'Press de banca',
+      role: 'secondary',
+      factor: 0.5,
+      workSetsCount: 3,
+      rawEffectiveSets: 2.5,
+      effectiveSets: 1.3,
+    });
+    expect(detail?.sessions[1]?.exercises[0]).toMatchObject({
+      name: 'Extensión de tríceps en polea',
+      role: 'primary',
+      factor: 1,
+      workSetsCount: 2,
+      rawEffectiveSets: 2,
+      effectiveSets: 2,
+    });
+
+    const render = vi.fn();
+    const analytics = createAnalyticsActions({
+      getState: () => state,
+      persist: async () => {},
+      reload: async () => {},
+      render,
+      queueSync: vi.fn(),
+      toast: vi.fn(),
+      askConfirm: async () => true,
+    });
+    analytics.openVolumeDetail('', '2026-11-23');
+    analytics.openVolumeDetail('Tríceps', 'invalida');
+    expect(state.activeModal).toBeUndefined();
+    expect(render).not.toHaveBeenCalled();
+
+    analytics.openVolumeDetail('Tríceps', '2026-11-23');
+    expect(state.activeModal).toEqual({ type: 'volumeDetail', muscle: 'Tríceps', weekStart: '2026-11-23' });
+    expect(render).toHaveBeenCalledTimes(1);
+
+    const volHtml = renderToString(h(VolumeView, { state: { ...state, tab: 'volume' } }));
+    expect(volHtml).toContain('Ver ejercicios y sesiones de Tríceps (23/11)');
+    expect(volHtml).toContain('min-h-[44px]');
+    expect(volHtml).toContain('>·<');
+
+    const modalHtml = renderToString(h(ModalHost, { state }));
+    expect(modalHtml).toContain('id="volume-detail-modal"');
+    expect(modalHtml).toContain('Semana del 23/11 al 29/11');
+    expect(modalHtml).toContain('Filtro 23/11–27/11');
+    expect(modalHtml).toContain('Principal');
+    expect(modalHtml).toContain('Apoyo ×0,5');
+    expect(modalHtml).toContain('Ver semana en Constancia →');
+
+    // Sesión sin rutina asociada (day: null) se etiqueta como Entreno libre
+    const freeState = makeBaseState([rows[2]]);
+    freeState.settings = sanitizeSettings({ routines: {} });
+    freeState.analysis = analyze([rows[2]], freeState.settings);
+    freeState.ranges = { volume: 'Todo' };
+    freeState.activeModal = { type: 'volumeDetail', muscle: 'Tríceps', weekStart: '2026-11-23' };
+    const freeDetail = buildVolumeDetail(freeState, 'Tríceps', '2026-11-23');
+    expect(freeDetail?.sessions[0]?.day).toBe('Entreno libre');
+    expect(renderToString(h(ModalHost, { state: freeState }))).toContain('Entreno libre');
+
+    // Fecha de sesión fuera de la semana no rompe la agrupación ni los datos
+    expect(buildVolumeDetail(state, 'Pecho', 'fecha-mala')).toBeNull();
   });
 });
