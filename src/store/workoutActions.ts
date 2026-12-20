@@ -8,6 +8,7 @@ import { buildWorkoutSummary, persistCompletedSession } from './sessionPersisten
 import type { ConfirmModalOpts, ToastAction } from './types';
 import { createWorkoutPickerActions } from './workoutPickerActions';
 import { createWorkoutRestActions, finalizePendingRest } from './workoutRestActions';
+import { isLiveWorkoutInactive, resolveLiveEffectiveEndAt } from './workoutInactivity';
 import { initLiveWorkout } from './workoutSelectors';
 import { createWorkoutSetActions } from './workoutSetActions';
 
@@ -38,6 +39,68 @@ export type LiveWorkoutActions = ReturnType<typeof createLiveWorkoutActions>;
  */
 export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
   const getLive = () => deps.getState().liveWorkout;
+  let saveInFlight = false;
+  let manualSaveConfirmOpen = false;
+
+  const touchLive = (live?: LiveWorkout): LiveWorkout | undefined =>
+    live ? { ...live, lastActivityAt: Date.now() } : undefined;
+  const saveActivityOnly = (live?: LiveWorkout) => deps.saveLiveOnly(touchLive(live));
+  const commitActivity = (live?: LiveWorkout) => deps.commitLive(touchLive(live));
+
+  const persistLiveSession = async (curLive: LiveWorkout, endedAt: number, autoClosed: boolean): Promise<boolean> => {
+    const latestState = deps.getState();
+    const validEx = curLive.exercises.filter((e) => e.sets.some(isCompletedSet));
+    const totalDurMin = Math.max(1, Math.round((endedAt - curLive.startedAt) / 60000));
+    const perExDur = validEx.length > 0 ? Math.max(0.2, Math.round((totalDurMin / validEx.length) * 10) / 10) : undefined;
+    const baseSid = manualSessionId(curLive.date, curLive.day);
+    const hasCollision = latestState.strength.some((r) => r.sessionId === baseSid);
+    const sessionId = hasCollision
+      ? `${baseSid}-${Math.floor(curLive.startedAt / 1000).toString(36)}`
+      : baseSid;
+
+    const saved = await persistCompletedSession(
+      latestState,
+      {
+        sessionId,
+        day: curLive.day,
+        date: curLive.date,
+        exercises: curLive.exercises,
+        defaultDurPerEx: perExDur,
+        tsBase: curLive.startedAt,
+      },
+      deps.toast,
+    );
+    if (!saved) return false;
+
+    const summary = buildWorkoutSummary(latestState, curLive, saved, sessionId, endedAt);
+    deps.commitLive(undefined);
+    await deps.reload();
+    deps.queueSync();
+
+    const mode = curLive.day === 'Libre' ? 'free' : 'live';
+    const isFirst = latestState.demoMode ? false : consumeIsFirstWorkout();
+    const demo = Boolean(latestState.demoMode);
+
+    if (!autoClosed) {
+      if (curLive.day !== 'Libre') {
+        deps.setTab(curLive.day);
+      }
+      deps.showSummary(summary);
+      trackEvent('workout_completed', { mode, is_first: isFirst, demo });
+      return true;
+    }
+
+    trackEvent('workout_completed', { mode, is_first: isFirst, demo, auto_closed: true });
+    const afterState = deps.getState();
+    const msg = 'Entreno guardado automáticamente tras 1 h de inactividad.';
+    if (afterState.tab === 'workout' && !afterState.activeModal) {
+      deps.showSummary(summary);
+      deps.toast(msg);
+    } else {
+      deps.toast(msg, { label: 'Ver resumen', onAction: () => deps.showSummary(summary) });
+    }
+    return true;
+  };
 
   const selectExercise = (idx: number) => {
     const live = getLive();
@@ -60,8 +123,8 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
   };
 
   return {
-    ...createWorkoutRestActions(getLive, deps.commitLive),
-    ...createWorkoutSetActions(getLive, deps.saveLiveOnly, deps.commitLive, deps.toast, getExRestSec, deps.scrollToTop),
+    ...createWorkoutRestActions(getLive, commitActivity),
+    ...createWorkoutSetActions(getLive, saveActivityOnly, commitActivity, deps.toast, getExRestSec, deps.scrollToTop),
     ...createWorkoutPickerActions(deps.getState, getLive, deps.commitLive, deps.toast, deps.askConfirm),
     selectExercise,
 
@@ -91,6 +154,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
     },
 
     async save() {
+      if (saveInFlight) return;
       const state = deps.getState();
       const live = state.liveWorkout;
       if (!live) return;
@@ -99,52 +163,57 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       const totalSets = live.exercises.reduce((acc, e) => acc + e.sets.length, 0);
       if (doneSets > 0 && doneSets < totalSets) {
         const pending = totalSets - doneSets;
-        const confirmed = await deps.askConfirm({
-          title: 'Terminar entrenamiento',
-          message: `Has completado ${doneSets} de ${totalSets} series (${pending === 1 ? 'queda 1 sin marcar' : `quedan ${pending} sin marcar`}). ¿Guardar el entreno igualmente?`,
-          confirmLabel: 'Guardar entreno',
-        });
+        manualSaveConfirmOpen = true;
+        let confirmed = false;
+        try {
+          confirmed = await deps.askConfirm({
+            title: 'Terminar entrenamiento',
+            message: `Has completado ${doneSets} de ${totalSets} series (${pending === 1 ? 'queda 1 sin marcar' : `quedan ${pending} sin marcar`}). ¿Guardar el entreno igualmente?`,
+            confirmLabel: 'Guardar entreno',
+          });
+        } finally {
+          manualSaveConfirmOpen = false;
+        }
         if (!confirmed) return;
       }
 
-      const latestState = deps.getState();
-      const curLive = finalizePendingRest(latestState.liveWorkout ?? live);
-      const validEx = curLive.exercises.filter((e) => e.sets.some(isCompletedSet));
-      const totalDurMin = Math.max(1, Math.round((Date.now() - curLive.startedAt) / 60000));
-      const perExDur = validEx.length > 0 ? Math.max(0.2, Math.round((totalDurMin / validEx.length) * 10) / 10) : undefined;
-      const baseSid = manualSessionId(curLive.date, curLive.day);
-      const hasCollision = latestState.strength.some((r) => r.sessionId === baseSid);
-      const sessionId = hasCollision
-        ? `${baseSid}-${Math.floor(curLive.startedAt / 1000).toString(36)}`
-        : baseSid;
-
-      const saved = await persistCompletedSession(
-        latestState,
-        {
-          sessionId,
-          day: curLive.day,
-          date: curLive.date,
-          exercises: curLive.exercises,
-          defaultDurPerEx: perExDur,
-          tsBase: curLive.startedAt,
-        },
-        deps.toast,
-      );
-      if (!saved) return;
-
-      const summary = buildWorkoutSummary(latestState, curLive, saved, sessionId);
-      deps.commitLive(undefined);
-      await deps.reload();
-      if (curLive.day !== 'Libre') {
-        deps.setTab(curLive.day);
+      saveInFlight = true;
+      try {
+        const latestState = deps.getState();
+        const curLive = finalizePendingRest(latestState.liveWorkout ?? live);
+        await persistLiveSession(curLive, Date.now(), false);
+      } finally {
+        saveInFlight = false;
       }
-      deps.showSummary(summary);
-      deps.queueSync();
-      trackEvent('workout_completed', {
-        mode: curLive.day === 'Libre' ? 'free' : 'live',
-        is_first: latestState.demoMode ? false : consumeIsFirstWorkout(),
-        demo: Boolean(latestState.demoMode),
-      });
+    },
+
+    async closeIfInactive(now = Date.now()): Promise<'saved' | 'discarded' | 'none'> {
+      if (saveInFlight || manualSaveConfirmOpen) return 'none';
+      const state = deps.getState();
+      if (state.tour) return 'none';
+      const live = state.liveWorkout;
+      if (!live || !isLiveWorkoutInactive(live, now)) return 'none';
+
+      const doneSets = live.exercises.reduce((acc, e) => acc + e.sets.filter(isCompletedSet).length, 0);
+      if (doneSets === 0) {
+        deps.commitLive(undefined);
+        trackEvent('live_abandoned', { sets_bucket: setsCountBucket(0), reason: 'inactivity' });
+        deps.toast('Entreno sin series cerrado tras 1 h de inactividad.');
+        return 'discarded';
+      }
+
+      saveInFlight = true;
+      try {
+        const endedAt = resolveLiveEffectiveEndAt(live, now);
+        const restEndAt = live.restPausedRemSec == null && live.restUntil != null && Number.isFinite(live.restUntil)
+          ? Math.min(now, live.restUntil)
+          : endedAt;
+        const curLive = finalizePendingRest(live, restEndAt);
+        const saved = await persistLiveSession(curLive, endedAt, true);
+        return saved ? 'saved' : 'none';
+      } finally {
+        saveInFlight = false;
+      }
     },
 
     prevExercise() {

@@ -14,9 +14,17 @@ import { createCatalogMapActions } from '../src/store/catalogMapActions';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { initLogDraft } from '../src/store/logSelectors';
 import { createLiveWorkoutActions } from '../src/store/workoutActions';
+import {
+  createLiveInactivityMonitor,
+  LIVE_INACTIVITY_TIMEOUT_MS,
+  resolveLiveAutoCloseAt,
+  resolveLiveEffectiveEndAt,
+  resolveLiveLastActivityAt,
+} from '../src/store/workoutInactivity';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import type { LiveWorkout, LogDraft, StrengthRow } from '../src/types';
+import type { ToastAction } from '../src/store/types';
 import type { WorkoutSummary } from '../src/ui/shared';
 import { makeTestState } from './helpers/makeState';
 
@@ -382,5 +390,341 @@ describe('workout & log persistence flows', () => {
     expect(stepAfterDrop.advanced).toBe(true);
     expect(stepAfterDrop.nextLive.curIdx).toBe(1);
     expect(toasts.at(-1)).toContain('Superserie');
+  });
+});
+
+describe('live workout inactivity auto-close', () => {
+  beforeEach(async () => {
+    stubLocalStorage();
+    await wipeAll();
+    clearSyncMeta();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('resuelve cierre y fin efectivo con/sin descanso activo, en pausa y borradores antiguos sin lastActivityAt', () => {
+    const start = Date.UTC(2026, 10, 26, 10, 0, 0);
+    const act = start + 25 * 60_000;
+
+    // Sin descanso activo: cierra a lastActivityAt + 60 min
+    const noRest: LiveWorkout = {
+      date: '2026-11-26',
+      day: 'Push',
+      startedAt: start,
+      lastActivityAt: act,
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Press de banca', note: '', done: true, sets: [{ w: 80, r: 8, done: true }] }],
+    };
+    expect(resolveLiveAutoCloseAt(noRest)).toBe(act + LIVE_INACTIVITY_TIMEOUT_MS);
+    expect(resolveLiveEffectiveEndAt(noRest, act + LIVE_INACTIVITY_TIMEOUT_MS + 30_000)).toBe(act);
+
+    // Con descanso corriendo (no pausado): la hora cuenta desde restUntil
+    const restUntil = act + 120_000;
+    const withRunningRest: LiveWorkout = {
+      ...noRest,
+      restStartedAt: act,
+      restUntil,
+    };
+    expect(resolveLiveAutoCloseAt(withRunningRest)).toBe(restUntil + LIVE_INACTIVITY_TIMEOUT_MS);
+    expect(resolveLiveEffectiveEndAt(withRunningRest, restUntil + LIVE_INACTIVITY_TIMEOUT_MS + 10_000)).toBe(restUntil);
+
+    // Con descanso en pausa: cuenta desde lastActivityAt
+    const withPausedRest: LiveWorkout = {
+      ...noRest,
+      restStartedAt: act - 10_000,
+      restUntil: act + 600_000,
+      restPausedRemSec: 60,
+    };
+    expect(resolveLiveAutoCloseAt(withPausedRest)).toBe(act + LIVE_INACTIVITY_TIMEOUT_MS);
+    expect(resolveLiveEffectiveEndAt(withPausedRest, act + LIVE_INACTIVITY_TIMEOUT_MS)).toBe(act);
+
+    // Retrocompatibilidad sin lastActivityAt: usa el máximo ex.meta.ts o startedAt
+    const legacyMetaTs = start + 18 * 60_000;
+    const legacyWithMeta: LiveWorkout = {
+      date: '2026-11-26',
+      day: 'Push',
+      startedAt: start,
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [
+        { name: 'Press de banca', note: '', done: true, meta: { ts: legacyMetaTs }, sets: [{ w: 80, r: 8, done: true }] },
+      ],
+    };
+    expect(resolveLiveLastActivityAt(legacyWithMeta)).toBe(legacyMetaTs);
+    expect(resolveLiveAutoCloseAt(legacyWithMeta)).toBe(legacyMetaTs + LIVE_INACTIVITY_TIMEOUT_MS);
+
+    const legacyEmpty: LiveWorkout = {
+      ...legacyWithMeta,
+      exercises: [{ name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] }],
+    };
+    expect(resolveLiveLastActivityAt(legacyEmpty)).toBe(start);
+  });
+
+  it('actualiza lastActivityAt en acciones de serie, descanso y pickExercise pero no en clearPrevBanner ni toggleMenu', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t0 = Date.UTC(2026, 10, 26, 10, 0, 0);
+    vi.setSystemTime(t0);
+
+    let state = makeTestState({
+      liveWorkout: {
+        date: '2026-11-26',
+        day: 'Push',
+        startedAt: t0,
+        lastActivityAt: t0,
+        curIdx: 0,
+        targetRestSec: 90,
+        lastCompletedExIdx: 0,
+        exercises: [
+          { name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] },
+        ],
+      },
+    });
+    const actions = createLiveWorkoutActions({
+      getState: () => state,
+      saveLiveOnly: (next) => { state = { ...state, liveWorkout: next }; },
+      commitLive: (next) => { state = { ...state, liveWorkout: next }; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      openNoteModal: () => {},
+      showSummary: () => {},
+    });
+
+    vi.setSystemTime(t0 + 60_000);
+    actions.clearPrevBanner();
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0);
+
+    vi.setSystemTime(t0 + 120_000);
+    actions.toggleMenu();
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0);
+
+    vi.setSystemTime(t0 + 180_000);
+    actions.updateWeight(0, 0, '82.5', false);
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 180_000);
+
+    vi.setSystemTime(t0 + 240_000);
+    actions.updateReps(0, 0, '10', false);
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 240_000);
+
+    vi.setSystemTime(t0 + 300_000);
+    actions.toggleSet(0, 0);
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 300_000);
+
+    vi.setSystemTime(t0 + 360_000);
+    actions.startRest(90);
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 360_000);
+
+    vi.setSystemTime(t0 + 420_000);
+    actions.adjustRest(15);
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 420_000);
+
+    vi.setSystemTime(t0 + 440_000);
+    actions.togglePauseRest();
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 440_000);
+
+    vi.setSystemTime(t0 + 540_000);
+    actions.stopRest();
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 540_000);
+
+    vi.setSystemTime(t0 + 600_000);
+    actions.openPicker('add');
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 540_000);
+
+    vi.setSystemTime(t0 + 660_000);
+    await actions.pickExercise('Press inclinado');
+    expect(state.liveWorkout?.lastActivityAt).toBe(t0 + 660_000);
+  });
+
+  it('closeIfInactive no cierra antes de 1 h, guarda recortando durMin/restSec sin confirmar y avisa según pestaña', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.UTC(2026, 10, 26, 10, 0, 0);
+    const lastSetAt = start + 28 * 60_000;
+    const restUntil = lastSetAt + 2 * 60_000; // Fin efectivo: 30 min exactos
+    vi.setSystemTime(start);
+
+    const makeHarness = (tab: string) => {
+      const toasts: Array<{ msg: string; action?: ToastAction }> = [];
+      const summaries: WorkoutSummary[] = [];
+      let syncCount = 0;
+      let confirmCount = 0;
+      let state = makeTestState({
+        tab,
+        liveWorkout: {
+          date: '2026-11-26',
+          day: 'Push',
+          startedAt: start,
+          lastActivityAt: lastSetAt,
+          curIdx: 0,
+          targetRestSec: 90,
+          restStartedAt: lastSetAt,
+          restUntil,
+          restRef: { ei: 0, si: 0 },
+          exercises: [
+            {
+              name: 'Press de banca',
+              note: '',
+              done: true,
+              meta: { ts: lastSetAt },
+              sets: [
+                { w: 80, r: 8, done: true },
+                { w: 80, r: 8, done: false },
+              ],
+            },
+          ],
+        },
+      });
+      const actions = createLiveWorkoutActions({
+        getState: () => state,
+        saveLiveOnly: (next) => { state = { ...state, liveWorkout: next }; },
+        commitLive: (next) => { state = { ...state, liveWorkout: next }; },
+        reload: async () => {
+          const rows = await getAll<StrengthRow>('strength');
+          state = { ...state, strength: rows, analysis: analyze(rows, state.settings) };
+        },
+        setTab: (t) => { state = { ...state, tab: t }; },
+        queueSync: () => { syncCount++; },
+        toast: (msg, action) => { toasts.push({ msg, action }); },
+        askConfirm: async () => { confirmCount++; return false; },
+        openNoteModal: () => {},
+        showSummary: (s) => { summaries.push(s); },
+      });
+      return {
+        getState: () => state,
+        setTour: (active: boolean) => {
+          state = { ...state, tour: active ? { stepIdx: 0, returnTab: 'home' } : undefined };
+        },
+        actions,
+        toasts,
+        summaries,
+        getSyncCount: () => syncCount,
+        getConfirmCount: () => confirmCount,
+      };
+    };
+
+    // Caso 1: en otra pestaña ('home')
+    const otherTab = makeHarness('home');
+    expect(await otherTab.actions.closeIfInactive(restUntil + LIVE_INACTIVITY_TIMEOUT_MS - 1)).toBe('none');
+    expect(otherTab.getState().liveWorkout).toBeDefined();
+
+    // Durante tour activo tampoco debe cerrar
+    otherTab.setTour(true);
+    expect(await otherTab.actions.closeIfInactive(restUntil + LIVE_INACTIVITY_TIMEOUT_MS + 120_000)).toBe('none');
+    otherTab.setTour(false);
+
+    const expiredAt = restUntil + LIVE_INACTIVITY_TIMEOUT_MS + 30 * 60_000;
+    expect(await otherTab.actions.closeIfInactive(expiredAt)).toBe('saved');
+
+    const rows = await getAll<StrengthRow>('strength');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].durMin).toBe(30);
+    expect(rows[0].sets).toEqual([{ w: 80, r: 8, restSec: 120 }]);
+    expect(otherTab.getState().liveWorkout).toBeUndefined();
+    expect(otherTab.getConfirmCount()).toBe(0);
+    expect(otherTab.getSyncCount()).toBe(1);
+    expect(otherTab.summaries).toHaveLength(0);
+    expect(otherTab.toasts.at(-1)?.action?.label).toBe('Ver resumen');
+    otherTab.toasts.at(-1)?.action?.onAction();
+    expect(otherTab.summaries[0]?.durationMin).toBe(30);
+
+    // Caso 2: estando en 'workout' sin modal abierto, abre resumen directamente
+    await wipeAll();
+    const onWorkout = makeHarness('workout');
+    expect(await onWorkout.actions.closeIfInactive(expiredAt)).toBe('saved');
+    expect(onWorkout.summaries).toHaveLength(1);
+    expect(onWorkout.summaries[0]?.durationMin).toBe(30);
+    expect(onWorkout.toasts.at(-1)?.action).toBeUndefined();
+  });
+
+  it('closeIfInactive descarta borradores sin series completadas sin escribir en IndexedDB', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.UTC(2026, 10, 26, 10, 0, 0);
+    const toasts: string[] = [];
+    let state = makeTestState({
+      liveWorkout: {
+        date: '2026-11-26',
+        day: 'Push',
+        startedAt: start,
+        lastActivityAt: start,
+        curIdx: 0,
+        targetRestSec: 90,
+        exercises: [{ name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] }],
+      },
+    });
+    const actions = createLiveWorkoutActions({
+      getState: () => state,
+      saveLiveOnly: (next) => { state = { ...state, liveWorkout: next }; },
+      commitLive: (next) => { state = { ...state, liveWorkout: next }; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: (msg) => { toasts.push(msg); },
+      askConfirm: async () => true,
+      openNoteModal: () => {},
+      showSummary: () => {},
+    });
+
+    expect(await actions.closeIfInactive(start + LIVE_INACTIVITY_TIMEOUT_MS)).toBe('discarded');
+    expect(state.liveWorkout).toBeUndefined();
+    expect(await getAll<StrengthRow>('strength')).toEqual([]);
+    expect(toasts.at(-1)).toContain('1 h de inactividad');
+  });
+
+  it('createLiveInactivityMonitor programa a 1 h, reprograma al actualizar lastActivityAt y dispara checkNow tras suspensión', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const t0 = Date.UTC(2026, 10, 26, 10, 0, 0);
+    vi.setSystemTime(t0);
+
+    let live: LiveWorkout | undefined = {
+      date: '2026-11-26',
+      day: 'Push',
+      startedAt: t0,
+      lastActivityAt: t0,
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] }],
+    };
+    const onExpire = vi.fn(() => { live = undefined; });
+    const monitor = createLiveInactivityMonitor({ getLive: () => live, onExpire });
+
+    monitor.sync();
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(onExpire).not.toHaveBeenCalled();
+
+    // Simulamos saveLiveOnly sin re-render: actualiza lastActivityAt y llama sync()
+    live = { ...live, lastActivityAt: Date.now() };
+    monitor.sync();
+
+    vi.advanceTimersByTime(31 * 60_000);
+    expect(onExpire).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(29 * 60_000 + 100);
+    await Promise.resolve();
+    expect(onExpire).toHaveBeenCalledTimes(1);
+
+    // Salto de reloj en suspensión (+3 h): checkNow() dispara inmediatamente
+    const t2 = Date.UTC(2026, 10, 26, 15, 0, 0);
+    vi.setSystemTime(t2);
+    live = {
+      date: '2026-11-26',
+      day: 'Push',
+      startedAt: t2,
+      lastActivityAt: t2,
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] }],
+    };
+    monitor.sync();
+    vi.setSystemTime(t2 + 3 * LIVE_INACTIVITY_TIMEOUT_MS);
+    monitor.checkNow();
+    await Promise.resolve();
+    expect(onExpire).toHaveBeenCalledTimes(2);
+
+    monitor.dispose();
   });
 });

@@ -106,9 +106,10 @@ export function buildWorkoutSummary(
   live: LiveWorkout,
   savedExercises: number,
   sessionId?: string,
+  endedAt = Date.now(),
 ): WorkoutSummary {
   const validEx = live.exercises.filter((e) => e.sets.some(isCompletedSet));
-  const durationMin = Math.max(1, Math.round((Date.now() - live.startedAt) / 60000));
+  const durationMin = Math.max(1, Math.round((endedAt - live.startedAt) / 60000));
   const bw = latestBodyWeight(state.measures);
   let sets = 0;
   let tonnageKg = 0;

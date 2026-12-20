@@ -37,10 +37,12 @@ export function initLiveWorkout(state: State, day: DayName | 'Libre'): LiveWorko
         sets: defaultSetsForEx(state, r.name, r.sets, r.reps, false, r),
         note: '',
       }));
+  const now = Date.now();
   return {
     date: todayIso(),
     day,
-    startedAt: Date.now(),
+    startedAt: now,
+    lastActivityAt: now,
     curIdx: 0,
     exercises,
     targetRestSec: state.liveWorkout?.targetRestSec ?? 90,

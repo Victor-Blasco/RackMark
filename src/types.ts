@@ -53,6 +53,7 @@ export interface LiveWorkout {
   date: string;
   day: DayName | 'Libre';
   startedAt: number;
+  lastActivityAt?: number;
   curIdx: number;
   exercises: LogExDraft[];
   targetRestSec: number;

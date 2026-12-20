@@ -7,13 +7,13 @@ import type { LiveWorkout } from '../types';
  * @param live - Sesión en vivo actual.
  * @returns Nueva referencia de `LiveWorkout` sin temporizador pendiente.
  */
-export function finalizePendingRest(live: LiveWorkout): LiveWorkout {
+export function finalizePendingRest(live: LiveWorkout, now = Date.now()): LiveWorkout {
   const { restStartedAt, restUntil: _until, restPausedRemSec: _paused, restRef, ...restClean } = live;
   if (restStartedAt == null) {
     return restClean;
   }
 
-  const elapsedSec = Math.min(1800, Math.max(1, Math.round((Date.now() - restStartedAt) / 1000)));
+  const elapsedSec = Math.min(1800, Math.max(1, Math.round((now - restStartedAt) / 1000)));
   if (!restRef) {
     return restClean;
   }

@@ -59,6 +59,7 @@ export function createWorkoutPickerActions(
       if (!a || !b || !nextExercises) return;
       commitLive({
         ...live,
+        lastActivityAt: Date.now(),
         exercises: nextExercises,
         exMenuOpen: undefined,
         pickerMode: undefined,
@@ -74,6 +75,7 @@ export function createWorkoutPickerActions(
       if (!nextExercises) return;
       commitLive({
         ...live,
+        lastActivityAt: Date.now(),
         exercises: nextExercises,
         exMenuOpen: undefined,
       });
@@ -172,6 +174,7 @@ export function createWorkoutPickerActions(
 
       commitLive({
         ...latestLive,
+        lastActivityAt: Date.now(),
         exercises: nextExercises,
         curIdx: nextIdx,
         restRef: nextRestRef,

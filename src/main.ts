@@ -25,6 +25,7 @@ import { markTourSeen } from './store/tourSteps';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
+import { createLiveInactivityMonitor, type LiveInactivityMonitor } from './store/workoutInactivity';
 import { createWorkoutLaunchActions } from './store/workoutLaunchActions';
 import type { CardioRow, DailyWellbeing, DayName, LiveWorkout, LoadType, LogDraft, Measure, StrengthRow } from './types';
 import { initKeyboardNav } from './ui/keyboardNav';
@@ -79,6 +80,7 @@ const saveLiveSafe = (w?: LiveWorkout) => {
 };
 let lastRoutine: DayName = 'Push';
 let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
+let liveInactivityMonitor: LiveInactivityMonitor | undefined;
 const root = document.getElementById('app')!;
 initThemeListener(() => S.settings?.theme ?? 'system', () => render());
 
@@ -197,6 +199,7 @@ function toast(msg: string, action?: ToastAction) {
 
 function renderChrome() {
   renderPreact(h(RootShell, null), root);
+  liveInactivityMonitor?.sync();
 }
 
 function render() {
@@ -293,6 +296,7 @@ const workoutLaunch = createWorkoutLaunchActions({
   saveLive: (live) => {
     saveLiveSafe(live);
     syncNativeRestTimer(live, S.settings, chartAccentColor());
+    liveInactivityMonitor?.sync();
   },
   askConfirm,
   scrollToTop,
@@ -338,12 +342,14 @@ const liveActions = createLiveWorkoutActions({
   saveLiveOnly: (live) => {
     S.liveWorkout = live;
     saveLiveSafe(live);
+    liveInactivityMonitor?.sync();
   },
   commitLive: (live) => {
     S.liveWorkout = live;
     saveLiveSafe(live);
     syncNativeRestTimer(live, S.settings, chartAccentColor());
     renderChrome();
+    liveInactivityMonitor?.sync();
   },
   reload,
   setTab: (tab) => {
@@ -360,6 +366,12 @@ const liveActions = createLiveWorkoutActions({
     render();
   },
   scrollToTop,
+});
+
+liveInactivityMonitor = createLiveInactivityMonitor({
+  getLive: () => S.liveWorkout,
+  isSuspended: () => Boolean(S.tour),
+  onExpire: () => liveActions.closeIfInactive(),
 });
 
 const wizardActions = createWizardActions({
@@ -585,6 +597,11 @@ window.addEventListener('online', () => {
   if (!S.demoMode) void syncCtrl.runSync(false, { ignoreBackoff: true });
 });
 window.addEventListener('offline', () => renderChrome());
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) liveInactivityMonitor?.checkNow();
+});
+window.addEventListener('focus', () => liveInactivityMonitor?.checkNow());
+window.addEventListener('pageshow', () => liveInactivityMonitor?.checkNow());
 
 initSortableLists(root, async (scope, from, to) => {
   try {
@@ -622,6 +639,7 @@ if (isDemoUrl()) {
       S.lastSync = syncCtrl.getLastSyncAt();
       render();
       syncNativeRestTimer(S.liveWorkout, S.settings, chartAccentColor());
+      liveInactivityMonitor?.checkNow();
       subscribeNativeRestTimerActions((ev) => {
         if (S.demoMode) return;
         markNativeRestTimerFromAction(ev, S.liveWorkout, S.settings, chartAccentColor());
