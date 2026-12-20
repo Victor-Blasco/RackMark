@@ -474,19 +474,22 @@ html[data-theme='light'] .text-blue-100 {
 .wizard-step-prev { animation: wizardStepPrev 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .wizard-bar-fill { transform-origin: left; animation: wizardBarFill 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-/* Compactado de cabecera doble y barra inferior móvil al hacer scroll */
-.mobile-header-top {
-  display: grid;
-  grid-template-rows: 1fr;
+/* Compactado de cabecera doble y barra inferior móvil al hacer scroll (solo transform/opacity, sin alterar scrollHeight) */
+.mobile-header-fixed {
+  transform: translateY(0);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.mobile-header-fixed[data-collapsed='true'] {
+  transform: translateY(calc(-1 * var(--mhdr-top-h, 50px)));
+}
+.mobile-header-top-fade {
   opacity: 1;
-  transition: grid-template-rows 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+  transition: opacity 150ms ease;
 }
-.mobile-header-top[data-collapsed='true'] {
-  grid-template-rows: 0fr;
+.mobile-header-fixed[data-collapsed='true'] .mobile-header-top-fade {
   opacity: 0;
-}
-.mobile-header-top > div {
-  overflow: hidden;
+  pointer-events: none;
 }
 
 .bnav-label {

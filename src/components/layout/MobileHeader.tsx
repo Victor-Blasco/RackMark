@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import {
   ANALYTICS_IDS,
@@ -75,8 +76,28 @@ export function MobileHeader({
   const subLabel = inAnalyticsBar ? 'Vistas de análisis' : 'Cuenta y datos';
   const hasSubBar = inRoutineBar || Boolean(subTabs);
   const hidePromotedTitle = !hasSubBar && collapsibleTitle && !titlePromoted;
+  const headerRef = useRef<HTMLElement>(null);
+  const topRowRef = useRef<HTMLDivElement>(null);
+  const [headerDims, setHeaderDims] = useState<{ total: number; top: number }>({ total: 0, top: 0 });
+
+  useLayoutEffect(() => {
+    if (!hasSubBar || !headerRef.current || !topRowRef.current) return;
+    const measure = () => {
+      if (!headerRef.current || !topRowRef.current) return;
+      const total = headerRef.current.offsetHeight;
+      const top = topRowRef.current.offsetHeight;
+      setHeaderDims((prev) => (prev.total === total && prev.top === top ? prev : { total, top }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(headerRef.current);
+    ro.observe(topRowRef.current);
+    return () => ro.disconnect();
+  }, [hasSubBar, state.authReady, Boolean(state.user)]);
+
   const headerTopRow = (
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
+    <div ref={topRowRef} class={`mx-auto flex max-w-6xl items-center justify-between gap-2.5 ${hasSubBar ? 'pb-1.5' : ''}`}>
       <div class="flex min-w-0 items-center gap-2.5">
         <AppLogo className="h-8 w-8 shrink-0" />
         <div
@@ -113,18 +134,30 @@ export function MobileHeader({
     </div>
   );
 
-  return (
-    <header
-      class={`sticky top-0 z-30 border-b border-borderDark bg-navDark px-4 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden ${hasSubBar ? 'pb-0' : 'pb-2'}`}
-    >
-      {hasSubBar ? (
-        <div class="mobile-header-top" data-collapsed={compact ? 'true' : 'false'}>
-          <div>{headerTopRow}</div>
-        </div>
-      ) : headerTopRow}
+  const fixedHeaderStyle = headerDims.top
+    ? ({ '--mhdr-top-h': `${headerDims.top}px` } as Record<string, string>)
+    : undefined;
 
-      {inRoutineBar && (
-        <div class={`-mx-4 flex items-center px-2 transition-[margin] duration-200 motion-reduce:transition-none ${compact ? 'mt-0 border-t-0' : 'mt-1.5 border-t border-white/[0.06]'}`}>
+  return (
+    <>
+      {hasSubBar && (
+        <div
+          aria-hidden="true"
+          class="fixed inset-x-0 top-0 z-40 h-[max(env(safe-area-inset-top),0.5rem)] bg-navDark lg:hidden"
+        />
+      )}
+      <header
+        ref={headerRef}
+        data-collapsed={hasSubBar && compact ? 'true' : 'false'}
+        style={hasSubBar ? fixedHeaderStyle : undefined}
+        class={`${hasSubBar ? 'mobile-header-fixed fixed inset-x-0 top-0 pb-0' : 'sticky top-0 pb-2'} z-30 border-b border-borderDark bg-navDark px-4 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden`}
+      >
+        {hasSubBar ? (
+          <div class="mobile-header-top-fade">{headerTopRow}</div>
+        ) : headerTopRow}
+
+        {inRoutineBar && (
+          <div class="-mx-4 flex items-center border-t border-white/[0.06] px-2">
           <div
             ref={routineBarRef}
             role="tablist"
@@ -183,7 +216,7 @@ export function MobileHeader({
         <div
           role="tablist"
           aria-label={subLabel}
-          class={`-mx-4 px-2 transition-[margin] duration-200 motion-reduce:transition-none ${compact ? 'mt-0 border-t-0' : 'mt-1.5 border-t border-white/[0.06]'} ${inAnalyticsBar ? 'grid grid-cols-4' : 'grid grid-cols-2'}`}
+          class={`-mx-4 border-t border-white/[0.06] px-2 ${inAnalyticsBar ? 'grid grid-cols-4' : 'grid grid-cols-2'}`}
         >
           {subTabs.map((t) => {
             const active = state.tab === t.id;
@@ -202,6 +235,14 @@ export function MobileHeader({
           })}
         </div>
       )}
-    </header>
+      </header>
+      {hasSubBar && (
+        <div
+          aria-hidden="true"
+          class="lg:hidden"
+          style={headerDims.total ? { height: `${headerDims.total}px` } : undefined}
+        />
+      )}
+    </>
   );
 }
