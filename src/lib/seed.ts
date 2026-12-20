@@ -4,6 +4,22 @@ export const DRAFT_STORAGE_KEY = 'gymapp_log_draft';
 export const LIVE_WORKOUT_STORAGE_KEY = 'gymapp_live_workout';
 export const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 export const LEGACY_ROUTINE_COLORS: ReadonlySet<string> = new Set(['#F43F5E', '#EC4899']);
+export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const HEX_COLOR_SHORT_RE = /^#[0-9a-fA-F]{3}$/;
+
+/** Normaliza un color hex (`#rgb`, `rgb`, `#rrggbb`, `rrggbb`) a `#RRGGBB` en mayúsculas. */
+export function normalizeHexColor(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  if (HEX_COLOR_RE.test(withHash)) return withHash.toUpperCase();
+  if (HEX_COLOR_SHORT_RE.test(withHash)) {
+    const [, r, g, b] = withHash;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return undefined;
+}
 
 export const norm = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

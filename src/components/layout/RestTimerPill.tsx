@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useRestTimer } from '../../hooks/useRestTimer';
 import { fmtMMSS } from '../../ui/restAudio';
 import { Icon } from '../common/Icon';
@@ -32,22 +32,35 @@ interface MobileTrainPillProps {
   restPausedRemSec?: number;
   /** Duración objetivo del descanso activo en segundos. */
   targetRestSec?: number;
+  /** Si el menú rápido de `Entrenar` está desplegado para rotar el icono. */
+  menuOpen?: boolean;
 }
 
 /** Pill del botón `Entrenar` en móvil: muestra el reloj de descanso al salir de `En vivo`. */
-export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec, targetRestSec }: MobileTrainPillProps) {
+export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec, targetRestSec, menuOpen = false }: MobileTrainPillProps) {
   const { mode, remSec } = useRestTimer(restUntil, targetRestSec, restPausedRemSec);
   const showTimer = !inTrain && (mode === 'running' || mode === 'paused') && remSec > 0;
   const bgCls = mode === 'paused' && showTimer ? 'bg-amberGold' : 'bg-electricBlue';
+  const prevStateRef = useRef(`${showTimer}:${mode}`);
+  const [pulseTick, setPulseTick] = useState(0);
+
+  useEffect(() => {
+    const key = `${showTimer}:${mode}`;
+    if (prevStateRef.current !== key) {
+      prevStateRef.current = key;
+      setPulseTick((n) => n + 1);
+    }
+  }, [showTimer, mode]);
 
   return (
     <span
-      class={`relative inline-flex min-w-[44px] items-center justify-center rounded-full px-3 py-1 shadow-sm ${bgCls} ${inTrain ? 'ring-2 ring-blue-300/60' : ''}`}
+      key={pulseTick > 0 ? `p-${pulseTick}` : undefined}
+      class={`relative inline-flex min-w-[44px] items-center justify-center rounded-full px-3 py-1 shadow-sm ${bgCls} ${inTrain ? 'ring-2 ring-blue-300/60' : ''} ${pulseTick > 0 ? 'bnav-pill-pulse' : ''}`}
       style={{ color: 'rgb(var(--c-accent-fg))' }}
     >
       {showTimer
         ? <span class="text-xs font-extrabold tabular-nums tracking-tight">{fmtMMSS(remSec)}</span>
-        : <Icon name="play" className="h-4 w-4" />}
+        : <Icon name="play" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transform-none ${menuOpen ? 'rotate-90' : ''}`} />}
       {showDot && (
         <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emeraldGreen ring-2 ring-navDark" />
       )}

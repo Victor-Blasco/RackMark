@@ -48,7 +48,7 @@ export function LiveExerciseMenu({
       id="live-ex-menu-wrap"
       open={open}
       keepMounted
-      className={open ? 'mt-3' : 'mt-0 -translate-y-1'}
+      className={`origin-top-left ${open ? 'mt-3 scale-100' : 'mt-0 -translate-y-1 scale-[0.98]'} motion-reduce:transform-none`}
     >
       <nav id="live-ex-menu" aria-label="Ejercicios del entrenamiento" class="rounded-2xl border border-white/15 bg-floatDark p-2.5 shadow-2xl shadow-black/45 space-y-2">
           <div class="flex items-center justify-between px-1.5 pb-1">

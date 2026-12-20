@@ -97,7 +97,90 @@ export function ExerciseHistoryDrawer({
   const [metric, setMetric] = useState<MetricKey>('1rm');
   const [range, setRange] = useState<RangeKey>('3m');
   const [themeRev, setThemeRev] = useState(0);
+  const [dragY, setDragY] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [portalFn, setPortalFn] = useState<typeof import('preact/compat').createPortal | null>(null);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartTsRef = useRef(0);
+  const dragDeltaRef = useRef(0);
   useFocusTrap(dialogRef, open, onClose);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.getElementById('app-shell-content')) return;
+    let alive = true;
+    void import('preact/compat').then((m) => {
+      if (alive) setPortalFn(() => m.createPortal);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    if (open && portalFn) {
+      root.dataset.drawerDepth = '1';
+      root.style.setProperty('--drawer-drag-progress', '0');
+    } else {
+      delete root.dataset.drawerDepth;
+      root.style.removeProperty('--drawer-drag-progress');
+    }
+    return () => {
+      delete root.dataset.drawerDepth;
+      root.style.removeProperty('--drawer-drag-progress');
+    };
+  }, [open, portalFn]);
+
+  useEffect(() => {
+    if (open) {
+      setDragY(0);
+      setDragging(false);
+      dragStartYRef.current = null;
+      dragDeltaRef.current = 0;
+    }
+  }, [open]);
+
+  const onHandlePointerDown = (e: PointerEvent) => {
+    if (!open || (typeof window !== 'undefined' && window.innerWidth >= 1024)) return;
+    dragStartYRef.current = e.clientY;
+    dragStartTsRef.current = Date.now();
+    dragDeltaRef.current = 0;
+    setDragging(true);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {
+      // Fallback en entornos sin soporte completo de pointer capture
+    }
+  };
+
+  const onHandlePointerMove = (e: PointerEvent) => {
+    if (dragStartYRef.current == null) return;
+    const dy = Math.max(0, e.clientY - dragStartYRef.current);
+    dragDeltaRef.current = dy;
+    setDragY(dy);
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--drawer-drag-progress', String(Math.min(1, dy / 260)));
+    }
+  };
+
+  const onHandlePointerEnd = () => {
+    if (dragStartYRef.current == null) return;
+    const dy = dragDeltaRef.current;
+    const elapsed = Math.max(1, Date.now() - dragStartTsRef.current);
+    const velocity = dy / elapsed;
+    dragStartYRef.current = null;
+    dragDeltaRef.current = 0;
+    setDragging(false);
+    if (dy > 80 || (dy > 32 && velocity > 0.45)) {
+      onClose();
+      return;
+    }
+    setDragY(0);
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.setProperty('--drawer-drag-progress', '0');
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -188,21 +271,41 @@ export function ExerciseHistoryDrawer({
   if (!open && !rendered) return null;
   const isClosing = !open && rendered;
 
-  return (
+  const dialogNode = (
     <div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="exerciseHistoryTitle"
-      class="fixed inset-0 z-40 flex items-end lg:items-stretch lg:justify-end"
+      class="fixed inset-0 z-50 flex items-end lg:items-stretch lg:justify-end"
     >
       <div
         class={`${isClosing ? 'backdrop-out' : 'backdrop-in'} fixed inset-0 bg-black/60 backdrop-blur-[1px]`}
         aria-hidden="true"
         onClick={onClose}
       />
-      <div class={`relative z-10 ${isClosing ? 'sheet-drawer-out' : 'sheet-drawer-in'} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}>
-        <div class="flex items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5 pb-3">
+      <div
+        class={`relative z-10 ${isClosing ? 'sheet-drawer-out' : 'sheet-drawer-in'} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
+        style={!isClosing && (dragging || dragY > 0)
+          ? {
+              transform: `translateY(${dragY}px)`,
+              transition: dragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }
+          : undefined}
+      >
+        <div
+          aria-hidden="true"
+          data-testid="drawer-drag-handle"
+          class="flex shrink-0 cursor-grab active:cursor-grabbing justify-center pt-2.5 pb-1 lg:hidden"
+          style={{ touchAction: 'none' }}
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={onHandlePointerEnd}
+          onPointerCancel={onHandlePointerEnd}
+        >
+          <span class="h-1 w-10 rounded-full bg-white/25" />
+        </div>
+        <div class="flex items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5 pb-3 pt-2 lg:pt-4">
           <div class="min-w-0">
             <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>
             <p class="text-xs text-gray-400 truncate">
@@ -378,4 +481,8 @@ export function ExerciseHistoryDrawer({
       </div>
     </div>
   );
+
+  return portalFn && typeof document !== 'undefined'
+    ? portalFn(dialogNode, document.body)
+    : dialogNode;
 }

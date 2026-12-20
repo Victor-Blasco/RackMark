@@ -101,7 +101,11 @@ export function ExercisePickerSheet({
   }, [activeOptionId]);
 
   useEffect(() => {
-    searchRef.current?.focus({ preventScroll: true });
+    const isTouch =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (!isTouch) searchRef.current?.focus({ preventScroll: true });
   }, [mode, currentExName]);
 
   const onSearchKeyDown = (e: KeyboardEvent) => {
@@ -143,84 +147,88 @@ export function ExercisePickerSheet({
         </div>
       )}
 
-      <div class="space-y-2">
-        <SearchInput
-          id="livePickerSearch"
-          inputRef={searchRef}
-          value={query}
-          placeholder="Buscar ejercicio o músculo…"
-          ariaLabel="Buscar o crear ejercicio"
-          inputClass="inp w-full min-h-[44px] pr-10"
-          comboboxProps={{ role: 'combobox', ariaControls: 'livePickerList', ariaActiveDescendant: activeOptionId }}
-          onInput={onQueryChange}
-          onClear={() => onQueryChange('')}
-          onKeyDown={onSearchKeyDown}
-        />
+      <div class="flex flex-col gap-2">
+        <div class="order-2 sm:order-1 flex flex-col-reverse sm:flex-col gap-2 pt-2 sm:pt-0 border-t border-white/10 sm:border-t-0">
+          <SearchInput
+            id="livePickerSearch"
+            inputRef={searchRef}
+            value={query}
+            placeholder="Buscar ejercicio o músculo…"
+            ariaLabel="Buscar o crear ejercicio"
+            inputClass="inp w-full min-h-[44px] pr-10"
+            comboboxProps={{ role: 'combobox', ariaControls: 'livePickerList', ariaActiveDescendant: activeOptionId }}
+            onInput={onQueryChange}
+            onClear={() => onQueryChange('')}
+            onKeyDown={onSearchKeyDown}
+          />
 
-        {muscleChips.length > 1 && (
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 whitespace-nowrap" role="group" aria-label="Filtrar por músculo">
-            {['Todos', ...muscleChips].map((m) => {
-              const active = muscleFilter === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={active ? 'true' : 'false'}
-                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
-                  onClick={() => setMuscleFilter(m)}
-                >
-                  {m}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400">
-          <span aria-live="polite" class="tabular-nums">
-            {trimmed || muscleFilter !== 'Todos' ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}
-          </span>
-          {options.length > 0 && <span class="hidden sm:inline">Toca un ejercicio para seleccionarlo</span>}
-        </div>
-
-        <div id="livePickerList" role="grid" data-manual-nav="true" aria-label="Ejercicios disponibles" class="max-h-56 overflow-y-auto divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-gray-900/70">
-          {options.length > 0 ? options.map((opt, idx) => (
-            <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-white/[0.06]'}`}>
-              <button
-                id={`live-pick-opt-${idx}`}
-                type="button"
-                role="gridcell"
-                class={`flex min-h-[44px] flex-1 min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'text-white' : 'text-gray-100'}`}
-                onClick={() => onPick(opt.id)}
-              >
-                <span class="min-w-0 truncate">
-                  <span class="font-medium">{opt.label}</span>
-                  {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {opt.subtitle}</span>}
-                </span>
-                <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
-              </button>
-              {onInspect && (
-                <button
-                  type="button"
-                  role="gridcell"
-                  aria-label={`Ver ficha de ${opt.label}`}
-                  class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-white/[0.06] text-gray-400 hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  onClick={() => onInspect(opt.id)}
-                >
-                  <Icon name="info" className="h-4 w-4" />
-                </button>
-              )}
+          {muscleChips.length > 1 && (
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto pb-0.5 whitespace-nowrap" role="group" aria-label="Filtrar por músculo">
+              {['Todos', ...muscleChips].map((m) => {
+                const active = muscleFilter === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={active ? 'true' : 'false'}
+                    class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+                    onClick={() => setMuscleFilter(m)}
+                  >
+                    {m}
+                  </button>
+                );
+              })}
             </div>
-          )) : (
-            <p class="px-3 py-3 text-xs text-gray-400">{trimmed ? `Sin ejercicios que coincidan con «${trimmed}».` : 'Sin ejercicios disponibles.'}</p>
           )}
         </div>
 
-        {canCreate && (
-          <button id="livePickerCreate" type="button" class="btn btn-accent min-h-[44px] w-full justify-start" onClick={() => onPick(trimmed)}>
-            <Icon name="plus" className="h-4 w-4" /> Crear y usar «{trimmed}»
-          </button>
-        )}
+        <div class="order-1 sm:order-2 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400">
+            <span aria-live="polite" class="tabular-nums">
+              {trimmed || muscleFilter !== 'Todos' ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}
+            </span>
+            {options.length > 0 && <span class="hidden sm:inline">Toca un ejercicio para seleccionarlo</span>}
+          </div>
+
+          <div id="livePickerList" role="grid" data-manual-nav="true" aria-label="Ejercicios disponibles" class="max-h-56 overflow-y-auto divide-y divide-white/[0.06] rounded-xl border border-white/10 bg-gray-900/70">
+            {options.length > 0 ? options.map((opt, idx) => (
+              <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-white/[0.06]'}`}>
+                <button
+                  id={`live-pick-opt-${idx}`}
+                  type="button"
+                  role="gridcell"
+                  class={`flex min-h-[44px] flex-1 min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'text-white' : 'text-gray-100'}`}
+                  onClick={() => onPick(opt.id)}
+                >
+                  <span class="min-w-0 truncate">
+                    <span class="font-medium">{opt.label}</span>
+                    {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {opt.subtitle}</span>}
+                  </span>
+                  <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
+                </button>
+                {onInspect && (
+                  <button
+                    type="button"
+                    role="gridcell"
+                    aria-label={`Ver ficha de ${opt.label}`}
+                    class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-white/[0.06] text-gray-400 hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    onClick={() => onInspect(opt.id)}
+                  >
+                    <Icon name="info" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            )) : (
+              <p class="px-3 py-3 text-xs text-gray-400">{trimmed ? `Sin ejercicios que coincidan con «${trimmed}».` : 'Sin ejercicios disponibles.'}</p>
+            )}
+          </div>
+
+          {canCreate && (
+            <button id="livePickerCreate" type="button" class="btn btn-accent min-h-[44px] w-full justify-start" onClick={() => onPick(trimmed)}>
+              <Icon name="plus" className="h-4 w-4" /> Crear y usar «{trimmed}»
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

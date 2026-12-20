@@ -1,5 +1,5 @@
 import { trackEvent } from '../lib/analytics';
-import { ROUTINE_COLORS, norm } from '../lib/seed';
+import { LEGACY_ROUTINE_COLORS, ROUTINE_COLORS, norm, normalizeHexColor } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
 import { routineNames, type State } from '../ui/shared';
 import { persistRecords } from './demoSafeStorage';
@@ -102,7 +102,11 @@ export function createPlanModalActions(deps: PlanModalDeps) {
       const conflict = existingKeys.find((k) => norm(k) === norm(rawName) && (rm.mode === 'create' || k !== rm.oldName));
       if (conflict) return `Ya existe una rutina llamada "${conflict}".`;
       const sub = payload.sub.trim().slice(0, 40);
-      const validColor = ROUTINE_COLORS.includes(payload.color) ? payload.color : rm.color;
+      const normalizedColor = normalizeHexColor(payload.color);
+      if (normalizedColor && LEGACY_ROUTINE_COLORS.has(normalizedColor)) {
+        return 'Ese tono exacto está reservado para alertas. Elige un matiz cercano.';
+      }
+      const validColor = normalizedColor ?? normalizeHexColor(rm.color) ?? ROUTINE_COLORS[0];
       const prevFreq = rm.mode === 'edit' && rm.oldName ? S.settings.routineMeta?.[rm.oldName]?.freq : undefined;
       const entryMeta = {
         color: validColor,

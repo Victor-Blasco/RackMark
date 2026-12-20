@@ -49,6 +49,7 @@ export function HomeHeroStrip({
       <ViewHeader
         title="Resumen"
         subtitle={hasFilter ? `Evolución y métricas (${bounds.label}).` : 'Evolución y métricas recientes.'}
+        collapsibleMobileTitle
         mobileLeft={
           <span class="text-xs font-medium text-gray-400 tabular-nums">
             {activitySummary}{phase ? ` · ${phase.name}` : ''}

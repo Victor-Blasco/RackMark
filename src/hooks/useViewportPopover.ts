@@ -14,7 +14,7 @@ interface UseViewportPopoverOptions {
   /** Callback de cierre sincronizado con light-dismiss, `Escape` o clic exterior. */
   onClose: () => void;
   /** Alineación horizontal preferida respecto al disparador. */
-  align?: 'start' | 'end';
+  align?: 'start' | 'end' | 'center';
   /** Separación vertical en píxeles respecto al disparador. */
   offset?: number;
   /** Margen inferior reservado (p. ej. barra de navegación móvil). */
@@ -68,15 +68,19 @@ export function useViewportPopover({
 
     const updatePosition = () => {
       const rect = trigger.getBoundingClientRect();
-      const popRect = el.getBoundingClientRect();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const popW = popRect.width || el.offsetWidth || 220;
-      const popH = popRect.height || el.offsetHeight || 160;
-      const edgePad = 8;
+      const edgePad = vw < 1024 ? 12 : 8;
       const safeBottom = bottomSafePx ?? (vw < 1024 ? 76 : 12);
+      const popW = el.offsetWidth || el.getBoundingClientRect().width || 220;
+      const popH = el.offsetHeight || el.getBoundingClientRect().height || 160;
 
-      const rawLeft = align === 'end' ? rect.right - popW : rect.left;
+      const rawLeft =
+        align === 'end'
+          ? rect.right - popW
+          : align === 'center'
+            ? rect.left + rect.width / 2 - popW / 2
+            : rect.left;
       const maxLeft = Math.max(edgePad, vw - popW - edgePad);
       const left = Math.max(edgePad, Math.min(rawLeft, maxLeft));
 

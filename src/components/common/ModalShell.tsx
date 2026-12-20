@@ -21,6 +21,8 @@ interface ModalShellProps {
   panelClass?: string;
   /** Si es `true` (defecto) el panel entero hace scroll; `false` delega el scroll al cuerpo interior para fijar cabecera/pie. */
   scrollInside?: boolean;
+  /** Si es `true`, evita auto-enfocar el primer `<input>` en pantallas táctiles para no abrir el teclado de golpe. */
+  avoidInputAutoFocusOnTouch?: boolean;
   /** Referencia opcional al contenedor raíz para consultas DOM del llamador. */
   dialogRef?: RefObject<HTMLDivElement | null>;
   /** Se ejecuta al pulsar Escape o hacer clic en el fondo (si aplica). */
@@ -42,6 +44,7 @@ export function ModalShell({
   closeOnBackdrop = true,
   panelClass = 'max-w-md border-white/10 p-5 space-y-4',
   scrollInside = true,
+  avoidInputAutoFocusOnTouch = false,
   dialogRef: externalRef,
   onClose,
   children,
@@ -49,7 +52,7 @@ export function ModalShell({
   const internalRef = useRef<HTMLDivElement>(null);
   const resolvedRef = externalRef ?? internalRef;
   const [vpBox, setVpBox] = useState<{ height: number; top: number } | null>(null);
-  useFocusTrap(resolvedRef, true, onClose);
+  useFocusTrap(resolvedRef, true, onClose, { avoidInputOnTouch: avoidInputAutoFocusOnTouch });
 
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
@@ -78,8 +81,9 @@ export function ModalShell({
       aria-modal="true"
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
+      tabIndex={-1}
       style={viewportStyle}
-      class={`fixed inset-x-0 top-0 h-[100dvh] z-50 flex items-center justify-center overflow-y-auto ${wrapperClass}`}
+      class={`fixed inset-x-0 top-0 h-[100dvh] z-50 flex items-center justify-center overflow-y-auto focus:outline-none ${wrapperClass}`}
     >
       <div
         class={`fixed inset-0 bg-black/80 backdrop-in ${backdropClass}`}

@@ -101,7 +101,7 @@ export function createPlanActions(deps: PlanActionDeps) {
 
     openRoutineModalNew: () => {
       const S = state();
-      const used = new Set(routineNames(S.settings).map((r) => routineColor(r, S.settings)));
+      const used = new Set(routineNames(S.settings).map((r) => routineColor(r, S.settings).toUpperCase()));
       const color =
         ROUTINE_COLORS.find((c) => !used.has(c)) ??
         ROUTINE_COLORS[routineNames(S.settings).length % ROUTINE_COLORS.length];
@@ -118,7 +118,7 @@ export function createPlanActions(deps: PlanActionDeps) {
         oldName: name,
         name,
         sub: S.settings.routineMeta?.[name]?.sub ?? '',
-        color: routineColor(name, S.settings),
+        color: routineColor(name, S.settings).toUpperCase(),
       };
       deps.render();
     },

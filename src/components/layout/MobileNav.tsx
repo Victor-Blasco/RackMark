@@ -1,10 +1,15 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { ANALYTICS_IDS, isRoutineTab } from '../../store/navigation';
+import { buildDayPickerItems } from '../../store/workoutSelectors';
 import type { DayName } from '../../types';
 import { routineNames, type PlanTab, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { MobileTabShortcutMenu, MobileTrainQuickMenu } from './MobileNavMenus';
 import { MobileTrainPill } from './RestTimerPill';
 
 export { MobileHeader } from './MobileHeader';
+
+type NavGroup = 'home' | 'routines' | 'train' | 'analytics';
 
 interface MobileBottomNavProps {
   /** Estado global de la aplicación. */
@@ -23,14 +28,20 @@ interface MobileBottomNavProps {
   restPausedRemSec?: number;
   /** Duración objetivo del descanso activo en segundos. */
   targetRestSec?: number;
+  /** Compacta las etiquetas al hacer scroll hacia abajo manteniendo `>= 44px` táctiles. */
+  compact?: boolean;
+  /** Inicia directamente una rutina o sesión libre desde el menú rápido de `Entrenar`. */
+  onStartWorkout?: (day: string) => void;
   /** Callback al seleccionar una pestaña en la barra inferior. */
   onSelectTab: (tab: string) => void;
   /** Navega a una subpestaña concreta de `Planificación`. */
   onSelectPlanTab?: (tab: PlanTab) => void;
 }
 
+const LONG_PRESS_MS = 420;
+
 /**
- * Barra inferior fija de navegación en móvil orientada al alcance del pulgar.
+ * Barra inferior flotante de navegación en móvil orientada al alcance del pulgar.
  */
 export function MobileBottomNav({
   state,
@@ -41,44 +52,199 @@ export function MobileBottomNav({
   restUntil,
   restPausedRemSec,
   targetRestSec,
+  compact = false,
+  onStartWorkout,
   onSelectTab,
   onSelectPlanTab,
 }: MobileBottomNavProps) {
   const inRoutine = isRoutineTab(state, state.tab) || state.tab === 'plan' || state.tab === 'phases';
   const inAnalytics = ANALYTICS_IDS.has(state.tab);
   const inTrain = state.tab === 'workout' || state.tab === 'log';
+  const activeGroup: NavGroup = state.tab === 'home' ? 'home' : inRoutine ? 'routines' : inTrain ? 'train' : inAnalytics ? 'analytics' : 'home';
+
   const hasRoutines = routineNames(state.settings).length > 0;
   const unmappedCount = state.analysis.unmapped.length;
 
+  const [trainMenuOpen, setTrainMenuOpen] = useState(false);
+  const [shortcutKind, setShortcutKind] = useState<'routines' | 'analytics' | null>(null);
+  const [popState, setPopState] = useState<{ group: NavGroup | null; tick: number }>({ group: null, tick: 0 });
+
+  const lastGroupRef = useRef<NavGroup>(activeGroup);
+  const routinesBtnRef = useRef<HTMLButtonElement>(null);
+  const trainBtnRef = useRef<HTMLButtonElement>(null);
+  const analyticsBtnRef = useRef<HTMLButtonElement>(null);
+  const lpTimerRef = useRef<number | undefined>(undefined);
+  const lpStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    if (lastGroupRef.current !== activeGroup) {
+      lastGroupRef.current = activeGroup;
+      setPopState((prev) => ({ group: activeGroup, tick: prev.tick + 1 }));
+    }
+  }, [activeGroup]);
+
+  useEffect(() => {
+    setTrainMenuOpen(false);
+    setShortcutKind(null);
+  }, [state.tab]);
+
+  useEffect(() => () => {
+    if (lpTimerRef.current !== undefined) window.clearTimeout(lpTimerRef.current);
+  }, []);
+
+  const clearLongPress = () => {
+    if (lpTimerRef.current !== undefined) {
+      window.clearTimeout(lpTimerRef.current);
+      lpTimerRef.current = undefined;
+    }
+    lpStartRef.current = null;
+  };
+
+  const makeLongPressHandlers = (kind: 'routines' | 'analytics') => ({
+    onPointerDown: (e: PointerEvent) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      suppressClickRef.current = false;
+      lpStartRef.current = { x: e.clientX, y: e.clientY };
+      lpTimerRef.current = window.setTimeout(() => {
+        suppressClickRef.current = true;
+        setTrainMenuOpen(false);
+        setShortcutKind(kind);
+      }, LONG_PRESS_MS);
+    },
+    onPointerMove: (e: PointerEvent) => {
+      const start = lpStartRef.current;
+      if (!start) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) clearLongPress();
+    },
+    onPointerUp: clearLongPress,
+    onPointerCancel: clearLongPress,
+    onPointerLeave: clearLongPress,
+    onContextMenu: (e: Event) => {
+      if (suppressClickRef.current) e.preventDefault();
+    },
+  });
+
+  const consumeSuppressedClick = () => {
+    if (!suppressClickRef.current) return false;
+    suppressClickRef.current = false;
+    return true;
+  };
+
+  const iconCls = (group: NavGroup) =>
+    `h-5 w-5 ${popState.group === group && popState.tick > 0 ? 'bnav-icon-pop' : ''}`;
+
+  const canQuickStart = !state.liveWorkout && Boolean(onStartWorkout) && !inTrain;
+  const dayItems = trainMenuOpen ? buildDayPickerItems(state) : [];
+  const suggestedItem = dayItems.find((d) => d.isSuggested) ?? dayItems[0];
+
   return (
-    <nav aria-label="Navegación principal móvil" class="fixed inset-x-0 bottom-0 z-30 border-t border-borderDark bg-navDark px-1 pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <div class="mx-auto grid max-w-lg grid-cols-4 items-center gap-0.5">
-        <button type="button" aria-current={state.tab === 'home' ? 'page' : undefined} class={`bnav-item ${state.tab === 'home' ? 'bnav-item-on' : ''}`} onClick={() => onSelectTab('home')}>
-          <Icon name="home" className="h-5 w-5" />
-          <span>Resumen</span>
-        </button>
-        <button type="button" aria-current={inRoutine ? 'page' : undefined} class={`bnav-item ${inRoutine ? 'bnav-item-on' : ''}`} onClick={() => (hasRoutines && lastRoutine ? onSelectTab(lastRoutine) : onSelectPlanTab ? onSelectPlanTab('routines') : onSelectTab('plan'))}>
-          <span class="relative inline-flex">
-            <Icon name="barbell" className="h-5 w-5" />
-            {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}
-          </span>
-          <span>Rutinas</span>
-        </button>
-        <button type="button" aria-current={inTrain ? 'page' : undefined} class="bnav-item" onClick={() => onSelectTab('workout')}>
-          <MobileTrainPill
-            inTrain={inTrain}
-            showDot={liveCount > 0 || state.liveWorkout != null || draftCount > 0}
-            restUntil={restUntil}
-            restPausedRemSec={restPausedRemSec}
-            targetRestSec={targetRestSec}
-          />
-          <span class={inTrain ? 'text-blue-300' : 'text-gray-200'}>Entrenar</span>
-        </button>
-        <button type="button" aria-current={inAnalytics ? 'page' : undefined} class={`bnav-item ${inAnalytics ? 'bnav-item-on' : ''}`} onClick={() => onSelectTab(lastAnalytics)}>
-          <Icon name="chart" className="h-5 w-5" />
-          <span>Análisis</span>
-        </button>
+    <>
+      <div class="fixed inset-x-0 bottom-0 z-30 pointer-events-none px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
+        <nav
+        aria-label="Navegación principal móvil"
+        data-compact={compact ? 'true' : 'false'}
+        class={`pointer-events-auto mx-auto max-w-lg rounded-2xl border border-borderDark bg-navDark px-1.5 shadow-xl shadow-black/35 transition-[padding] duration-200 motion-reduce:transition-none ${compact ? 'py-0.5' : 'py-1'}`}
+      >
+        <div class="grid grid-cols-4 items-center gap-0.5">
+          <button
+            type="button"
+            aria-current={state.tab === 'home' ? 'page' : undefined}
+            class={`bnav-item min-h-[44px] rounded-xl ${state.tab === 'home' ? 'bnav-item-on' : ''}`}
+            onClick={() => onSelectTab('home')}
+          >
+            <Icon key={popState.group === 'home' ? `h-${popState.tick}` : undefined} name="home" className={iconCls('home')} />
+            <span class="bnav-label">Resumen</span>
+          </button>
+
+          <button
+            ref={routinesBtnRef}
+            type="button"
+            aria-current={inRoutine ? 'page' : undefined}
+            aria-haspopup="menu"
+            aria-expanded={shortcutKind === 'routines' ? 'true' : undefined}
+            class={`bnav-item min-h-[44px] rounded-xl ${inRoutine ? 'bnav-item-on' : ''}`}
+            {...makeLongPressHandlers('routines')}
+            onClick={() => {
+              if (consumeSuppressedClick()) return;
+              if (hasRoutines && lastRoutine) onSelectTab(lastRoutine);
+              else if (onSelectPlanTab) onSelectPlanTab('routines');
+              else onSelectTab('plan');
+            }}
+          >
+            <span class="relative inline-flex">
+              <Icon key={popState.group === 'routines' ? `r-${popState.tick}` : undefined} name="barbell" className={iconCls('routines')} />
+              {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}
+            </span>
+            <span class="bnav-label">Rutinas</span>
+          </button>
+
+          <button
+            ref={trainBtnRef}
+            type="button"
+            aria-current={inTrain ? 'page' : undefined}
+            aria-haspopup={canQuickStart ? 'menu' : undefined}
+            aria-expanded={canQuickStart ? (trainMenuOpen ? 'true' : 'false') : undefined}
+            class="bnav-item min-h-[44px] rounded-xl"
+            onClick={() => {
+              if (canQuickStart) {
+                setShortcutKind(null);
+                setTrainMenuOpen((v) => !v);
+                return;
+              }
+              onSelectTab('workout');
+            }}
+          >
+            <MobileTrainPill
+              inTrain={inTrain}
+              showDot={liveCount > 0 || state.liveWorkout != null || draftCount > 0}
+              restUntil={restUntil}
+              restPausedRemSec={restPausedRemSec}
+              targetRestSec={targetRestSec}
+              menuOpen={trainMenuOpen}
+            />
+            <span class={`bnav-label ${inTrain ? 'text-blue-300' : 'text-gray-200'}`}>Entrenar</span>
+          </button>
+
+          <button
+            ref={analyticsBtnRef}
+            type="button"
+            aria-current={inAnalytics ? 'page' : undefined}
+            aria-haspopup="menu"
+            aria-expanded={shortcutKind === 'analytics' ? 'true' : undefined}
+            class={`bnav-item min-h-[44px] rounded-xl ${inAnalytics ? 'bnav-item-on' : ''}`}
+            {...makeLongPressHandlers('analytics')}
+            onClick={() => {
+              if (consumeSuppressedClick()) return;
+              onSelectTab(lastAnalytics);
+            }}
+          >
+            <Icon key={popState.group === 'analytics' ? `a-${popState.tick}` : undefined} name="chart" className={iconCls('analytics')} />
+            <span class="bnav-label">Análisis</span>
+          </button>
+        </div>
+        </nav>
       </div>
-    </nav>
+
+      <MobileTrainQuickMenu
+        open={trainMenuOpen}
+        triggerRef={trainBtnRef}
+        suggestedItem={suggestedItem}
+        hasMultipleRoutines={dayItems.length > 1}
+        onStartRoutine={(day) => onStartWorkout?.(day)}
+        onGoLog={() => onSelectTab('log')}
+        onOpenAll={() => onSelectTab('workout')}
+        onClose={() => setTrainMenuOpen(false)}
+      />
+
+      <MobileTabShortcutMenu
+        kind={shortcutKind}
+        state={state}
+        triggerRef={shortcutKind === 'analytics' ? analyticsBtnRef : routinesBtnRef}
+        onSelectTab={onSelectTab}
+        onSelectPlanTab={onSelectPlanTab}
+        onClose={() => setShortcutKind(null)}
+      />
+    </>
   );
 }

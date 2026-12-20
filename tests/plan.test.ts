@@ -95,6 +95,7 @@ describe('custom routines & dynamic exercise catalog', () => {
       routineMeta: {
         'Torso A': { color: '#3B82F6', sub: 'Fuerza' },
         'Pierna A': { color: 'not-a-color', sub: 'Tren inf.' },
+        'Brazos': { color: '#ff6b35', sub: 'Accesorios' },
       },
     });
 
@@ -102,6 +103,7 @@ describe('custom routines & dynamic exercise catalog', () => {
     expect(settings.routineMeta).toEqual({
       'Torso A': { color: '#3B82F6', sub: 'Fuerza' },
       'Pierna A': { sub: 'Tren inf.' },
+      'Brazos': { color: '#FF6B35', sub: 'Accesorios' },
     });
 
     const a = analyze(
@@ -806,16 +808,16 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     );
     expect(navRoutineHtml).toContain('grid-cols-4');
     expect(navRoutineHtml).not.toContain('Rutinas · Plan');
-    expect(navRoutineHtml).not.toContain('<span>Plan</span>');
-    expect(navRoutineHtml).toContain('<span>Rutinas</span>');
-    const idxResumen = navRoutineHtml.indexOf('<span>Resumen</span>');
-    const idxRutinas = navRoutineHtml.indexOf('<span>Rutinas</span>');
+    expect(navRoutineHtml).not.toContain('>Plan</span>');
+    expect(navRoutineHtml).toContain('>Rutinas</span>');
+    const idxResumen = navRoutineHtml.indexOf('>Resumen</span>');
+    const idxRutinas = navRoutineHtml.indexOf('>Rutinas</span>');
     const idxEntrenar = navRoutineHtml.indexOf('>Entrenar</span>');
-    const idxAnalisis = navRoutineHtml.indexOf('<span>Análisis</span>');
+    const idxAnalisis = navRoutineHtml.indexOf('>Análisis</span>');
     expect(idxResumen).toBeLessThan(idxRutinas);
     expect(idxRutinas).toBeLessThan(idxEntrenar);
     expect(idxEntrenar).toBeLessThan(idxAnalisis);
-    expect(navRoutineHtml).toMatch(/aria-current="page"[^>]*bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
+    expect(navRoutineHtml).toMatch(/aria-current="page"[^>]*bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
 
     const navPlanHtml = renderToString(
       h(MobileBottomNav, {
@@ -827,7 +829,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onSelectTab: () => {},
       }),
     );
-    expect(navPlanHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
+    expect(navPlanHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
 
     // 2. MobileHeader: rutinas + Planificar en Push/Fases y barra plana de 4 pestañas en Análisis (sin Fases ni ses./med.)
     const headPush = renderToString(
@@ -881,7 +883,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onSelectTab: () => {},
       }),
     );
-    expect(navPhasesHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
+    expect(navPhasesHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
 
     const navCatalogHtml = renderToString(
       h(MobileBottomNav, {
@@ -893,7 +895,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
         onSelectTab: () => {},
       }),
     );
-    expect(navCatalogHtml).toMatch(/bnav-item bnav-item-on[^>]*>.*?<span>Rutinas<\/span>/s);
+    expect(navCatalogHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
 
     const headWorkout = renderToString(
       h(MobileHeader, {
@@ -1800,6 +1802,23 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     });
     await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: '#3B82F6' });
     expect(state.settings.routineMeta?.Pull).toEqual({ color: '#3B82F6', sub: 'Tirón Pro', freq: 2 });
+
+    // saveRoutineModal acepta colores hex personalizados, expande #RGB, bloquea reservados y hace fallback si es inválido
+    state.activeModal = { type: 'routine', mode: 'edit', oldName: 'Pull', name: 'Pull', sub: 'Tirón Pro', color: '#3B82F6' };
+    await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: '#ff6b35' });
+    expect(state.settings.routineMeta?.Pull?.color).toBe('#FF6B35');
+
+    state.activeModal = { type: 'routine', mode: 'edit', oldName: 'Pull', name: 'Pull', sub: 'Tirón Pro', color: '#FF6B35' };
+    await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: '#0f8' });
+    expect(state.settings.routineMeta?.Pull?.color).toBe('#00FF88');
+
+    state.activeModal = { type: 'routine', mode: 'edit', oldName: 'Pull', name: 'Pull', sub: 'Tirón Pro', color: '#00FF88' };
+    const reservedColorErr = await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: '#F43F5E' });
+    expect(reservedColorErr).toContain('reservado');
+    expect(state.settings.routineMeta?.Pull?.color).toBe('#00FF88');
+
+    await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: 'not-a-color' });
+    expect(state.settings.routineMeta?.Pull?.color).toBe('#00FF88');
 
     // ExerciseModal no preselecciona Pecho cuando no hay initialName
     const emptyExModal = renderToString(

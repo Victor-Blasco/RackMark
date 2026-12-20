@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'preact/compat';
+import { useMobileScrollChrome } from '../../hooks/useMobileScrollChrome';
 import { useAppStore } from '../../store/appStore';
 import { activeTabTitle, buildShellCounters, isRoutineTab } from '../../store/navigation';
 import type { State } from '../../ui/shared';
@@ -55,6 +56,11 @@ export function AppShell({ onRestExpire }: AppShellProps) {
   const restPausedRemSec = state.liveWorkout?.restPausedRemSec;
   const targetRestSec = state.liveWorkout?.targetRestSec;
   const hasAnyModal = Boolean(state.activeModal);
+  const hasHomeHero = state.tab === 'home' && (state.strength.length > 0 || state.cardio.length > 0);
+  const scrollChrome = useMobileScrollChrome({
+    disabled: state.tab === 'workout' || hasAnyModal,
+    resetKey: `${state.tab}:${state.planTab ?? ''}`,
+  });
 
   return (
     <>
@@ -74,12 +80,15 @@ export function AppShell({ onRestExpire }: AppShellProps) {
       <MobileHeader
         state={state}
         unsynced={store.unsynced}
+        compact={scrollChrome.compact}
+        collapsibleTitle={hasHomeHero}
+        titlePromoted={scrollChrome.titlePromoted}
         onSelectTab={store.setTab}
         onSelectPlanTab={store.plan.openPlanTab}
         onNewRoutine={store.plan.openRoutineModalNew}
         onCloudLogin={store.cloudLogin}
       />
-      <div class="lg:pl-64">
+      <div id="app-shell-content" class="lg:pl-64">
         <main id="main-content" tabIndex={-1} class="w-full space-y-4 px-4 py-3 pb-28 sm:p-5 lg:px-7 lg:py-6 xl:px-10 lg:pb-10 focus:outline-none">
           {state.demoMode && (
             <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs">
@@ -108,6 +117,11 @@ export function AppShell({ onRestExpire }: AppShellProps) {
         restUntil={restUntil}
         restPausedRemSec={restPausedRemSec}
         targetRestSec={targetRestSec}
+        compact={scrollChrome.compact}
+        onStartWorkout={(day) => {
+          store.live.start(day);
+          store.setTab('workout');
+        }}
         onSelectTab={store.setTab}
         onSelectPlanTab={store.plan.openPlanTab}
       />

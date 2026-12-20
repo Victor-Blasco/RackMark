@@ -94,7 +94,7 @@ describe('Bloque 2 tokens, contraste y accesibilidad', () => {
     try {
       const homeHtml = renderToString(h(HomeView, { state }));
       expect(homeHtml).toContain('>Resumen</h1>');
-      expect(homeHtml).toContain('sr-only lg:not-sr-only');
+      expect(homeHtml).toContain('text-2xl lg:text-lg font-extrabold tracking-tight text-white');
       expect(homeHtml).toContain('aria-label="Filtro temporal"');
       expect(homeHtml).not.toContain('Periodo de análisis');
       expect(homeHtml).toContain('% Grasa');
@@ -952,6 +952,8 @@ describe('accesibilidad WCAG, contraste, temas y shell UI', () => {
       }),
     );
     expect(routineHtml).toContain('aria-label="Color Morado"');
+    expect(routineHtml).toContain('type="color"');
+    expect(routineHtml).toContain('aria-label="Elegir color personalizado"');
     expect(routineHtml).toContain('peer-focus-visible:ring-2');
 
     // ChartCanvas role="img" y aria-label automático

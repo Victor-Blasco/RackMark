@@ -26,6 +26,12 @@ interface MobileHeaderProps {
   onNewRoutine?: () => void;
   /** Inicia sesión en la nube con Google. */
   onCloudLogin: () => void;
+  /** Compacta la fila superior en vistas con sub-barra al bajar scroll. */
+  compact?: boolean;
+  /** Indica si la vista actual muestra título grande en el contenido (`#9`). */
+  collapsibleTitle?: boolean;
+  /** Muestra el título promovido cuando el título grande ya salió del viewport. */
+  titlePromoted?: boolean;
 }
 
 const SUBTAB_BASE =
@@ -37,7 +43,17 @@ const subtabCls = (active: boolean) =>
     : 'text-gray-400 hover:text-gray-200';
 
 /** Cabecera fija superior en móvil con título de sección, estado de sync y subpestañas planas. */
-export function MobileHeader({ state, unsynced, onSelectTab, onSelectPlanTab, onNewRoutine, onCloudLogin }: MobileHeaderProps) {
+export function MobileHeader({
+  state,
+  unsynced,
+  onSelectTab,
+  onSelectPlanTab,
+  onNewRoutine,
+  onCloudLogin,
+  compact = false,
+  collapsibleTitle = false,
+  titlePromoted = false,
+}: MobileHeaderProps) {
   const inPhases = state.tab === 'phases' || (state.tab === 'plan' && state.planTab === 'phases');
   const inPlanGroup = state.tab === 'plan' || inPhases;
   const inRoutineBar = isRoutineTab(state, state.tab) || inPlanGroup;
@@ -58,45 +74,57 @@ export function MobileHeader({ state, unsynced, onSelectTab, onSelectPlanTab, on
       : null;
   const subLabel = inAnalyticsBar ? 'Vistas de análisis' : 'Cuenta y datos';
   const hasSubBar = inRoutineBar || Boolean(subTabs);
+  const hidePromotedTitle = !hasSubBar && collapsibleTitle && !titlePromoted;
+  const headerTopRow = (
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
+      <div class="flex min-w-0 items-center gap-2.5">
+        <AppLogo className="h-8 w-8 shrink-0" />
+        <div
+          class={`min-w-0 transition-all duration-200 motion-reduce:transition-none ${hidePromotedTitle ? 'opacity-0 translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'}`}
+        >
+          <p class="truncate text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
+        </div>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <SyncStatusBadge status={st} />
+        {state.authReady && !state.user && (
+          <button
+            type="button"
+            disabled={state.syncing}
+            aria-label="Iniciar sesión o crear cuenta"
+            title="Iniciar sesión o crear cuenta"
+            class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={onCloudLogin}
+          >
+            <Icon name="login" className="h-3.5 w-3.5" />
+            <span>Cuenta</span>
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label="Cuenta y ajustes"
+          aria-current={inSystem ? 'page' : undefined}
+          class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`}
+          onClick={() => onSelectTab('settings')}
+        >
+          <Icon name="gear" className="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <header
       class={`sticky top-0 z-30 border-b border-borderDark bg-navDark px-4 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden ${hasSubBar ? 'pb-0' : 'pb-2'}`}
     >
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2.5">
-        <div class="flex min-w-0 items-center gap-2.5">
-          <AppLogo className="h-8 w-8 shrink-0" />
-          <p class="truncate text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
+      {hasSubBar ? (
+        <div class="mobile-header-top" data-collapsed={compact ? 'true' : 'false'}>
+          <div>{headerTopRow}</div>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <SyncStatusBadge status={st} />
-          {state.authReady && !state.user && (
-            <button
-              type="button"
-              disabled={state.syncing}
-              aria-label="Iniciar sesión o crear cuenta"
-              title="Iniciar sesión o crear cuenta"
-              class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-              onClick={onCloudLogin}
-            >
-              <Icon name="login" className="h-3.5 w-3.5" />
-              <span>Cuenta</span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Cuenta y ajustes"
-            aria-current={inSystem ? 'page' : undefined}
-            class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`}
-            onClick={() => onSelectTab('settings')}
-          >
-            <Icon name="gear" className="h-5 w-5" />
-          </button>
-        </div>
-      </div>
+      ) : headerTopRow}
 
       {inRoutineBar && (
-        <div class="-mx-4 mt-1.5 flex items-center border-t border-white/[0.06] px-2">
+        <div class={`-mx-4 flex items-center px-2 transition-[margin] duration-200 motion-reduce:transition-none ${compact ? 'mt-0 border-t-0' : 'mt-1.5 border-t border-white/[0.06]'}`}>
           <div
             ref={routineBarRef}
             role="tablist"
@@ -155,7 +183,7 @@ export function MobileHeader({ state, unsynced, onSelectTab, onSelectPlanTab, on
         <div
           role="tablist"
           aria-label={subLabel}
-          class={`-mx-4 mt-1.5 border-t border-white/[0.06] px-2 ${inAnalyticsBar ? 'grid grid-cols-4' : 'grid grid-cols-2'}`}
+          class={`-mx-4 px-2 transition-[margin] duration-200 motion-reduce:transition-none ${compact ? 'mt-0 border-t-0' : 'mt-1.5 border-t border-white/[0.06]'} ${inAnalyticsBar ? 'grid grid-cols-4' : 'grid grid-cols-2'}`}
         >
           {subTabs.map((t) => {
             const active = state.tab === t.id;

@@ -11,20 +11,35 @@ interface ViewHeaderProps {
   mobileLeft?: ComponentChildren;
   /** Oculta visualmente el título `<h1>` en móvil manteniendo accesibilidad (`sr-only lg:not-sr-only`). */
   hideMobileTitle?: boolean;
+  /** Muestra un título `<h1>` grande en móvil pensado para promoverse a `MobileHeader` al hacer scroll. */
+  collapsibleMobileTitle?: boolean;
 }
 
 /** Cabecera plana estándar para vistas analíticas con separador inferior de 1 px. */
-export function ViewHeader({ title, subtitle, right, mobileLeft, hideMobileTitle = true }: ViewHeaderProps) {
+export function ViewHeader({
+  title,
+  subtitle,
+  right,
+  mobileLeft,
+  hideMobileTitle = true,
+  collapsibleMobileTitle = false,
+}: ViewHeaderProps) {
+  const showCompactMobile = collapsibleMobileTitle || hideMobileTitle;
+  const headingCls = collapsibleMobileTitle
+    ? 'text-2xl lg:text-lg font-extrabold tracking-tight text-white'
+    : hideMobileTitle
+      ? 'sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white'
+      : 'text-lg font-extrabold text-white';
   return (
     <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10 lg:pb-4">
       <div class="min-w-[140px] flex-1">
-        <h1 class={hideMobileTitle ? 'sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white' : 'text-lg font-extrabold text-white'}>
+        <h1 class={headingCls}>
           {title}
         </h1>
-        <p class={hideMobileTitle ? 'hidden lg:block max-w-prose text-xs text-gray-400' : 'max-w-prose text-xs text-gray-400'}>
+        <p class={showCompactMobile ? 'hidden lg:block max-w-prose text-xs text-gray-400' : 'max-w-prose text-xs text-gray-400'}>
           {subtitle}
         </p>
-        {hideMobileTitle && (
+        {showCompactMobile && (
           <div class="lg:hidden min-w-0">
             {mobileLeft ?? <p class="truncate text-xs font-medium text-gray-400">{subtitle}</p>}
           </div>

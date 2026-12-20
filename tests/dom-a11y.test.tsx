@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RangePicker } from '../src/components/common/RangePicker';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { UserAvatar } from '../src/components/common/UserAvatar';
+import { MobileBottomNav } from '../src/components/layout/MobileNav';
+import { AddRoutineExerciseModal } from '../src/components/modals/AddRoutineExerciseModal';
 import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
 import { WizardModal } from '../src/components/modals/WizardModal';
 import { createWizardDraft } from '../src/store/wizardSelectors';
@@ -12,6 +14,7 @@ import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
 import { OnboardingHome } from '../src/components/home/OnboardingHome';
 import { RoutineExerciseModal } from '../src/components/modals/RoutineExerciseModal';
+import { RoutineModal } from '../src/components/modals/RoutineModal';
 import { VolumeMuscleModal } from '../src/components/modals/VolumeMuscleModal';
 import { AiCoachPanel } from '../src/components/home/AiCoachPanel';
 import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
@@ -852,5 +855,234 @@ describe('DOM & A11y interactions (happy-dom)', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('AddRoutineExerciseModal y ExercisePickerSheet evitan autofoco de input en pointer:coarse y lo mantienen en escritorio', async () => {
+    const origMatchMedia = window.matchMedia;
+    const setCoarse = (coarse: boolean) => {
+      window.matchMedia = vi.fn((query: string) => ({
+        matches: query.includes('pointer: coarse') ? coarse : false,
+        media: query,
+        onchange: null,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      })) as unknown as typeof window.matchMedia;
+    };
+
+    try {
+      const state = makeTestState();
+      const onClose = vi.fn();
+
+      // Móvil / táctil: no enfoca #planExSearch, el foco va al diálogo y Escape cierra
+      setCoarse(true);
+      const mobileModal = render(
+        <AddRoutineExerciseModal
+          state={state}
+          routine="Push"
+          onAdd={() => {}}
+          onClose={onClose}
+        />,
+      );
+      const mobDialog = mobileModal.getByRole('dialog');
+      const mobSearch = mobileModal.container.querySelector('#planExSearch') as HTMLInputElement;
+      await waitFor(() => {
+        expect(document.activeElement).toBe(mobDialog);
+      });
+      expect(document.activeElement).not.toBe(mobSearch);
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      cleanup();
+
+      // Escritorio: sí enfoca #planExSearch
+      setCoarse(false);
+      const deskModal = render(
+        <AddRoutineExerciseModal
+          state={state}
+          routine="Push"
+          onAdd={() => {}}
+          onClose={() => {}}
+        />,
+      );
+      const deskSearch = deskModal.container.querySelector('#planExSearch') as HTMLInputElement;
+      await waitFor(() => {
+        expect(document.activeElement).toBe(deskSearch);
+      });
+      cleanup();
+
+      // ExercisePickerSheet en táctil vs escritorio
+      setCoarse(true);
+      const mobSheet = render(
+        <ExercisePickerSheet
+          mode="add"
+          available={['Press de banca', 'Sentadilla']}
+          quickSuggestions={[]}
+          query=""
+          onQueryChange={() => {}}
+          onPick={() => {}}
+          onClose={() => {}}
+        />,
+      );
+      expect(document.activeElement).not.toBe(mobSheet.container.querySelector('#livePickerSearch'));
+      cleanup();
+
+      setCoarse(false);
+      const deskSheet = render(
+        <ExercisePickerSheet
+          mode="add"
+          available={['Press de banca', 'Sentadilla']}
+          quickSuggestions={[]}
+          query=""
+          onQueryChange={() => {}}
+          onPick={() => {}}
+          onClose={() => {}}
+        />,
+      );
+      expect(document.activeElement).toBe(deskSheet.container.querySelector('#livePickerSearch'));
+    } finally {
+      window.matchMedia = origMatchMedia;
+    }
+  });
+
+  it('MobileBottomNav abre menú rápido desde Entrenar sin sesión y navega directo si hay liveWorkout', () => {
+    const state = makeTestState();
+    const onSelectTab = vi.fn();
+    const onStartWorkout = vi.fn();
+
+    const { getByRole, queryByRole } = render(
+      <MobileBottomNav
+        state={state}
+        liveCount={0}
+        draftCount={0}
+        lastRoutine="Push"
+        lastAnalytics="body"
+        onStartWorkout={onStartWorkout}
+        onSelectTab={onSelectTab}
+      />,
+    );
+
+    const trainBtn = getByRole('button', { name: 'Entrenar' });
+    fireEvent.click(trainBtn);
+    expect(onSelectTab).not.toHaveBeenCalled();
+    expect(getByRole('menu', { name: 'Opciones para entrenar' })).not.toBeNull();
+    expect(getByRole('menuitem', { name: /Entreno libre/ })).not.toBeNull();
+    expect(getByRole('menuitem', { name: /Registrar hecho/ })).not.toBeNull();
+
+    fireEvent.click(getByRole('menuitem', { name: /Entreno libre/ }));
+    expect(onStartWorkout).toHaveBeenCalledWith('Libre');
+    expect(queryByRole('menu')).toBeNull();
+    cleanup();
+
+    // Con sesión activa, un toque va directo a 'workout' sin abrir menú
+    const liveState = makeTestState();
+    liveState.liveWorkout = {
+      date: '2026-12-20',
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      exercises: [],
+      targetRestSec: 90,
+    };
+    const resLive = render(
+      <MobileBottomNav
+        state={liveState}
+        liveCount={0}
+        draftCount={0}
+        lastRoutine="Push"
+        lastAnalytics="body"
+        onStartWorkout={onStartWorkout}
+        onSelectTab={onSelectTab}
+      />,
+    );
+    fireEvent.click(resLive.getByRole('button', { name: 'Entrenar' }));
+    expect(onSelectTab).toHaveBeenCalledWith('workout');
+  });
+
+  it('ExerciseHistoryDrawer se cierra al arrastrar el tirador > 80 px y permanece abierto con arrastre corto', () => {
+    const origInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true, writable: true });
+    const onClose = vi.fn();
+    try {
+      const { getByTestId } = render(
+        <ExerciseHistoryDrawer
+          open
+          exName="Press de banca"
+          onClose={onClose}
+        />,
+      );
+
+      const handle = getByTestId('drawer-drag-handle');
+      // Arrastre corto (30 px): no cierra
+      fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
+      fireEvent.pointerMove(handle, { clientY: 130, pointerId: 1 });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Arrastre largo (120 px): sí cierra
+      fireEvent.pointerDown(handle, { clientY: 100, pointerId: 2 });
+      fireEvent.pointerMove(handle, { clientY: 220, pointerId: 2 });
+      fireEvent.pointerUp(handle, { pointerId: 2 });
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true, writable: true });
+    }
+  });
+
+  it('RoutineModal sincroniza sugerencias, color picker nativo y campo hex con validación inline', async () => {
+    const onSave = vi.fn();
+    const { getByLabelText, getByRole, getByText, queryByRole } = render(
+      <RoutineModal
+        mode="edit"
+        initialName="Push"
+        initialSub="Empuje"
+        initialColor="#A855F7"
+        onSave={onSave}
+        onClose={() => {}}
+      />,
+    );
+
+    const picker = getByLabelText('Elegir color personalizado') as HTMLInputElement;
+    const hexInput = getByLabelText('Código hexadecimal del color') as HTMLInputElement;
+    const emeraldRadio = getByLabelText('Color Esmeralda') as HTMLInputElement;
+
+    // Selección de sugerencia radio actualiza el campo hex
+    fireEvent.click(emeraldRadio);
+    expect(hexInput.value).toBe('#10B981');
+    expect(picker.value).toBe('#10b981');
+
+    // Selección en input[type=color] actualiza hex, etiqueta y desmarca radios
+    fireEvent.input(picker, { target: { value: '#ff6b35' } });
+    expect(hexInput.value).toBe('#FF6B35');
+    expect(emeraldRadio.checked).toBe(false);
+    expect(getByText('Color personalizado')).toBeTruthy();
+
+    // Guardar envía el hex personalizado normalizado
+    fireEvent.click(getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenLastCalledWith({ name: 'Push', sub: 'Empuje', color: '#FF6B35' });
+    });
+
+    // Escribir hex corto #f80 y perder foco expande a #FF8800 y sincroniza el picker
+    fireEvent.input(hexInput, { target: { value: '#f80' } });
+    fireEvent.blur(hexInput);
+    expect(hexInput.value).toBe('#FF8800');
+    expect(picker.value).toBe('#ff8800');
+
+    // Escribir hex válido de 6 dígitos sincroniza directamente
+    fireEvent.input(hexInput, { target: { value: '#22c55e' } });
+    expect(picker.value).toBe('#22c55e');
+
+    // Escribir hex inválido y enviar muestra role="alert" sin invocar onSave
+    onSave.mockClear();
+    fireEvent.input(hexInput, { target: { value: '#ZZZZZZ' } });
+    fireEvent.click(getByRole('button', { name: 'Guardar cambios' }));
+    expect(getByRole('alert').textContent).toContain('color hexadecimal válido');
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Corregir el campo limpia el error
+    fireEvent.input(hexInput, { target: { value: '#22C55E' } });
+    expect(queryByRole('alert')).toBeNull();
   });
 });
