@@ -99,6 +99,7 @@ export function ExerciseHistoryDrawer({
   const [themeRev, setThemeRev] = useState(0);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [entered, setEntered] = useState(false);
   const [portalFn, setPortalFn] = useState<typeof import('preact/compat').createPortal | null>(null);
   const dragStartYRef = useRef<number | null>(null);
   const dragStartTsRef = useRef(0);
@@ -136,6 +137,7 @@ export function ExerciseHistoryDrawer({
     if (open) {
       setDragY(0);
       setDragging(false);
+      setEntered(false);
       dragStartYRef.current = null;
       dragDeltaRef.current = 0;
     }
@@ -143,9 +145,12 @@ export function ExerciseHistoryDrawer({
 
   const onHandlePointerDown = (e: PointerEvent) => {
     if (!open || (typeof window !== 'undefined' && window.innerWidth >= 1024)) return;
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, select, textarea, [role="tab"]')) return;
     dragStartYRef.current = e.clientY;
     dragStartTsRef.current = Date.now();
     dragDeltaRef.current = 0;
+    setEntered(true);
     setDragging(true);
     try {
       (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
@@ -173,6 +178,9 @@ export function ExerciseHistoryDrawer({
     dragDeltaRef.current = 0;
     setDragging(false);
     if (dy > 80 || (dy > 32 && velocity > 0.45)) {
+      if (typeof document !== 'undefined') {
+        document.documentElement.style.setProperty('--drawer-drag-progress', '1');
+      }
       onClose();
       return;
     }
@@ -270,6 +278,21 @@ export function ExerciseHistoryDrawer({
 
   if (!open && !rendered) return null;
   const isClosing = !open && rendered;
+  const closingFromDrag = isClosing && dragY > 0;
+  const sheetAnimCls = isClosing
+    ? (closingFromDrag ? '' : 'sheet-drawer-out')
+    : (entered || dragging || dragY > 0 ? '' : 'sheet-drawer-in');
+  const sheetStyle = closingFromDrag
+    ? {
+        transform: 'translateY(100%)',
+        transition: 'transform 180ms ease-in',
+      }
+    : (!isClosing && (dragging || dragY > 0)
+        ? {
+            transform: `translateY(${dragY}px)`,
+            transition: dragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }
+        : undefined);
 
   const dialogNode = (
     <div
@@ -285,38 +308,41 @@ export function ExerciseHistoryDrawer({
         onClick={onClose}
       />
       <div
-        class={`relative z-10 ${isClosing ? 'sheet-drawer-out' : 'sheet-drawer-in'} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
-        style={!isClosing && (dragging || dragY > 0)
-          ? {
-              transform: `translateY(${dragY}px)`,
-              transition: dragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
-            }
-          : undefined}
+        class={`relative z-10 ${sheetAnimCls} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
+        style={sheetStyle}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && open) setEntered(true);
+        }}
       >
         <div
-          aria-hidden="true"
-          data-testid="drawer-drag-handle"
-          class="flex shrink-0 cursor-grab active:cursor-grabbing justify-center pt-2.5 pb-1 lg:hidden"
+          class="shrink-0 select-none border-b border-white/10 lg:border-b-0"
           style={{ touchAction: 'none' }}
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
           onPointerUp={onHandlePointerEnd}
           onPointerCancel={onHandlePointerEnd}
+          onLostPointerCapture={onHandlePointerEnd}
         >
-          <span class="h-1 w-10 rounded-full bg-white/25" />
-        </div>
-        <div class="flex items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5 pb-3 pt-2 lg:pt-4">
-          <div class="min-w-0">
-            <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>
-            <p class="text-xs text-gray-400 truncate">
-              {muscles
-                ? `Primario: ${muscles.p}${muscles.s.length ? ` · Sec: ${muscles.s.join(', ')}` : ''}`
-                : `${sessions.length} ${sessions.length === 1 ? 'sesión registrada' : 'sesiones registradas'}`}
-            </p>
+          <div
+            aria-hidden="true"
+            data-testid="drawer-drag-handle"
+            class="flex cursor-grab active:cursor-grabbing justify-center pt-3 pb-1.5 lg:hidden"
+          >
+            <span class="h-1 w-10 rounded-full bg-white/25" />
           </div>
-          <button type="button" aria-label="Cerrar ficha" class="icon-btn shrink-0" onClick={onClose}>
-            <Icon name="close" className="h-4 w-4" />
-          </button>
+          <div class="flex items-start justify-between gap-2 lg:border-b lg:border-white/10 p-4 sm:p-5 pb-3 pt-1 lg:pt-4">
+            <div class="min-w-0">
+              <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>
+              <p class="text-xs text-gray-400 truncate">
+                {muscles
+                  ? `Primario: ${muscles.p}${muscles.s.length ? ` · Sec: ${muscles.s.join(', ')}` : ''}`
+                  : `${sessions.length} ${sessions.length === 1 ? 'sesión registrada' : 'sesiones registradas'}`}
+              </p>
+            </div>
+            <button type="button" aria-label="Cerrar ficha" class="icon-btn shrink-0" onClick={onClose}>
+              <Icon name="close" className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div role="tablist" aria-label="Secciones de la ficha" class="grid grid-cols-3 border-b border-white/10 px-4 sm:px-5">
