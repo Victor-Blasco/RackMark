@@ -97,13 +97,23 @@ export function useViewportPopover({
       el.style.left = `${Math.round(left)}px`;
     };
 
+    let raf = 0;
+    const schedulePosition = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(() => {
+        raf = 0;
+        updatePosition();
+      });
+    };
+
     updatePosition();
-    window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('resize', schedulePosition, { passive: true });
+    window.addEventListener('scroll', schedulePosition, { capture: true, passive: true });
 
     return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', schedulePosition);
+      window.removeEventListener('scroll', schedulePosition, true);
       if (supportsPopover) {
         try {
           if (el.matches(':popover-open')) el.hidePopover?.();

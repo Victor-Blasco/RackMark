@@ -28,7 +28,7 @@ export function Collapsible({ id, open, className = '', keepMounted = false, chi
       aria-hidden={isOpen ? undefined : 'true'}
       class={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'} ${className}`}
     >
-      <div class="overflow-hidden" inert={!open}>
+      <div class="collapsible-inner overflow-hidden" inert={!open}>
         {children}
       </div>
     </div>

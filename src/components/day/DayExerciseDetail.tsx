@@ -38,7 +38,16 @@ interface DayExerciseDetailProps {
 export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const { exercise: e, aiAdvice, userNote, aiDate, canvasId, historyLimit, rangeLabel, chartConfig, embedded = false, onStartWorkout, onEditNote } = props;
   const [infoOpen, setInfoOpen] = useState(false);
+  const [chartReady, setChartReady] = useState(() => {
+    if (!embedded || typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  });
   useEffect(() => { setInfoOpen(false); }, [e.name]);
+  useEffect(() => {
+    if (!embedded || chartReady || typeof window === 'undefined') return;
+    const timer = window.setTimeout(() => setChartReady(true), 210);
+    return () => window.clearTimeout(timer);
+  }, [embedded, chartReady]);
   const aiBiomech = aiAdvice?.biomech?.trim() ?? '';
   const recent = [...e.sessions].reverse().slice(0, historyLimit);
   const hasAnyTelemetry = recent.some((x) => x.avgHr != null || x.durMin != null);
@@ -100,7 +109,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
       <div class="space-y-2">
         <p class="text-xs font-semibold text-gray-400">Progresión · toca un punto para ver las series</p>
         {chartConfig
-          ? <div class="chart-box"><ChartCanvas id={canvasId} config={chartConfig} /></div>
+          ? <div class="chart-box">{chartReady && <ChartCanvas id={canvasId} config={chartConfig} />}</div>
           : <p class="py-8 text-center text-sm text-gray-400">Sin registros para este ejercicio en {rangeLabel}.</p>}
       </div>
 

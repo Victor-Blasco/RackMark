@@ -43,11 +43,15 @@ function invertFlipMoves(entries: ReadonlyArray<readonly [HTMLElement, DOMRect]>
 export function captureFlipRects(list: HTMLElement | null): Map<string, DOMRect> {
   const rects = new Map<string, DOMRect>();
   if (!list) return rects;
+  const keyed: Array<readonly [string, HTMLElement]> = [];
   for (const el of getSortItems(list)) {
     const key = el.dataset?.sortKey;
     if (!key) continue;
     el.style.transition = 'none';
     el.style.transform = '';
+    keyed.push([key, el]);
+  }
+  for (const [key, el] of keyed) {
     rects.set(key, el.getBoundingClientRect());
   }
   return rects;
@@ -163,11 +167,13 @@ export function initSortableLists(
     const targetIdx = items.indexOf(target);
     if (targetIdx === -1 || targetIdx === myIdx) return;
 
-    // 1. First: guardar posiciones actuales de los hermanos y la base sin transform del propio ítem
+    // 1. First: limpiar transforms en lote y luego leer rectángulos para evitar N reflows
     const prevRects = new Map<HTMLElement, DOMRect>();
     for (const el of items) {
       el.style.transition = 'none';
       el.style.transform = '';
+    }
+    for (const el of items) {
       prevRects.set(el, el.getBoundingClientRect());
     }
     const prevDragBase = prevRects.get(item)!;

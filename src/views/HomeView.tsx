@@ -1,3 +1,4 @@
+import { useMemo } from 'preact/hooks';
 import { AiCoachPanel } from '../components/home/AiCoachPanel';
 import { NoDataCard } from '../components/common/AiInsightBanner';
 import { HomeChartsSection } from '../components/home/HomeChartsSection';
@@ -19,7 +20,7 @@ interface HomeViewProps {
 export function HomeView({ state: propState }: HomeViewProps) {
   const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab } = useAppStore();
   const state = propState ?? storeState;
-  const vm = buildHomeViewModel(state);
+  const vm = useMemo(() => buildHomeViewModel(state), [state]);
 
   if (vm.isOnboarding) {
     return (

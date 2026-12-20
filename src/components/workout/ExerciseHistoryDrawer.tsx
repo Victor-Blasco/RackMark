@@ -1,5 +1,6 @@
 import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useDrawerDrag } from '../../hooks/useDrawerDrag';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { isWorkSet, musclesOf, type ExStats } from '../../lib/analysis';
 import type { Settings } from '../../types';
@@ -92,19 +93,21 @@ export function ExerciseHistoryDrawer({
   onClose,
 }: ExerciseHistoryDrawerProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   const [rendered, setRendered] = useState(open);
   const [tab, setTab] = useState<DrawerTab>('resumen');
   const [metric, setMetric] = useState<MetricKey>('1rm');
   const [range, setRange] = useState<RangeKey>('3m');
   const [themeRev, setThemeRev] = useState(0);
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [entered, setEntered] = useState(false);
+  const [entered, setEntered] = useState(() => typeof window === 'undefined');
   const [portalFn, setPortalFn] = useState<typeof import('preact/compat').createPortal | null>(null);
-  const dragStartYRef = useRef<number | null>(null);
-  const dragStartTsRef = useRef(0);
-  const dragDeltaRef = useRef(0);
   useFocusTrap(dialogRef, open, onClose);
+  const { dragHandlers, wasDraggedCloseRef } = useDrawerDrag({
+    open,
+    sheetRef,
+    onClose,
+    onDragStart: () => setEntered(true),
+  });
 
   useEffect(() => {
     if (typeof document === 'undefined' || !document.getElementById('app-shell-content')) return;
@@ -119,76 +122,36 @@ export function ExerciseHistoryDrawer({
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const root = document.documentElement;
+    const shell = document.getElementById('app-shell-content');
+    if (!shell) return;
     if (open && portalFn) {
-      root.dataset.drawerDepth = '1';
-      root.style.setProperty('--drawer-drag-progress', '0');
+      shell.dataset.drawerDepth = '1';
+      shell.style.setProperty('--drawer-drag-progress', '0');
     } else {
-      delete root.dataset.drawerDepth;
-      root.style.removeProperty('--drawer-drag-progress');
+      delete shell.dataset.drawerDepth;
+      delete shell.dataset.drawerDragging;
+      shell.style.removeProperty('--drawer-drag-progress');
     }
     return () => {
-      delete root.dataset.drawerDepth;
-      root.style.removeProperty('--drawer-drag-progress');
+      delete shell.dataset.drawerDepth;
+      delete shell.dataset.drawerDragging;
+      shell.style.removeProperty('--drawer-drag-progress');
     };
   }, [open, portalFn]);
 
   useEffect(() => {
-    if (open) {
-      setDragY(0);
-      setDragging(false);
-      setEntered(false);
-      dragStartYRef.current = null;
-      dragDeltaRef.current = 0;
-    }
-  }, [open]);
-
-  const onHandlePointerDown = (e: PointerEvent) => {
-    if (!open || (typeof window !== 'undefined' && window.innerWidth >= 1024)) return;
-    const target = e.target as HTMLElement | null;
-    if (target?.closest('button, a, input, select, textarea, [role="tab"]')) return;
-    dragStartYRef.current = e.clientY;
-    dragStartTsRef.current = Date.now();
-    dragDeltaRef.current = 0;
-    setEntered(true);
-    setDragging(true);
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    } catch {
-      // Fallback en entornos sin soporte completo de pointer capture
-    }
-  };
-
-  const onHandlePointerMove = (e: PointerEvent) => {
-    if (dragStartYRef.current == null) return;
-    const dy = Math.max(0, e.clientY - dragStartYRef.current);
-    dragDeltaRef.current = dy;
-    setDragY(dy);
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--drawer-drag-progress', String(Math.min(1, dy / 260)));
-    }
-  };
-
-  const onHandlePointerEnd = () => {
-    if (dragStartYRef.current == null) return;
-    const dy = dragDeltaRef.current;
-    const elapsed = Math.max(1, Date.now() - dragStartTsRef.current);
-    const velocity = dy / elapsed;
-    dragStartYRef.current = null;
-    dragDeltaRef.current = 0;
-    setDragging(false);
-    if (dy > 80 || (dy > 32 && velocity > 0.45)) {
-      if (typeof document !== 'undefined') {
-        document.documentElement.style.setProperty('--drawer-drag-progress', '1');
-      }
-      onClose();
+    if (!open) return;
+    const reduced =
+      typeof window === 'undefined' ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) {
+      setEntered(true);
       return;
     }
-    setDragY(0);
-    if (typeof document !== 'undefined') {
-      document.documentElement.style.setProperty('--drawer-drag-progress', '0');
-    }
-  };
+    setEntered(false);
+    const id = window.setTimeout(() => setEntered(true), 280);
+    return () => window.clearTimeout(id);
+  }, [open]);
 
   useEffect(() => {
     if (open) {
@@ -223,9 +186,12 @@ export function ExerciseHistoryDrawer({
 
   const muscles = settings ? musclesOf(exName, settings) : null;
   const sessions = hist?.sessions ?? [];
-  const pr5 = bestRm(hist, 5);
-  const pr8 = bestRm(hist, 8);
-  const bestVolume = sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null;
+  const pr5 = useMemo(() => bestRm(hist, 5), [hist]);
+  const pr8 = useMemo(() => bestRm(hist, 8), [hist]);
+  const bestVolume = useMemo(
+    () => (sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null),
+    [sessions],
+  );
   const rangeDays = RANGE_OPTIONS.find((r) => r.key === range)?.days ?? null;
   const rangeSessions = useMemo(() => {
     if (rangeDays == null || !sessions.length) return sessions;
@@ -234,7 +200,7 @@ export function ExerciseHistoryDrawer({
     const inRange = sessions.filter((s) => s.date >= iso);
     return inRange.length ? inRange : sessions.slice(-1);
   }, [sessions, rangeDays]);
-  const recent = [...rangeSessions].reverse();
+  const recent = useMemo(() => [...rangeSessions].reverse(), [rangeSessions]);
   const cleanNote = fixedNote?.trim() ?? '';
 
   const chartConfig = useMemo<ChartConfiguration<'line'> | null>(() => {
@@ -278,21 +244,9 @@ export function ExerciseHistoryDrawer({
 
   if (!open && !rendered) return null;
   const isClosing = !open && rendered;
-  const closingFromDrag = isClosing && dragY > 0;
   const sheetAnimCls = isClosing
-    ? (closingFromDrag ? '' : 'sheet-drawer-out')
-    : (entered || dragging || dragY > 0 ? '' : 'sheet-drawer-in');
-  const sheetStyle = closingFromDrag
-    ? {
-        transform: 'translateY(100%)',
-        transition: 'transform 180ms ease-in',
-      }
-    : (!isClosing && (dragging || dragY > 0)
-        ? {
-            transform: `translateY(${dragY}px)`,
-            transition: dragging ? 'none' : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)',
-          }
-        : undefined);
+    ? (wasDraggedCloseRef.current ? '' : 'sheet-drawer-out')
+    : (entered ? '' : 'sheet-drawer-in');
 
   const dialogNode = (
     <div
@@ -303,13 +257,13 @@ export function ExerciseHistoryDrawer({
       class="fixed inset-0 z-50 flex items-end lg:items-stretch lg:justify-end"
     >
       <div
-        class={`${isClosing ? 'backdrop-out' : 'backdrop-in'} fixed inset-0 bg-black/60 backdrop-blur-[1px]`}
+        class={`${isClosing ? 'backdrop-out' : 'backdrop-in'} fixed inset-0 bg-black/70`}
         aria-hidden="true"
         onClick={onClose}
       />
       <div
+        ref={sheetRef}
         class={`relative z-10 ${sheetAnimCls} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
-        style={sheetStyle}
         onAnimationEnd={(e) => {
           if (e.target === e.currentTarget && open) setEntered(true);
         }}
@@ -317,11 +271,7 @@ export function ExerciseHistoryDrawer({
         <div
           class="shrink-0 select-none border-b border-white/10 lg:border-b-0"
           style={{ touchAction: 'none' }}
-          onPointerDown={onHandlePointerDown}
-          onPointerMove={onHandlePointerMove}
-          onPointerUp={onHandlePointerEnd}
-          onPointerCancel={onHandlePointerEnd}
-          onLostPointerCapture={onHandlePointerEnd}
+          {...dragHandlers}
         >
           <div
             aria-hidden="true"
@@ -409,11 +359,13 @@ export function ExerciseHistoryDrawer({
 
                   {chartConfig && (
                     <div class="h-56 sm:h-64 w-full border-b border-white/10 pb-3">
-                      <ChartCanvas
-                        config={chartConfig}
-                        className="h-full w-full"
-                        ariaLabel={`Evolución de ${exName}`}
-                      />
+                      {entered && (
+                        <ChartCanvas
+                          config={chartConfig}
+                          className="h-full w-full"
+                          ariaLabel={`Evolución de ${exName}`}
+                        />
+                      )}
                     </div>
                   )}
 

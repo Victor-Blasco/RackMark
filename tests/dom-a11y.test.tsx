@@ -2,9 +2,11 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Collapsible } from '../src/components/common/Collapsible';
 import { RangePicker } from '../src/components/common/RangePicker';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { UserAvatar } from '../src/components/common/UserAvatar';
+import { MobileChromeLayout } from '../src/components/layout/MobileChromeLayout';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
 import { AddRoutineExerciseModal } from '../src/components/modals/AddRoutineExerciseModal';
 import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
@@ -1084,5 +1086,200 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     // Corregir el campo limpia el error
     fireEvent.input(hexInput, { target: { value: '#22C55E' } });
     expect(queryByRole('alert')).toBeNull();
+  });
+
+  it('MobileChromeLayout compacta header y barra inferior al hacer scroll sin re-renderizar children', async () => {
+    const childRender = vi.fn();
+    function SpyChild() {
+      childRender();
+      return <div id="spy-view">Vista activa</div>;
+    }
+
+    const origScrollY = window.scrollY;
+    const origInnerHeight = window.innerHeight;
+    const origScrollHeight = Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight');
+    const origRaf = window.requestAnimationFrame;
+    const origCaf = window.cancelAnimationFrame;
+
+    Object.defineProperty(window, 'innerHeight', { value: 600, configurable: true, writable: true });
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: 2000, configurable: true });
+    window.requestAnimationFrame = (cb) => {
+      cb(performance.now());
+      return 1;
+    };
+    window.cancelAnimationFrame = () => {};
+
+    try {
+      const state = makeTestState({ tab: 'volume' });
+      const { container } = render(
+        <MobileChromeLayout
+          state={state}
+          liveCount={0}
+          draftCount={0}
+          unsynced={false}
+          lastRoutine="Push"
+          lastAnalytics="volume"
+          hasAnyModal={false}
+          onStartWorkout={() => {}}
+          onSelectTab={() => {}}
+          onSelectPlanTab={() => {}}
+          onNewRoutine={() => {}}
+          onCloudLogin={() => {}}
+        >
+          <div id="app-shell-content">
+            <SpyChild />
+          </div>
+        </MobileChromeLayout>,
+      );
+
+      expect(childRender).toHaveBeenCalledTimes(1);
+      const header = container.querySelector('header');
+      const nav = container.querySelector('nav');
+      expect(header?.getAttribute('data-collapsed')).toBe('false');
+      expect(nav?.getAttribute('data-compact')).toBe('false');
+
+      Object.defineProperty(window, 'scrollY', { value: 120, configurable: true, writable: true });
+      fireEvent.scroll(window);
+
+      await waitFor(() => {
+        expect(header?.getAttribute('data-collapsed')).toBe('true');
+        expect(nav?.getAttribute('data-compact')).toBe('true');
+      });
+      expect(childRender).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(window, 'scrollY', { value: origScrollY, configurable: true, writable: true });
+      Object.defineProperty(window, 'innerHeight', { value: origInnerHeight, configurable: true, writable: true });
+      if (origScrollHeight) Object.defineProperty(document.documentElement, 'scrollHeight', origScrollHeight);
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCaf;
+    }
+  });
+
+  it('ExerciseHistoryDrawer no usa backdrop-blur y gestiona data-drawer-depth/dragging en #app-shell-content', async () => {
+    const origInnerWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true, writable: true });
+
+    const shell = document.createElement('div');
+    shell.id = 'app-shell-content';
+    document.body.appendChild(shell);
+
+    const onClose = vi.fn();
+    try {
+      const { getByTestId, rerender } = render(
+        <ExerciseHistoryDrawer
+          open
+          exName="Press de banca"
+          onClose={onClose}
+        />,
+      );
+
+      await waitFor(() => {
+        expect(shell.dataset.drawerDepth).toBe('1');
+      });
+      expect(document.body.innerHTML).not.toContain('backdrop-blur');
+
+      const handle = getByTestId('drawer-drag-handle');
+      fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
+      expect(shell.dataset.drawerDragging).toBe('true');
+
+      fireEvent.pointerMove(handle, { clientY: 220, pointerId: 1 });
+      fireEvent.pointerUp(handle, { pointerId: 1 });
+      expect(shell.dataset.drawerDragging).toBeUndefined();
+      expect(onClose).toHaveBeenCalledTimes(1);
+
+      rerender(
+        <ExerciseHistoryDrawer
+          open={false}
+          exName="Press de banca"
+          onClose={onClose}
+        />,
+      );
+      await waitFor(() => {
+        expect(shell.dataset.drawerDepth).toBeUndefined();
+      });
+    } finally {
+      shell.remove();
+      Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true, writable: true });
+    }
+  });
+
+  it('Collapsible expande tras doble requestAnimationFrame y de inmediato con prefers-reduced-motion', async () => {
+    const origRaf = window.requestAnimationFrame;
+    const origCaf = window.cancelAnimationFrame;
+    const origMatchMedia = window.matchMedia;
+    const queue: Array<FrameRequestCallback> = [];
+    let nextId = 1;
+
+    window.requestAnimationFrame = (cb) => {
+      queue.push(cb);
+      return nextId++;
+    };
+    window.cancelAnimationFrame = () => {};
+    window.matchMedia = vi.fn().mockImplementation((q: string) => ({
+      matches: false,
+      media: q,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    try {
+      const { container, rerender } = render(
+        <Collapsible id="col-test" open={false}>
+          <p>Contenido</p>
+        </Collapsible>,
+      );
+      expect(container.querySelector('#col-test')).toBeNull();
+
+      rerender(
+        <Collapsible id="col-test" open>
+          <p>Contenido</p>
+        </Collapsible>,
+      );
+      await waitFor(() => {
+        expect(container.querySelector('#col-test')).not.toBeNull();
+      });
+      // Antes del segundo rAF permanece contraído
+      expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[0fr]');
+
+      // Primer rAF encola el segundo
+      const firstBatch = queue.splice(0, queue.length);
+      firstBatch.forEach((cb) => cb(16));
+      await waitFor(() => {
+        expect(queue.length).toBeGreaterThan(0);
+      });
+      expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[0fr]');
+
+      // Segundo rAF aplica expansión
+      const secondBatch = queue.splice(0, queue.length);
+      secondBatch.forEach((cb) => cb(32));
+      await waitFor(() => {
+        expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[1fr]');
+      });
+
+      // Con prefers-reduced-motion: reduce expande de inmediato
+      window.matchMedia = vi.fn().mockImplementation((q: string) => ({
+        matches: q.includes('prefers-reduced-motion'),
+        media: q,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      rerender(
+        <Collapsible id="col-rm" open={false}>
+          <p>RM</p>
+        </Collapsible>,
+      );
+      rerender(
+        <Collapsible id="col-rm" open>
+          <p>RM</p>
+        </Collapsible>,
+      );
+      await waitFor(() => {
+        expect(container.querySelector('#col-rm')?.className).toContain('grid-rows-[1fr]');
+      });
+    } finally {
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCaf;
+      window.matchMedia = origMatchMedia;
+    }
   });
 });

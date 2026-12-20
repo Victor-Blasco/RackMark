@@ -1387,7 +1387,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(runningHtml).toContain('−15s');
     expect(runningHtml).toContain('+15s');
     expect(runningHtml).toContain('Omitir');
-    expect(runningHtml).toContain('width:50%');
+    expect(runningHtml).toContain('transform:scaleX(0.5)');
 
     const settings = makePplSettings();
     const state: State = {

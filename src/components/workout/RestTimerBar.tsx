@@ -41,10 +41,10 @@ export function RestTimerBar({
         data-rest-state={mode}
         class={`border-l-4 rounded-r-xl overflow-hidden ${isPaused ? 'border-amberGold bg-amberGold/10' : 'border-electricBlue bg-electricBlue/10'}`}
       >
-        <div class="h-1 w-full bg-white/10" aria-hidden="true">
+        <div class="h-1 w-full bg-white/10 overflow-hidden" aria-hidden="true">
           <div
-            class={`h-full transition-[width] duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
-            style={{ width: `${pct}%` }}
+            class={`h-full w-full origin-left transition-transform duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
+            style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
         <div class="px-3 py-2.5 space-y-2">

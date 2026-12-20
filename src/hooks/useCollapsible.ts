@@ -24,8 +24,15 @@ export function useCollapsible(open: boolean, durationMs = 210) {
         setExpanded(true);
         return;
       }
-      const raf = window.requestAnimationFrame(() => setExpanded(true));
-      return () => window.cancelAnimationFrame(raf);
+      let raf1 = 0;
+      let raf2 = 0;
+      raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => setExpanded(true));
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        window.cancelAnimationFrame(raf2);
+      };
     }
     setExpanded(false);
     if (reduced) {

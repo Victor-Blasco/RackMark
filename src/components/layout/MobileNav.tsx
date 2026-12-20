@@ -144,7 +144,7 @@ export function MobileBottomNav({
         <nav
         aria-label="Navegación principal móvil"
         data-compact={compact ? 'true' : 'false'}
-        class={`pointer-events-auto mx-auto max-w-lg rounded-2xl border border-borderDark bg-navDark px-1.5 shadow-xl shadow-black/35 transition-[padding] duration-200 motion-reduce:transition-none ${compact ? 'py-0.5' : 'py-1'}`}
+        class="bnav-bar pointer-events-auto mx-auto max-w-lg rounded-2xl border border-borderDark bg-navDark px-1.5 py-1 shadow-xl shadow-black/35"
       >
         <div class="grid grid-cols-4 items-center gap-0.5">
           <button
@@ -153,7 +153,9 @@ export function MobileBottomNav({
             class={`bnav-item min-h-[44px] rounded-xl ${state.tab === 'home' ? 'bnav-item-on' : ''}`}
             onClick={() => onSelectTab('home')}
           >
-            <Icon key={popState.group === 'home' ? `h-${popState.tick}` : undefined} name="home" className={iconCls('home')} />
+            <span class="bnav-icon-slot inline-flex">
+              <Icon key={popState.group === 'home' ? `h-${popState.tick}` : undefined} name="home" className={iconCls('home')} />
+            </span>
             <span class="bnav-label">Resumen</span>
           </button>
 
@@ -172,7 +174,7 @@ export function MobileBottomNav({
               else onSelectTab('plan');
             }}
           >
-            <span class="relative inline-flex">
+            <span class="bnav-icon-slot relative inline-flex">
               <Icon key={popState.group === 'routines' ? `r-${popState.tick}` : undefined} name="barbell" className={iconCls('routines')} />
               {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}
             </span>
@@ -195,14 +197,16 @@ export function MobileBottomNav({
               onSelectTab('workout');
             }}
           >
-            <MobileTrainPill
-              inTrain={inTrain}
-              showDot={liveCount > 0 || state.liveWorkout != null || draftCount > 0}
-              restUntil={restUntil}
-              restPausedRemSec={restPausedRemSec}
-              targetRestSec={targetRestSec}
-              menuOpen={trainMenuOpen}
-            />
+            <span class="bnav-icon-slot inline-flex">
+              <MobileTrainPill
+                inTrain={inTrain}
+                showDot={liveCount > 0 || state.liveWorkout != null || draftCount > 0}
+                restUntil={restUntil}
+                restPausedRemSec={restPausedRemSec}
+                targetRestSec={targetRestSec}
+                menuOpen={trainMenuOpen}
+              />
+            </span>
             <span class={`bnav-label ${inTrain ? 'text-blue-300' : 'text-gray-200'}`}>Entrenar</span>
           </button>
 
@@ -219,7 +223,9 @@ export function MobileBottomNav({
               onSelectTab(lastAnalytics);
             }}
           >
-            <Icon key={popState.group === 'analytics' ? `a-${popState.tick}` : undefined} name="chart" className={iconCls('analytics')} />
+            <span class="bnav-icon-slot inline-flex">
+              <Icon key={popState.group === 'analytics' ? `a-${popState.tick}` : undefined} name="chart" className={iconCls('analytics')} />
+            </span>
             <span class="bnav-label">Análisis</span>
           </button>
         </div>

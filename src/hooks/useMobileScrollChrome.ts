@@ -33,6 +33,7 @@ export function useMobileScrollChrome({
   const accumDeltaRef = useRef(0);
   const lastToggleAtRef = useRef(0);
   const compactRef = useRef(false);
+  const titlePromotedRef = useRef(false);
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
 
@@ -44,8 +45,15 @@ export function useMobileScrollChrome({
     setCompact(next);
   };
 
+  const updateTitlePromoted = (next: boolean) => {
+    if (titlePromotedRef.current === next) return;
+    titlePromotedRef.current = next;
+    setTitlePromoted(next);
+  };
+
   useEffect(() => {
     compactRef.current = false;
+    titlePromotedRef.current = false;
     accumDeltaRef.current = 0;
     lastToggleAtRef.current = 0;
     setCompact(false);
@@ -60,14 +68,16 @@ export function useMobileScrollChrome({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     lastYRef.current = window.scrollY || 0;
+    let raf = 0;
 
-    const onScroll = () => {
+    const processScroll = () => {
+      raf = 0;
       const y = Math.max(0, window.scrollY || 0);
       const lastY = lastYRef.current;
       const delta = y - lastY;
       lastYRef.current = y;
 
-      setTitlePromoted(y > 44);
+      updateTitlePromoted(y > 44);
 
       if (disabledRef.current) {
         updateCompact(false);
@@ -88,18 +98,25 @@ export function useMobileScrollChrome({
       }
       accumDeltaRef.current += delta;
 
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      const nearBottom = maxScroll > 0 && y >= maxScroll - 4;
-
       if (y > COMPACT_TRIGGER_Y && accumDeltaRef.current >= SCROLL_DELTA_THRESHOLD) {
         updateCompact(true);
-      } else if (!nearBottom && accumDeltaRef.current <= -SCROLL_DELTA_THRESHOLD) {
-        updateCompact(false);
+      } else if (accumDeltaRef.current <= -SCROLL_DELTA_THRESHOLD) {
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const nearBottom = maxScroll > 0 && y >= maxScroll - 4;
+        if (!nearBottom) updateCompact(false);
       }
     };
 
+    const onScroll = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(processScroll);
+    };
+
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
   return { compact, titlePromoted };

@@ -1,5 +1,5 @@
 import type { ComponentChildren, RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface ModalShellProps {
@@ -51,27 +51,37 @@ export function ModalShell({
 }: ModalShellProps) {
   const internalRef = useRef<HTMLDivElement>(null);
   const resolvedRef = externalRef ?? internalRef;
-  const [vpBox, setVpBox] = useState<{ height: number; top: number } | null>(null);
   useFocusTrap(resolvedRef, true, onClose, { avoidInputOnTouch: avoidInputAutoFocusOnTouch });
 
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
     if (!vv) return;
-    const sync = () => {
-      const nextH = Math.round(vv.height);
-      const nextTop = Math.round(vv.offsetTop);
-      setVpBox((prev) => (prev?.height === nextH && prev?.top === nextTop ? prev : { height: nextH, top: nextTop }));
+    let raf = 0;
+    const applyViewport = () => {
+      raf = 0;
+      const el = resolvedRef.current;
+      if (!el) return;
+      el.style.height = `${Math.round(vv.height)}px`;
+      el.style.top = `${Math.round(vv.offsetTop)}px`;
     };
-    sync();
-    vv.addEventListener('resize', sync);
-    vv.addEventListener('scroll', sync);
+    const scheduleSync = () => {
+      if (raf) return;
+      raf = window.requestAnimationFrame(applyViewport);
+    };
+    applyViewport();
+    vv.addEventListener('resize', scheduleSync, { passive: true });
+    vv.addEventListener('scroll', scheduleSync, { passive: true });
     return () => {
-      vv.removeEventListener('resize', sync);
-      vv.removeEventListener('scroll', sync);
+      if (raf) window.cancelAnimationFrame(raf);
+      vv.removeEventListener('resize', scheduleSync);
+      vv.removeEventListener('scroll', scheduleSync);
+      const el = resolvedRef.current;
+      if (el) {
+        el.style.height = '';
+        el.style.top = '';
+      }
     };
-  }, []);
-
-  const viewportStyle = vpBox ? { height: `${vpBox.height}px`, top: `${vpBox.top}px` } : undefined;
+  }, [resolvedRef]);
 
   return (
     <div
@@ -82,7 +92,6 @@ export function ModalShell({
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       tabIndex={-1}
-      style={viewportStyle}
       class={`fixed inset-x-0 top-0 h-[100dvh] z-50 flex items-center justify-center overflow-y-auto focus:outline-none ${wrapperClass}`}
     >
       <div

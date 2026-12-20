@@ -55,12 +55,19 @@ export function SyncStatusBadge({ status }: SyncStatusBadgeProps) {
         class="relative inline-flex h-8 items-center gap-1.5 rounded-full px-1 text-xs font-medium leading-tight before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
       >
       <span class="sr-only">{status.text}</span>
-      <span
-        aria-hidden="true"
-        class={`overflow-hidden whitespace-nowrap text-right transition-[max-width,opacity] duration-300 ease-out motion-reduce:transition-none ${expanded ? 'max-w-[11rem] opacity-100' : 'max-w-0 opacity-0'}`}
-      >
-        {status.text}
-      </span>
+      {status.kind === 'verify' ? (
+        <span aria-hidden="true" data-expanded="true" class="max-w-[11rem] truncate text-right">
+          {status.text}
+        </span>
+      ) : (
+        <span
+          aria-hidden="true"
+          data-expanded={String(expanded)}
+          class={`pointer-events-none absolute right-full top-1/2 mr-1.5 -translate-y-1/2 whitespace-nowrap rounded-full border border-borderDark bg-navDark px-2 py-0.5 text-right shadow-sm transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${expanded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-1.5'}`}
+        >
+          {status.text}
+        </span>
+      )}
       <span key={status.kind} class="sync-icon-in inline-flex">
         <Icon name={SYNC_ICONS[status.kind]} className={`h-5 w-5 ${status.kind === 'syncing' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
       </span>

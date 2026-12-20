@@ -12,14 +12,17 @@ describe('SyncStatusBadge', () => {
     const html = renderToString(h(SyncStatusBadge, { status: synced }));
     expect(html).toContain('role="status"');
     expect(html).toContain('<span class="sr-only">Sincronizado</span>');
-    expect(html).toContain('max-w-0 opacity-0');
+    expect(html).toContain('data-expanded="false"');
+    expect(html).toContain('opacity-0');
+    expect(html).not.toContain('transition-[max-width');
     expect(html).toContain('sync-icon-in');
   });
 
   it('mantiene el texto visible cuando la cuenta requiere verificación', () => {
     const html = renderToString(h(SyncStatusBadge, { status: verify }));
-    expect(html).toContain('max-w-[11rem] opacity-100');
+    expect(html).toContain('data-expanded="true"');
     expect(html).toContain('Correo pendiente de verificar');
+    expect(html).not.toContain('transition-[max-width');
   });
 
   it('anima el icono de sincronización y respeta reduced-motion', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { AdherenceCalendar } from '../components/adherence/AdherenceCalendar';
 import { AdherenceSessionsList } from '../components/adherence/AdherenceSessionsList';
 import { WellbeingSection } from '../components/adherence/WellbeingSection';
@@ -36,7 +36,7 @@ const ADHERENCE_SECTIONS: ReadonlyArray<SegmentedOption<'workouts' | 'wellbeing'
 export function AdherenceView({ state: propState, initialSection = 'workouts' }: AdherenceViewProps) {
   const { state: storeState, plan, log, analytics, setTab, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
-  const vm = buildAdherenceViewModel(state);
+  const vm = useMemo(() => buildAdherenceViewModel(state), [state]);
   const [section, setSection] = useState<'workouts' | 'wellbeing'>(initialSection);
 
   useEffect(() => {

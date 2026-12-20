@@ -44,7 +44,7 @@ export function DayMobileAccordion({
             ? `Objetivo ${formatRoutineTargetBadge(x.target)} · Sin estrenar`
             : `Sin registros en ${rangeLabel}`;
         return (
-          <div key={x.name} class={`rounded-2xl border ${open ? 'border-electricBlue/60' : 'border-white/10'} bg-cardDark overflow-hidden`}>
+          <div key={x.name} class={`collapsible-inner rounded-2xl border ${open ? 'border-electricBlue/60' : 'border-white/10'} bg-cardDark overflow-hidden`}>
             <div class="p-3.5 flex items-center justify-between gap-1.5">
               <button
                 type="button"

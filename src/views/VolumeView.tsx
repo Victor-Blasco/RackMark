@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useScrollFade } from '../hooks/useScrollFade';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { ChartCanvas } from '../components/common/ChartCanvas';
@@ -31,7 +31,7 @@ function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number, 
 export function VolumeView({ state: propState }: VolumeViewProps) {
   const { state: storeState, plan, analytics, setTab } = useAppStore();
   const state = propState ?? storeState;
-  const vm = buildVolumeViewModel(state);
+  const vm = useMemo(() => buildVolumeViewModel(state), [state]);
   const [showAllWeeks, setShowAllWeeks] = useState(false);
   const [showAllMuscles, setShowAllMuscles] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);

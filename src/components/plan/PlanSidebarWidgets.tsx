@@ -98,7 +98,7 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
               >
                 <span class="truncate text-gray-200">{m}</span>
                 <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                  <div class={`h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${barCol}`} style={{ width: `${pct}%` }} />
+                  <div class={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none ${barCol}`} style={{ transform: `scaleX(${pct / 100})` }} />
                 </div>
                 <span class="inline-flex items-center gap-1 tabular-nums font-bold">
                   <span class={`transition-colors duration-200 ${textCol}`}>{cue}{r1(v)}<span class="sr-only">{srLabel}</span></span>

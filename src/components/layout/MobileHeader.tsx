@@ -101,7 +101,7 @@ export function MobileHeader({
       <div class="flex min-w-0 items-center gap-2.5">
         <AppLogo className="h-8 w-8 shrink-0" />
         <div
-          class={`min-w-0 transition-all duration-200 motion-reduce:transition-none ${hidePromotedTitle ? 'opacity-0 translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'}`}
+          class={`min-w-0 transition-[opacity,transform] duration-200 motion-reduce:transition-none ${hidePromotedTitle ? 'opacity-0 translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'}`}
         >
           <p class="truncate text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
         </div>
