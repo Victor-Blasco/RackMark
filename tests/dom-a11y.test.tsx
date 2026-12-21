@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe('DOM & A11y interactions (happy-dom)', () => {
-  it('ExerciseHistoryDrawer atrapa foco, cicla Tab/Shift+Tab, marca hermanos inert y devuelve foco al cerrar con Escape', async () => {
+  it('ExerciseHistoryDrawer usa <dialog> nativo con showModal, autofocus, cancel y light dismiss seguro', async () => {
     const sampleHist: ExStats = {
       name: 'Press de banca',
       day: 'Push',
@@ -70,6 +70,17 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       prescription: '80 kg × 8',
     };
 
+    const origShowModal = HTMLDialogElement.prototype.showModal;
+    const origClose = HTMLDialogElement.prototype.close;
+    const showModalSpy = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    });
+    const closeSpy = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute('open');
+    });
+    HTMLDialogElement.prototype.showModal = showModalSpy;
+    HTMLDialogElement.prototype.close = closeSpy;
+
     function Harness() {
       const [open, setOpen] = useState(false);
       return (
@@ -89,44 +100,54 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       );
     }
 
-    const { getByRole, getByTestId, queryByRole } = render(<Harness />);
-    const trigger = getByRole('button', { name: 'Abrir historial' });
-    const sibling = getByTestId('sibling-main');
-    trigger.focus();
-    fireEvent.click(trigger);
+    try {
+      const { getByRole, getByText, container } = render(<Harness />);
+      const trigger = getByRole('button', { name: 'Abrir historial' });
+      fireEvent.click(trigger);
 
-    const dialog = getByRole('dialog');
-    const closeBtn = getByRole('button', { name: 'Cerrar ficha' });
-    expect(sibling.inert).toBe(true);
+      await waitFor(() => {
+        expect(showModalSpy).toHaveBeenCalledTimes(1);
+      });
+      const dialog = container.querySelector('dialog') as HTMLDialogElement;
+      expect(dialog).not.toBeNull();
+      expect(dialog.open).toBe(true);
+      expect(dialog.getAttribute('role')).toBeNull();
+      expect(dialog.getAttribute('aria-modal')).toBeNull();
+      expect(dialog.getAttribute('aria-labelledby')).toBe('exerciseHistoryTitle');
 
-    await waitFor(() => {
-      expect(document.activeElement).toBe(closeBtn);
-    });
+      const closeBtn = getByRole('button', { name: 'Cerrar ficha' });
+      expect(closeBtn.hasAttribute('autofocus')).toBe(true);
 
-    // Shift+Tab desde el primer elemento envuelve al último dentro del diálogo
-    const shiftTabEvent = new KeyboardEvent('keydown', {
-      key: 'Tab',
-      shiftKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    window.dispatchEvent(shiftTabEvent);
-    expect(shiftTabEvent.defaultPrevented).toBe(true);
-    expect(dialog.contains(document.activeElement)).toBe(true);
+      // Clic dentro del sheet NO cierra
+      fireEvent.pointerDown(getByText('Récords personales'));
+      fireEvent.click(getByText('Récords personales'));
+      expect(dialog.open).toBe(true);
 
-    // Tab desde el último elemento envuelve al primero (closeBtn)
-    const tabEvent = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    window.dispatchEvent(tabEvent);
-    expect(tabEvent.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(closeBtn);
+      // Evento cancel (Escape / gesto atrás nativo) se cancela y dispara cierre controlado
+      const cancelEv = new Event('cancel', { cancelable: true });
+      dialog.dispatchEvent(cancelEv);
+      expect(cancelEv.defaultPrevented).toBe(true);
+      await waitFor(() => {
+        expect(closeSpy).toHaveBeenCalled();
+        expect(container.querySelector('dialog')).toBeNull();
+      });
 
-    fireEvent.keyDown(window, { key: 'Escape' });
-
-    await waitFor(() => {
-      expect(queryByRole('dialog')).toBeNull();
-    });
-    expect(sibling.inert).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+      // Reabrir y probar light dismiss al pulsar el fondo fuera del sheet
+      fireEvent.click(trigger);
+      const reopened = await waitFor(() => {
+        const d = container.querySelector('dialog') as HTMLDialogElement | null;
+        expect(d?.open).toBe(true);
+        return d!;
+      });
+      fireEvent.pointerDown(reopened);
+      fireEvent.click(reopened);
+      await waitFor(() => {
+        expect(container.querySelector('dialog')).toBeNull();
+      });
+    } finally {
+      HTMLDialogElement.prototype.showModal = origShowModal;
+      HTMLDialogElement.prototype.close = origClose;
+    }
   });
 
   it('EmailAuthForm alterna visibilidad de contraseña, valida con aria-invalid/describedby y limpia error al escribir', () => {
@@ -1155,9 +1176,16 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     }
   });
 
-  it('ExerciseHistoryDrawer no usa backdrop-blur y gestiona data-drawer-depth/dragging en #app-shell-content', async () => {
+  it('ExerciseHistoryDrawer no usa backdrop-blur, evita --drawer-drag-progress y aplica transform directo en #app-shell-content', async () => {
     const origInnerWidth = window.innerWidth;
+    const origRaf = window.requestAnimationFrame;
+    const origCaf = window.cancelAnimationFrame;
     Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true, writable: true });
+    window.requestAnimationFrame = (cb) => {
+      cb(performance.now());
+      return 1;
+    };
+    window.cancelAnimationFrame = () => {};
 
     const shell = document.createElement('div');
     shell.id = 'app-shell-content';
@@ -1177,14 +1205,19 @@ describe('DOM & A11y interactions (happy-dom)', () => {
         expect(shell.dataset.drawerDepth).toBe('1');
       });
       expect(document.body.innerHTML).not.toContain('backdrop-blur');
+      expect(shell.style.getPropertyValue('--drawer-drag-progress')).toBe('');
 
       const handle = getByTestId('drawer-drag-handle');
       fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
       expect(shell.dataset.drawerDragging).toBe('true');
 
       fireEvent.pointerMove(handle, { clientY: 220, pointerId: 1 });
+      expect(shell.style.getPropertyValue('--drawer-drag-progress')).toBe('');
+      expect(shell.style.transform).toMatch(/^scale\(/);
+
       fireEvent.pointerUp(handle, { pointerId: 1 });
       expect(shell.dataset.drawerDragging).toBeUndefined();
+      expect(shell.style.transform).toBe('');
       expect(onClose).toHaveBeenCalledTimes(1);
 
       rerender(
@@ -1196,9 +1229,12 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       );
       await waitFor(() => {
         expect(shell.dataset.drawerDepth).toBeUndefined();
+        expect(shell.style.transform).toBe('');
       });
     } finally {
       shell.remove();
+      window.requestAnimationFrame = origRaf;
+      window.cancelAnimationFrame = origCaf;
       Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true, writable: true });
     }
   });

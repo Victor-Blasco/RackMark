@@ -1,7 +1,6 @@
 import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { isWorkSet, musclesOf, type ExStats } from '../../lib/analysis';
 import type { Settings } from '../../types';
 import { r1, short } from '../../ui/shared';
@@ -92,16 +91,19 @@ export function ExerciseHistoryDrawer({
   onEditFixedNote,
   onClose,
 }: ExerciseHistoryDrawerProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const downInsideSheetRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const openRef = useRef(open);
+  onCloseRef.current = onClose;
+  openRef.current = open;
   const [rendered, setRendered] = useState(open);
   const [tab, setTab] = useState<DrawerTab>('resumen');
   const [metric, setMetric] = useState<MetricKey>('1rm');
   const [range, setRange] = useState<RangeKey>('3m');
   const [themeRev, setThemeRev] = useState(0);
   const [entered, setEntered] = useState(() => typeof window === 'undefined');
-  const [portalFn, setPortalFn] = useState<typeof import('preact/compat').createPortal | null>(null);
-  useFocusTrap(dialogRef, open, onClose);
   const { dragHandlers, wasDraggedCloseRef } = useDrawerDrag({
     open,
     sheetRef,
@@ -109,35 +111,59 @@ export function ExerciseHistoryDrawer({
     onDragStart: () => setEntered(true),
   });
 
-  useEffect(() => {
-    if (typeof document === 'undefined' || !document.getElementById('app-shell-content')) return;
-    let alive = true;
-    void import('preact/compat').then((m) => {
-      if (alive) setPortalFn(() => m.createPortal);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const closeDialogEl = () => {
+    const el = dialogRef.current;
+    if (!el?.open) return;
+    if (typeof el.close === 'function') el.close();
+    else el.removeAttribute('open');
+  };
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const shell = document.getElementById('app-shell-content');
     if (!shell) return;
-    if (open && portalFn) {
+    if (open) {
       shell.dataset.drawerDepth = '1';
-      shell.style.setProperty('--drawer-drag-progress', '0');
     } else {
       delete shell.dataset.drawerDepth;
       delete shell.dataset.drawerDragging;
-      shell.style.removeProperty('--drawer-drag-progress');
+      shell.style.transform = '';
     }
     return () => {
       delete shell.dataset.drawerDepth;
       delete shell.dataset.drawerDragging;
-      shell.style.removeProperty('--drawer-drag-progress');
+      shell.style.transform = '';
     };
-  }, [open, portalFn]);
+  }, [open]);
+
+  useEffect(() => {
+    if (!rendered || typeof window === 'undefined') return;
+    const el = dialogRef.current;
+    if (!el) return;
+    if (!el.open) {
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+    }
+    const handleCancel = (e: Event) => {
+      if (e.cancelable) {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    const handleClose = () => {
+      if (openRef.current) onCloseRef.current();
+    };
+    el.addEventListener('cancel', handleCancel);
+    el.addEventListener('close', handleClose);
+    return () => {
+      el.removeEventListener('cancel', handleCancel);
+      el.removeEventListener('close', handleClose);
+      if (el.open) {
+        if (typeof el.close === 'function') el.close();
+        else el.removeAttribute('open');
+      }
+    };
+  }, [rendered]);
 
   useEffect(() => {
     if (!open) return;
@@ -163,10 +189,14 @@ export function ExerciseHistoryDrawer({
       typeof window === 'undefined' ||
       (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (reduced) {
+      closeDialogEl();
       setRendered(false);
       return;
     }
-    const id = window.setTimeout(() => setRendered(false), 185);
+    const id = window.setTimeout(() => {
+      closeDialogEl();
+      setRendered(false);
+    }, 185);
     return () => window.clearTimeout(id);
   }, [open, rendered]);
 
@@ -248,19 +278,22 @@ export function ExerciseHistoryDrawer({
     ? (wasDraggedCloseRef.current ? '' : 'sheet-drawer-out')
     : (entered ? '' : 'sheet-drawer-in');
 
-  const dialogNode = (
-    <div
+  return (
+    <dialog
       ref={dialogRef}
-      role="dialog"
-      aria-modal="true"
+      open={typeof window === 'undefined' ? true : undefined}
       aria-labelledby="exerciseHistoryTitle"
-      class="fixed inset-0 z-50 flex items-end lg:items-stretch lg:justify-end"
+      data-closing={isClosing ? 'true' : undefined}
+      class="exercise-drawer-dialog"
+      onPointerDown={(e) => {
+        downInsideSheetRef.current = Boolean(sheetRef.current?.contains(e.target as Node));
+      }}
+      onClick={(e) => {
+        const startedInside = downInsideSheetRef.current;
+        downInsideSheetRef.current = false;
+        if (!startedInside && !sheetRef.current?.contains(e.target as Node)) onClose();
+      }}
     >
-      <div
-        class={`${isClosing ? 'backdrop-out' : 'backdrop-in'} fixed inset-0 bg-black/70`}
-        aria-hidden="true"
-        onClick={onClose}
-      />
       <div
         ref={sheetRef}
         class={`relative z-10 ${sheetAnimCls} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
@@ -289,7 +322,8 @@ export function ExerciseHistoryDrawer({
                   : `${sessions.length} ${sessions.length === 1 ? 'sesión registrada' : 'sesiones registradas'}`}
               </p>
             </div>
-            <button type="button" aria-label="Cerrar ficha" class="icon-btn shrink-0" onClick={onClose}>
+            {/* biome-ignore lint/a11y/noAutofocus: showModal() entrega el foco inicial al botón de cierre en <dialog> nativo */}
+            <button type="button" autoFocus aria-label="Cerrar ficha" class="icon-btn shrink-0" onClick={onClose}>
               <Icon name="close" className="h-4 w-4" />
             </button>
           </div>
@@ -319,7 +353,7 @@ export function ExerciseHistoryDrawer({
           })}
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
           {tab === 'resumen' && (
             <div id="ex-sheet-panel-resumen" role="tabpanel" aria-labelledby="ex-sheet-tab-resumen" class="space-y-4">
               {!hist || sessions.length === 0 ? (
@@ -457,10 +491,6 @@ export function ExerciseHistoryDrawer({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
-
-  return portalFn && typeof document !== 'undefined'
-    ? portalFn(dialogNode, document.body)
-    : dialogNode;
 }

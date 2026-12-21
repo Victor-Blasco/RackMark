@@ -86,7 +86,7 @@ export function ExercisePickerSheet({
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !hasCurrentRef.current || e.defaultPrevented) return;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
       e.preventDefault();
       closeAndRestoreFocus();
     };

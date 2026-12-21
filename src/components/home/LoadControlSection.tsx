@@ -65,7 +65,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
         : rows;
 
   return (
-    <section class="space-y-3">
+    <section class="space-y-3 cv-below-fold">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
           <h2 class="text-base font-bold text-white">Tu progreso por ejercicio</h2>

@@ -74,7 +74,10 @@ export function useDrawerDrag({
       sheet.style.transform = '';
     }
     const shell = getShellEl();
-    if (shell) delete shell.dataset.drawerDragging;
+    if (shell) {
+      delete shell.dataset.drawerDragging;
+      shell.style.transform = '';
+    }
   };
 
   useEffect(() => {
@@ -88,7 +91,10 @@ export function useDrawerDrag({
       cancelPendingFrame();
       clearResetTimer();
       const shell = getShellEl();
-      if (shell) delete shell.dataset.drawerDragging;
+      if (shell) {
+        delete shell.dataset.drawerDragging;
+        shell.style.transform = '';
+      }
     };
   }, [open]);
 
@@ -123,7 +129,10 @@ export function useDrawerDrag({
       const sheet = sheetRef.current;
       if (sheet) sheet.style.transform = `translate3d(0, ${curDy}px, 0)`;
       const shell = getShellEl();
-      if (shell) shell.style.setProperty('--drawer-drag-progress', String(Math.min(1, curDy / 260)));
+      if (shell) {
+        const progress = Math.min(1, curDy / 260);
+        shell.style.transform = `scale(${(0.97 + 0.03 * progress).toFixed(4)})`;
+      }
     });
   };
 
@@ -136,12 +145,14 @@ export function useDrawerDrag({
     dragStartYRef.current = null;
     dragDeltaRef.current = 0;
     const shell = getShellEl();
-    if (shell) delete shell.dataset.drawerDragging;
+    if (shell) {
+      delete shell.dataset.drawerDragging;
+      shell.style.transform = '';
+    }
     const sheet = sheetRef.current;
 
     if (dy > 80 || (dy > 32 && velocity > 0.45)) {
       wasDraggedCloseRef.current = true;
-      if (shell) shell.style.setProperty('--drawer-drag-progress', '1');
       if (sheet) {
         sheet.style.transition = 'transform 180ms ease-in';
         sheet.style.transform = 'translate3d(0, 100%, 0)';
@@ -150,7 +161,6 @@ export function useDrawerDrag({
       return;
     }
 
-    if (shell) shell.style.setProperty('--drawer-drag-progress', '0');
     if (sheet) {
       sheet.style.transition = 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)';
       sheet.style.transform = 'translate3d(0, 0, 0)';

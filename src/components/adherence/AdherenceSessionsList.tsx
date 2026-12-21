@@ -61,7 +61,7 @@ export function AdherenceSessionsList({
 
   if (!sessions.length) {
     return (
-      <section id="adherence-sessions" class="space-y-3 scroll-mt-4">
+      <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
         <h2 class="font-bold text-white tabular-nums">Sesiones recientes (0)</h2>
         <p class="text-xs text-gray-400">Todavía no hay sesiones registradas en {rangeLabel}.</p>
       </section>
@@ -80,7 +80,7 @@ export function AdherenceSessionsList({
   const remaining = filtered.length - shown.length;
 
   return (
-    <section id="adherence-sessions" class="space-y-3 scroll-mt-4">
+    <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-2">
           <h2 class="font-bold text-white tabular-nums">Sesiones recientes ({filtered.length})</h2>
