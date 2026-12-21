@@ -29,8 +29,8 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Adherencia, calendario y recuperación (HRV / sueño)</strong><br /><br />
-      <img src="docs/screenshots/demo-adherence-desktop.png" alt="RackMark Adherencia y bienestar" />
+      <strong>Constancia, calendario y sesiones recientes</strong><br /><br />
+      <img src="docs/screenshots/demo-adherence-desktop.png" alt="RackMark Constancia y calendario de sesiones" />
     </td>
     <td width="50%" valign="top">
       <strong>Cuerpo y composición corporal</strong><br /><br />
@@ -61,7 +61,7 @@
 - **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, cronómetro de descanso manual/automático (con notificación persistente, acciones `-15s` / `+15s` / `Omitir`, soporte Live Updates en Android 16+ y alarma exacta en la app Android), notas por sesión o fijas y resumen al completar.
 - **Análisis de fuerza y progresión:** cálculo de 1RM estimado (Epley), detección automática de récords, progresión o estancamiento y sugerencias de carga.
 - **Volumen semanal efectivo:** reparto por grupo muscular (principal `1`, secundario `0,5`) frente a rangos óptimos según disponibilidad.
-- **Adherencia y bienestar:** calendario mensual, rachas, cardio, sueño, FC en reposo, Energy Score y pasos diarios con importación de archivos ZIP/CSV de **Samsung Health** y sincronización directa en Android con **Health Connect** (y **Samsung Health Data SDK** opcional).
+- **Constancia y sueño:** calendario mensual, rachas, cardio, sueño, FC en reposo, Energy Score y pasos diarios con importación de archivos ZIP/CSV de **Samsung Health** y sincronización directa en Android con **Health Connect** (y **Samsung Health Data SDK** opcional).
 - **Cuerpo y calculadoras:** evolución de peso con media móvil de 7 días, composición corporal, perímetros, importación/plantilla CSV y planificador calórico/macros (Katch-McArdle).
 - **Planificación:** rutinas personalizables (Push/Pull/Leg, Torso/Pierna, Full Body, Weider o propias), catálogo muscular, fusión de ejercicios duplicados y fases de entrenamiento.
 - **Coach IA (opcional):** análisis periódico mediante Firebase AI Logic (Gemini) protegido con Firebase App Check.
