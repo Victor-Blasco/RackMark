@@ -7,7 +7,7 @@ import { Icon } from '../components/common/Icon';
 import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useAppStore } from '../store/appStore';
-import { buildVolumeViewModel, volumeRangeForMuscle } from '../store/volumeSelectors';
+import { buildVolumeViewModel, volumeCellStatus, volumeRangeForMuscle } from '../store/volumeSelectors';
 import { r1, short, type State } from '../ui/shared';
 
 interface VolumeViewProps {
@@ -18,11 +18,16 @@ interface VolumeViewProps {
 const MUSCLE_BTN_BASE =
   'inline-flex min-h-[44px] sm:min-h-0 items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
+const VOLUME_STATUS_CLASS = {
+  empty: 'text-gray-400',
+  neutral: 'text-gray-300',
+  low: 'text-coralRed/80',
+  optimal: 'text-emeraldGreen',
+  high: 'text-amberGold',
+} as const;
+
 function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number, isAccessory: boolean): string {
-  if (v === 0) return 'text-gray-400';
-  if (v < min) return isCurrentWeek || isAccessory ? 'text-gray-300' : 'text-coralRed/80';
-  if (v <= max) return 'text-emeraldGreen';
-  return 'text-amberGold';
+  return VOLUME_STATUS_CLASS[volumeCellStatus(v, isCurrentWeek, min, max, isAccessory)];
 }
 
 /**

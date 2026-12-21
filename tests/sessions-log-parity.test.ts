@@ -1,9 +1,4 @@
-import { h } from 'preact';
-import renderToString from 'preact-render-to-string';
 import { describe, expect, it, vi } from 'vitest';
-import { ModalHost } from '../src/components/modals/ModalHost';
-import { SessionDetailModal } from '../src/components/modals/SessionDetailModal';
-import { ExerciseCardMenu } from '../src/components/workout/ExerciseCardMenu';
 import { analyze, loadTypeOf, weeklyVolume } from '../src/lib/analysis';
 import { sanitizeSettings } from '../src/lib/db';
 import { todayIso } from '../src/lib/seed';
@@ -14,9 +9,6 @@ import { buildSessionDetail } from '../src/store/sessionDetailSelectors';
 import { buildVolumeDetail } from '../src/store/volumeDetailSelectors';
 import type { LogDraft, StrengthRow } from '../src/types';
 import type { State } from '../src/ui/shared';
-import { AdherenceView } from '../src/views/AdherenceView';
-import { LogWorkoutView } from '../src/views/LogWorkoutView';
-import { VolumeView } from '../src/views/VolumeView';
 import { makePplSettings } from './helpers/makeState';
 
 function makeBaseState(rows: StrengthRow[], weight = 80): State {
@@ -98,22 +90,9 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     // Tríceps es apoyo en ambos: 3 * 0,5 = 1,5 series efectivas, sin duplicar el tonelaje (0 kg).
     expect(triceps?.effectiveSets).toBe(1.5);
     expect(triceps?.tonnageKg).toBe(0);
-
-    const modalHtml = renderToString(
-      h(SessionDetailModal, {
-        detail,
-        onEditSession: vi.fn(),
-        onClose: vi.fn(),
-      }),
-    );
-    expect(modalHtml).toContain('Series totales');
-    expect(modalHtml).toContain('2500 kg');
-    expect(modalHtml).toContain('Por grupo muscular');
-    expect(modalHtml).toContain('Pecho');
-    expect(modalHtml).toContain('Editar sesión');
   });
 
-  it('soporta superseries y setLoadType en logActions y recicla SetRow/RIR oculto en LogWorkoutView', () => {
+  it('soporta superseries, añadir ejercicio en superserie y setLoadType en logActions', () => {
     const state = makeBaseState([]);
     state.tab = 'log';
     state.logDraft = initLogDraft(state, 'Push', '2026-11-26');
@@ -141,14 +120,6 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(currentDraft?.exercises[0]?.supersetId).toBe(currentDraft?.exercises[1]?.supersetId);
     expect(toast).toHaveBeenCalledWith(expect.stringContaining('Superserie enlazada'));
 
-    const linkedHtml = renderToString(h(LogWorkoutView, { state: { ...state, logDraft: currentDraft } }));
-    expect(linkedHtml).toContain('Superserie');
-    expect(linkedHtml).toContain('Esfuerzo y desc.');
-    // El botón Esfuerzo y desc. no debe tener `sm:hidden`: se mantiene oculto bajo botón también en escritorio
-    expect(linkedHtml).toMatch(/class="min-h-\[44px\] sm:min-h-\[34px\][^"]*">Esfuerzo y desc\./);
-    expect(linkedHtml).not.toMatch(/sm:hidden[^"]*">Esfuerzo y desc\./);
-    expect(linkedHtml).toContain('Quitar ');
-
     actions.unlinkSuperset(0);
     expect(currentDraft?.exercises[0]?.supersetId).toBeUndefined();
     expect(currentDraft?.exercises[1]?.supersetId).toBeUndefined();
@@ -163,23 +134,9 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(addedIdx).toBeGreaterThan(0);
     expect(currentDraft?.exercises[0]?.supersetId).toBeTruthy();
     expect(currentDraft?.exercises[0]?.supersetId).toBe(currentDraft?.exercises[addedIdx]?.supersetId);
-
-    // Incluso si logDraft es undefined al entrar directo a #log, logExercisePicker en superserie usa el borrador inicial
-    const pickerHtml = renderToString(
-      h(ModalHost, {
-        state: {
-          ...state,
-          logDraft: undefined,
-          activeModal: { type: 'logExercisePicker', supersetForIdx: 0 },
-        },
-      }),
-    );
-    expect(pickerHtml).toContain('Añadir en superserie con Press de banca');
-    expect(pickerHtml).toContain('En sesión');
-    expect(pickerHtml).toContain('Enlazar');
   });
 
-  it('conecta Volumen -> Adherencia con filtro semanal y enriquece Adherencia con resumen de sesión', () => {
+  it('conecta Volumen -> Adherencia con filtro semanal vía analyticsActions', () => {
     const rows: StrengthRow[] = [
       {
         id: 'r1',
@@ -214,30 +171,17 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
       askConfirm: async () => true,
     });
 
-    const volHtml = renderToString(h(VolumeView, { state: { ...state, tab: 'volume' } }));
-    expect(volHtml).toContain('Ver sesiones →');
-    expect(volHtml).toContain('Ver sesiones de la semana del');
-    expect(volHtml).toContain('border-separate border-spacing-0');
-    expect(volHtml).toContain('<th scope="row"');
-
     analytics.openSessionsFromVolume('2026-11-23');
     expect(state.ranges?.adherence).toBe('3M');
     expect(state.adherenceWeekFilter).toBe('2026-11-23');
     expect(navigateTab).toHaveBeenCalledWith('adherence');
-
-    const adhFilteredHtml = renderToString(h(AdherenceView, { state: { ...state, tab: 'adherence' } }));
-    expect(adhFilteredHtml).toContain('Semana del 23/11 · Ver todo');
-    expect(adhFilteredHtml).toContain('Press de banca');
-    expect(adhFilteredHtml).toContain('1600 kg');
-    expect(adhFilteredHtml).not.toContain('Jalón al pecho');
-    expect(adhFilteredHtml).toContain('Ver detalle de Push del');
 
     analytics.clearAdherenceWeekFilter();
     expect(state.adherenceWeekFilter).toBeNull();
     expect(render).toHaveBeenCalled();
   });
 
-  it('deduplica filas en buildSessionDetail, limpia superseries al borrar ejercicio y usa popover top-layer en ExerciseCardMenu', () => {
+  it('deduplica filas en buildSessionDetail y limpia superseries al borrar ejercicio', () => {
     const dupRows: StrengthRow[] = [
       {
         id: 'dup-1',
@@ -293,21 +237,9 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(draft?.exercises[1]?.supersetId).toBeTruthy();
     logActions.removeExercise(0);
     expect(draft?.exercises[0]?.supersetId).toBeUndefined();
-
-    const menuHtml = renderToString(
-      h(ExerciseCardMenu, {
-        exName: 'Press de banca',
-        loadType: 'weighted',
-        onOpenFixedNote: vi.fn(),
-        onSetLoadType: vi.fn(),
-      }),
-    );
-    expect(menuHtml).toContain('popover="auto"');
-    expect(menuHtml).toContain('role="menuitemradio"');
-    expect(menuHtml).toContain('aria-checked="true"');
   });
 
-  it('abre MeasureModal y WellbeingModal vía analyticsActions, valida inline y enlaza bienestar desde el calendario', async () => {
+  it('abre MeasureModal y WellbeingModal vía analyticsActions y valida inline sin cerrar el modal', async () => {
     const today = todayIso();
     const state = makeBaseState([
       {
@@ -336,10 +268,6 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     analytics.editMeasure('2026-11-20');
     expect(state.measureDate).toBe('2026-11-20');
     expect(state.activeModal).toEqual({ type: 'measure', date: '2026-11-20' });
-    const measureModalHtml = renderToString(h(ModalHost, { state }));
-    expect(measureModalHtml).toContain('id="measure-modal"');
-    expect(measureModalHtml).toContain('Actualizar medición');
-    expect(measureModalHtml).toContain('Cancelar');
 
     // Validación inline sin cerrar el modal cuando faltan métricas numéricas
     const emptyFd = new FormData();
@@ -350,20 +278,9 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
 
     analytics.openWellbeingModal(today);
     expect(state.activeModal).toEqual({ type: 'wellbeing', date: today });
-    const wellbeingModalHtml = renderToString(h(ModalHost, { state }));
-    expect(wellbeingModalHtml).toContain('id="wellbeing-modal"');
-    expect(wellbeingModalHtml).toContain('Editar sueño y pasos');
-    expect(wellbeingModalHtml).toContain(`value="${today}"`);
-    expect(wellbeingModalHtml).toContain('Borrar día');
-
-    // Adherencia incluye resumen clicable de bienestar en AdherenceDayDetail y sin form inline
-    const adhHtml = renderToString(h(AdherenceView, { state: { ...state, tab: 'adherence' } }));
-    expect(adhHtml).toContain('Editar sueño y pasos del');
-    expect(adhHtml).toContain('Sueño 7,5 h · 9100 pasos');
-    expect(adhHtml).not.toContain('id="f-wellbeing"');
   });
 
-  it('buildVolumeDetail iguala weeklyVolume y ModalHost/VolumeView exponen el desglose semanal por músculo', () => {
+  it('buildVolumeDetail iguala weeklyVolume y openVolumeDetail gestiona el modal de desglose semanal', () => {
     const rows: StrengthRow[] = [
       {
         id: 'v-1',
@@ -462,19 +379,6 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     expect(state.activeModal).toEqual({ type: 'volumeDetail', muscle: 'Tríceps', weekStart: '2026-11-23' });
     expect(render).toHaveBeenCalledTimes(1);
 
-    const volHtml = renderToString(h(VolumeView, { state: { ...state, tab: 'volume' } }));
-    expect(volHtml).toContain('Ver ejercicios y sesiones de Tríceps (23/11)');
-    expect(volHtml).toContain('min-h-[44px]');
-    expect(volHtml).toContain('>·<');
-
-    const modalHtml = renderToString(h(ModalHost, { state }));
-    expect(modalHtml).toContain('id="volume-detail-modal"');
-    expect(modalHtml).toContain('Semana del 23/11 al 29/11');
-    expect(modalHtml).toContain('Filtro 23/11–27/11');
-    expect(modalHtml).toContain('Principal');
-    expect(modalHtml).toContain('Apoyo ×0,5');
-    expect(modalHtml).toContain('Ver semana en Constancia →');
-
     // Sesión sin rutina asociada (day: null) se etiqueta como Entreno libre
     const freeState = makeBaseState([rows[2]]);
     freeState.settings = sanitizeSettings({ routines: {} });
@@ -483,7 +387,6 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     freeState.activeModal = { type: 'volumeDetail', muscle: 'Tríceps', weekStart: '2026-11-23' };
     const freeDetail = buildVolumeDetail(freeState, 'Tríceps', '2026-11-23');
     expect(freeDetail?.sessions[0]?.day).toBe('Entreno libre');
-    expect(renderToString(h(ModalHost, { state: freeState }))).toContain('Entreno libre');
 
     // Fecha de sesión fuera de la semana no rompe la agrupación ni los datos
     expect(buildVolumeDetail(state, 'Pecho', 'fecha-mala')).toBeNull();

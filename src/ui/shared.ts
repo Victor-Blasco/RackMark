@@ -125,16 +125,30 @@ export function movingAverage7d(items: { date: string; weight?: number }[]): (nu
   });
 }
 
-/** Determina el color semántico de una variación de peso según la fase nutricional activa. */
-export function weightDeltaColor(diff: number, phaseName?: string): string {
+/** Tono semántico de una variación de peso según la fase nutricional activa. */
+export type WeightDeltaTone = 'positive' | 'caution' | 'neutral';
+
+/** Determina el tono semántico de una variación de peso según la fase nutricional activa. */
+export function weightDeltaTone(diff: number, phaseName?: string): WeightDeltaTone {
   const p = (phaseName ?? '').toLowerCase();
   if (/definici|cut|pérdida|perdida|déficit|deficit/.test(p)) {
-    return diff <= 0.1 ? 'text-emerald-400' : 'text-amberGold';
+    return diff <= 0.1 ? 'positive' : 'caution';
   }
   if (/volumen|bulk|superávit|superavit|ganancia/.test(p)) {
-    return diff >= -0.1 && diff <= 1.5 ? 'text-emerald-400' : 'text-amberGold';
+    return diff >= -0.1 && diff <= 1.5 ? 'positive' : 'caution';
   }
-  return Math.abs(diff) <= 0.6 ? 'text-emerald-400' : 'text-blue-300';
+  return Math.abs(diff) <= 0.6 ? 'positive' : 'neutral';
+}
+
+const WEIGHT_DELTA_CLASS: Record<WeightDeltaTone, string> = {
+  positive: 'text-emerald-400',
+  caution: 'text-amberGold',
+  neutral: 'text-blue-300',
+};
+
+/** Determina el color semántico de una variación de peso según la fase nutricional activa. */
+export function weightDeltaColor(diff: number, phaseName?: string): string {
+  return WEIGHT_DELTA_CLASS[weightDeltaTone(diff, phaseName)];
 }
 
 /** Busca una sección del informe IA por expresión regular sobre su título. */

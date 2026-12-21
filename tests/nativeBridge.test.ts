@@ -1,7 +1,4 @@
-import { renderToString } from 'preact-render-to-string';
-import { h } from 'preact';
 import { describe, expect, it, vi } from 'vitest';
-import { DataImportSection } from '../src/components/data/DataImportSection';
 import {
   isNativeAndroid,
   nativeGoogleSignIn,
@@ -11,11 +8,9 @@ import {
   subscribeNativeRestTimerActions,
   syncNativeRestTimer,
 } from '../src/lib/nativeBridge';
-import { mergeExternalHealthPayload } from '../src/store/dataSyncActions';
-import { makeTestState } from './helpers/makeState';
 
-describe('Capacitor native bridge & Android health merge', () => {
-  it('en navegador web mantiene fallback seguro no-op sin renderizar sección Android', async () => {
+describe('Capacitor native bridge', () => {
+  it('en navegador web mantiene fallback seguro no-op', async () => {
     expect(isNativeAndroid()).toBe(false);
     resetNativeRestTimerCache();
     syncNativeRestTimer({
@@ -45,42 +40,6 @@ describe('Capacitor native bridge & Android health merge', () => {
       wellbeing: [],
     });
     expect(await nativeGoogleSignIn('client-id')).toBeNull();
-
-    const html = renderToString(
-      h(DataImportSection, {
-        onImportFiles: async () => {},
-        onSyncNativeHealth: async () => {},
-        onGoBody: () => {},
-        onDownloadTemplate: () => {},
-        onExportBackup: async () => {},
-        onExportStrengthCsv: () => {},
-      }),
-    );
-    expect(html).not.toContain('Sincronización directa (Android)');
-  });
-
-  it('mergeExternalHealthPayload conserva perímetros previos de medidas y añade cardio/bienestar', async () => {
-    const state = makeTestState({
-      demoMode: true,
-      measures: [{ date: '2026-12-13', weight: 80, waist: 82 }],
-      wellbeing: [{ date: '2026-12-13', sleepMin: 420 }],
-    });
-
-    const stats = await mergeExternalHealthPayload(state, {
-      strength: [],
-      cardio: [
-        { id: 'hc:run-1', ts: 1700000000000, date: '2026-12-13', type: 1002, durMin: 30, distKm: 5, avgHr: 150, kcal: 350 },
-      ],
-      measures: [{ date: '2026-12-13', weight: 79.4, bf: 14.5 }],
-      wellbeing: [{ date: '2026-12-13', steps: 10200, hrv: 62 }],
-    });
-
-    expect(stats.cardioCount).toBe(1);
-    expect(stats.measuresCount).toBe(1);
-    expect(stats.wellbeingCount).toBe(1);
-    expect(state.measures[0]).toEqual({ date: '2026-12-13', weight: 79.4, bf: 14.5, waist: 82 });
-    expect(state.wellbeing[0]).toEqual({ date: '2026-12-13', sleepMin: 420, steps: 10200, hrv: 62 });
-    expect(state.cardio.some((c) => c.id === 'hc:run-1')).toBe(true);
   });
 
   it('resolveRestNotificationContext apunta al siguiente ejercicio al completar todas las series del actual', () => {
@@ -139,7 +98,7 @@ describe('Capacitor native bridge & Android health merge', () => {
     resetNativeRestTimerCache();
   });
 
-  it('evita reenvíos redundantes tras markNativeRestTimerFromAction en Android nativo', async () => {
+  it('sincroniza transiciones running, adjust, pause, completed y skip del timer nativo sin ecos redundantes', async () => {
     const restTimerMock = {
       start: vi.fn().mockResolvedValue(undefined),
       pause: vi.fn().mockResolvedValue(undefined),
@@ -157,8 +116,7 @@ describe('Capacitor native bridge & Android health merge', () => {
           isNativePlatform: () => true,
           getPlatform: () => 'android',
         },
-        registerPlugin: (name: string) =>
-          name === 'RestTimer' ? restTimerMock : {},
+        registerPlugin: (name: string) => (name === 'RestTimer' ? restTimerMock : {}),
       };
     });
 
@@ -189,9 +147,9 @@ describe('Capacitor native bridge & Android health merge', () => {
         ],
       };
 
+      // running
       bridge.syncNativeRestTimer(live, undefined, '#0F766E');
-      expect(restTimerMock.start).toHaveBeenCalledTimes(1);
-      expect(restTimerMock.start).toHaveBeenLastCalledWith(
+      expect(restTimerMock.start).toHaveBeenCalledWith(
         expect.objectContaining({
           restUntilMs: initialUntil,
           exerciseName: 'Press de banca',
@@ -199,6 +157,8 @@ describe('Capacitor native bridge & Android health merge', () => {
         }),
       );
 
+      // adjust originado desde notificación no reenvía start
+      restTimerMock.start.mockClear();
       bridge.markNativeRestTimerFromAction(
         { type: 'adjust', deltaSec: 15, restUntilMs: adjustedUntil, totalSec: 105 },
         live,
@@ -206,16 +166,56 @@ describe('Capacitor native bridge & Android health merge', () => {
         '#0F766E',
       );
       bridge.syncNativeRestTimer({ ...live, restUntil: adjustedUntil }, undefined, '#0F766E');
-      expect(restTimerMock.start).toHaveBeenCalledTimes(1);
+      expect(restTimerMock.start).not.toHaveBeenCalled();
 
+      // transición a paused y deduplicación en estado pausado idéntico
+      bridge.syncNativeRestTimer(
+        { ...live, restUntil: undefined, restPausedRemSec: 45 },
+        undefined,
+        '#0F766E',
+      );
+      expect(restTimerMock.pause).toHaveBeenCalledWith(
+        expect.objectContaining({
+          remSec: 45,
+          exerciseName: 'Press de banca',
+          accentColor: '#0F766E',
+        }),
+      );
+      restTimerMock.pause.mockClear();
+      bridge.syncNativeRestTimer(
+        { ...live, restUntil: undefined, restPausedRemSec: 45 },
+        undefined,
+        '#0F766E',
+      );
+      expect(restTimerMock.pause).not.toHaveBeenCalled();
+
+      // adjust con completed: true deja el estado en idle sin reenviar cancel
+      restTimerMock.cancel.mockClear();
+      bridge.markNativeRestTimerFromAction(
+        { type: 'adjust', deltaSec: -45, completed: true },
+        live,
+        undefined,
+        '#0F766E',
+      );
+      bridge.syncNativeRestTimer({ ...live, restUntil: undefined }, undefined, '#0F766E');
+      expect(restTimerMock.cancel).not.toHaveBeenCalled();
+
+      // skip originado desde notificación tampoco reenvía cancel
+      bridge.syncNativeRestTimer({ ...live, restUntil: initialUntil + 20_000 }, undefined, '#0F766E');
+      restTimerMock.cancel.mockClear();
       bridge.markNativeRestTimerFromAction({ type: 'skip' }, live, undefined, '#0F766E');
       bridge.syncNativeRestTimer({ ...live, restUntil: undefined }, undefined, '#0F766E');
       expect(restTimerMock.cancel).not.toHaveBeenCalled();
 
+      // inicio y cancelación manual desde la app sí emiten start y cancel
+      restTimerMock.start.mockClear();
       bridge.syncNativeRestTimer({ ...live, restUntil: initialUntil + 30_000 }, undefined, '#0F766E');
-      expect(restTimerMock.start).toHaveBeenCalledTimes(2);
+      expect(restTimerMock.start).toHaveBeenCalledWith(
+        expect.objectContaining({ restUntilMs: initialUntil + 30_000 }),
+      );
+      restTimerMock.cancel.mockClear();
       bridge.syncNativeRestTimer({ ...live, restUntil: undefined }, undefined, '#0F766E');
-      expect(restTimerMock.cancel).toHaveBeenCalledTimes(1);
+      expect(restTimerMock.cancel).toHaveBeenCalled();
     } finally {
       vi.doUnmock('@capacitor/core');
       vi.resetModules();

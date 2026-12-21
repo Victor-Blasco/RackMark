@@ -1,14 +1,10 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fakeRemoteDocs = new Map<string, unknown>();
-const fakeIdb: Record<string, Map<string, unknown>> = {
-  strength: new Map(),
-  cardio: new Map(),
-  measures: new Map(),
-  wellbeing: new Map(),
-};
-let fakeSettings: unknown = null;
 let onRemoteReadHook: (() => void) | null = null;
+let batchCommitCount = 0;
+let batchOpSizes: number[] = [];
 
 vi.mock('../src/lib/firebase', () => ({ fs: {} }));
 vi.mock('firebase/firestore/lite', () => ({
@@ -37,38 +33,21 @@ vi.mock('firebase/firestore/lite', () => ({
     return {
       set: (ref: string, data: unknown) => { ops.push(() => fakeRemoteDocs.set(ref, structuredClone(data))); },
       delete: (ref: string) => { ops.push(() => fakeRemoteDocs.delete(ref)); },
-      commit: async () => { ops.forEach((op) => op()); },
+      commit: async () => {
+        batchCommitCount++;
+        batchOpSizes.push(ops.length);
+        ops.forEach((op) => op());
+      },
     };
   },
 }));
-vi.mock('../src/lib/db', async () => {
-  const actual = await vi.importActual<typeof import('../src/lib/db')>('../src/lib/db');
-  return {
-    ...actual,
-    getAll: async (kind: string) => [...(fakeIdb[kind]?.values() ?? [])],
-    putMany: async (kind: string, items: Record<string, unknown>[]) => {
-      for (const it of items) {
-        const k = (it.id ?? it.date) as string;
-        fakeIdb[kind].set(k, structuredClone(it));
-      }
-    },
-    deleteKey: async (kind: string, key: string) => {
-      fakeIdb[kind].delete(key);
-    },
-    loadSettings: async () => structuredClone(fakeSettings ?? DEFAULT_SETTINGS),
-    saveSettings: async (s: Record<string, unknown>) => {
-      fakeSettings = structuredClone(s);
-    },
-    wipeAll: async () => {
-      Object.values(fakeIdb).forEach((m) => m.clear());
-      fakeSettings = null;
-    },
-  };
-});
 
+import { getAll, loadSettings, putMany, saveSettings, wipeAll } from '../src/lib/db';
+import { DEFAULT_SETTINGS } from '../src/lib/seed';
 import {
   bucketIdFor,
   clearSyncMeta,
+  deleteCloudUserData,
   groupRecordsByBucket,
   hasCustomSettings,
   hasUnsyncedChanges,
@@ -77,14 +56,12 @@ import {
   markBucketUpserts,
   markSettingsDirty,
   markWipePending,
-  mergeSyncSettings,
   mergeBucket,
+  mergeSyncSettings,
   saveSyncMeta,
-  stripUndefined,
   syncWithCloud,
   type RemoteBucket,
 } from '../src/lib/sync';
-import { DEFAULT_SETTINGS } from '../src/lib/seed';
 import type { DailyWellbeing, Settings, StrengthRow } from '../src/types';
 
 const row = (id: string, date: string, note?: string): StrengthRow => ({
@@ -98,7 +75,7 @@ const row = (id: string, date: string, note?: string): StrengthRow => ({
 });
 
 describe('cloud sync helpers', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     const store = new Map<string, string>();
     vi.stubGlobal('localStorage', {
       getItem: (k: string) => store.get(k) ?? null,
@@ -106,15 +83,51 @@ describe('cloud sync helpers', () => {
       removeItem: (k: string) => { store.delete(k); },
     });
     fakeRemoteDocs.clear();
-    Object.values(fakeIdb).forEach((m) => m.clear());
-    fakeSettings = structuredClone(DEFAULT_SETTINGS);
+    batchCommitCount = 0;
+    batchOpSizes = [];
     onRemoteReadHook = null;
     clearSyncMeta();
+    await wipeAll();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+
+  it('detecta cambios pendientes sin sincronizar en SyncMeta incluyendo deleted y pendingWipeAt', () => {
+    expect(hasUnsyncedChanges({ dirtyKeys: {}, deleted: {}, remoteUpdated: {} })).toBe(false);
+    expect(
+      hasUnsyncedChanges({
+        dirtyKeys: { strength_2026: { a: 100 } },
+        deleted: {},
+        remoteUpdated: {},
+      }),
+    ).toBe(true);
+    expect(
+      hasUnsyncedChanges({
+        dirtyKeys: {},
+        deleted: { strength_2026: { a: 200 } },
+        remoteUpdated: {},
+      }),
+    ).toBe(true);
+    expect(
+      hasUnsyncedChanges({
+        dirtyKeys: {},
+        deleted: {},
+        remoteUpdated: {},
+        settingsDirtyAt: 123,
+      }),
+    ).toBe(true);
+    expect(
+      hasUnsyncedChanges({
+        dirtyKeys: {},
+        deleted: {},
+        remoteUpdated: {},
+        pendingWipeAt: 456,
+      }),
+    ).toBe(true);
+  });
+
   it('conserva nombres personalizados locales al resolver un conflicto de ajustes', () => {
     const local = {
       ...structuredClone(DEFAULT_SETTINGS),
@@ -142,16 +155,6 @@ describe('cloud sync helpers', () => {
     expect(bucketIdFor('strength', 'bad-date')).toBe('strength_legacy');
     expect(bucketIdFor('cardio', '2026-11-11')).toBe('cardio_all');
     expect(bucketIdFor('measures', '2026-11-11')).toBe('measures_all');
-  });
-
-  it('elimina undefined recursivamente antes de subir a Firestore', () => {
-    const clean = stripUndefined({
-      a: 1,
-      b: undefined,
-      nested: { x: 'ok', y: undefined },
-      arr: [{ k: 1, z: undefined }],
-    });
-    expect(clean).toEqual({ a: 1, nested: { x: 'ok' }, arr: [{ k: 1 }] });
   });
 
   it('agrupa registros por bucket limpiando undefined', () => {
@@ -199,7 +202,6 @@ describe('cloud sync helpers', () => {
   });
 
   it('propaga borrados remotos y locales según marca temporal', () => {
-    // Caso A: borrado remoto elimina fila local no tocada recientemente
     const remoteDel: RemoteBucket = {
       kind: 'strength',
       items: {},
@@ -217,7 +219,6 @@ describe('cloud sync helpers', () => {
     expect(resA.merged).toEqual({});
     expect(resA.toDeleteLocally).toEqual(['r1']);
 
-    // Caso B: borrado local offline más reciente elimina fila remota antigua
     const remoteOld: RemoteBucket = {
       kind: 'strength',
       items: { r1: row('r1', '2026-03-01') },
@@ -235,6 +236,31 @@ describe('cloud sync helpers', () => {
     expect(resB.merged).toEqual({});
     expect(resB.deleted.r1).toBe(4000);
     expect(resB.pushRemote).toBe(true);
+  });
+
+  it('poda tombstones con más de 90 días (TTL) en mergeBucket', () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const now = 200 * dayMs;
+    const expiredTs = now - 91 * dayMs;
+    const recentTs = now - 10 * dayMs;
+
+    const res = mergeBucket({
+      kind: 'strength',
+      localItems: {},
+      remoteBucket: {
+        kind: 'strength',
+        items: {},
+        deleted: { oldDel: expiredTs, recentDel: recentTs },
+        updatedAt: recentTs,
+      },
+      localDirtyKeys: {},
+      localDeleted: {},
+      now,
+    });
+
+    expect(res.deleted.oldDel).toBeUndefined();
+    expect(res.deleted.recentDel).toBe(recentTs);
+    expect(res.pushRemote).toBe(true);
   });
 
   it('fusiona campos de bienestar de sueño y pasos por fecha', () => {
@@ -332,7 +358,7 @@ describe('cloud sync helpers', () => {
     expect(res.toPutLocally).toHaveLength(1);
   });
 
-  it('detecta personalización en rutinas y perfil básico en hasCustomSettings', () => {
+  it('detecta personalización en rutinas, perfil y tema en hasCustomSettings', () => {
     expect(hasCustomSettings(DEFAULT_SETTINGS)).toBe(false);
     expect(hasCustomSettings({
       ...DEFAULT_SETTINGS,
@@ -354,7 +380,9 @@ describe('cloud sync helpers', () => {
       ...DEFAULT_SETTINGS,
       theme: 'dark',
     })).toBe(true);
+  });
 
+  it('fusiona hiddenExercises sin duplicados en mergeSyncSettings', () => {
     const mergedHidden = mergeSyncSettings(
       { ...structuredClone(DEFAULT_SETTINGS), hiddenExercises: ['press de banca', 'plancha'] },
       { ...structuredClone(DEFAULT_SETTINGS), hiddenExercises: ['plancha', 'fondos en paralelas'] },
@@ -362,22 +390,21 @@ describe('cloud sync helpers', () => {
     expect(mergedHidden.hiddenExercises).toEqual(['plancha', 'fondos en paralelas', 'press de banca']);
   });
 
-  it('syncWithCloud conserva cambios concurrentes durante el vuelo y limpia deletes huérfanos', async () => {
-    // Caso 1: añadir y borrar el único registro de un bucket que nunca existió en la nube no deja cambios pendientes tras sync
+  it('syncWithCloud limpia deletes huérfanos de buckets que nunca existieron en la nube', async () => {
     saveSyncMeta({ uid: 'u1', dirtyKeys: {}, deleted: {}, remoteUpdated: {} });
     markBucketUpserts('measures', [{ date: '2026-11-21', weight: 74 }], 1000);
     markBucketDeletes('measures', [{ key: '2026-11-21', date: '2026-11-21' }], 2000);
     expect(hasUnsyncedChanges()).toBe(true);
 
-    onRemoteReadHook = null;
     await syncWithCloud('u1');
     expect(hasUnsyncedChanges()).toBe(false);
     expect(fakeRemoteDocs.has('users/u1/buckets/measures_all')).toBe(false);
+  });
 
-    // Caso 2: edición concurrente y ajuste guardado durante el await remoto NO se pierden al cerrar syncWithCloud
+  it('syncWithCloud conserva cambios concurrentes registrados durante el vuelo remoto', async () => {
     const nowBeforeSync = Date.now();
+    await putMany('strength', [row('s1', '2026-11-21')]);
     markBucketUpserts('strength', [row('s1', '2026-11-21')], nowBeforeSync - 100);
-    fakeIdb.strength.set('s1', row('s1', '2026-11-21'));
     let triggered = false;
     onRemoteReadHook = () => {
       if (triggered) return;
@@ -433,23 +460,25 @@ describe('cloud sync helpers', () => {
     };
     fakeRemoteDocs.set('users/u1/sync/settings', { data: cloudSettings, updatedAt: 1000 });
 
-    fakeSettings = {
+    await saveSettings({
       ...structuredClone(DEFAULT_SETTINGS),
       profile: { sex: 'hombre', age: 22, height: 170 },
       routines: {
         'Full Body A': [{ name: 'Sentadilla', sets: 3, reps: 8 }],
       },
-    };
+    });
     markSettingsDirty(5000);
 
     const report = await syncWithCloud('u1');
     expect(report.settingsDirection).toBe('pulled');
     expect(report.settingsConflict).toBe(true);
-    expect((fakeSettings as typeof cloudSettings).profile.age).toBe(29);
-    expect((fakeSettings as typeof cloudSettings).profile.daysPerWeek).toBe(5);
-    expect(Object.keys((fakeSettings as typeof cloudSettings).routines)).toEqual(['Push', 'Pull', 'Leg']);
 
-    const remoteAfter = fakeRemoteDocs.get('users/u1/sync/settings') as { data: typeof cloudSettings };
+    const localAfter = await loadSettings();
+    expect(localAfter.profile.age).toBe(29);
+    expect(localAfter.profile.daysPerWeek).toBe(5);
+    expect(Object.keys(localAfter.routines)).toEqual(['Push', 'Pull', 'Leg']);
+
+    const remoteAfter = fakeRemoteDocs.get('users/u1/sync/settings') as { data: Settings };
     expect(remoteAfter.data.profile.age).toBe(29);
     expect(Object.keys(remoteAfter.data.routines)).toEqual(['Push', 'Pull', 'Leg']);
   });
@@ -462,7 +491,7 @@ describe('cloud sync helpers', () => {
 
     const report = await syncWithCloud('u1');
     expect(report.settingsDirection).toBe('pulled');
-    const saved = fakeSettings as Settings;
+    const saved = await loadSettings();
     expect(saved.aiTone).toBe('simple');
     expect(saved.profile.age).toBe(DEFAULT_SETTINGS.profile.age);
     expect(saved.phases).toEqual([]);
@@ -484,14 +513,15 @@ describe('cloud sync helpers', () => {
 
     const report = await syncWithCloud('u1');
     expect(report.pulledItems).toBe(1);
-    expect(fakeIdb.strength.has('r1')).toBe(true);
+    const localRows = await getAll<StrengthRow>('strength');
+    expect(localRows.some((r) => r.id === 'r1')).toBe(true);
     expect(loadSyncMeta().pendingWipeAt).toBeUndefined();
     expect(hasUnsyncedChanges()).toBe(false);
   });
 
   it('borra IDB previa y reinicia meta al cambiar de cuenta (accountSwitched)', async () => {
-    fakeIdb.strength.set('old-1', row('old-1', '2026-03-01'));
-    fakeSettings = { ...structuredClone(DEFAULT_SETTINGS), notes: { Press: 'nota vieja u1' } };
+    await putMany('strength', [row('old-1', '2026-03-01')]);
+    await saveSettings({ ...structuredClone(DEFAULT_SETTINGS), notes: { Press: 'nota vieja u1' } });
     saveSyncMeta({
       uid: 'u1',
       dirtyKeys: { strength_2026: { 'old-1': 1000 } },
@@ -502,8 +532,8 @@ describe('cloud sync helpers', () => {
 
     const report = await syncWithCloud('u2');
     expect(report.accountSwitched).toBe(true);
-    expect(fakeIdb.strength.size).toBe(0);
-    expect(fakeSettings).toBeNull();
+    expect(await getAll('strength')).toEqual([]);
+    expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
     expect(fakeRemoteDocs.has('users/u2/buckets/strength_2026')).toBe(false);
     expect((fakeRemoteDocs.get('users/u2/sync/settings') as { data: Settings }).data.notes.Press).toBeUndefined();
     expect(loadSyncMeta().uid).toBe('u2');
@@ -533,7 +563,7 @@ describe('cloud sync helpers', () => {
   });
 
   it('ejecuta handleRemoteWipe borrando IDB local cuando el remoto trae wipedAt más reciente', async () => {
-    fakeIdb.strength.set('r1', row('r1', '2026-03-01'));
+    await putMany('strength', [row('r1', '2026-03-01')]);
     saveSyncMeta({
       uid: 'u1',
       dirtyKeys: {},
@@ -550,8 +580,39 @@ describe('cloud sync helpers', () => {
     const report = await syncWithCloud('u1');
     expect(report.remoteWiped).toBe(true);
     expect(report.settingsDirection).toBe('pulled');
-    expect(fakeIdb.strength.size).toBe(0);
-    expect((fakeSettings as Settings).theme).toBe('light');
+    expect(await getAll('strength')).toEqual([]);
+    expect((await loadSettings()).theme).toBe('light');
     expect(loadSyncMeta().remoteUpdated.settings).toBe(4000);
+  });
+
+  it('particiona en múltiples batches al subir más de 450 buckets (MAX_BATCH_OPS)', async () => {
+    const rows: StrengthRow[] = Array.from({ length: 455 }, (_, i) =>
+      row(`r-${i}`, `${1600 + i}-01-01`),
+    );
+    await putMany('strength', rows);
+
+    const report = await syncWithCloud('u1');
+    expect(report.pushedBuckets).toBe(455);
+    expect(batchCommitCount).toBe(2);
+    expect(batchOpSizes).toEqual([450, 5]);
+    expect(fakeRemoteDocs.has('users/u1/buckets/strength_1600')).toBe(true);
+    expect(fakeRemoteDocs.has('users/u1/buckets/strength_2054')).toBe(true);
+  });
+
+  it('deleteCloudUserData elimina settings y más de 450 buckets en múltiples batches', async () => {
+    fakeRemoteDocs.set('users/u1/sync/settings', { data: DEFAULT_SETTINGS, updatedAt: 1000 });
+    for (let i = 0; i < 455; i++) {
+      fakeRemoteDocs.set(`users/u1/buckets/strength_${1600 + i}`, {
+        kind: 'strength',
+        items: {},
+        updatedAt: 1000,
+      });
+    }
+
+    await deleteCloudUserData('u1');
+    expect(fakeRemoteDocs.has('users/u1/sync/settings')).toBe(false);
+    expect([...fakeRemoteDocs.keys()].filter((k) => k.startsWith('users/u1/buckets/'))).toHaveLength(0);
+    expect(batchCommitCount).toBe(2);
+    expect(batchOpSizes).toEqual([450, 5]);
   });
 });

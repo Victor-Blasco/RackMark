@@ -1,21 +1,12 @@
-import { h } from 'preact';
-import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { buildPayload } from '../src/lib/ai';
 import { analyze, describeStatus, effectiveLoadKg, judge, latestBodyWeight, loadTypeOf, weeklyVolume } from '../src/lib/analysis';
 import { buildSessionKeepCleanup, findDuplicateSessionGroups } from '../src/lib/dedupSessions';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
 import { DEFAULT_SETTINGS } from '../src/lib/seed';
-import { WorkoutSummaryModal } from '../src/components/modals/WorkoutSummaryModal';
-import { PlanCatalogList } from '../src/components/plan/PlanCatalogList';
-import { ExerciseCardMenu } from '../src/components/workout/ExerciseCardMenu';
-import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
-import { LiveExerciseMenu } from '../src/components/workout/LiveExerciseMenu';
-import { LiveHeader } from '../src/components/workout/LiveHeader';
-import { PrevCompletedBanner } from '../src/components/workout/LiveStatusBanners';
-import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { makePplSettings } from './helpers/makeState';
 import { manualSessionId } from '../src/store/exerciseCatalog';
+import { buildHomeViewModel } from '../src/store/homeSelectors';
 import { createLogWorkoutActions } from '../src/store/logActions';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { createLogInputActions } from '../src/store/logInputActions';
@@ -26,23 +17,23 @@ import { buildWorkoutSummary } from '../src/store/sessionPersistence';
 import { volumeRangeForProfile } from '../src/store/volumeSelectors';
 import { createWorkoutPickerActions } from '../src/store/workoutPickerActions';
 import { createWorkoutRestActions } from '../src/store/workoutRestActions';
-import { buildExerciseCompletionSummary, buildLiveWorkoutViewModel, initLiveWorkout } from '../src/store/workoutSelectors';
+import {
+  buildDayPickerItems,
+  buildExerciseCompletionSummary,
+  buildLiveWorkoutViewModel,
+  initLiveWorkout,
+  suggestedNextRoutine,
+} from '../src/store/workoutSelectors';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
-import { captureFlipRects, moveItem, playFlipRects } from '../src/ui/reorder';
+import { moveItem } from '../src/ui/reorder';
 import {
   findAiExercise,
   isAiFreshForEx,
+  routineNames,
   todayIso,
   type State,
 } from '../src/ui/shared';
-import { BodyView } from '../src/views/BodyView';
-import { DayRoutineView } from '../src/views/DayRoutineView';
-import { HomeView } from '../src/views/HomeView';
-import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
-import { LogWorkoutView } from '../src/views/LogWorkoutView';
-import { SettingsView } from '../src/views/SettingsView';
-import { VolumeView } from '../src/views/VolumeView';
 
 describe('reorder helper', () => {
   it('mueve elementos entre posiciones válidas y rechaza índices fuera de rango o idénticos', () => {
@@ -133,7 +124,7 @@ describe('live workout & manual rest separation', () => {
     };
   };
 
-  it('muestra selector de rutina y sugiere Toca hoy cuando no hay liveWorkout activo', () => {
+  it('sugiere la siguiente rutina en rotación en buildDayPickerItems y buildHomeViewModel', () => {
     const pushSession = {
       id: 's1',
       sessionId: 'manual-2026-11-10-Push',
@@ -144,30 +135,18 @@ describe('live workout & manual rest separation', () => {
       sets: [{ w: 80, r: 8, restSec: 105 }],
     };
     const state = makeState([pushSession]);
-    const html = renderToString(h(LiveWorkoutView, { state }));
-    expect(html).toContain('Iniciar entrenamiento');
-    expect(html).toContain('Toca hoy');
-    expect(html).toContain('Pull');
-    expect(html).toContain('Entreno libre');
-    expect(html).toContain('Registrar un entreno ya hecho');
+    const routines = routineNames(state.settings);
+    expect(suggestedNextRoutine(state, routines)).toBe('Pull');
 
-    const homeHtml = renderToString(h(HomeView, { state }));
-    expect(homeHtml).toContain('Hoy te toca: Pull');
-    expect(homeHtml).toContain('Iniciar Pull');
-    expect(homeHtml).toContain('Registrar hecho');
+    const items = buildDayPickerItems(state);
+    expect(items.find((item) => item.day === 'Pull')?.isSuggested).toBe(true);
+    expect(items.find((item) => item.day === 'Push')?.isSuggested).toBe(false);
+    expect(items.find((item) => item.day === 'Push')?.lastDate).toBe('2026-11-10');
 
-    const homeActiveHtml = renderToString(
-      h(HomeView, {
-        state: {
-          ...state,
-          liveWorkout: { day: 'Push', date: '2026-11-10', startedAt: Date.now(), curIdx: 0, exercises: [], targetRestSec: 90 },
-        },
-      }),
-    );
-    expect(homeActiveHtml).toContain('Continuar entreno');
+    expect(buildHomeViewModel(state).nextRoutine).toBe('Pull');
   });
 
-  it('renderiza solo el ejercicio activo en liveWorkout, paneles swap/add, aviso de avance y conserva restSec', () => {
+  it('inicializa liveWorkout con info rápida y conserva restSec y rir en initLogDraft y parseBackup', () => {
     const state = makeState([
       {
         id: 's1',
@@ -185,73 +164,14 @@ describe('live workout & manual rest separation', () => {
 
     const live = initLiveWorkout(state, 'Push');
     expect(live.exercises.length).toBeGreaterThan(1);
-    const ex0Name = live.exercises[0].name;
-    const ex1Name = live.exercises[1].name;
 
-    const step1Html = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
-    expect(step1Html).not.toContain('id="rest-timer-bar"');
-    expect(step1Html).toContain('aria-label="Peso kg serie 1"');
-    expect(step1Html).toContain('aria-label="Descanso en segundos serie 1"');
-    expect(step1Html).toContain('Peso (kg)');
-    expect(step1Html).toContain('Reps');
-    expect(step1Html).toContain('aria-label="Abrir lista de ejercicios"');
-    expect(step1Html).not.toContain('role="tablist"');
-    expect(step1Html).not.toContain('bg-cardDark');
-    expect(step1Html).toContain('id="live-ex-menu-wrap" data-open="false"');
-    expect(step1Html).toContain('grid-rows-[0fr]');
-    expect(step1Html).toContain('Añadir serie');
-    expect(step1Html).toContain(`aria-haspopup="menu" aria-expanded="false" aria-label="Opciones de ${ex0Name}"`);
-    expect(step1Html).toContain('Añadir ejercicio');
-    expect(step1Html).toContain('Esfuerzo y desc.');
-    expect(step1Html).toContain('+ Nota');
-    expect(step1Html).toContain(`aria-label="Nota para ${ex0Name}"`);
-    expect(step1Html).not.toContain(`aria-label="Nota para ${ex1Name}"`);
-
-    const menuHtml = renderToString(
-      h(LiveWorkoutView, {
-        state: {
-          ...state,
-          liveWorkout: { ...live, exMenuOpen: true },
-        },
-      }),
-    );
-    expect(menuHtml).toContain('id="live-ex-menu-wrap" data-open="true"');
-    expect(menuHtml).toContain('grid-rows-[1fr]');
-    expect(menuHtml).toContain('id="live-ex-menu"');
-    expect(menuHtml).toContain('rounded-2xl');
-    expect(menuHtml).toContain(ex1Name);
-    expect(menuHtml).toContain('Obj 3×10');
-    expect(menuHtml).toContain('Últ. 80 kg × 8');
-
-    const step2Html = renderToString(
-      h(LiveWorkoutView, {
-        state: {
-          ...state,
-          liveWorkout: { ...live, curIdx: 1, lastCompletedExIdx: 0 },
-        },
-      }),
-    );
-    expect(step2Html).toContain(`aria-label="Nota para ${ex1Name}"`);
-    expect(step2Html).not.toContain(`aria-label="Nota para ${ex0Name}"`);
-    expect(step2Html).toContain(`${ex0Name} completado`);
-    expect(step2Html).toContain('+ Serie extra');
-
-    const swapHtml = renderToString(
-      h(LiveWorkoutView, {
-        state: {
-          ...state,
-          liveWorkout: { ...live, pickerMode: 'swap', pickerQuery: 'Ejercicio Nuevo XYZ' },
-        },
-      }),
-    );
-    expect(swapHtml).toContain('Cambiar &quot;');
-    expect(swapHtml).toContain('id="livePickerSearch"');
-    expect(swapHtml).toContain('id="livePickerList"');
-    expect(swapHtml).toContain('id="livePickerCreate"');
+    const vm = buildLiveWorkoutViewModel(state, live);
+    expect(vm.menuItems[0].infoLine).toContain('Obj 3×8');
+    expect(vm.menuItems[0].infoLine).toContain('Últ. 80 kg × 8');
 
     const libreLive = initLiveWorkout(state, 'Libre');
-    const libreHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: libreLive } }));
-    expect(libreHtml).toContain('Añadir ejercicio a este entreno');
+    expect(libreLive.exercises).toEqual([]);
+    expect(libreLive.pickerMode).toBe('add');
 
     // Round-trip de restSec en initLogDraft y parseBackup
     const logDraft = initLogDraft(state, 'Push', '2026-11-10', 'manual-2026-11-10-Push');
@@ -285,43 +205,21 @@ describe('live workout & manual rest separation', () => {
     expect(parsed.strength[0].sets[1].restSec).toBeUndefined();
   });
 
-  it('incluye identificadores de resumen en LiveWorkoutView, filtro de catálogo en Plan y DEFAULT_SETTINGS sin fases', () => {
+  it('filtra el catálogo en Plan por nombre y músculo y mantiene DEFAULT_SETTINGS sin fases', () => {
     expect(DEFAULT_SETTINGS.phases).toEqual([]);
 
     const state = makeState();
-    const live = initLiveWorkout(state, 'Push');
-    const html = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
-    expect(html).toContain('id="liveCountSummary"');
-    expect(html).toContain('id="liveFinishLabel"');
-    expect(html).toContain('id="liveMenuSummary"');
-    expect(html).toContain('Serie 1');
-    expect(html).toContain(`1/${live.exercises.length}`);
-
-    const renderCatalog = (search: string) => {
-      const cat = getPlanCatalogData(state, { query: search });
-      return {
-        countText: cat.countText,
-        listHtml: renderToString(
-          h(PlanCatalogList, {
-            items: cat.items,
-            targetRoutine: cat.targetRoutine,
-            searchQuery: search,
-          }),
-        ),
-      };
-    };
-
-    const byName = renderCatalog('hack');
+    const byName = getPlanCatalogData(state, { query: 'hack' });
     expect(byName.countText).toMatch(/^\d+\/\d+$/);
-    expect(byName.listHtml).toContain('Sentadilla hack');
-    expect(byName.listHtml).not.toContain('Press Banca');
+    expect(byName.items.some((item) => item.name === 'Sentadilla hack')).toBe(true);
+    expect(byName.items.some((item) => item.name === 'Press Banca')).toBe(false);
 
-    const byMuscle = renderCatalog('bíceps');
-    expect(byMuscle.listHtml).toContain('Bíceps');
+    const byMuscle = getPlanCatalogData(state, { query: 'bíceps' });
+    expect(byMuscle.items.some((item) => item.primary === 'Bíceps' || item.secondary.includes('Bíceps'))).toBe(true);
 
-    const noMatch = renderCatalog('xyznomatch123');
+    const noMatch = getPlanCatalogData(state, { query: 'xyznomatch123' });
     expect(noMatch.countText.startsWith('0/')).toBe(true);
-    expect(noMatch.listHtml).toContain('Sin resultados');
+    expect(noMatch.items).toEqual([]);
   });
 });
 
@@ -416,67 +314,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(deletedCalled).toBe(false);
   });
 
-  it('captureFlipRects y playFlipRects animan el desplazamiento y respetan prefers-reduced-motion', () => {
-    const makeItem = (key: string, top: number) => {
-      let currentTop = top;
-      const cls = new Set<string>();
-      const el = {
-        dataset: { sortKey: key },
-        style: { transition: '', transform: '' },
-        hasAttribute: (attr: string) => attr === 'data-sort-item',
-        getBoundingClientRect: () => ({ left: 0, top: currentTop, bottom: currentTop + 120, right: 360, width: 360, height: 120 }) as DOMRect,
-        classList: {
-          add: (...names: string[]) => names.forEach((n) => cls.add(n)),
-          remove: (...names: string[]) => names.forEach((n) => cls.delete(n)),
-          has: (name: string) => cls.has(name),
-        },
-        addEventListener: () => {},
-        setTop(nextTop: number) { currentTop = nextTop; },
-      };
-      return el;
-    };
-
-    const a = makeItem('Press banca', 100);
-    const b = makeItem('Remo en T', 240);
-    const list = { children: [a, b], offsetHeight: 400 } as unknown as HTMLElement;
-
-    const prev = captureFlipRects(list);
-    expect(prev.get('Press banca')?.top).toBe(100);
-    expect(prev.get('Remo en T')?.top).toBe(240);
-
-    // Simula el intercambio de orden en DOM
-    a.setTop(240);
-    b.setTop(100);
-
-    const prevWin = globalThis.window;
-    Object.defineProperty(globalThis, 'window', {
-      configurable: true,
-      value: { innerHeight: 900, matchMedia: () => ({ matches: false }) },
-    });
-    try {
-      playFlipRects(list, prev, 'Remo en T');
-      expect(a.style.transition).toContain('transform 200ms');
-      expect(b.style.transition).toContain('transform 200ms');
-      expect(b.classList.has('ring-electricBlue/60')).toBe(true);
-      expect(a.classList.has('ring-electricBlue/60')).toBe(false);
-
-      // Con prefers-reduced-motion no añade clases ni transiciones
-      b.classList.remove('relative', 'z-20', 'ring-1', 'ring-electricBlue/60', 'rounded-xl');
-      a.style.transition = '';
-      b.style.transition = '';
-      Object.defineProperty(globalThis, 'window', {
-        configurable: true,
-        value: { innerHeight: 900, matchMedia: () => ({ matches: true }) },
-      });
-      playFlipRects(list, prev, 'Remo en T');
-      expect(a.style.transition).toBe('');
-      expect(b.classList.has('ring-electricBlue/60')).toBe(false);
-    } finally {
-      Object.defineProperty(globalThis, 'window', { configurable: true, value: prevWin });
-    }
-  });
-
-  it('judge usa salto +2,5 kg <80 kg y +5 kg >=80 kg, reconoce Progresando (+X reps) y renderiza desplegables info', () => {
+  it('judge usa salto +2,5 kg <80 kg y +5 kg >=80 kg y reconoce Progresando (+X reps)', () => {
     // < 80 kg sube +2,5 kg
     const sub80 = judge([
       { date: '2026-11-10', sets: [{ w: 60, r: 8 }, { w: 60, r: 8 }], top: 60, repsAtTop: 8, volume: 960, e1rm: 76 },
@@ -520,15 +358,6 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     };
     const exStats = state.analysis.exercises.get('Press de banca')!;
     expect(describeStatus(exStats)).toContain('superaste tus repeticiones máximas con 70 kg');
-
-    const homeHtml = renderToString(h(HomeView, { state }));
-    expect(homeHtml).toContain('aria-label="Qué significa cada estado"');
-    expect(homeHtml).toContain('id="load-status-legend"');
-    expect(homeHtml).toContain('+2,5 kg (menos de 80 kg) o +5 kg (desde 80 kg)');
-
-    const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state }));
-    expect(dayHtml).toContain('aria-label="Ver cómo se calcula este estado"');
-    expect(dayHtml).toContain('Regla aplicada');
   });
 
   it('auto-marca series editadas, toggleAllSets y avisa si hay notas sin marcar al guardar', async () => {
@@ -619,7 +448,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(confirms[0]).toContain(draft.exercises[1].name);
   });
 
-  it('auditoría 2 y requisitos de En vivo: descartar en cabecera, pop-up 5s con comparativa, descanso manual, volumen unificado y veredictos', () => {
+  it('calcula comparativa de ejercicio completado, último ejercicio, volumen por perfil y veredictos de Inicio', () => {
     const today = todayIso();
     const prevDate = todayIso(new Date(Date.now() - 14 * 864e5));
     const settings = makePplSettings({
@@ -671,57 +500,9 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. LiveHeader solo tiene Salir con 0 series; LiveExerciseMenu incluye Descartar entrenamiento
     const liveIdle = initLiveWorkout(state, 'Push');
-    const hdrZero = renderToString(
-      h(LiveHeader, {
-        day: 'Push',
-        dayColor: '#2DD4BF',
-        curIdx: 0,
-        total: liveIdle.exercises.length,
-        doneSetsCount: 0,
-        totalSetsCount: 6,
-        elapsedLabel: '2 min',
-        menuOpen: false,
-        onToggleMenu: () => {},
-        onSave: () => {},
-      }),
-    );
-    expect(hdrZero).not.toContain('Descartar entrenamiento');
-    expect(hdrZero).toContain('Salir');
-    expect(hdrZero).not.toContain('btn-primary');
 
-    const hdrDone = renderToString(
-      h(LiveHeader, {
-        day: 'Push',
-        dayColor: '#2DD4BF',
-        curIdx: 0,
-        total: liveIdle.exercises.length,
-        doneSetsCount: 2,
-        totalSetsCount: 6,
-        elapsedLabel: '8 min',
-        menuOpen: false,
-        onToggleMenu: () => {},
-        onSave: () => {},
-      }),
-    );
-    expect(hdrDone).toContain('btn-primary');
-
-    const menuHtml = renderToString(
-      h(LiveExerciseMenu, {
-        open: true,
-        curIdx: 0,
-        doneExCount: 0,
-        items: [],
-        onToggleMenu: () => {},
-        onSelectExercise: () => {},
-        onOpenAddPicker: () => {},
-        onDiscard: () => {},
-      }),
-    );
-    expect(menuHtml).toContain('Descartar entrenamiento');
-
-    // 2. Comparativa frente a sesión anterior y cierre automático del pop-up (5s) + último ejercicio también marca lastCompletedExIdx
+    // Comparativa frente a sesión anterior + último ejercicio también marca lastCompletedExIdx
     const cmpUp = buildExerciseCompletionSummary(state, {
       name: 'Press de banca',
       done: true,
@@ -765,70 +546,14 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const toggledFinal = applyToggleLiveSet(singleExLive, 0, 0, () => {});
     expect(toggledFinal.nextLive.lastCompletedExIdx).toBe(0);
 
-    const popupHtml = renderToString(
-      h(PrevCompletedBanner, {
-        prevIdx: 0,
-        prevName: 'Press de banca',
-        summary: cmpUp,
-        onGoBack: () => {},
-        onAddExtraSet: () => {},
-        onDismiss: () => {},
-      }),
-    );
-    expect(popupHtml).toContain('Press de banca completado');
-    expect(popupHtml).toContain('se oculta en 5 s');
-    expect(popupHtml).toContain('+2,5 kg máx');
-    expect(popupHtml).toContain('+ Serie extra');
-
-    // 3. RestTimerBar se oculta en reposo y el menú contextual permite inicio manual (m:ss); RIR explicado en móvil en En vivo y Registrar hecho
-    expect(renderToString(h(RestTimerBar, { targetRestSec: 90 }))).toBe('');
-    const cardMenuHtml = renderToString(
-      h(ExerciseCardMenu, {
-        exName: 'Press de banca',
-        historyCount: 1,
-        targetRestSec: 90,
-        loadType: 'external',
-        onOpenHistory: () => {},
-        onStartRest: () => {},
-        onOpenPicker: () => {},
-        onOpenFixedNote: () => {},
-        onSetLoadType: () => {},
-      }),
-    );
-    expect(cardMenuHtml).toContain('Iniciar descanso (1:30)');
-    const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, tab: 'workout', liveWorkout: liveIdle } }));
-    expect(liveHtml).toContain('RIR: reps en reserva (0 = al fallo · 2 = te guardas 2)');
-    expect(liveHtml).toContain('aria-label="Opciones de Press de banca"');
-    expect(liveHtml).toContain('+ Nota de hoy');
-    const singleExDraft = { ...initLogDraft(state, 'Push', today), exercises: [initLogDraft(state, 'Push', today).exercises[0]] };
-    const logHtml2 = renderToString(h(LogWorkoutView, { state: { ...state, tab: 'log', logDraft: singleExDraft } }));
-    expect(logHtml2.match(/RIR: reps en reserva \(0 = al fallo · 2 = te guardas 2\)/g)?.length).toBe(1);
-    expect(logHtml2).toContain('Mis notas:');
-    expect(logHtml2).not.toContain('href="#log-add-section"');
-    expect(logHtml2).toContain('+ Añadir ejercicio (');
-
-    // 4. Volumen unificado (6-16 para principiante / <=3d y 8-20 en general) + veredictos en gráficas + Settings Fases del bloque
+    // Volumen unificado (6-16 para principiante / <=3d y 8-20 en general)
     expect(volumeRangeForProfile({ experience: 'beginner', daysPerWeek: 4 })).toEqual({ min: 6, max: 16, isLightPlan: true });
     expect(volumeRangeForProfile({ experience: 'intermediate', daysPerWeek: 4 })).toEqual({ min: 8, max: 20, isLightPlan: false });
-    const volLightHtml = renderToString(h(VolumeView, { state: { ...state, tab: 'volume' } }));
-    expect(volLightHtml).toContain('6–16 óptimo');
-    expect(volLightHtml).toContain('(plan ligero)');
-    expect(volLightHtml).toContain('Principal = 1 · Apoyo = 0,5');
 
-    const homeHtml2 = renderToString(h(HomeView, { state: { ...state, tab: 'home' } }));
-    expect(homeHtml2).toContain('+5 kg en tu máximo en este periodo');
-    expect(homeHtml2).toContain('−0,8 kg de peso en este periodo');
-
-    const bodyEmptyHtml = renderToString(h(BodyView, { state: { ...state, tab: 'body', measures: [] } }));
-    expect(bodyEmptyHtml).toContain('Añade tu peso o % de grasa arriba para ver la evolución.');
-    expect(bodyEmptyHtml).not.toContain('abajo');
-
-    const settingsHtml2 = renderToString(h(SettingsView, { state }));
-    expect(settingsHtml2).toContain('>Fases<');
-
-    const dayHtml2 = renderToString(h(DayRoutineView, { day: 'Push', state }));
-    expect(dayHtml2).toContain('Pulso medio');
-    expect(dayHtml2).not.toContain('FC media');
+    // Veredictos derivados para Inicio
+    const homeVm = buildHomeViewModel({ ...state, tab: 'home' });
+    expect(homeVm.exVerdict).toContain('+5 kg en tu máximo en este periodo');
+    expect(homeVm.bodyVerdict).toContain('−0,8 kg de peso en este periodo');
   });
 
   it('guarda y conserva el orden real de ejecución de los ejercicios en En vivo, análisis y Registrar hecho', () => {
@@ -896,7 +621,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(draft.exercises[0].meta!.ts!).toBeLessThan(draft.exercises[1].meta!.ts!);
   });
 
-  it('buildWorkoutSummary y WorkoutSummaryModal detectan extras de En vivo sin alterar la rutina y permiten fijarlos', async () => {
+  it('buildWorkoutSummary detecta extras de En vivo sin alterar la rutina', async () => {
     const settings = makePplSettings();
     const state: State = {
       tab: 'workout',
@@ -935,17 +660,6 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const summary = buildWorkoutSummary(currentState, withDoneExtra, 1);
     expect(summary.extraExercises).toEqual([{ name: 'Face pull', sets: 2, reps: 15 }]);
     expect(currentState.settings.routines.Push.some((r) => r.name === 'Face pull')).toBe(false);
-
-    const modalHtml = renderToString(
-      h(WorkoutSummaryModal, {
-        summary,
-        routineExNames: currentState.settings.routines.Push.map((r) => r.name),
-        onAddExtraToRoutine: () => {},
-        onClose: () => {},
-      }),
-    );
-    expect(modalHtml).toContain('Guardado solo en el historial de hoy');
-    expect(modalHtml).toContain('+ Fijar en Push');
   });
 
   it('soporta tipos de serie (W/S/F/D), dropset sin descanso, pausa y descanso por ejercicio', () => {
@@ -1048,7 +762,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(weekTotal).toBe(1.5);
   });
 
-  it('soporta historial rápido (ExerciseHistoryDrawer) y ejercicios con peso corporal (+BW / asistido)', () => {
+  it('soporta ejercicios con peso corporal (+BW / asistido), tipos de serie en Registrar hecho y deduplicación de alias/sesiones', () => {
     const s = makePplSettings({
       loadTypes: {
         dominadas: 'weighted',
@@ -1087,25 +801,12 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
         ],
       },
     ], s);
-    const drawerHtml = renderToString(
-      h(ExerciseHistoryDrawer, {
-        open: true,
-        exName: 'Press de banca',
-        hist: an.exercises.get('Press de banca'),
-        settings: s,
-        fixedNote: 'Pausa 1s abajo',
-        onClose: () => {},
-      }),
-    );
-    expect(drawerHtml).toContain('Press de banca');
-    expect(drawerHtml).toContain('Primario: Pecho');
-    expect(drawerHtml).toContain('Récords personales');
-    expect(drawerHtml).toContain('Mejor 5+ reps');
-    expect(drawerHtml).toContain('85 kg');
-    expect(drawerHtml).toContain('80 kg');
+    const benchHist = an.exercises.get('Press de banca');
+    expect(benchHist?.last?.top).toBe(85);
+    expect(benchHist?.last?.volume).toBe(80 * 8 + 85 * 5);
 
     // Registrar hecho soporta tipos de serie (W/S/F/D) y dropsets
-    let logDraft = initLogDraft({ ...an ? {
+    let logDraft = initLogDraft({
       tab: 'log',
       strength: [],
       cardio: [],
@@ -1116,29 +817,12 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
       sel: {},
       perimeter: 'arms',
       muscleSel: 'Pecho',
-    } : ({} as State) }, 'Push', '2026-11-27');
+    }, 'Push', '2026-11-27');
     const logActions = createLogSetActions(() => logDraft, (d) => { if (d) logDraft = d; }, () => {});
     logActions.setSetKind(0, 0, 'W');
     expect(logDraft.exercises[0].sets[0].kind).toBe('W');
     logActions.addDropSet(0, 1);
     expect(logDraft.exercises[0].sets[2].kind).toBe('D');
-    const logHtml = renderToString(h(LogWorkoutView, {
-      state: {
-        tab: 'log',
-        strength: [],
-        cardio: [],
-        measures: [],
-        wellbeing: [],
-        settings: s,
-        analysis: an,
-        sel: {},
-        perimeter: 'arms',
-        muscleSel: 'Pecho',
-        logDraft,
-      },
-    }));
-    expect(logHtml).toContain('↳D1');
-    expect(logHtml).toContain('>W</button>');
 
     // Deduplica series idénticas en la misma fecha al fusionar alias (ej. Sóleo sentado -> Elevación de gemelos sentado)
     const aliasSettings = sanitizeSettings({ aliases: { 'Sóleo sentado': 'Elevación de gemelos sentado' } });
@@ -1178,7 +862,7 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(planClean.toUpsert[0]?.durMin).toBe(72);
   });
 
-  it('permite volver descartando el borrador y eliminar una sesión guardada desde Registrar hecho', async () => {
+  it('permite volver descartando el borrador desde Registrar hecho respetando dirty y prevTab', async () => {
     const s = sanitizeSettings({});
     const savedRow = {
       id: 'man-edit-1',
@@ -1203,14 +887,6 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     };
 
     const newDraft = initLogDraft(baseState, 'Push', '2026-11-27');
-    const newHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, logDraft: newDraft } }));
-    expect(newHtml).toContain('aria-label="Volver atrás y salir sin guardar"');
-    expect(newHtml).not.toContain('Eliminar sesión');
-
-    const editDraft = initLogDraft(baseState, 'Push', '2026-11-26', 'man-edit-1');
-    const editHtml = renderToString(h(LogWorkoutView, { state: { ...baseState, logDraft: editDraft } }));
-    expect(editHtml).toContain('aria-label="Volver atrás y salir sin guardar"');
-    expect(editHtml).toContain('Eliminar sesión');
 
     // discardDraft con borrador limpio: no pide confirmación, limpia logDraft y vuelve a home
     let curState: State = { ...baseState, logDraft: { ...newDraft, dirty: false } };
@@ -1304,10 +980,10 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(curState.liveWorkout?.exercises[0].supersetId).toBe(curState.liveWorkout?.exercises[1].supersetId);
     expect(toasts.at(-1)).toContain('Superserie enlazada');
 
-    // 2. Render de LiveWorkoutView muestra pill de cambio rápido de superserie
-    const ssHtml = renderToString(h(LiveWorkoutView, { state: curState }));
-    expect(ssHtml).toContain('Superserie');
-    expect(ssHtml).toContain(curState.liveWorkout!.exercises[1].name);
+    // 2. ViewModel expone el compañero de superserie activo
+    const linkedVm = buildLiveWorkoutViewModel(curState, curState.liveWorkout!);
+    expect(linkedVm.supersetPartner?.idx).toBe(1);
+    expect(linkedVm.supersetPartner?.name).toBe(curState.liveWorkout!.exercises[1].name);
 
     // 3. Re-enlazar 0 con 2 limpia el enlace previo de 1 (sin tríos ni huérfanos)
     if (curState.liveWorkout!.exercises.length >= 3) {
@@ -1344,51 +1020,9 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(stepB.nextLive.curIdx).toBe(0);
     expect(stepB.advanced).toBe(true);
     expect(toasts.at(-1)).toContain('Ronda completada');
-
-    // 8. ExerciseCardMenu renderiza "Quitar superserie" si está enlazado y "Enlazar en superserie" si no
-    const linkedMenu = renderToString(
-      h(ExerciseCardMenu, {
-        exName: 'Press de banca',
-        historyCount: 1,
-        targetRestSec: 90,
-        loadType: 'external',
-        supersetPartner: { idx: 1, name: 'Face pull' },
-        supersetCandidates: [],
-        onOpenHistory: () => {},
-        onStartRest: () => {},
-        onOpenPicker: () => {},
-        onOpenFixedNote: () => {},
-        onSetLoadType: () => {},
-      }),
-    );
-    expect(linkedMenu).toContain('Quitar superserie');
-
-    const unlinkedMenu = renderToString(
-      h(ExerciseCardMenu, {
-        exName: 'Press de banca',
-        historyCount: 1,
-        targetRestSec: 90,
-        loadType: 'external',
-        supersetCandidates: [{ idx: 1, name: 'Face pull' }],
-        onOpenHistory: () => {},
-        onStartRest: () => {},
-        onOpenPicker: () => {},
-        onOpenFixedNote: () => {},
-        onSetLoadType: () => {},
-      }),
-    );
-    expect(unlinkedMenu).toContain('Enlazar en superserie');
   });
 
-  it('soporta mejoras UX en vivo: barra de descanso (±15s, Omitir, progreso), tonelaje en cabecera y summary con sessionId', () => {
-    const runningHtml = renderToString(
-      h(RestTimerBar, { restUntil: Date.now() + 45_000, targetRestSec: 90 }),
-    );
-    expect(runningHtml).toContain('−15s');
-    expect(runningHtml).toContain('+15s');
-    expect(runningHtml).toContain('Omitir');
-    expect(runningHtml).toContain('transform:scaleX(0.5)');
-
+  it('calcula tonelaje en vivo, sessionId en resumen y métricas de entreno 100% peso corporal', () => {
     const settings = makePplSettings();
     const state: State = {
       tab: 'workout',
@@ -1421,25 +1055,8 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     const vm = buildLiveWorkoutViewModel(state, live);
     expect(vm.tonnageKg).toBe(640);
 
-    const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...state, liveWorkout: live } }));
-    expect(liveHtml).toContain('id="live-tonnage"');
-    expect(liveHtml).toContain('640 kg');
-    expect(liveHtml).toContain('Opciones de Press de banca');
-    expect(liveHtml).not.toContain('Descanso 1:30');
-    expect(liveHtml).not.toContain('+ Nota fija');
-
     const summary = buildWorkoutSummary(state, live, 1, 'manual-2026-12-09-push');
     expect(summary.sessionId).toBe('manual-2026-12-09-push');
-    const summaryHtml = renderToString(
-      h(WorkoutSummaryModal, {
-        summary,
-        onSaveSessionNote: () => {},
-        onClose: () => {},
-      }),
-    );
-    expect(summaryHtml).toContain('id="workoutSummaryNote"');
-    expect(summaryHtml).toContain('Resumen de ejercicios');
-    expect(summaryHtml).toContain('Press de banca');
 
     // Entreno 100% peso corporal (0 kg): muestra Reps totales y delta frente a sesión previa
     const bwSettings = sanitizeSettings({ routines: { Pull: [{ name: 'Dominadas', sets: 2, reps: 10 }] } });
@@ -1465,9 +1082,5 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(bwSummary.totalReps).toBe(20);
     expect(bwSummary.prevVolumeDelta?.label).toContain('+4 reps');
     expect(bwSummary.exerciseItems?.[0].isPr).toBe(true);
-    const bwHtml = renderToString(h(WorkoutSummaryModal, { summary: bwSummary, onClose: () => {} }));
-    expect(bwHtml).toContain('Reps totales');
-    expect(bwHtml).toContain('20 reps');
-    expect(bwHtml).not.toContain('Kilos movidos');
   });
 });

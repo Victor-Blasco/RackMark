@@ -5,6 +5,7 @@ import {
   mergeWellbeing,
   parseBackup,
   putMany,
+  sanitizeDataRecord,
   sanitizeSettings,
   saveSettings,
 } from '../lib/db';
@@ -25,10 +26,14 @@ const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024;
 function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[] {
   if (!incoming.length) return [];
   const byDate = new Map(existing.map((m) => [m.date, m]));
-  return incoming.map((item) => {
+  const mergedByDate = new Map<string, Measure>();
+  for (const item of incoming) {
     const clean = Object.fromEntries(Object.entries(item).filter(([, v]) => v !== undefined)) as Measure;
-    return { ...(byDate.get(item.date) ?? {}), ...clean };
-  });
+    const merged = { ...(byDate.get(item.date) ?? {}), ...clean };
+    byDate.set(item.date, merged);
+    mergedByDate.set(item.date, merged);
+  }
+  return [...mergedByDate.values()];
 }
 
 function mergeCardioRecord(base: CardioRow, incoming: CardioRow): CardioRow {
@@ -312,11 +317,15 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         } else if (kind === 'measures') {
           if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
           const m = parseMeasuresCsv(await files[0].text());
-          if (!m.measures.length && !Object.keys(m.profile).length) {
+          const sanitized = m.measures
+            .map((item) => sanitizeDataRecord('measures', item) as Measure | null)
+            .filter((item): item is Measure => Boolean(item && Object.keys(item).length > 1));
+          if (!sanitized.length && !Object.keys(m.profile).length) {
             deps.toast('No se encontraron filas válidas. Usa fecha DD/MM/AAAA o AAAA-MM-DD y columnas como Fecha, Peso, % Grasa o Cintura.');
             return;
           }
-          await persistRecords(S, 'measures', m.measures);
+          const merged = mergeMeasuresByDate(S.measures, sanitized);
+          await persistRecords(S, 'measures', merged);
           await persistSettingsState(
             S,
             sanitizeSettings({
@@ -327,7 +336,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           await deps.reload();
           deps.render();
           deps.queueSync();
-          deps.toast(`Importadas ${m.measures.length} mediciones.`);
+          deps.toast(`Importadas ${merged.length} mediciones.`);
         } else if (kind === 'backup') {
           if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
           const b = parseBackup(await files[0].text());

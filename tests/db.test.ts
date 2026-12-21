@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   clearAiJob,
   clearSyncJob,
+  exportBackup,
   getAll,
   importBackup,
   loadAiJob,
@@ -191,8 +192,65 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
     expect(await getAll('measures')).toEqual([]);
     expect(await getAll('wellbeing')).toEqual([]);
     expect(await loadSettings()).toEqual(DEFAULT_SETTINGS);
-    expect(DEFAULT_SETTINGS.routines).toEqual({});
+  });
+
+  it('sanitizeSettings conserva un mapa vacío de rutinas sin restaurar plantillas', () => {
     expect(sanitizeSettings({ routines: {} }).routines).toEqual({});
+  });
+
+  it('exportBackup realiza un round-trip completo a través de parseBackup e importBackup', async () => {
+    const original = parseBackup(
+      JSON.stringify({
+        version: 1,
+        exportedAt: '2026-11-23T09:00:00Z',
+        strength: [
+          {
+            id: 'str-rt',
+            sessionId: 'sess-rt',
+            ts: 1700000010000,
+            date: '2026-11-23',
+            ref: 'name:Sentadilla',
+            sets: [{ w: 100, r: 5, rir: 2 }],
+            day: 'Leg',
+          },
+        ],
+        cardio: [
+          {
+            id: 'car-rt',
+            ts: 1700000020000,
+            date: '2026-11-23',
+            type: 1001,
+            durMin: 30,
+            distKm: 5,
+            avgHr: 148,
+            kcal: 310,
+          },
+        ],
+        measures: [{ date: '2026-11-23', weight: 75.8, bf: 13.9 }],
+        wellbeing: [{ date: '2026-11-23', sleepMin: 460, steps: 9800 }],
+        settings: { theme: 'dark', notes: { Sentadilla: 'Profunda' } },
+      }),
+    );
+
+    await importBackup(original);
+    const exported = await exportBackup();
+    const reparsed = parseBackup(JSON.stringify(exported));
+
+    await wipeAll();
+    await importBackup(reparsed);
+
+    expect(await getAll('strength')).toEqual(original.strength);
+    expect(await getAll('cardio')).toEqual(original.cardio);
+    expect(await getAll('measures')).toEqual(original.measures);
+    expect(await getAll('wellbeing')).toEqual(original.wellbeing);
+    const settings = await loadSettings();
+    expect(settings.theme).toBe('dark');
+    expect(settings.notes.Sentadilla).toBe('Profunda');
+  });
+
+  it('parseBackup rechaza archivos que superan el límite MAX_BACKUP_BYTES (50 MB)', () => {
+    const oversized = 'x'.repeat(50 * 1024 * 1024 + 1);
+    expect(() => parseBackup(oversized)).toThrow(/demasiado grande/i);
   });
 
   it('descarta valores fuera de cotas físicas al sanear medidas corporales', () => {

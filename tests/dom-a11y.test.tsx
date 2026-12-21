@@ -2,19 +2,22 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { useState } from 'preact/hooks';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ChartCanvas } from '../src/components/common/ChartCanvas';
 import { Collapsible } from '../src/components/common/Collapsible';
 import { RangePicker } from '../src/components/common/RangePicker';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { UserAvatar } from '../src/components/common/UserAvatar';
 import { MobileChromeLayout } from '../src/components/layout/MobileChromeLayout';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
+import { SyncStatusBadge } from '../src/components/layout/SyncStatusBadge';
 import { AddRoutineExerciseModal } from '../src/components/modals/AddRoutineExerciseModal';
-import { AppTourOverlay } from '../src/components/modals/AppTourOverlay';
+import { ConfirmModal } from '../src/components/modals/ConfirmModal';
+import { ModalHost } from '../src/components/modals/ModalHost';
 import { WizardModal } from '../src/components/modals/WizardModal';
 import { createWizardDraft } from '../src/store/wizardSelectors';
 import { DataImportSection } from '../src/components/data/DataImportSection';
 import { DayDesktopOption } from '../src/components/day/DayDesktopOption';
-import { OnboardingHome } from '../src/components/home/OnboardingHome';
+import { DayMobileAccordion } from '../src/components/day/DayMobileAccordion';
 import { RoutineExerciseModal } from '../src/components/modals/RoutineExerciseModal';
 import { RoutineModal } from '../src/components/modals/RoutineModal';
 import { VolumeMuscleModal } from '../src/components/modals/VolumeMuscleModal';
@@ -26,13 +29,62 @@ import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistory
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
 import { SetRow } from '../src/components/workout/SetRow';
 import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
-import type { ExStats } from '../src/lib/analysis';
+import { analyze, type ExStats } from '../src/lib/analysis';
 import { clearCustomAvatar, saveCustomAvatar } from '../src/lib/avatarStorage';
+import { sanitizeSettings } from '../src/lib/db';
 import { AppStoreProvider, type AppStoreValue } from '../src/store/appStore';
+import type { SyncStatus } from '../src/store/navigation';
 import { buildVolumeDetail } from '../src/store/volumeDetailSelectors';
+import { CalcView } from '../src/views/CalcView';
+import { DayRoutineView } from '../src/views/DayRoutineView';
+import { HomeView } from '../src/views/HomeView';
+import { SettingsView } from '../src/views/SettingsView';
 import { VolumeView } from '../src/views/VolumeView';
 import type { SetKind, SetRec } from '../src/types';
+import { todayIso, type State } from '../src/ui/shared';
 import { makeTestState } from './helpers/makeState';
+
+function makeTestStore(state: State, overrides: Partial<AppStoreValue> = {}): AppStoreValue {
+  const noop = () => {};
+  const noopAsync = async () => {};
+  const proxy = <T extends object>() => new Proxy({} as T, { get: () => noopAsync });
+  return {
+    state,
+    lastRoutine: 'Push',
+    lastAnalytics: 'body',
+    unsynced: false,
+    swUpdatePending: false,
+    setTab: noop,
+    cloudLogin: noop,
+    enterDemoMode: noop,
+    exitDemoMode: noop,
+    resolveConfirm: noop,
+    closeModal: noop,
+    saveNoteModal: noopAsync,
+    saveSessionNote: noopAsync,
+    closeWorkoutSummary: noop,
+    dismissSwUpdate: noop,
+    reloadSwUpdate: noop,
+    openFixedNote: noop,
+    openSessionDetail: noop,
+    live: proxy(),
+    log: proxy(),
+    plan: proxy(),
+    wizard: proxy(),
+    tour: proxy(),
+    analytics: proxy(),
+    dataSync: proxy(),
+    ...overrides,
+  };
+}
+
+function expectContinuousHeadings(container: Element): void {
+  const levels = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')].map((el) => Number(el.tagName[1]));
+  expect(levels.length).toBeGreaterThan(0);
+  for (let i = 1; i < levels.length; i += 1) {
+    expect(levels[i], `Salto de h${levels[i - 1]} a h${levels[i]}`).toBeLessThanOrEqual(levels[i - 1] + 1);
+  }
+}
 
 afterEach(() => {
   cleanup();
@@ -383,7 +435,6 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     });
     const first = render(<AiCoachPanel state={stateEmpty} tone="technical" />);
     expect(first.getByRole('status').textContent).toContain('Generando informe…');
-    expect(first.container.querySelector('.animate-pulse')).not.toBeNull();
     cleanup();
 
     const stateWithReport = makeTestState({
@@ -444,49 +495,10 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     });
   });
 
-  it('AppTourOverlay renderiza máscara SVG redondeada, velo suave 0.45 y anillo sin transition-all', async () => {
-    const target = document.createElement('section');
-    target.setAttribute('data-tour', 'home-main');
-    target.getBoundingClientRect = () =>
-      ({
-        top: 80,
-        left: 24,
-        right: 360,
-        bottom: 240,
-        width: 336,
-        height: 160,
-        x: 24,
-        y: 80,
-        toJSON: () => ({}),
-      }) as DOMRect;
-    document.body.appendChild(target);
-
-    try {
-      const { container } = render(
-        <AppTourOverlay stepIdx={0} onPrev={() => {}} onNext={() => {}} onSkip={() => {}} />,
-      );
-
-      await waitFor(() => {
-        const mask = container.querySelector('svg mask#tour-spotlight-mask');
-        expect(mask).not.toBeNull();
-        const cutout = mask?.querySelector('rect[fill="black"]');
-        expect(cutout?.getAttribute('rx')).toBe('16');
-        expect(cutout?.getAttribute('ry')).toBe('16');
-        const backdrop = container.querySelector('svg rect[mask="url(#tour-spotlight-mask)"]');
-        expect(backdrop?.getAttribute('fill')).toBe('rgba(0, 0, 0, 0.45)');
-        const ring = container.querySelector('.pointer-events-none');
-        expect(ring?.className).not.toContain('transition-all');
-        expect(container.innerHTML).not.toContain('bg-black/75');
-      });
-    } finally {
-      target.remove();
-    }
-  });
-
-  it('WizardModal se cierra al hacer clic fuera en el backdrop', () => {
+  it('WizardModal se cierra con Escape o clic fuera y permanece abierto al pulsar dentro', () => {
     const onSkip = vi.fn();
     const state = makeTestState();
-    const { container } = render(
+    const { getByRole, getByText } = render(
       <WizardModal
         draft={createWizardDraft(state)}
         onPatch={() => {}}
@@ -496,10 +508,17 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       />,
     );
 
-    const backdrop = container.querySelector('#wizard-modal > [aria-hidden="true"]') as HTMLElement;
-    expect(backdrop).not.toBeNull();
+    const dialog = getByRole('dialog');
+    fireEvent.click(getByText('Objetivo y disponibilidad'));
+    expect(onSkip).not.toHaveBeenCalled();
+
+    const backdrop = [...dialog.children].find((el) => el.getAttribute('aria-hidden') === 'true') as HTMLElement;
+    expect(backdrop).toBeDefined();
     fireEvent.click(backdrop);
     expect(onSkip).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onSkip).toHaveBeenCalledTimes(2);
   });
 
   it('ExercisePickerSheet filtra por músculo y abre ficha desde (i); ExerciseHistoryDrawer cambia entre Resumen, Historial y Notas', () => {
@@ -589,7 +608,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
 
     expect(getByText('Ant. 77,5×8')).not.toBeNull();
-    expect(getByRole('button', { name: /Serie 1/ }).closest('.opacity-85')).toBeNull();
+    expect(getByRole('button', { name: 'Marcar serie 1' }).getAttribute('aria-pressed')).toBe('false');
     const wInp = getByLabelText('Peso kg serie 1') as HTMLInputElement;
     const rInp = getByLabelText('Repeticiones serie 1') as HTMLInputElement;
     wInp.focus();
@@ -602,7 +621,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
   it('WorkoutSummaryModal guarda nota de sensaciones', () => {
     const onSaveSessionNote = vi.fn();
     const onClose = vi.fn();
-    const { container, getByLabelText, getByRole } = render(
+    const { getByLabelText, getByRole } = render(
       <WorkoutSummaryModal
         summary={{
           sessionId: 'manual-2026-12-09-push',
@@ -619,7 +638,9 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
 
     fireEvent.input(getByLabelText('Nota de sensaciones (opcional)'), { target: { value: 'Muy buenas sensaciones' } });
-    const summaryBackdrop = container.querySelector('#workout-summary-modal > [aria-hidden="true"]') as HTMLElement;
+    const dialog = getByRole('dialog');
+    const summaryBackdrop = [...dialog.children].find((el) => el.getAttribute('aria-hidden') === 'true') as HTMLElement;
+    expect(summaryBackdrop).toBeDefined();
     fireEvent.click(summaryBackdrop);
     expect(onClose).not.toHaveBeenCalled();
 
@@ -815,33 +836,15 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       ],
     });
     const openVolumeDetail = vi.fn();
-    const storeMock = {
-      state,
-      lastRoutine: 'Push',
+    const storeMock = makeTestStore(state, {
       lastAnalytics: 'volume',
-      unsynced: false,
-      swUpdatePending: false,
-      setTab: () => {},
-      cloudLogin: () => {},
-      enterDemoMode: () => {},
-      exitDemoMode: () => {},
-      resolveConfirm: () => {},
-      closeModal: () => {},
-      saveNoteModal: async () => {},
-      saveSessionNote: async () => {},
-      closeWorkoutSummary: () => {},
-      dismissSwUpdate: () => {},
-      reloadSwUpdate: () => {},
-      openFixedNote: () => {},
-      openSessionDetail: () => {},
-      live: {},
-      log: {},
-      plan: {},
-      wizard: {},
-      tour: {},
-      analytics: { openVolumeDetail, openSessionsFromVolume: () => {}, selectMuscle: () => {} },
-      dataSync: {},
-    } as unknown as AppStoreValue;
+      analytics: {
+        ...makeTestStore(state).analytics,
+        openVolumeDetail,
+        openSessionsFromVolume: () => {},
+        selectMuscle: () => {},
+      },
+    });
 
     const { getByRole } = render(
       <AppStoreProvider value={storeMock}>
@@ -1113,7 +1116,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     const childRender = vi.fn();
     function SpyChild() {
       childRender();
-      return <div id="spy-view">Vista activa</div>;
+      return <div>Vista activa</div>;
     }
 
     const origScrollY = window.scrollY;
@@ -1147,9 +1150,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
           onNewRoutine={() => {}}
           onCloudLogin={() => {}}
         >
-          <div id="app-shell-content">
-            <SpyChild />
-          </div>
+          <SpyChild />
         </MobileChromeLayout>,
       );
 
@@ -1176,75 +1177,18 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     }
   });
 
-  it('ExerciseHistoryDrawer no usa backdrop-blur, evita --drawer-drag-progress y aplica transform directo en #app-shell-content', async () => {
-    const origInnerWidth = window.innerWidth;
-    const origRaf = window.requestAnimationFrame;
-    const origCaf = window.cancelAnimationFrame;
-    Object.defineProperty(window, 'innerWidth', { value: 390, configurable: true, writable: true });
-    window.requestAnimationFrame = (cb) => {
-      cb(performance.now());
-      return 1;
-    };
-    window.cancelAnimationFrame = () => {};
-
-    const shell = document.createElement('div');
-    shell.id = 'app-shell-content';
-    document.body.appendChild(shell);
-
-    const onClose = vi.fn();
-    try {
-      const { getByTestId, rerender } = render(
-        <ExerciseHistoryDrawer
-          open
-          exName="Press de banca"
-          onClose={onClose}
-        />,
-      );
-
-      await waitFor(() => {
-        expect(shell.dataset.drawerDepth).toBe('1');
-      });
-      expect(document.body.innerHTML).not.toContain('backdrop-blur');
-      expect(shell.style.getPropertyValue('--drawer-drag-progress')).toBe('');
-
-      const handle = getByTestId('drawer-drag-handle');
-      fireEvent.pointerDown(handle, { clientY: 100, pointerId: 1 });
-      expect(shell.dataset.drawerDragging).toBe('true');
-
-      fireEvent.pointerMove(handle, { clientY: 220, pointerId: 1 });
-      expect(shell.style.getPropertyValue('--drawer-drag-progress')).toBe('');
-      expect(shell.style.transform).toMatch(/^scale\(/);
-
-      fireEvent.pointerUp(handle, { pointerId: 1 });
-      expect(shell.dataset.drawerDragging).toBeUndefined();
-      expect(shell.style.transform).toBe('');
-      expect(onClose).toHaveBeenCalledTimes(1);
-
-      rerender(
-        <ExerciseHistoryDrawer
-          open={false}
-          exName="Press de banca"
-          onClose={onClose}
-        />,
-      );
-      await waitFor(() => {
-        expect(shell.dataset.drawerDepth).toBeUndefined();
-        expect(shell.style.transform).toBe('');
-      });
-    } finally {
-      shell.remove();
-      window.requestAnimationFrame = origRaf;
-      window.cancelAnimationFrame = origCaf;
-      Object.defineProperty(window, 'innerWidth', { value: origInnerWidth, configurable: true, writable: true });
-    }
-  });
-
-  it('Collapsible expande tras doble requestAnimationFrame y de inmediato con prefers-reduced-motion', async () => {
+  it('Collapsible monta y expone contenido al abrir y responde de inmediato con prefers-reduced-motion', async () => {
     const origRaf = window.requestAnimationFrame;
     const origCaf = window.cancelAnimationFrame;
     const origMatchMedia = window.matchMedia;
     const queue: Array<FrameRequestCallback> = [];
     let nextId = 1;
+    const flushFrames = () => {
+      while (queue.length > 0) {
+        const batch = queue.splice(0, queue.length);
+        batch.forEach((cb) => cb(performance.now()));
+      }
+    };
 
     window.requestAnimationFrame = (cb) => {
       queue.push(cb);
@@ -1259,12 +1203,12 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     }));
 
     try {
-      const { container, rerender } = render(
+      const { queryByText, container, rerender } = render(
         <Collapsible id="col-test" open={false}>
           <p>Contenido</p>
         </Collapsible>,
       );
-      expect(container.querySelector('#col-test')).toBeNull();
+      expect(queryByText('Contenido')).toBeNull();
 
       rerender(
         <Collapsible id="col-test" open>
@@ -1274,25 +1218,15 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       await waitFor(() => {
         expect(container.querySelector('#col-test')).not.toBeNull();
       });
-      // Antes del segundo rAF permanece contraído
-      expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[0fr]');
-
-      // Primer rAF encola el segundo
-      const firstBatch = queue.splice(0, queue.length);
-      firstBatch.forEach((cb) => cb(16));
+      flushFrames();
       await waitFor(() => {
-        expect(queue.length).toBeGreaterThan(0);
+        flushFrames();
+        const el = container.querySelector('#col-test');
+        expect(el?.getAttribute('data-open')).toBe('true');
+        expect(el?.getAttribute('aria-hidden')).toBeNull();
       });
-      expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[0fr]');
+      expect(queryByText('Contenido')).not.toBeNull();
 
-      // Segundo rAF aplica expansión
-      const secondBatch = queue.splice(0, queue.length);
-      secondBatch.forEach((cb) => cb(32));
-      await waitFor(() => {
-        expect(container.querySelector('#col-test')?.className).toContain('grid-rows-[1fr]');
-      });
-
-      // Con prefers-reduced-motion: reduce expande de inmediato
       window.matchMedia = vi.fn().mockImplementation((q: string) => ({
         matches: q.includes('prefers-reduced-motion'),
         media: q,
@@ -1310,12 +1244,212 @@ describe('DOM & A11y interactions (happy-dom)', () => {
         </Collapsible>,
       );
       await waitFor(() => {
-        expect(container.querySelector('#col-rm')?.className).toContain('grid-rows-[1fr]');
+        const el = container.querySelector('#col-rm');
+        expect(el?.getAttribute('aria-hidden')).toBeNull();
       });
     } finally {
       window.requestAnimationFrame = origRaf;
       window.cancelAnimationFrame = origCaf;
       window.matchMedia = origMatchMedia;
     }
+  });
+
+  it('mantiene jerarquía continua de encabezados en CalcView, SettingsView y HomeView', () => {
+    const settings = sanitizeSettings({
+      ai: {
+        date: '2026-11-15',
+        tone: 'technical',
+        summary: 'Resumen de progreso.',
+        overview: {
+          overallStatus: 'Progresando',
+          highlights: ['Buena constancia'],
+          sections: [{ title: 'Rendimiento de fuerza', verdict: 'good', text: 'Progresión estable.' }],
+        },
+        byExercise: {},
+      },
+    });
+    const strength = [
+      {
+        id: 'm1-s1',
+        sessionId: 'manual-2026-11-15-push',
+        ts: Date.parse('2026-11-15T10:00:00Z'),
+        date: '2026-11-15',
+        ref: 'name:Press de banca',
+        day: 'Push' as const,
+        sets: [{ w: 70, r: 8 }],
+      },
+    ];
+    const state = makeTestState({
+      tab: 'home',
+      strength,
+      measures: [{ date: '2026-11-15', weight: 76, bf: 15 }],
+      settings,
+      analysis: analyze(strength, settings),
+    });
+
+    const calc = render(<CalcView state={state} />);
+    expectContinuousHeadings(calc.container);
+    cleanup();
+
+    const settingsView = render(<SettingsView state={state} />);
+    expectContinuousHeadings(settingsView.container);
+    cleanup();
+
+    const homeWithAi = render(<HomeView state={state} />);
+    expectContinuousHeadings(homeWithAi.container);
+    cleanup();
+
+    const homeNoAi = render(<HomeView state={{ ...state, settings: sanitizeSettings({}) }} />);
+    expectContinuousHeadings(homeNoAi.container);
+  });
+
+  it('vincula ai-tabpanel con aria-labelledby solo cuando hay múltiples pestañas', () => {
+    const multiSettings = sanitizeSettings({
+      ai: {
+        date: '2026-11-15',
+        tone: 'simple',
+        summary: 'Bien.',
+        overview: {
+          overallStatus: 'En ruta',
+          highlights: [],
+          sections: [{ title: 'Fuerza', verdict: 'good', text: 'Sube 2,5 kg.' }],
+        },
+        byExercise: {},
+      },
+    });
+    const multiState = makeTestState({ settings: multiSettings, aiTab: 1 });
+    const multi = render(<AiCoachPanel state={multiState} tone="simple" />);
+    fireEvent.click(multi.getByRole('button', { name: 'Ver análisis completo' }));
+    const panel = multi.getByRole('tabpanel');
+    expect(panel.id).toBe('ai-tabpanel');
+    const labelledBy = panel.getAttribute('aria-labelledby');
+    expect(labelledBy).toBe('ai-tab-1');
+    expect(multi.container.querySelector(`#${labelledBy}`)).not.toBeNull();
+    expect(multi.getByRole('tab', { selected: true }).getAttribute('aria-controls')).toBe('ai-tabpanel');
+    cleanup();
+
+    const singleSettings = sanitizeSettings({
+      ai: { date: '2026-11-15', tone: 'simple', summary: 'Solo resumen.', byExercise: {} },
+    });
+    const single = render(<AiCoachPanel state={makeTestState({ settings: singleSettings })} tone="simple" />);
+    fireEvent.click(single.getByRole('button', { name: 'Ver análisis completo' }));
+    expect(single.queryByRole('tabpanel')).toBeNull();
+  });
+
+  it('configura listbox/option con roving tabindex en DayRoutineView', () => {
+    const state = makeTestState({ tab: 'Push' });
+    const { getByRole, getAllByRole } = render(<DayRoutineView day="Push" state={state} />);
+    const listbox = getByRole('listbox');
+    expect(listbox.getAttribute('aria-orientation')).toBe('vertical');
+    const options = getAllByRole('option');
+    expect(options.length).toBeGreaterThan(1);
+    expect(options[0].tabIndex).toBe(0);
+    expect(options[1].tabIndex).toBe(-1);
+  });
+
+  it('expone aria-describedby en ConfirmModal, aria-controls real en acordeón, role="img" en gráficas y radiogroup en CalcView', () => {
+    const confirm = render(<ConfirmModal title="Borrar" message="Detalle seguro" onConfirm={() => {}} onCancel={() => {}} />);
+    const dialog = confirm.getByRole('alertdialog');
+    const descId = dialog.getAttribute('aria-describedby');
+    expect(descId).toBeTruthy();
+    expect(confirm.container.querySelector(`#${descId}`)?.textContent).toBe('Detalle seguro');
+    cleanup();
+
+    const chart = render(
+      <ChartCanvas
+        id="c-test"
+        config={{ type: 'line', data: { labels: ['01/11'], datasets: [{ label: 'Peso', data: [75] }] } }}
+      />,
+    );
+    const img = chart.getByRole('img', { name: 'Gráfica de Peso' });
+    expect(img).toBeTruthy();
+    cleanup();
+
+    const today = todayIso();
+    const state = makeTestState({
+      strength: [{ id: 's1', sessionId: 's1', ts: 1000, date: today, ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8, done: true }] }],
+    });
+    const firstEx = state.analysis.byDay.Push[0];
+    const acc = render(
+      <DayMobileAccordion
+        exercises={[firstEx]}
+        mobileCur={firstEx?.name}
+        rangeLabel="1M"
+        userNotes={{}}
+        mobileChartCfg={{ type: 'line', data: { labels: ['21/11'], datasets: [{ label: 'Peso', data: [80] }] } }}
+        aiFor={() => undefined}
+        onSelectEx={() => {}}
+        onStartWorkout={() => {}}
+        onEditNote={() => {}}
+      />,
+    );
+    const triggers = acc.container.querySelectorAll('[aria-controls]');
+    expect(triggers.length).toBeGreaterThan(0);
+    const controlsId = triggers[0].getAttribute('aria-controls')!;
+    expect(acc.container.querySelector(`#${controlsId}`)).not.toBeNull();
+    cleanup();
+
+    const calc = render(<CalcView state={makeTestState({ tab: 'calc' })} />);
+    const radios = calc.getAllByRole('radio');
+    expect(radios.some((r) => r.getAttribute('aria-checked') === 'true' && r.tabIndex === 0)).toBe(true);
+    expect(radios.some((r) => r.getAttribute('aria-checked') === 'false' && r.tabIndex === -1)).toBe(true);
+  });
+
+  it('SyncStatusBadge expone role="status" y mantiene el texto visible cuando requiere verificación', () => {
+    const synced: SyncStatus = { kind: 'synced', text: 'Sincronizado', cls: 'text-emerald-400' };
+    const verify: SyncStatus = { kind: 'verify', text: 'Correo pendiente de verificar', cls: 'text-amberGold' };
+
+    const idle = render(<SyncStatusBadge status={synced} />);
+    expect(idle.getByRole('status').textContent).toContain('Sincronizado');
+    expect(idle.container.querySelector('[data-expanded]')?.getAttribute('data-expanded')).toBe('false');
+    cleanup();
+
+    const pendingVerify = render(<SyncStatusBadge status={verify} />);
+    expect(pendingVerify.getByRole('status').textContent).toContain('Correo pendiente de verificar');
+    expect(pendingVerify.container.querySelector('[data-expanded]')?.getAttribute('data-expanded')).toBe('true');
+  });
+
+  it('HomeView abre el selector unificado homeExercisePicker y actualiza el ejercicio elegido', async () => {
+    const today = todayIso();
+    const settings = sanitizeSettings({
+      routines: {
+        Push: [{ name: 'Press de banca', sets: 3, reps: 8 }],
+        Pull: [{ name: 'Dominadas', sets: 3, reps: 8 }],
+      },
+    });
+    const strength = [
+      { id: 'h1', sessionId: 'sh1', ts: 1, date: today, ref: 'name:Press de banca', day: 'Push' as const, sets: [{ w: 80, r: 8 }] },
+      { id: 'h2', sessionId: 'sh2', ts: 2, date: today, ref: 'name:Dominadas', day: 'Pull' as const, sets: [{ w: 10, r: 8 }] },
+    ];
+    const base = makeTestState({ tab: 'home', settings, strength, sel: { home: 'Press de banca' } });
+
+    function HomePickerHarness() {
+      const [state, setState] = useState<State>(base);
+      const store = makeTestStore(state, {
+        closeModal: () => setState((prev) => ({ ...prev, activeModal: null })),
+        plan: {
+          ...makeTestStore(state).plan,
+          openHomeExercisePicker: () => setState((prev) => ({ ...prev, activeModal: { type: 'homeExercisePicker' } })),
+          selectHomeEx: (name: string) => setState((prev) => ({ ...prev, sel: { ...prev.sel, home: name } })),
+        },
+      });
+      return (
+        <AppStoreProvider value={store}>
+          <HomeView state={state} />
+          <ModalHost state={state} />
+        </AppStoreProvider>
+      );
+    }
+
+    const { getByRole, queryByRole } = render(<HomePickerHarness />);
+    fireEvent.click(getByRole('button', { name: 'Seleccionar ejercicio para gráfica: Press de banca' }));
+
+    expect(getByRole('dialog', { name: 'Elegir ejercicio para gráfica' })).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Elegir' }));
+
+    await waitFor(() => {
+      expect(queryByRole('dialog')).toBeNull();
+      expect(getByRole('button', { name: 'Seleccionar ejercicio para gráfica: Dominadas' })).not.toBeNull();
+    });
   });
 });

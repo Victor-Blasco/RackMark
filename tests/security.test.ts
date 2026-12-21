@@ -1,26 +1,35 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { zipSync } from 'fflate';
 import { resolveAiQuota } from '../src/lib/aiQuota';
 import { analyze, isoWeekStart, weeklyVolume } from '../src/lib/analysis';
+import {
+  AVATAR_CHANGE_EVENT,
+  clearCustomAvatar,
+  readCustomAvatar,
+  saveCustomAvatar,
+} from '../src/lib/avatarStorage';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
 import { parseEsDate, parseMeasuresCsv } from '../src/lib/measures';
 import { importSamsungFiles } from '../src/lib/samsung';
 import { isValidIsoDate } from '../src/lib/seed';
-import { hasUnsyncedChanges, stripUndefined } from '../src/lib/sync';
-import { h } from 'preact';
-import renderToString from 'preact-render-to-string';
+import { stripUndefined } from '../src/lib/sync';
 import { fmtDate, short } from '../src/ui/shared';
 
 describe('security hardening', () => {
-  it('elimina claves peligrosas de prototipo y valores no finitos en stripUndefined', () => {
+  it('elimina claves peligrosas de prototipo, undefined anidados y valores no finitos en stripUndefined', () => {
     const raw = JSON.parse('{"ok":1,"__proto__":{"polluted":true},"bad":null}');
     raw.nanVal = Number.NaN;
+    raw.undefVal = undefined;
+    raw.nested = { x: 'ok', y: undefined };
+    raw.arr = [{ k: 1, z: undefined }];
     raw.constructor = { evil: true };
     const clean = stripUndefined(raw) as Record<string, unknown>;
     expect(Object.hasOwn(clean, '__proto__')).toBe(false);
     expect(Object.hasOwn(clean, 'constructor')).toBe(false);
     expect(Object.hasOwn(clean, 'nanVal')).toBe(false);
+    expect(Object.hasOwn(clean, 'undefVal')).toBe(false);
+    expect(clean.nested).toEqual({ x: 'ok' });
+    expect(clean.arr).toEqual([{ k: 1 }]);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(clean.ok).toBe(1);
   });
@@ -78,30 +87,7 @@ describe('security hardening', () => {
     expect(res.profile.height).toBeUndefined();
   });
 
-  it('detecta cambios pendientes sin sincronizar en SyncMeta', () => {
-    expect(hasUnsyncedChanges({ dirtyKeys: {}, deleted: {}, remoteUpdated: {} })).toBe(false);
-    expect(
-      hasUnsyncedChanges({
-        dirtyKeys: { strength_2026: { a: 100 } },
-        deleted: {},
-        remoteUpdated: {},
-      }),
-    ).toBe(true);
-    expect(
-      hasUnsyncedChanges({
-        dirtyKeys: {},
-        deleted: {},
-        remoteUpdated: {},
-        settingsDirtyAt: 123,
-      }),
-    ).toBe(true);
-  });
-
-  it('escapa texto potencialmente malicioso en Preact JSX, fmtDate y short', () => {
-    const rendered = renderToString(h('span', { title: 'x"y' }, '<script>alert("x")</script>'));
-    expect(rendered).toContain('&lt;script>');
-    expect(rendered).toContain('title="x&quot;y"');
-    expect(rendered).not.toContain('<script>');
+  it('escapa texto potencialmente malicioso en fmtDate y short', () => {
     expect(fmtDate('<img/onerror=1>')).not.toContain('<');
     expect(short('<svg/onload=1>')).not.toContain('<');
   });
@@ -111,7 +97,6 @@ describe('security hardening', () => {
     const fakeFile = new File([bigData], 'export.zip', { type: 'application/zip' });
     await expect(importSamsungFiles([fakeFile])).rejects.toThrow(/demasiado grande/i);
 
-    // ZIP con bomba simulada dentro de archivo coincidente (> 105 MB descomprimido)
     const bombPayload = new Uint8Array(105 * 1024 * 1024);
     const zipped = zipSync({ 'com.samsung.shealth.exercise.2026.csv': bombPayload });
     expect(zipped.byteLength).toBeLessThan(1024 * 1024);
@@ -120,13 +105,15 @@ describe('security hardening', () => {
     ).rejects.toThrow(/demasiado grande al descomprimir/i);
   });
 
-  it('rechaza fechas imposibles, filas sin series en parseBackup y sanea IA / límites Firestore', () => {
+  it('rechaza fechas imposibles en isValidIsoDate y parseEsDate', () => {
     expect(isValidIsoDate('')).toBe(false);
     expect(isValidIsoDate('2026-99-99')).toBe(false);
     expect(isValidIsoDate('2026-02-31')).toBe(false);
     expect(isValidIsoDate('2024-02-29')).toBe(true);
     expect(parseEsDate('31/02/2026')).toBeNull();
+  });
 
+  it('descarta filas sin series válidas o con fechas imposibles en parseBackup', () => {
     const badBackup = parseBackup(
       JSON.stringify({
         version: 1,
@@ -146,7 +133,9 @@ describe('security hardening', () => {
     expect(badBackup.cardio).toEqual([]);
     expect(badBackup.measures).toEqual([]);
     expect(badBackup.wellbeing).toEqual([]);
+  });
 
+  it('sanea límites de ajustes, IA, hiddenExercises, theme y routineMeta.freq en sanitizeSettings y parseBackup', () => {
     const s = sanitizeSettings({
       profile: { sex: 'x'.repeat(100) },
       phases: Array.from({ length: 120 }, (_, i) => ({ name: `Fase ${i}`, start: '2026-11-16' })),
@@ -162,15 +151,6 @@ describe('security hardening', () => {
     expect((s.ai?.summary ?? '').length).toBeLessThanOrEqual(20000);
     expect(s.ai?.overview?.highlights).toEqual([]);
     expect(s.ai?.overview?.sections).toEqual([]);
-
-    const corruptedRows = [
-      { id: 'r1', sessionId: 's1', ts: 1, date: '', ref: 'name:Press de banca', sets: [{ w: 60, r: 10 }] },
-      { id: 'r2', sessionId: 's2', ts: 1, date: '2026-11-16', ref: 'name:Press de banca', sets: [] },
-    ];
-    expect(() => isoWeekStart('')).not.toThrow();
-    expect(() => weeklyVolume(corruptedRows, s)).not.toThrow();
-    const a = analyze(corruptedRows, s);
-    expect(a.exercises.size).toBe(0);
 
     const hiddenSanitized = sanitizeSettings({
       hiddenExercises: ['Press de banca', '  press de banca  ', '', 123, ...Array.from({ length: 520 }, (_, i) => `Ex ${i}`)],
@@ -214,6 +194,18 @@ describe('security hardening', () => {
     expect(backupWithFreq.settings.routineMeta?.Bad).toBeUndefined();
   });
 
+  it('tolera filas corruptas en isoWeekStart, weeklyVolume y analyze sin lanzar error', () => {
+    const s = sanitizeSettings({});
+    const corruptedRows = [
+      { id: 'r1', sessionId: 's1', ts: 1, date: '', ref: 'name:Press de banca', sets: [{ w: 60, r: 10 }] },
+      { id: 'r2', sessionId: 's2', ts: 1, date: '2026-11-16', ref: 'name:Press de banca', sets: [] },
+    ];
+    expect(() => isoWeekStart('')).not.toThrow();
+    expect(() => weeklyVolume(corruptedRows, s)).not.toThrow();
+    const a = analyze(corruptedRows, s);
+    expect(a.exercises.size).toBe(0);
+  });
+
   it('calcula correctamente el cupo diario de informes IA en UTC y reinicia al cambiar de día', () => {
     const today = new Date('2026-11-25T12:00:00Z');
     const yesterday = new Date('2026-11-24T23:59:00Z');
@@ -244,11 +236,62 @@ describe('security hardening', () => {
     });
     expect(resolveAiQuota({ count: 99, updatedAt: today.getTime() }, today).used).toBe(3);
     expect(resolveAiQuota({ count: -2, updatedAt: today.getTime() }, today).used).toBe(0);
+  });
+});
 
-    const rules = readFileSync('firestore.rules', 'utf8');
-    expect(rules).toContain('match /users/{userId}/usage/{docId}');
-    expect(rules).toContain('allow list, delete: if false;');
-    expect(rules).toContain('<= 3');
-    expect(rules).toContain('r.size() >= 0');
+describe('avatarStorage security', () => {
+  let store: Map<string, string>;
+  let dispatchSpy: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    store = new Map();
+    dispatchSpy = vi.fn();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, String(v)); },
+      removeItem: (k: string) => { store.delete(k); },
+    });
+    vi.stubGlobal('window', { dispatchEvent: dispatchSpy });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('rechaza data:image/svg+xml y javascript: tanto al guardar como al leer', () => {
+    const svgUrl = 'data:image/svg+xml;base64,PHN2Zy8+';
+    const jsUrl = 'javascript:alert(1)';
+
+    expect(() => saveCustomAvatar('u1', svgUrl)).toThrow(/no compatible/i);
+    expect(() => saveCustomAvatar('u1', jsUrl)).toThrow(/no compatible/i);
+
+    store.set('rackmark.avatar.u1', svgUrl);
+    expect(readCustomAvatar('u1')).toBeNull();
+
+    store.set('rackmark.avatar.u1', jsUrl);
+    expect(readCustomAvatar('u1')).toBeNull();
+  });
+
+  it('acepta data URLs base64 de PNG, JPEG y WebP, las lee y las elimina notificando cambios', () => {
+    const validUrls = [
+      'data:image/png;base64,iVBORw0KGgo=',
+      'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+      'data:image/webp;base64,UklGRh4AAABXRUJQ',
+    ];
+
+    for (const url of validUrls) {
+      dispatchSpy.mockClear();
+      saveCustomAvatar('u1', url);
+      expect(readCustomAvatar('u1')).toBe(url);
+      expect(dispatchSpy).toHaveBeenCalledTimes(1);
+      const evt = dispatchSpy.mock.calls[0][0] as CustomEvent<{ uid: string }>;
+      expect(evt.type).toBe(AVATAR_CHANGE_EVENT);
+      expect(evt.detail).toEqual({ uid: 'u1' });
+    }
+
+    dispatchSpy.mockClear();
+    clearCustomAvatar('u1');
+    expect(readCustomAvatar('u1')).toBeNull();
+    expect(dispatchSpy).toHaveBeenCalledTimes(1);
   });
 });

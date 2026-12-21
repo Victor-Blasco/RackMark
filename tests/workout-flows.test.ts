@@ -1,8 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { analyze } from '../src/lib/analysis';
+import { analyze, musclesOf } from '../src/lib/analysis';
 import { getAll, putMany, wipeAll } from '../src/lib/db';
 import { buildSessionKeepCleanup, findDuplicateSessionGroups } from '../src/lib/dedupSessions';
+import { DEFAULT_MUSCLES } from '../src/lib/seed';
 import { clearSyncMeta } from '../src/lib/syncMeta';
 import {
   diffSleepMinutes,
@@ -11,8 +12,10 @@ import {
   toNocturnalMinutes,
 } from '../src/lib/wellbeing';
 import { createCatalogMapActions } from '../src/store/catalogMapActions';
+import { quickExSuggestions } from '../src/store/exerciseCatalog';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { initLogDraft } from '../src/store/logSelectors';
+import { createLogSetActions } from '../src/store/logSetActions';
 import { createLiveWorkoutActions } from '../src/store/workoutActions';
 import {
   createLiveInactivityMonitor,
@@ -21,12 +24,13 @@ import {
   resolveLiveEffectiveEndAt,
   resolveLiveLastActivityAt,
 } from '../src/store/workoutInactivity';
+import { initLiveWorkout } from '../src/store/workoutSelectors';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import type { LiveWorkout, LogDraft, StrengthRow } from '../src/types';
 import type { ToastAction } from '../src/store/types';
 import type { WorkoutSummary } from '../src/ui/shared';
-import { makeTestState } from './helpers/makeState';
+import { makePplSettings, makeTestState } from './helpers/makeState';
 
 function stubLocalStorage(): void {
   const store = new Map<string, string>();
@@ -726,5 +730,129 @@ describe('live workout inactivity auto-close', () => {
     expect(onExpire).toHaveBeenCalledTimes(2);
 
     monitor.dispose();
+  });
+});
+
+describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
+  it('quickExSuggestions prioriza músculos principales y el sustituido en swap', () => {
+    const pplBase = makePplSettings();
+    const settings = makePplSettings({
+      routines: {
+        ...pplBase.routines,
+        Push: [
+          { name: 'Press de banca', sets: 3, reps: 8 },
+          { name: 'Press militar', sets: 3, reps: 10 },
+          { name: 'Abdominales en máquina', sets: 3, reps: 15 },
+        ],
+      },
+      muscles: {
+        ...DEFAULT_MUSCLES,
+        'Press de banca': { p: 'Pecho', s: ['Hombro', 'Tríceps'] },
+        'Press militar': { p: 'Hombro', s: ['Tríceps'] },
+        'Abdominales en máquina': { p: 'Abdomen', s: [] },
+        'Abdominales (crunches)': { p: 'Abdomen', s: [] },
+        'Press inclinado con mancuernas': { p: 'Pecho', s: ['Hombro', 'Tríceps'] },
+      },
+    });
+    const state = makeTestState({ settings });
+    const pushSugg = quickExSuggestions(state, 'Push', ['Press de banca', 'Press militar', 'Abdominales en máquina'], 6);
+    expect(pushSugg.quick.length).toBeGreaterThan(0);
+    expect(pushSugg.quick.every((n) => musclesOf(n, settings)?.p !== 'Abdomen')).toBe(true);
+
+    const swapSugg = quickExSuggestions(
+      state,
+      'Push',
+      ['Press de banca', 'Press militar', 'Abdominales en máquina'],
+      6,
+      'Press de banca',
+    );
+    expect(swapSugg.quick.length).toBeGreaterThan(0);
+    expect(swapSugg.quick.every((n) => musclesOf(n, settings)?.p === 'Pecho')).toBe(true);
+  });
+
+  it('workoutActions.save pide confirmación en sesión parcial y aborta si el usuario cancela', async () => {
+    const state = makeTestState();
+    let live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      exercises: [
+        { name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: true }, { w: 80, r: 8, done: false }] },
+      ],
+    };
+    const confirmTitles: string[] = [];
+    const actions = createLiveWorkoutActions({
+      getState: () => ({ ...state, liveWorkout: live }),
+      saveLiveOnly: (next) => { if (next) live = next; },
+      commitLive: (next) => { if (next) live = next; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      askConfirm: async (opts) => { confirmTitles.push(opts.title); return false; },
+      openNoteModal: () => {},
+      showSummary: () => {},
+    });
+
+    await actions.save();
+    expect(confirmTitles).toEqual(['Terminar entrenamiento']);
+    expect(live.exercises[0].sets[0].done).toBe(true);
+  });
+
+  it('soporta Deshacer en removeExercise (log) y delSet (live)', () => {
+    const state = makeTestState();
+    let lastAction: ToastAction | undefined;
+
+    let draft = initLogDraft(state, 'Push', '2026-11-15');
+    const initialCount = draft.exercises.length;
+    const firstExName = draft.exercises[0].name;
+    const logSetActions = createLogSetActions(
+      () => draft,
+      (next) => { if (next) draft = next; },
+      (_msg, action) => { lastAction = action; },
+    );
+    logSetActions.removeExercise(0);
+    expect(draft.exercises.length).toBe(initialCount - 1);
+    expect(lastAction?.label).toBe('Deshacer');
+    lastAction?.onAction();
+    expect(draft.exercises.length).toBe(initialCount);
+    expect(draft.exercises[0].name).toBe(firstExName);
+
+    let live = initLiveWorkout(state, 'Push');
+    const initialSets = live.exercises[0].sets.length;
+    const workoutSetActions = createWorkoutSetActions(
+      () => live,
+      (next) => { if (next) live = next; },
+      (next) => { if (next) live = next; },
+      (_msg, action) => { lastAction = action; },
+    );
+    workoutSetActions.delSet(0, 1);
+    expect(live.exercises[0].sets.length).toBe(initialSets - 1);
+    lastAction?.onAction();
+    expect(live.exercises[0].sets.length).toBe(initialSets);
+  });
+
+  it('pickExercise en modo swap pide confirmación cuando hay series completadas y conserva el ejercicio si cancela', async () => {
+    const state = makeTestState();
+    let live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      pickerMode: 'swap',
+      exercises: [{ name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: true }] }],
+    };
+    const confirmTitles: string[] = [];
+    const actions = createLiveWorkoutActions({
+      getState: () => ({ ...state, liveWorkout: live }),
+      saveLiveOnly: (next) => { if (next) live = next; },
+      commitLive: (next) => { if (next) live = next; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      askConfirm: async (opts) => { confirmTitles.push(opts.title); return false; },
+      openNoteModal: () => {},
+      showSummary: () => {},
+    });
+
+    await actions.pickExercise('Press inclinado con mancuernas');
+    expect(confirmTitles).toEqual(['Cambiar ejercicio con series marcadas']);
+    expect(live.exercises[0].name).toBe('Press de banca');
   });
 });

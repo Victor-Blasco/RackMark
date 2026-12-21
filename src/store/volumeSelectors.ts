@@ -14,6 +14,23 @@ export function volumeRangeForProfile(profile?: Partial<AthleteProfile>): { min:
   return isLightPlan ? { min: 6, max: 16, isLightPlan: true } : { min: 8, max: 20, isLightPlan: false };
 }
 
+/** Estado semántico de una celda de volumen semanal para desacoplar lógica de estilos. */
+export type VolumeCellStatus = 'empty' | 'neutral' | 'low' | 'optimal' | 'high';
+
+/** Evalúa el semáforo de volumen semanal de un músculo según si es semana en curso o grupo accesorio. */
+export function volumeCellStatus(
+  v: number,
+  isCurrentWeek: boolean,
+  min: number,
+  max: number,
+  isAccessory: boolean,
+): VolumeCellStatus {
+  if (v === 0) return 'empty';
+  if (v < min) return isCurrentWeek || isAccessory ? 'neutral' : 'low';
+  if (v <= max) return 'optimal';
+  return 'high';
+}
+
 /** Resuelve el rango semanal objetivo para un músculo concreto, suavizando grupos accesorios. */
 export function volumeRangeForMuscle(
   muscle: string,

@@ -1,5 +1,3 @@
-import { h } from 'preact';
-import renderToString from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { analyze, weeklyVolume } from '../src/lib/analysis';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
@@ -10,41 +8,30 @@ import {
   DEFAULT_SETTINGS,
   norm,
 } from '../src/lib/seed';
-import { ToastBanner, SwUpdateBanner } from '../src/components/common/ToastBanner';
-import { MobileHeader } from '../src/components/layout/MobileHeader';
-import { MobileBottomNav } from '../src/components/layout/MobileNav';
-import { Sidebar } from '../src/components/layout/Sidebar';
-import { ExerciseModal } from '../src/components/modals/ExerciseModal';
-import { ModalHost } from '../src/components/modals/ModalHost';
-import { SessionDetailModal } from '../src/components/modals/SessionDetailModal';
-import { WizardModal } from '../src/components/modals/WizardModal';
-import { PlanCatalogList } from '../src/components/plan/PlanCatalogList';
-import { PhaseAnalyticsPanel } from '../src/components/plan/PhaseAnalyticsPanel';
-import { PlanSidebarWidgets } from '../src/components/plan/PlanSidebarWidgets';
-import { DayMasterList } from '../src/components/day/DayMasterList';
-import { DayRoutineHeader } from '../src/components/day/DayRoutineHeader';
-import { DayRoutineOptionsMenu } from '../src/components/day/DayRoutineOptionsMenu';
-import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
-import { RestTimerBar } from '../src/components/workout/RestTimerBar';
-import { fmtMMSS } from '../src/ui/restAudio';
+import { buildAdherenceCalendarData, buildMonthGrid } from '../src/store/adherenceCalendar';
 import { createAnalyticsActions } from '../src/store/analyticsActions';
 import { createCatalogMapActions } from '../src/store/catalogMapActions';
-import { buildSessionDetail } from '../src/store/sessionDetailSelectors';
-import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
-import { buildHomeExChartConfig } from '../src/store/homeChartConfigs';
-import { buildPhaseAnalytics } from '../src/store/phaseSelectors';
 import { buildDayRoutineViewModel } from '../src/store/daySelectors';
+import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
+import { buildHomeExChartConfig, exerciseChartConfig } from '../src/store/homeChartConfigs';
 import { initLogDraft } from '../src/store/logSelectors';
-import { isValidTab } from '../src/store/navigation';
+import { activeTabTitle, isValidTab, mobileHeaderTitle } from '../src/store/navigation';
+import { buildPhaseAnalytics } from '../src/store/phaseSelectors';
 import { createPlanActions } from '../src/store/planActions';
 import { createPlanFilterActions } from '../src/store/planFilterActions';
 import { createPlanModalActions } from '../src/store/planModalActions';
-import { distributeWeeklyFreqs, getPlanCatalogData, plannedVolumeBreakdown, plannedWeeklyVolume, suggestPrimaryMuscle } from '../src/store/planSelectors';
+import {
+  distributeWeeklyFreqs,
+  getPlanCatalogData,
+  plannedVolumeBreakdown,
+  plannedWeeklyVolume,
+  suggestPrimaryMuscle,
+} from '../src/store/planSelectors';
 import { createRoutineEditActions } from '../src/store/routineEditActions';
 import { applyRoutineTemplateToState } from '../src/store/routineTemplate';
+import { buildSessionDetail } from '../src/store/sessionDetailSelectors';
+import { volumeCellStatus, volumeRangeForMuscle } from '../src/store/volumeSelectors';
 import { createWizardActions } from '../src/store/wizardActions';
-import { volumeRangeForMuscle } from '../src/store/volumeSelectors';
-import { makePplSettings } from './helpers/makeState';
 import {
   createWizardDraft,
   daysActivityFactor,
@@ -54,23 +41,15 @@ import {
 } from '../src/store/wizardSelectors';
 import { createWorkoutLaunchActions } from '../src/store/workoutLaunchActions';
 import { initLiveWorkout } from '../src/store/workoutSelectors';
+import { fmtMMSS } from '../src/ui/restAudio';
 import {
   filterSelectionOptions,
   groupSelectionOptions,
   normalizeSelectionText,
   sortRecentSelectionOptions,
 } from '../src/ui/selection';
-import { routineNames, routineShort, todayIso, type State } from '../src/ui/shared';
-import { AdherenceView } from '../src/views/AdherenceView';
-import { CalcView } from '../src/views/CalcView';
-import { DataView } from '../src/views/DataView';
-import { DayRoutineView } from '../src/views/DayRoutineView';
-import { HomeView } from '../src/views/HomeView';
-import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
-import { LogWorkoutView } from '../src/views/LogWorkoutView';
-import { PlanView } from '../src/views/PlanView';
-import { SettingsView } from '../src/views/SettingsView';
-import { VolumeView } from '../src/views/VolumeView';
+import { routineColor, routineNames, routineShort, todayIso, type State } from '../src/ui/shared';
+import { makePplSettings } from './helpers/makeState';
 
 describe('selection patterns', () => {
   it('normaliza tildes, busca aliases, agrupa y ordena recientes', () => {
@@ -255,25 +234,7 @@ describe('P2 desktop lab, routineShort & planned volume', () => {
     expect(vol.get('Pecho')?.get('2026-11-09')).toBeUndefined();
   });
 
-  it('mantiene la zona de peligro plana y roja solo en borde y textos', () => {
-    const html = renderToString(
-      h(DataView, {
-        state: {
-          analysis: { unmapped: [] },
-          strength: [],
-          cardio: [],
-          wellbeing: [],
-          measures: [],
-          user: null,
-        } as unknown as State,
-      }),
-    );
-    expect(html).toContain('border-coralRed/30');
-    expect(html).toContain('text-coralRed');
-    expect(html).not.toContain('bg-coralRed/5');
-  });
-
-  it('renderiza Modo Laboratorio en PlanView, modal de notas y cross-links sin card-itis', async () => {
+  it('filtra catálogo en getPlanCatalogData y devuelve vacío en importSamsungInWorker([])', async () => {
     const settings = sanitizeSettings({
       routines: {
         Torso: [{ name: 'Press Banca X', sets: 4, reps: 8 }],
@@ -284,11 +245,10 @@ describe('P2 desktop lab, routineShort & planned volume', () => {
       },
     });
     const recentTs = Date.now() - 2 * 864e5;
-    const recentDate = new Date(recentTs).toISOString().slice(0, 10);
+    const recentDate = todayIso(new Date(recentTs));
     const strength = [
       { id: 's1', sessionId: 'ses1', ts: recentTs, date: recentDate, ref: 'name:Press Banca X', sets: [{ w: 80, r: 8 }] },
     ];
-    const analysis = analyze(strength, settings);
     const state: State = {
       tab: 'plan',
       strength,
@@ -296,64 +256,20 @@ describe('P2 desktop lab, routineShort & planned volume', () => {
       measures: [{ date: recentDate, weight: 75, bf: 14 }],
       wellbeing: [],
       settings,
-      analysis,
+      analysis: analyze(strength, settings),
       sel: {},
       perimeter: 'waist',
       muscleSel: 'Pecho',
       planRoutine: 'Torso',
-      activeModal: { type: 'note', exName: 'Press Banca X', value: 'Pausa 1s abajo' },
     };
 
-    const planHtml = renderToString(h(PlanView, { state: { ...state, planTab: 'routines' } }));
-    expect(planHtml).toContain('lg:grid-cols-12');
-    expect(planHtml).toContain('Simulador de volumen semanal');
-    expect(planHtml).toContain('+ Añadir ejercicio');
-    expect(planHtml).not.toContain('Catálogo rápido');
-    expect(planHtml).not.toContain('+ Añadir fila');
-
-    const pickerHtml = renderToString(
-      h(ModalHost, { state: { ...state, activeModal: { type: 'routineExercisePicker', routine: 'Torso' } } }),
-    );
-    expect(pickerHtml).toContain('id="add-routine-ex-modal"');
-    expect(pickerHtml).toContain('id="planExSearch"');
-    expect(pickerHtml).toContain('+ Añadir');
-    expect(pickerHtml).toContain('Mostrar más');
-    expect(getPlanCatalogData(state, { query: 'sentadilla', routine: 'Torso' }).items.some((i) => i.name === 'Sentadilla hack')).toBe(true);
-
-    const exerciseMapHtml = renderToString(h(PlanView, { state: { ...state, tab: 'plan', planTab: 'exercises' } }));
-    expect(exerciseMapHtml).toContain('min-w-0 space-y-3');
-    expect(exerciseMapHtml).not.toContain('space-y-3 overflow-x-auto');
+    const match = getPlanCatalogData(state, { query: 'sentadilla', routine: 'Torso' });
+    expect(match.targetRoutine).toBe('Torso');
+    expect(match.items.some((i) => i.name === 'Sentadilla hack')).toBe(true);
 
     const emptyCatalog = getPlanCatalogData(state, { query: 'zzzznoexiste', routine: 'Torso' });
-    const emptySearchHtml = renderToString(
-      h(PlanCatalogList, { items: emptyCatalog.items, targetRoutine: 'Torso', searchQuery: 'zzzznoexiste' }),
-    );
-    expect(emptySearchHtml).toContain('Sin resultados');
-
-    const modalHtml = renderToString(h(ModalHost, { state }));
-    expect(modalHtml).toContain('id="note-modal"');
-    expect(modalHtml).toContain('id="f-note-modal"');
-    expect(modalHtml).toContain('id="noteModalInput"');
-    expect(modalHtml).toContain('Pausa 1s abajo');
-    expect(modalHtml).not.toContain('backdrop-blur');
-
-    const homeHtml = renderToString(h(HomeView, { state }));
-    expect(homeHtml).not.toContain('role="button"');
-    expect(homeHtml).toContain('Tu progreso por ejercicio');
-    expect(homeHtml).toContain('Torso');
-    expect(homeHtml).toContain('Press Banca X');
-
-    const volHtml = renderToString(h(VolumeView, { state }));
-    expect(volHtml).toContain('sticky left-0');
-    expect(volHtml).toContain('overflow-x-auto');
-
-    const adhHtml = renderToString(h(AdherenceView, { state }));
-    expect(adhHtml).toContain('aria-label="Mes anterior"');
-    expect(adhHtml).toContain('aria-label="Mes siguiente"');
-    expect(adhHtml).toContain('grid-cols-7');
-
-    const calcHtml = renderToString(h(CalcView, { state }));
-    expect(calcHtml).toContain('divide-white/10');
+    expect(emptyCatalog.totalMatches).toBe(0);
+    expect(emptyCatalog.items).toEqual([]);
 
     const emptyImport = await importSamsungInWorker([]);
     expect(emptyImport.strength).toEqual([]);
@@ -416,7 +332,7 @@ describe('onboarding wizard & athlete profile', () => {
     expect(daysActivityFactor(6)).toBe('1.75');
   });
 
-  it('renderiza los 3 pasos del wizard y los accesos manuales en Inicio y Ajustes', async () => {
+  it('gestiona borrador, validación por pasos, salto y cierre del wizard de onboarding', async () => {
     const settings = sanitizeSettings({
       aiTone: 'simple',
       profile: { sex: 'mujer', age: 26, height: 164, goal: 'recomp', experience: 'beginner', daysPerWeek: 3 },
@@ -452,51 +368,6 @@ describe('onboarding wizard & athlete profile', () => {
       settings: { ...baseState.settings, onboardingCompleted: true, routines: {} },
     });
     expect(onboardedEmptyDraft.templateKey).toBe('none');
-
-    const renderWizard = (wizardDraft: ReturnType<typeof createWizardDraft>) =>
-      renderToString(
-        h(WizardModal, {
-          draft: wizardDraft,
-          onboardingCompleted: Boolean(baseState.settings.onboardingCompleted),
-          onPatch: () => {},
-          onBack: () => {},
-          onSubmitStep: () => {},
-          onSkip: () => {},
-        }),
-      );
-
-    const step1Html = renderToString(h(ModalHost, { state: { ...baseState, activeModal: { type: 'wizard', draft } } }));
-    expect(step1Html).toContain('id="wizard-modal"');
-    expect(step1Html).toContain('id="f-wizard"');
-    expect(step1Html).toContain('Objetivo principal');
-    expect(step1Html).toContain('aria-label="Objetivo principal"');
-    expect(step1Html).toContain('Omitir');
-    expect(step1Html).toContain('wizard-modal-in');
-    expect(step1Html).not.toContain('backdrop-blur');
-
-    const step2Html = renderWizard({ ...draft, step: 2, anim: 'next' });
-    expect(step2Html).toContain('id="wizAge"');
-    expect(step2Html).toContain('Más datos físicos (opcional)');
-    expect(step2Html).toContain('← Anterior');
-    expect(step2Html).toContain('wizard-step-next');
-    expect(step2Html).toContain('wizard-bar-fill');
-
-    const stepBackHtml = renderWizard({ ...draft, step: 1, anim: 'prev' });
-    expect(stepBackHtml).toContain('wizard-step-prev');
-
-    const stepStaticHtml = renderWizard({ ...draft, step: 2, anim: undefined });
-    expect(stepStaticHtml).not.toContain('wizard-step-next');
-    expect(stepStaticHtml).not.toContain('wizard-step-prev');
-
-    const step3Html = renderWizard({ ...draft, step: 3, anim: undefined });
-    expect(step3Html).toContain('Recomendada');
-    expect(step3Html).toContain('aria-label="Plantilla de rutina"');
-    expect(step3Html).toContain('Crear mi propia rutina más tarde');
-    expect(step3Html).toContain('Preferencias de informes IA');
-    expect(step3Html).toContain('aria-label="Tono del Coach IA"');
-
-    const step3LaterHtml = renderWizard({ ...draft, step: 3, templateKey: 'none', anim: undefined });
-    expect(step3LaterHtml).toContain('No se cargará ninguna plantilla');
 
     let savedState: State = {
       ...baseState,
@@ -542,32 +413,6 @@ describe('onboarding wizard & athlete profile', () => {
     expect(skippedState.activeModal).toBeNull();
     expect(skippedState.settings.onboardingCompleted).toBeUndefined();
 
-    const homeHtml = renderToString(h(HomeView, { state: { ...baseState, measures: [] } }));
-    expect(homeHtml).toContain('Configurar mi plan (1 min)');
-    expect(homeHtml).toContain('Más formas de empezar');
-    expect(homeHtml).toContain('Ver tutorial guiado');
-
-    const settingsHtml = renderToString(h(SettingsView, { state: baseState }));
-    expect(settingsHtml).toContain('Asistente inicial');
-    expect(settingsHtml).toContain('Objetivo');
-    expect(settingsHtml).toContain('Experiencia');
-    expect(settingsHtml).toContain('Días / semana');
-    expect(settingsHtml).toContain('aria-label="Sexo"');
-    expect(settingsHtml).toContain('aria-label="Nivel de experiencia"');
-    expect(settingsHtml).toContain('aria-label="Días por semana"');
-
-    const onboardedHomeHtml = renderToString(
-      h(HomeView, {
-        state: {
-          ...baseState,
-          settings: { ...baseState.settings, onboardingCompleted: true },
-        },
-      }),
-    );
-    expect(onboardedHomeHtml).toContain('Plan configurado');
-    expect(onboardedHomeHtml).toContain('Objetivo: Recomposición');
-    expect(onboardedHomeHtml).toContain('3 días/sem');
-
     // Avance paso 1 -> paso 2 sin error, validación en paso 2 y avance a paso 3
     let navState: State = {
       ...baseState,
@@ -606,7 +451,7 @@ describe('onboarding wizard & athlete profile', () => {
     }
   });
 
-  it('corrige P0: todayIso local, extractTargetWeight sin falsos deltas, telemetría en initLogDraft y timer estable', () => {
+  it('usa todayIso local, extractTargetWeight sin falsos deltas, telemetría en initLogDraft y fmtMMSS', () => {
     const earlyLocal = new Date(2026, 10, 15, 0, 15, 0);
     expect(todayIso(earlyLocal)).toBe('2026-11-15');
     expect(todayIso(new Date(2026, 0, 5, 23, 59, 0))).toBe('2026-01-05');
@@ -661,29 +506,12 @@ describe('onboarding wizard & athlete profile', () => {
     expect(fmtMMSS(95)).toBe('1:35');
     expect(fmtMMSS(0)).toBe('0:00');
     const live = initLiveWorkout(state, 'Push');
-    const runningHtml = renderToString(h(RestTimerBar, { restUntil: Date.now() + 65_000, targetRestSec: live.targetRestSec }));
-    expect(runningHtml).toContain('data-rest-state="running"');
-    expect(runningHtml).toContain('id="rest-timer-val"');
-    expect(renderToString(h(RestTimerBar, { restUntil: Date.now() - 1000, targetRestSec: live.targetRestSec }))).toContain('data-rest-state="done"');
-    expect(renderToString(h(RestTimerBar, { targetRestSec: live.targetRestSec }))).toBe('');
-
-    const logHtml = renderToString(h(LogWorkoutView, { state: { ...state, logDraft: draft } }));
-    expect(logHtml).not.toContain('id="rest-timer-bar"');
-    expect(logHtml).toContain('aria-label="Descanso en segundos serie 1');
-    expect(logHtml).toContain('Iniciar entreno en vivo');
-    expect(logHtml).toContain('Peso (kg)');
-    expect(logHtml).toContain('Reps');
-    expect(logHtml).toContain('flex items-center gap-1.5');
-    expect(logHtml).toContain('flex-1 min-w-0');
-    expect(logHtml).toContain('min-h-[44px]');
-    expect(logHtml).not.toContain('!min-h-[44px]');
-    expect(logHtml).toContain('min-w-[40px]');
-    expect(logHtml).toContain('Esfuerzo y desc.');
+    expect(live.targetRestSec).toBeGreaterThan(0);
   });
 });
 
 describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', () => {
-  it('dirige el Día 1 a En vivo, muestra ejercicios planificados en Rutinas y abre selector si la rutina está vacía', () => {
+  it('abre selector en rutina vacía, muestra ejercicios planificados y grafica ejercicios libres en Home', () => {
     const pplBase = makePplSettings();
     const settings = makePplSettings({
       routines: {
@@ -705,56 +533,11 @@ describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', ()
       muscleSel: 'Pecho',
     };
 
-    const homeHtml = renderToString(h(HomeView, { state: emptyState }));
-    expect(homeHtml).toContain('+ Empezar entreno en vivo');
-    expect(homeHtml).toContain('<span>Push</span>');
-
-    const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state: emptyState }));
-    expect(dayHtml).toContain('Press de banca');
-    expect(dayHtml).toContain('Pendiente de estrenar');
-    expect(dayHtml).toContain('Sin estrenar');
-    expect(dayHtml).not.toContain('No hay ejercicios con datos para esta rutina');
+    const pushVm = buildDayRoutineViewModel(emptyState, 'Push');
+    expect(pushVm.primary.some((e) => e.name === 'Press de banca')).toBe(true);
 
     const liveEmpty = initLiveWorkout(emptyState, 'Vacía');
     expect(liveEmpty.pickerMode).toBe('add');
-
-    const settingsHtml = renderToString(h(SettingsView, { state: emptyState }));
-    expect(settingsHtml).not.toContain('VITE_RECAPTCHA_SITE_KEY');
-    expect(settingsHtml).not.toContain('App Check');
-    expect(settingsHtml).not.toContain('Firebase AI Logic');
-    expect(settingsHtml).toContain('aria-label="Días por semana"');
-
-    const calcHtml = renderToString(h(CalcView, { state: { ...emptyState, tab: 'calc' } }));
-    expect(calcHtml).toContain('aria-label="Factor de actividad"');
-    expect(calcHtml).toContain('aria-label="Fase energética"');
-    expect(calcHtml).toContain('Estima el peso máximo que podrías mover a 1 repetición');
-
-    const liveFirstTime = initLiveWorkout(emptyState, 'Push');
-    const liveHtml = renderToString(h(LiveWorkoutView, { state: { ...emptyState, tab: 'workout', liveWorkout: liveFirstTime } }));
-    expect(liveHtml).toContain('Primera vez: empieza con un peso cómodo');
-    expect(liveHtml).toContain('Desc. real');
-
-    const summaryModalHtml = renderToString(
-      h(ModalHost, {
-        state: {
-          ...emptyState,
-          activeModal: {
-            type: 'workoutSummary',
-            summary: {
-              day: 'Push',
-              durationMin: 42,
-              exercises: 5,
-              sets: 14,
-              tonnageKg: 3250,
-              prNames: ['Press horizontal en máquina'],
-            },
-          },
-        },
-      }),
-    );
-    expect(summaryModalHtml).toContain('id="workout-summary-modal"');
-    expect(summaryModalHtml).toContain('¡Entreno completado!');
-    expect(summaryModalHtml).toContain('Nuevas marcas personales (1)');
 
     expect(DEFAULT_MUSCLES.aductores?.p).toBe('Aductores');
     expect(DEFAULT_MUSCLES.adductores?.p).toBe('Aductores');
@@ -780,7 +563,7 @@ describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', ()
 });
 
 describe('planificación, catálogo, rutinas y fusiones', () => {
-  it('separa Rutinas de Plan, centra Entrenar en 5 pestañas móviles y edita 1 rutina a la vez', async () => {
+  it('gestiona navegación de Plan, plantillas, creación, renombrado y borrado de rutinas', async () => {
     const settings = makePplSettings();
     const baseState: State = {
       tab: 'home',
@@ -795,204 +578,12 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. MobileBottomNav: 5 pestañas en orden Resumen -> Rutinas -> Entrenar -> Plan -> Análisis, etiqueta fija "Rutinas"
-    const navRoutineHtml = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'Leg' },
-        liveCount: 0,
-        draftCount: 0,
-        lastRoutine: 'Leg',
-        lastAnalytics: 'body',
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navRoutineHtml).toContain('grid-cols-4');
-    expect(navRoutineHtml).not.toContain('Rutinas · Plan');
-    expect(navRoutineHtml).not.toContain('>Plan</span>');
-    expect(navRoutineHtml).toContain('>Rutinas</span>');
-    const idxResumen = navRoutineHtml.indexOf('>Resumen</span>');
-    const idxRutinas = navRoutineHtml.indexOf('>Rutinas</span>');
-    const idxEntrenar = navRoutineHtml.indexOf('>Entrenar</span>');
-    const idxAnalisis = navRoutineHtml.indexOf('>Análisis</span>');
-    expect(idxResumen).toBeLessThan(idxRutinas);
-    expect(idxRutinas).toBeLessThan(idxEntrenar);
-    expect(idxEntrenar).toBeLessThan(idxAnalisis);
-    expect(navRoutineHtml).toMatch(/aria-current="page"[^>]*bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
+    expect(mobileHeaderTitle({ ...baseState, tab: 'Leg' })).toBe('Rutinas');
+    expect(mobileHeaderTitle({ ...baseState, tab: 'plan', planTab: 'phases' })).toBe('Rutinas');
+    expect(mobileHeaderTitle({ ...baseState, tab: 'adherence' })).toBe('Análisis');
+    expect(activeTabTitle({ ...baseState, tab: 'plan', planTab: 'phases' })).toBe('Fases');
+    expect(activeTabTitle({ ...baseState, tab: 'workout', liveWorkout: initLiveWorkout(baseState, 'Push') })).toBe('Entreno en vivo');
 
-    const navPlanHtml = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'plan' },
-        liveCount: 0,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navPlanHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
-
-    // 2. MobileHeader: rutinas + Planificar en Push/Fases y barra plana de 4 pestañas en Análisis (sin Fases ni ses./med.)
-    const headPush = renderToString(
-      h(MobileHeader, {
-        state: { ...baseState, tab: 'Push' },
-        unsynced: false,
-        onSelectTab: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(headPush).toContain('aria-label="Rutinas"');
-    expect(headPush).toContain('Planificar');
-    expect(headPush).not.toContain('18 ses.');
-    expect(headPush).not.toContain('12 med.');
-
-    const headPlan = renderToString(
-      h(MobileHeader, {
-        state: { ...baseState, tab: 'plan', planTab: 'phases' },
-        unsynced: false,
-        onSelectTab: () => {},
-        onSelectPlanTab: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(headPlan).toContain('aria-label="Rutinas"');
-    expect(headPlan).toContain('Planificar');
-
-    const headAnalytics = renderToString(
-      h(MobileHeader, {
-        state: { ...baseState, tab: 'adherence' },
-        unsynced: false,
-        onSelectTab: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(headAnalytics).toContain('aria-label="Vistas de análisis"');
-    expect(headAnalytics).toContain('grid-cols-4');
-    expect(headAnalytics).toContain('Constancia');
-    expect(headAnalytics).toContain('Volumen');
-    expect(headAnalytics).toContain('Cuerpo');
-    expect(headAnalytics).toContain('Calc.');
-    expect(headAnalytics).not.toContain('Fases');
-
-    const navPhasesHtml = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'phases' },
-        liveCount: 0,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navPhasesHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
-
-    const navCatalogHtml = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'plan', planTab: 'exercises' },
-        liveCount: 0,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navCatalogHtml).toMatch(/bnav-item[^>]*bnav-item-on[^>]*>.*?>Rutinas<\/span>/s);
-
-    const headWorkout = renderToString(
-      h(MobileHeader, {
-        state: {
-          ...baseState,
-          tab: 'workout',
-          liveWorkout: { day: 'Push', date: '2026-11-28', startedAt: Date.now(), curIdx: 0, exercises: [], targetRestSec: 90 },
-        },
-        unsynced: false,
-        onSelectTab: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(headWorkout).toContain('Entreno en vivo');
-    expect(headWorkout).not.toContain('Modo de entrenamiento');
-    expect(headWorkout).not.toContain('Registrar hecho');
-
-    const navRestHome = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'home' },
-        liveCount: 1,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        restUntil: Date.now() + 75_000,
-        targetRestSec: 90,
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navRestHome).toContain('1:15');
-
-    const navRestPaused = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'home' },
-        liveCount: 1,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        restPausedRemSec: 45,
-        targetRestSec: 90,
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navRestPaused).toContain('0:45');
-    expect(navRestPaused).toContain('bg-amberGold');
-
-    const navRestInWorkout = renderToString(
-      h(MobileBottomNav, {
-        state: { ...baseState, tab: 'workout' },
-        liveCount: 1,
-        draftCount: 0,
-        lastRoutine: 'Push',
-        lastAnalytics: 'body',
-        restUntil: Date.now() + 75_000,
-        targetRestSec: 90,
-        onSelectTab: () => {},
-      }),
-    );
-    expect(navRestInWorkout).not.toContain('1:15');
-
-    // 3. Sidebar: rutinas + "+ Nueva rutina" y herramientas (Catálogo y Fases) sin duplicar Editor de rutinas
-    const sideHtml = renderToString(
-      h(Sidebar, {
-        state: { ...baseState, tab: 'plan', planTab: 'phases' },
-        liveCount: 0,
-        draftCount: 0,
-        unsynced: false,
-        onSelectTab: () => {},
-        onSelectPlanTab: () => {},
-        onNewRoutine: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(sideHtml).not.toContain('Plan y rutinas');
-    expect(sideHtml).not.toContain('Editor de rutinas');
-    expect(sideHtml).toContain('Nueva rutina');
-    expect(sideHtml).toContain('Ejercicios');
-    expect(sideHtml).toContain('>Fases<');
-    expect(sideHtml).toMatch(/aria-current="page"[^>]*>.*?Fases/s);
-
-    // 4. PlanView: muestra solo la rutina activa en routines, Plantillas desplegable y fases en planTab: 'phases'
-    const planPush = renderToString(h(PlanView, { state: { ...baseState, tab: 'plan', planTab: 'routines', planRoutine: 'Push' } }));
-    expect(planPush).toContain('aria-label="Rutina a editar"');
-    expect(planPush).toContain('aria-controls="plan-templates-panel"');
-    expect(planPush).toContain('id="plan-routine-push"');
-    expect(planPush).not.toContain('id="plan-routine-pull"');
-    expect(planPush).not.toContain('id="f-phase"');
-
-    const planPull = renderToString(h(PlanView, { state: { ...baseState, tab: 'plan', planTab: 'routines', planRoutine: 'Pull' } }));
-    expect(planPull).toContain('id="plan-routine-pull"');
-    expect(planPull).not.toContain('id="plan-routine-push"');
-
-    const planPhases = renderToString(h(PlanView, { state: { ...baseState, tab: 'plan', planTab: 'phases' } }));
-    expect(planPhases).toContain('id="f-phase"');
-    expect(planPhases).toContain('Fases nutricionales y de entrenamiento');
-
-    // 5. Acciones del store: setPlanRoutine, openPlanTab, openRoutineInPlan y consistencia tras plantilla/creación/borrado
     let navTab = 'home';
     let lastRoutine = 'Push';
     const filter = createPlanFilterActions(() => baseState, () => {}, (t) => { navTab = t; });
@@ -1003,6 +594,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(navTab).toBe('plan');
     expect(baseState.planTab).toBe('phases');
 
+    // Incluso desde planTab 'exercises', openRoutineInPlan siempre abre 'routines'
+    baseState.planTab = 'exercises';
     filter.openRoutineInPlan('Pull');
     expect(navTab).toBe('plan');
     expect(baseState.planTab).toBe('routines');
@@ -1043,7 +636,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(baseState.planRoutine).toBe('Torso A');
   });
 
-  it('unifica añadir ejercicio en modal con búsqueda NFD multi-músculo y retira catálogo rápido', () => {
+  it('filtra catálogo con búsqueda NFD multi-músculo y abre modales de ejercicio', () => {
     const settings = makePplSettings();
     const state: State = {
       tab: 'plan',
@@ -1060,16 +653,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. PlanView solo muestra un botón "+ Añadir ejercicio" y "Simulador de volumen semanal" sin "Catálogo rápido"
-    const planHtml = renderToString(h(PlanView, { state: { ...state, planTab: 'routines' } }));
-    expect(planHtml).toContain('+ Añadir ejercicio');
-    expect(planHtml).not.toContain('+ Añadir fila');
-    expect(planHtml).not.toContain('> + Crear ejercicio<');
-    expect(planHtml).not.toContain('+ Crear ejercicio');
-    expect(planHtml).not.toContain('Catálogo rápido');
-    expect(planHtml).toContain('Simulador de volumen semanal');
-
-    // 2. Búsqueda sin tildes/mayúsculas y filtro multi-músculo priorizando primarios
+    // Búsqueda sin tildes/mayúsculas y filtro multi-músculo priorizando primarios
     const noAccents = getPlanCatalogData(state, { query: 'BICEPS' });
     expect(noAccents.items.some((i) => i.name.includes('bíceps'))).toBe(true);
 
@@ -1078,29 +662,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(multi.items.every((i) => ['Pecho', 'Tríceps'].includes(i.primary ?? '') || i.secondary.some((s) => s === 'Pecho' || s === 'Tríceps'))).toBe(true);
     expect(['Pecho', 'Tríceps']).toContain(multi.items[0]?.primary);
 
-    // 3. ModalHost renderiza AddRoutineExerciseModal completo con "En rutina" y nota de crear ejercicio
-    const pickerHtml = renderToString(
-      h(ModalHost, { state: { ...state, activeModal: { type: 'routineExercisePicker', routine: 'Push' } } }),
-    );
-    expect(pickerHtml).toContain('id="add-routine-ex-modal"');
-    expect(pickerHtml).toContain('Añadir ejercicio a Push');
-    expect(pickerHtml).toContain('id="planExSearch"');
-    expect(pickerHtml).toContain('id="planCatalogCount" aria-live="polite"');
-    expect(pickerHtml).toContain('aria-label="Filtrar por grupos musculares"');
-    expect(pickerHtml).toContain('Añadido');
-    expect(pickerHtml).toContain('Quitar');
-    expect(pickerHtml).toContain('¿No encuentras el ejercicio?');
-    expect(pickerHtml).toContain('+ Crear ejercicio');
-    expect(pickerHtml).not.toMatch(/class="[^"]*\b(?:btn|btn-primary|inp|inp-stepper|tab)\b[^"]*!/);
-
-    // 4. ExerciseModal pre-rellena initialName heredado desde el buscador
-    const createHtml = renderToString(
-      h(ModalHost, { state: { ...state, activeModal: { type: 'exercise', routine: 'Push', initialName: 'Remo Gironda' } } }),
-    );
-    expect(createHtml).toContain('id="newExName"');
-    expect(createHtml).toContain('value="Remo Gironda"');
-
-    // 5. Acciones openRoutineExercisePicker y openExerciseModal({ initialName })
     const actions = createPlanActions({
       getState: () => state,
       getLastRoutine: () => 'Push',
@@ -1126,14 +687,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.activeModal).toEqual({ type: 'exercise', routine: 'Pull', initialName: 'Remo Gironda' });
   });
 
-  it('bloque 1: preserva RIR, evita duplicados, valida modales inline, avisa en borrado activo y eleva ToastBanner', async () => {
-    // 1. ToastBanner z-[60] y SwUpdateBanner z-[55]
-    const toastHtml = renderToString(h(ToastBanner, { message: 'Ok' }));
-    const swHtml = renderToString(h(SwUpdateBanner, { visible: true, onDismiss: () => {}, onReload: () => {} }));
-    expect(toastHtml).toContain('z-[60]');
-    expect(swHtml).toContain('z-40');
-
-    // 2. WizardModal muestra error inline role="alert" cuando draft.error está presente
+  it('bloque 1: preserva RIR, evita duplicados, valida modales inline y avisa en borrado activo', async () => {
     const settings = makePplSettings();
     const dupSettings = makePplSettings({
       routines: {
@@ -1179,19 +733,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(draft.exercises[0]?.sets[0]?.rir).toBe(2);
     expect(state.analysis.byDay.Push?.filter((e) => norm(e.name) === norm('Press de banca'))).toHaveLength(1);
 
-    const wizErrHtml = renderToString(
-      h(WizardModal, {
-        draft: { ...createWizardDraft(state), error: 'Introduce una edad válida (12–110 años).' },
-        onPatch: () => {},
-        onBack: () => {},
-        onSubmitStep: () => {},
-        onSkip: () => {},
-      }),
-    );
-    expect(wizErrHtml).toContain('role="alert"');
-    expect(wizErrHtml).toContain('Introduce una edad válida');
-
-    // 3. RoutineEdit: impedir duplicados + quitar por nombre + aviso en confirmación si hay entreno activo
+    // RoutineEdit: impedir duplicados + quitar por nombre + aviso en confirmación si hay entreno activo
     const toasts: string[] = [];
     const confirms: { title: string; message: string }[] = [];
     state.liveWorkout = initLiveWorkout(state, 'Push');
@@ -1241,7 +783,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.liveWorkout?.day).toBe('Libre');
     expect(state.logDraft?.day).toBe('Libre');
 
-    // 4. saveRoutineModal / saveExerciseModal validan inline y renombra settings ANTES de setTab
+    // saveRoutineModal / saveExerciseModal validan inline y renombra settings ANTES de setTab
     let validDuringSetTab = false;
     const modal = createPlanModalActions({
       getState: () => state,
@@ -1340,99 +882,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(toasts.some((t) => /ciclo/i.test(t))).toBe(true);
   });
 
-  it('reemplaza selectores 50+ nativos por modal buscador NFD y enriquece ExercisePickerSheet', () => {
+  it('filtra candidatos por músculo NFD y devuelve vacío cuando no hay coincidencias', () => {
     const settings = makePplSettings();
-    const strength = [
-      { id: 's1', sessionId: 's1', ts: 1000, date: todayIso(), ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8, done: true }] },
-    ];
-    const base: State = {
-      tab: 'plan',
-      planTab: 'routines',
-      planRoutine: 'Push',
-      strength,
-      cardio: [],
-      measures: [{ date: todayIso(), weight: 75, bf: 15 }],
-      wellbeing: [],
-      settings,
-      analysis: analyze(strength, settings),
-      sel: {},
-      perimeter: 'arms',
-      muscleSel: 'Pecho',
-    };
-
-    // 1. PlanRoutinesTab ya no usa <select> por fila sino botón hacia modal buscador
-    const planHtml = renderToString(h(PlanView, { state: base }));
-    expect(planHtml).not.toContain('<select');
-    expect(planHtml).toContain('Cambiar ejercicio 1 de Push');
-    expect(planHtml).toContain('sr-only lg:not-sr-only lg:block');
-
-    const replaceModalHtml = renderToString(
-      h(ModalHost, { state: { ...base, activeModal: { type: 'routineExercisePicker', routine: 'Push', replaceRowIdx: 0 } } }),
-    );
-    expect(replaceModalHtml).toContain('Cambiar ejercicio en Push');
-    expect(replaceModalHtml).toContain('Elegir');
-
-    // 2. Registrar hecho reemplaza <select id="logAddSelect"> y añadir rápido por botón único + Añadir ejercicio
-    const logHtml = renderToString(
-      h(LogWorkoutView, { state: { ...base, tab: 'log', logDraft: initLogDraft(base, 'Push', todayIso()) } }),
-    );
-    expect(logHtml).not.toContain('id="logAddSelect"');
-    expect(logHtml).not.toContain('id="logNewExName"');
-    expect(logHtml).toContain('+ Añadir ejercicio');
-
-    const logModalHtml = renderToString(
-      h(ModalHost, {
-        state: {
-          ...base,
-          logDraft: initLogDraft(base, 'Push', todayIso()),
-          activeModal: { type: 'logExercisePicker' },
-        },
-      }),
-    );
-    expect(logModalHtml).toContain('Añadir ejercicio a la sesión');
-
-    // 3. ExercisePickerSheet filtra por músculo, incluye combobox ARIA, aria-activedescendant y estado vacío con consulta exacta
-    const sheetByMuscle = renderToString(
-      h(ExercisePickerSheet, {
-        mode: 'swap',
-        currentExName: 'Sentadilla',
-        available: ['Press de banca', 'Jalones al pecho'],
-        quickSuggestions: ['Press de banca'],
-        settings,
-        query: 'pecho',
-        onQueryChange: () => {},
-        onPick: () => {},
-        onClose: () => {},
-      }),
-    );
-    expect(sheetByMuscle).toContain('role="combobox"');
-    expect(sheetByMuscle).toContain('aria-activedescendant="live-pick-opt-0"');
-    expect(sheetByMuscle).toContain('id="live-pick-opt-0"');
-    expect(sheetByMuscle).toContain('Press de banca');
-    expect(sheetByMuscle).toContain('· Pecho');
-
-    const sheetEmpty = renderToString(
-      h(ExercisePickerSheet, {
-        mode: 'add',
-        available: ['Press de banca'],
-        quickSuggestions: [],
-        settings,
-        query: 'xyz999',
-        onQueryChange: () => {},
-        onPick: () => {},
-        onClose: () => {},
-      }),
-    );
-    expect(sheetEmpty).toContain('Sin ejercicios que coincidan con «xyz999».');
-  });
-
-  it('PlanRoutinesTab usa filas planas ultra compactas con músculo, cabecera aligerada y FLIP', () => {
-    const settings = sanitizeSettings({
-      ...DEFAULT_SETTINGS,
-      routines: {
-        Push: [{ name: 'Press de banca', sets: 3, reps: 8 }],
-      },
-    });
     const state: State = {
       tab: 'plan',
       planTab: 'routines',
@@ -1448,17 +899,20 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    const html = renderToString(h(PlanView, { state }));
-    expect(html).toContain('hidden sm:block text-xs text-gray-400');
-    expect(html).toContain('<button type="button" class="btn-sm"><span class="sm:hidden">+ Nueva</span>');
-    expect(html).toContain('<button type="button" class="btn-primary-sm w-full sm:w-auto">+ Añadir ejercicio</button>');
-    expect(html).toContain('class="divide-y divide-white/10"');
-    expect(html).not.toContain('bg-white/[0.02]');
-    expect(html).toContain('hidden sm:inline-flex icon-btn rounded-md');
-    expect(html).toContain('data-sort-key="Push:Press de banca#1"');
-    expect(html).toContain('>ser</span>');
-    expect(html).toContain('>reps</span>');
-    expect(html).toContain('Pecho');
+    const byMuscle = getPlanCatalogData(state, {
+      query: 'pecho',
+      candidates: ['Press de banca', 'Jalones al pecho'],
+      routine: 'Push',
+    });
+    expect(byMuscle.items.some((i) => i.name === 'Press de banca' && i.primary === 'Pecho')).toBe(true);
+
+    const noMatch = getPlanCatalogData(state, {
+      query: 'xyz999',
+      candidates: ['Press de banca'],
+      routine: 'Push',
+    });
+    expect(noMatch.totalMatches).toBe(0);
+    expect(noMatch.items).toEqual([]);
   });
 
   it('catálogo de 60 ejercicios limpios, respaldo legacy, renombrado completo, borrado total y restauración', async () => {
@@ -1557,11 +1011,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.strength).toHaveLength(1);
     expect(state.settings.routines.Leg.some((r) => r.name === 'Hip thrust')).toBe(false);
     expect(state.settings.hiddenExercises).toContain(norm('Hip thrust'));
+    expect(state.settings.hiddenExercises).toHaveLength(2);
     expect(allExerciseNames(state)).not.toContain('Hip thrust');
-
-    // Render SSR muestra el botón Restaurar predeterminados con su contador
-    const tabHtml = renderToString(h(PlanView, { state }));
-    expect(tabHtml).toContain('Restaurar predeterminados (2)');
 
     // Volver a crear un ejercicio oculto lo desoculta automáticamente
     const modal = createPlanModalActions({
@@ -1592,40 +1043,38 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(allExerciseNames(state)).toContain('Curl de bíceps con barra');
   });
 
-  it('PlanExercisesTab usa modal buscador mergeExercisePicker reciclado en lugar de selects largos', () => {
+  it('excluye el ejercicio origen de las opciones elegibles como destino al fusionar', () => {
     const settings = sanitizeSettings({});
+    const strength = [
+      { id: 'm1', sessionId: 'sm1', ts: 1, date: todayIso(), ref: 'name:Sóleo Sentado', sets: [{ w: 40, r: 15 }] },
+    ];
     const state: State = {
       tab: 'plan',
       planTab: 'exercises',
-      strength: [],
+      strength,
       cardio: [],
       measures: [],
       wellbeing: [],
       settings,
-      analysis: analyze([], settings),
+      analysis: analyze(strength, settings),
       sel: {},
       mergeFrom: 'Sóleo Sentado',
       perimeter: 'arms',
       muscleSel: 'Pecho',
     };
 
-    const planExHtml = renderToString(h(PlanView, { state }));
-    expect(planExHtml).toContain('id="mergeFrom"');
-    expect(planExHtml).toContain('id="mergeTo"');
-    expect(planExHtml).toContain('Sóleo Sentado');
-    expect(planExHtml).not.toContain('<select id="mergeFrom"');
-    expect(planExHtml).not.toContain('<select id="mergeTo"');
+    const other = state.mergeFrom;
+    const candidates = [...new Set([...allExerciseNames(state), ...state.analysis.exercises.keys()])]
+      .filter((n) => !other || norm(n) !== norm(other))
+      .sort((a, b) => a.localeCompare(b, 'es'));
 
-    const modalHtml = renderToString(
-      h(ModalHost, { state: { ...state, activeModal: { type: 'mergeExercisePicker', slot: 'to' } } }),
-    );
-    expect(modalHtml).toContain('Elegir ejercicio destino');
-    expect(modalHtml).toContain('id="planExSearch"');
-    expect(modalHtml).toContain('Mostrar más');
-    expect(modalHtml).not.toContain('Sóleo Sentado');
+    expect(allExerciseNames(state)).toContain('Sóleo Sentado');
+    const catalog = getPlanCatalogData(state, { candidates, routine: 'merge' });
+    expect(catalog.items.some((i) => norm(i.name) === norm('Sóleo Sentado'))).toBe(false);
+    expect(catalog.totalMatches).toBe(candidates.length);
   });
 
-  it('Bloque 5 Opción B: edición inline, Organizar/Ver volumen en Rutinas y menú de 4 destinos sin Plan', () => {
+  it('buildDayRoutineViewModel mantiene el orden de los ejercicios planificados de la rutina', () => {
     const today = todayIso();
     const settings = sanitizeSettings({
       routines: {
@@ -1653,62 +1102,18 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
 
     const vm = buildDayRoutineViewModel(state, 'Push');
     expect(vm.primary.map((e) => e.name)).toEqual(['Press inclinado con mancuernas', 'Press de banca']);
-
-    const dayHtml = renderToString(h(DayRoutineView, { day: 'Push', state }));
-    expect(dayHtml).toContain('Opciones de rutina Push');
-    expect(dayHtml).not.toContain('Ver volumen');
-    expect(dayHtml).toContain('Editar Press de banca en la rutina');
-    expect(dayHtml).toContain('3×8');
-
-    const editMasterHtml = renderToString(
-      h(DayMasterList, {
-        day: 'Push',
-        exercises: vm.visibleList,
-        routineRows: settings.routines.Push,
-        desktopCur: vm.desktopCur,
-        mobileCur: vm.mobileCur,
-        desktopEx: vm.desktopEx,
-        desktopChartCfg: vm.desktopChartCfg,
-        mobileChartCfg: vm.mobileChartCfg,
-        rangeLabel: vm.rangeLabel,
-        userNotes: {},
-        aiFor: vm.aiFor,
-        onSelectEx: () => {},
-        onStartWorkout: () => {},
-        onEditNote: () => {},
-        onEditRoutineEx: () => {},
-      }),
-    );
-    expect(editMasterHtml).toContain('Editar Press de banca en la rutina');
-
-    const menuHtml = renderToString(
-      h(DayRoutineOptionsMenu, {
-        day: 'Push',
-        tplOpen: false,
-        simOpen: false,
-        onAddExercise: () => {},
-        onToggleTemplates: () => {},
-        onNewRoutine: () => {},
-        onEditRoutine: () => {},
-        onToggleSim: () => {},
-        onOpenCatalog: () => {},
-        onDeleteRoutine: () => {},
-      }),
-    );
-    expect(menuHtml).toContain('Opciones de rutina Push');
-
-    const simInlineHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
-    expect(simInlineHtml).toContain('Simulador de volumen semanal');
-    expect(simInlineHtml).not.toContain('<aside');
+    expect(vm.visibleList.map((e) => e.name)).toEqual(['Press inclinado con mancuernas', 'Press de banca']);
   });
 
-  it('soporta frecuencia semanal por rutina, desglose, aviso sin músculo, Espalda en RDL y ExerciseModal sin Pecho por defecto', async () => {
+  it('soporta frecuencia semanal por rutina, desglose, aviso sin músculo, Espalda en RDL y sugerencia muscular', async () => {
     expect(DEFAULT_MUSCLES[norm('Peso muerto rumano')]?.s).toContain('Espalda');
     expect(DEFAULT_MUSCLES[norm('RDL')]?.s).toContain('Espalda');
 
     expect(suggestPrimaryMuscle('Remo en polea gironda')).toBe('Espalda');
+    expect(suggestPrimaryMuscle('Remo gironda')).toBe('Espalda');
     expect(suggestPrimaryMuscle('Curl femoral tumbado')).toBe('Isquios');
     expect(suggestPrimaryMuscle('Ejercicio raro XYZ')).toBeUndefined();
+    expect(suggestPrimaryMuscle('')).toBeUndefined();
 
     const settings = sanitizeSettings({
       routines: {
@@ -1759,14 +1164,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    const simHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
-    expect(simHtml).toContain('3 d/sem');
-    expect(simHtml).toContain('Reducir frecuencia semanal de Pull');
-    expect(simHtml).toContain('Aumentar frecuencia semanal de Pull');
-    expect(simHtml).toContain('1 ejercicio sin músculo (Remo fantasma)');
-    expect(simHtml).toContain('Asignar músculo');
-
-    // Actions: changeRoutineFreq con clamp 0..7 y limpieza al volver a 1
+    // Actions: changeRoutineFreq con clamp 0..6 y limpieza al volver a 1
     let persisted = 0;
     const editActions = createRoutineEditActions({
       getState: () => state,
@@ -1819,19 +1217,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
 
     await modalActions.saveRoutineModal({ name: 'Pull', sub: 'Tirón Pro', color: 'not-a-color' });
     expect(state.settings.routineMeta?.Pull?.color).toBe('#00FF88');
-
-    // ExerciseModal no preselecciona Pecho cuando no hay initialName
-    const emptyExModal = renderToString(
-      h(ExerciseModal, { routines: ['Push', 'Pull'], onSave: () => undefined, onClose: () => {} }),
-    );
-    expect(emptyExModal).toMatch(/<option[^>]*selected[^>]*>Selecciona músculo…<\/option>/);
-    expect(emptyExModal).not.toMatch(/value="Pecho"[^>]*selected|selected[^>]*value="Pecho"/);
-
-    // ExerciseModal sugiere Espalda cuando initialName contiene "Remo"
-    const rowExModal = renderToString(
-      h(ExerciseModal, { routines: ['Push', 'Pull'], initialName: 'Remo gironda', onSave: () => undefined, onClose: () => {} }),
-    );
-    expect(rowExModal).toMatch(/value="Espalda"[^>]*selected|selected[^>]*value="Espalda"/);
   });
 
   it('conecta profile.daysPerWeek con reparto de plantillas, acciones rápidas y aviso en Simulador', async () => {
@@ -1855,10 +1240,8 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     };
 
     // Desajuste inicial: PPL por defecto suma 3 d/sem frente a perfil = 5 d/sem
-    const mismatchHtml = renderToString(h(PlanSidebarWidgets, { state, inline: true }));
-    expect(mismatchHtml).toContain('3/5 d/sem');
-    expect(mismatchHtml).toContain('Repartir 5 d/sem');
-    expect(mismatchHtml).toContain('Usar 3 en perfil');
+    expect(plannedVolumeBreakdown(state.settings).totalWeeklySessions).toBe(3);
+    expect(state.settings.profile.daysPerWeek).toBe(5);
 
     // applyRoutineTemplateToState reparte automáticamente según targetDays = 5
     applyRoutineTemplateToState(state, 'ppl', () => 'Push', () => {}, () => {}, 5);
@@ -1940,10 +1323,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(pushVm.primary.map((e) => e.name)).toEqual(['Press de banca', 'Elevaciones laterales']);
     expect(pushVm.extraAll.some((e) => e.name === 'Press horizontal en máquina')).toBe(true);
     expect(pushVm.primary.some((e) => e.name === 'Press horizontal en máquina')).toBe(false);
-
-    const pushHeaderHtml = renderToString(h(DayRoutineView, { day: 'Push', state: { ...state, dayExtra: { Push: true } } }));
-    expect(pushHeaderHtml).toContain('Fuera de rutina');
-    expect(pushHeaderHtml).toContain('+ Añadir');
 
     // 2. En Pull, Elevaciones laterales hecho en sess-pull-extra aparece en extraAll sin contaminar settings.routines.Pull
     const pullVm = buildDayRoutineViewModel(state, 'Pull');
@@ -2028,7 +1407,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.sel['Torso A']).toBe('Press de banca');
   });
 
-  it('buildPhaseAnalytics y PhaseAnalyticsPanel calculan fases, calendario lowkey y 4 KPIs neutros', () => {
+  it('buildPhaseAnalytics calcula bloques de fase, delta de peso/cintura y progreso de fuerza', () => {
     const settings = sanitizeSettings({
       phases: [
         { name: 'Definición', start: '2026-10-01' },
@@ -2062,22 +1441,9 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(vm.weightSubLabel).toBe('Cintura −2,5 cm');
     expect(vm.sessionsCount).toBe(2);
     expect(vm.avgStrengthPct).toBeGreaterThan(0);
-
-    const html = renderToString(h(PhaseAnalyticsPanel, { state }));
-    expect(html).toContain('>Fases<');
-    expect(html).toContain('Peso y cintura');
-    expect(html).toContain('Constancia');
-    expect(html).toContain('Volumen semanal');
-    expect(html).toContain('Fuerza en la etapa');
-    expect(html).toContain('Definición');
-    expect(html).toContain('Recomposición');
-    expect(html).toContain('h-9 w-9 items-center justify-center rounded-full');
-    expect(html).toContain('rounded-l-full');
-    expect(html).toContain('text-gray-400/50');
-    expect(html).not.toContain('decoration-electricBlue underline-offset-2');
   });
 
-  it('permite crear rutinas desde móvil y eliminar incluso la última rutina activa', async () => {
+  it('removeRoutineDay elimina incluso la última rutina activa y redirige a Mis rutinas', async () => {
     const singleSettings = sanitizeSettings({
       ...DEFAULT_SETTINGS,
       routines: { Push: [{ name: 'Press de banca', sets: 3, reps: 8 }] },
@@ -2095,22 +1461,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
       muscleSel: 'Pecho',
     };
 
-    // 1. MobileHeader muestra botón Nueva rutina y PlanRoutinesTab permite borrar con 1 rutina
-    const headerHtml = renderToString(
-      h(MobileHeader, {
-        state,
-        unsynced: false,
-        onSelectTab: () => {},
-        onNewRoutine: () => {},
-        onCloudLogin: () => {},
-      }),
-    );
-    expect(headerHtml).toContain('aria-label="Nueva rutina"');
-    const planSingleHtml = renderToString(h(PlanView, { state: { ...state, tab: 'plan', planTab: 'routines' } }));
-    expect(planSingleHtml).toContain('aria-label="Eliminar rutina Push"');
-    expect(planSingleHtml).not.toContain('aria-label="Eliminar rutina Push" disabled');
-
-    // 2. removeRoutineDay borra la única rutina y redirige a Planificación > Mis rutinas
     let lastRoutine = 'Push';
     const edits = createRoutineEditActions({
       getState: () => state,
@@ -2129,50 +1479,25 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.tab).toBe('plan');
     expect(state.planTab).toBe('routines');
 
-    // 3. Con 0 rutinas, PlanView abre Mis rutinas por defecto y RoutineDayPicker ofrece Crear mi primera rutina
     state.planTab = undefined;
-    const emptyPlanHtml = renderToString(h(PlanView, { state }));
-    expect(emptyPlanHtml).toContain('Todavía no tienes rutinas creadas');
+    expect(activeTabTitle(state)).toBe('Mis rutinas');
   });
 
-  it('suaviza el semáforo de volumen en grupos accesorios (Aductores, Gemelos, Abdomen)', () => {
+  it('suaviza el semáforo de volumen en grupos accesorios mediante volumeRangeForMuscle y volumeCellStatus', () => {
     expect(volumeRangeForMuscle('Aductores', { min: 8, max: 20 })).toEqual({ min: 3, max: 14, isAccessory: true });
     expect(volumeRangeForMuscle('Gemelos', { min: 6, max: 16 })).toEqual({ min: 3, max: 14, isAccessory: true });
     expect(volumeRangeForMuscle('Abdomen', { min: 8, max: 20 })).toEqual({ min: 3, max: 14, isAccessory: true });
     expect(volumeRangeForMuscle('Pecho', { min: 8, max: 20 })).toEqual({ min: 8, max: 20, isAccessory: false });
 
-    const settings = makePplSettings();
-    const pastIso = '2026-11-16';
-    const strength = [
-      { id: 'v1', sessionId: 'sv1', ts: 1000, date: pastIso, ref: 'name:Aductores en máquina', day: 'Leg', sets: [{ w: 50, r: 12 }, { w: 50, r: 12 }] },
-      { id: 'v2', sessionId: 'sv1', ts: 2000, date: pastIso, ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }] },
-    ];
-    const state: State = {
-      tab: 'volume',
-      strength,
-      cardio: [],
-      measures: [],
-      wellbeing: [],
-      settings,
-      analysis: analyze(strength, settings),
-      sel: {},
-      perimeter: 'waist',
-      muscleSel: 'Pecho',
-      ranges: { volume: 'Todo' },
-    };
-    const volHtml = renderToString(h(VolumeView, { state }));
-    expect(volHtml).toContain('En grupos accesorios (Aductores, Gemelos y Abdomen)');
-    // Aductores con 2 series en semana pasada NO muestra texto rojo ni etiqueta sr-only (bajo)
-    const addRow = volHtml.slice(volHtml.indexOf('>Aductores<'), volHtml.indexOf('</tr>', volHtml.indexOf('>Aductores<')));
-    expect(addRow).toContain('text-gray-300');
-    expect(addRow).not.toContain('text-coralRed');
-    expect(addRow).not.toContain('(bajo)');
-    // Pecho con 2 series en semana pasada sí mantiene coralRed
-    const chestRow = volHtml.slice(volHtml.indexOf('>Pecho<'), volHtml.indexOf('</tr>', volHtml.indexOf('>Pecho<')));
-    expect(chestRow).toContain('text-coralRed');
+    expect(volumeCellStatus(0, false, 8, 20, false)).toBe('empty');
+    expect(volumeCellStatus(2, false, 3, 14, true)).toBe('neutral');
+    expect(volumeCellStatus(2, true, 8, 20, false)).toBe('neutral');
+    expect(volumeCellStatus(2, false, 8, 20, false)).toBe('low');
+    expect(volumeCellStatus(10, false, 8, 20, false)).toBe('optimal');
+    expect(volumeCellStatus(22, false, 8, 20, false)).toBe('high');
   });
 
-  it('SessionDetailModal compara músculos contra lo planificado en la rutina, muestra progreso y DayRoutineHeader enlaza última sesión y Constancia filtrada', () => {
+  it('buildSessionDetail compara músculos contra lo planificado y openSessionsForRoutine filtra Constancia', () => {
     const settings = sanitizeSettings({
       routines: {
         Push: [
@@ -2220,52 +1545,6 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(pecho?.plannedSets).toBe(9);
     expect(biceps?.plannedSets).toBeUndefined();
 
-    const modalHtml = renderToString(
-      h(SessionDetailModal, { detail, onEditSession: () => {}, onClose: () => {} }),
-    );
-    expect(modalHtml).toContain('>3</strong> / 9 series ef.');
-    expect(modalHtml).toContain('width:33%');
-    expect(modalHtml).toContain('1 PR');
-    expect(modalHtml).toContain('+2,5 kg');
-    expect(modalHtml).toContain('Nota: Muy buena salida');
-    expect(modalHtml).toContain('· extra');
-
-    // Accesos en DayRoutineHeader y filtro al saltar a Constancia
-    const hdrHtml = renderToString(
-      h(DayRoutineHeader, {
-        day: 'Push',
-        dayColor: '#A855F7',
-        sessCount: 2,
-        lastSess: { id: 'sess-cur', date: '2026-12-08', sets: 4 },
-        bounds: { key: '3M', from: null, to: null, label: '3 meses' },
-        hasFilter: false,
-        unmappedCount: 0,
-        tplOpen: false,
-        simOpen: false,
-        showingExtra: false,
-        primaryCount: 2,
-        extraCount: 0,
-        onInspectLastSession: () => {},
-        onOpenAllSessions: () => {},
-        onOpenUnmapped: () => {},
-        onAddExercise: () => {},
-        onToggleTemplates: () => {},
-        onNewRoutine: () => {},
-        onEditRoutine: () => {},
-        onToggleSim: () => {},
-        onOpenCatalog: () => {},
-        onDeleteRoutine: () => {},
-        onOpenLog: () => {},
-        onStartWorkout: () => {},
-        onSetScope: () => {},
-        onSelectRange: () => {},
-        onChangeFrom: () => {},
-        onChangeTo: () => {},
-      }),
-    );
-    expect(hdrHtml).toContain('Ver todas →');
-    expect(hdrHtml).toContain('Ver resumen →');
-
     let navigatedTo = '';
     const analytics = createAnalyticsActions({
       getState: () => state,
@@ -2281,5 +1560,80 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(navigatedTo).toBe('adherence');
     expect(state.adherenceRoutineFilter).toBe('Push');
     expect(state.adherenceWeekFilter).toBeNull();
+  });
+});
+
+describe('migración de dominio desde ui-a11y', () => {
+  it('migra colores coral legacy en sanitizeSettings y routineColor', () => {
+    const migrated = sanitizeSettings({
+      routineMeta: { Push: { color: '#F43F5E', sub: 'Empuje' }, Custom: { color: '#ec4899' } },
+    });
+    expect(migrated.routineMeta?.Push?.color).toBe('#A855F7');
+    expect(migrated.routineMeta?.Custom?.color).toBe('#A855F7');
+    const legacySettings = { ...migrated, routineMeta: { Push: { color: '#F43F5E', sub: 'Empuje' } } };
+    expect(routineColor('Push', legacySettings, 0)).toBe('#A855F7');
+  });
+
+  it('construye calendario mensual de adherencia, actualiza músculos del catálogo y configura exerciseChartConfig', async () => {
+    const settings = sanitizeSettings({
+      routineMeta: { Push: { color: '#F43F5E', sub: 'Empuje' } },
+    });
+    const strength = [
+      { id: 's1', sessionId: 's1', ts: Date.parse('2026-11-14T12:00:00Z'), date: '2026-11-14', ref: 'name:Press de banca', day: 'Push', sets: [{ w: 80, r: 8 }] },
+    ];
+    const baseState: State = {
+      tab: 'home',
+      strength,
+      cardio: [{ id: 'c1', ts: Date.parse('2026-11-14T14:00:00Z'), date: '2026-11-14', type: 1, distKm: 3.3, durMin: 20, avgHr: 142, kcal: 190 }],
+      measures: [{ date: '2026-11-14', weight: 70.5 }],
+      wellbeing: [],
+      settings,
+      analysis: analyze(strength, settings),
+      sel: {},
+      perimeter: 'arms',
+      muscleSel: 'Pecho',
+      ranges: {},
+    };
+
+    const bounds = { key: '3M' as const, label: '3M', from: '2026-08-20', to: '2026-11-19' };
+    const cal3M = buildAdherenceCalendarData(baseState, bounds, ['2026-11-14']);
+    expect(cal3M.months).toEqual(['2026-08', '2026-09', '2026-10', '2026-11']);
+    expect(cal3M.byDate['2026-11-14']?.multi).toBe(true);
+    expect(cal3M.byDate['2026-11-14']?.primaryColor).toBe(routineColor('Push', settings, 0));
+
+    const novGrid = buildMonthGrid('2026-11', '2026-11-19', bounds, cal3M.byDate);
+    expect(novGrid.some((c) => c.iso === '2026-11-14' && c.inMonth)).toBe(true);
+
+    const mapActions = createCatalogMapActions({
+      getState: () => baseState,
+      persist: async () => {},
+      askConfirm: async () => true,
+      toast: () => {},
+    });
+    await mapActions.toggleSecondaryMuscle('Press de banca', 'Bíceps');
+    expect(baseState.settings.muscles[norm('Press de banca')]).toEqual({ p: 'Pecho', s: ['Tríceps', 'Hombros', 'Bíceps'] });
+    await mapActions.changePrimaryMuscle('Press de banca', 'Hombros');
+    expect(baseState.settings.muscles[norm('Press de banca')]).toEqual({ p: 'Hombros', s: ['Tríceps', 'Bíceps'] });
+
+    const chartCfg = exerciseChartConfig(
+      [{ date: '2026-10-21', sets: [{ w: 25, r: 12 }, { w: 27.5, r: 6 }], top: 27.5, repsAtTop: 6, volume: 465, e1rm: 33, avgHr: 132, maxHr: 159 }],
+      routineColor('Push', settings, 0),
+    );
+    expect(chartCfg.data.datasets.map((d) => d.label)).toEqual(['Peso máx (kg)', 'Kilos totales (kg)']);
+    expect(chartCfg.data.datasets.map((d) => (d as { yAxisID?: string }).yAxisID)).toEqual(['y', 'y1']);
+    const tipCb = (
+      chartCfg.options?.plugins?.tooltip as {
+        callbacks?: {
+          label?: (c: { dataIndex: number; datasetIndex: number }) => string;
+          afterBody?: (items: { dataIndex: number }[]) => string[];
+        };
+      }
+    )?.callbacks;
+    expect(tipCb?.label?.({ dataIndex: 0, datasetIndex: 0 })).toBe('Peso máx: 27,5 kg');
+    expect(tipCb?.label?.({ dataIndex: 0, datasetIndex: 1 })).toBe('Kilos totales: 465 kg');
+    const tipExtra = tipCb?.afterBody?.([{ dataIndex: 0 }]) ?? [];
+    expect(tipExtra).toEqual(['Series: 25×12 · 27,5×6']);
+    expect(tipExtra.join(' ')).not.toContain('e1RM');
+    expect(tipExtra.join(' ')).not.toContain('FC media');
   });
 });

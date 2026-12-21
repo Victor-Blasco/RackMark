@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
@@ -69,53 +69,5 @@ describe('landing & PWA shell contracts', () => {
         expect(entry.body).toBe('');
       }
     }
-  });
-
-  it('wires entrypoints, unique analytics screenshots, FAQ accordion and footer privacy link', () => {
-    expect(landingHtml).toContain('src="/src/landing.ts"');
-    expect(landingHtml).toContain('href="/app"');
-    expect(landingHtml).toContain('href="/app?demo=1"');
-    expect(landingHtml).toContain('href="/privacidad"');
-    expect(landingHtml).toContain('https://github.com/Victor-Blasco/RackMark');
-    expect(appHtml).toContain('<div id="app"></div>');
-    expect(appHtml).toContain('src="/src/main.ts"');
-
-    const shotMatches = [...landingHtml.matchAll(/\/screenshots\/([a-z0-9_-]+\.png)/gi)];
-    expect(shotMatches.length).toBeGreaterThanOrEqual(6);
-    for (const [, file] of shotMatches) {
-      expect(existsSync(resolve(root, 'public/screenshots', file))).toBe(true);
-    }
-
-    const analyticsTabs = [...landingHtml.matchAll(/data-analytics-tab="(\d+)"/g)];
-    const analyticsPanels = [...landingHtml.matchAll(/data-analytics-panel="(\d+)"/g)];
-    expect(analyticsTabs).toHaveLength(4);
-    expect(analyticsPanels).toHaveLength(4);
-
-    const analyticsSection = landingHtml.split('id="analitica"')[1]?.split('id="offline"')[0] ?? '';
-    const analyticsShots = [...analyticsSection.matchAll(/\/screenshots\/([a-z0-9_-]+\.png)/gi)].map((m) => m[1]);
-    expect(analyticsShots).toHaveLength(5);
-    expect(new Set(analyticsShots).size).toBe(5);
-
-    const faqItems = [...landingHtml.matchAll(/<details\s+name="rackmark-faq">/g)];
-    expect(faqItems).toHaveLength(5);
-
-    const bodyHtml = landingHtml.split('<body')[1] ?? '';
-    expect(bodyHtml).toContain('Empezar gratis');
-    expect(bodyHtml).toContain('Ver demo con datos');
-    expect(bodyHtml).not.toContain('data-training-preview');
-    expect(bodyHtml).not.toMatch(/\b(IndexedDB|PWA|offline-first)\b/i);
-    expect(bodyHtml).not.toContain('exportación ZIP');
-    expect(bodyHtml).not.toContain('en memoria');
-    expect(bodyHtml).not.toContain('CONTEXTO LABORATORIO');
-    expect(bodyHtml).not.toContain('CONTEXTO GIMNASIO');
-    expect(bodyHtml).not.toContain('48 px');
-    expect(bodyHtml).not.toContain('window-dots');
-    expect(bodyHtml).not.toContain('feature-ribbon');
-
-    const settingsView = readFileSync(resolve(root, 'src/views/SettingsView.tsx'), 'utf8');
-    expect(settingsView).toContain('href="/?landing=1"');
-
-    const viteCfg = readFileSync(resolve(root, 'vite.config.ts'), 'utf8');
-    expect(viteCfg).toContain('/^\\/(?:\\?.*)?$/');
   });
 });

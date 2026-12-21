@@ -222,7 +222,7 @@ export function describeStatus(e: ExStats, aiStatus?: string): string {
   if (s === 'Cambio de carga') {
     return `${prefix}la carga actual (${top} kg) queda fuera del margen comparable (60%–160%) frente a sesiones anteriores.`;
   }
-  if (s.startsWith('Récord personal')) {
+  if (s.startsWith('Récord')) {
     const metric = top === 0 ? `${last.repsAtTop} reps máximas` : `${round(last.e1rm)} kg de e1RM`;
     return `${prefix}alcanzaste tu mejor marca comparable (${metric}) mientras buscas consolidar ${nSets}×${repsLabel}.`;
   }

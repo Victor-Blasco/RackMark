@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudUser } from '../src/lib/firebase';
 import { clearAiJob, clearSyncJob, loadAiJob, loadSyncJob, saveSyncJob, wipeAll } from '../src/lib/db';
-import { clearSyncMeta } from '../src/lib/syncMeta';
+import { clearSyncMeta, loadSyncMeta, saveSyncMeta } from '../src/lib/syncMeta';
 import type { AiResult, SyncJob } from '../src/types';
 import { makeTestState } from './helpers/makeState';
 
@@ -17,6 +17,10 @@ const mockDeleteCloudUserData = vi.fn();
 let authListener: ((user: CloudUser | null) => void) | null = null;
 const mockConsumeRedirectAuth = vi.fn();
 const mockSignOutGoogle = vi.fn();
+const mockIsRecentSignIn = vi.fn(() => true);
+const mockIsGoogleAuthUser = vi.fn(() => true);
+const mockReauthenticateGoogle = vi.fn(async () => {});
+const mockDeleteCurrentUser = vi.fn(async () => {});
 
 vi.mock('../src/lib/aiQuota', () => ({
   AI_DAILY_LIMIT: 3,
@@ -48,10 +52,10 @@ vi.mock('../src/lib/firebase', () => ({
   resendVerificationEmail: vi.fn(async () => {}),
   reloadCurrentUser: vi.fn(async () => null),
   signOutGoogle: () => mockSignOutGoogle(),
-  isRecentSignIn: vi.fn(() => true),
-  isGoogleAuthUser: vi.fn(() => true),
-  reauthenticateGoogle: vi.fn(async () => {}),
-  deleteCurrentUser: vi.fn(async () => {}),
+  isRecentSignIn: () => mockIsRecentSignIn(),
+  isGoogleAuthUser: () => mockIsGoogleAuthUser(),
+  reauthenticateGoogle: () => mockReauthenticateGoogle(),
+  deleteCurrentUser: () => mockDeleteCurrentUser(),
 }));
 
 import { createAiController } from '../src/app/aiController';
@@ -257,6 +261,10 @@ describe('syncController', () => {
     authListener = null;
     mockConsumeRedirectAuth.mockResolvedValue({ user: null });
     mockSignOutGoogle.mockResolvedValue(undefined);
+    mockIsRecentSignIn.mockReturnValue(true);
+    mockIsGoogleAuthUser.mockReturnValue(true);
+    mockReauthenticateGoogle.mockResolvedValue(undefined);
+    mockDeleteCurrentUser.mockResolvedValue(undefined);
     mockSyncWithCloud.mockResolvedValue({
       pushedBuckets: 0,
       pulledItems: 0,
@@ -401,5 +409,228 @@ describe('syncController', () => {
 
     expect(mockSyncWithCloud).not.toHaveBeenCalled();
     expect(await loadSyncJob()).toBeUndefined();
+  });
+
+  it('cloudDeleteAccount respeta cancelación, login reciente, reauth Google, bloqueo email y popup cerrado', async () => {
+    // 1) Cancelación
+    const cancelState = makeTestState({ user: verifiedUser });
+    const cancelCtrl = createSyncController({
+      state: cancelState,
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => false,
+      clearActiveWorkouts: () => {},
+    });
+    await cancelCtrl.cloudDeleteAccount();
+    expect(mockDeleteCloudUserData).not.toHaveBeenCalled();
+    expect(mockDeleteCurrentUser).not.toHaveBeenCalled();
+
+    // 2) Email/password sin login reciente: bloquea y avisa
+    mockIsRecentSignIn.mockReturnValueOnce(false);
+    mockIsGoogleAuthUser.mockReturnValueOnce(false);
+    const emailToasts: string[] = [];
+    const emailCtrl = createSyncController({
+      state: makeTestState({ user: verifiedUser }),
+      render: () => {},
+      reload: async () => {},
+      toast: (m) => { emailToasts.push(m); },
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await emailCtrl.cloudDeleteAccount();
+    expect(mockReauthenticateGoogle).not.toHaveBeenCalled();
+    expect(mockDeleteCloudUserData).not.toHaveBeenCalled();
+    expect(emailToasts.at(-1)).toContain('cierra sesión y vuelve a iniciar sesión');
+
+    // 3) Popup cerrado durante reauth Google: silencio sin borrar nada
+    mockIsRecentSignIn.mockReturnValueOnce(false);
+    mockIsGoogleAuthUser.mockReturnValueOnce(true);
+    mockReauthenticateGoogle.mockRejectedValueOnce({ code: 'auth/popup-closed-by-user' });
+    const popupToasts: string[] = [];
+    const popupCtrl = createSyncController({
+      state: makeTestState({ user: verifiedUser }),
+      render: () => {},
+      reload: async () => {},
+      toast: (m) => { popupToasts.push(m); },
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await popupCtrl.cloudDeleteAccount();
+    expect(mockReauthenticateGoogle).toHaveBeenCalledTimes(1);
+    expect(mockDeleteCloudUserData).not.toHaveBeenCalled();
+    expect(popupToasts).toEqual([]);
+
+    // 4) Google sin login reciente: reautentica y borra cuenta y datos
+    mockIsRecentSignIn.mockReturnValueOnce(false);
+    mockIsGoogleAuthUser.mockReturnValueOnce(true);
+    const reauthState = makeTestState({ user: verifiedUser });
+    const reauthToasts: string[] = [];
+    const reauthCtrl = createSyncController({
+      state: reauthState,
+      render: () => {},
+      reload: async () => {},
+      toast: (m) => { reauthToasts.push(m); },
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await reauthCtrl.cloudDeleteAccount();
+    expect(mockReauthenticateGoogle).toHaveBeenCalledTimes(2);
+    expect(mockDeleteCloudUserData).toHaveBeenCalledWith('user-1');
+    expect(mockDeleteCurrentUser).toHaveBeenCalledTimes(1);
+    expect(reauthState.user).toBeNull();
+    expect(reauthToasts.at(-1)).toBe('Tu cuenta y todos tus datos han sido eliminados.');
+
+    // 5) Login reciente: borra directamente sin reautenticar
+    const recentState = makeTestState({ user: verifiedUser });
+    const recentCtrl = createSyncController({
+      state: recentState,
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await recentCtrl.cloudDeleteAccount();
+    expect(mockReauthenticateGoogle).toHaveBeenCalledTimes(2);
+    expect(mockDeleteCloudUserData).toHaveBeenCalledTimes(2);
+    expect(mockDeleteCurrentUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('detecta conflicto de cambio de cuenta con cambios pendientes y actúa según confirmación', async () => {
+    saveSyncMeta({
+      uid: 'previous-user',
+      dirtyKeys: { strength_2026: { s1: Date.now() } },
+      deleted: {},
+      remoteUpdated: {},
+    });
+
+    const cancelState = makeTestState({ user: verifiedUser });
+    const cancelCtrl = createSyncController({
+      state: cancelState,
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => false,
+      clearActiveWorkouts: () => {},
+    });
+    await cancelCtrl.runSync(false);
+    expect(mockSignOutGoogle).toHaveBeenCalledTimes(1);
+    expect(cancelState.user).toBeNull();
+    expect(mockSyncWithCloud).not.toHaveBeenCalled();
+
+    const confirmState = makeTestState({ user: verifiedUser });
+    const confirmCtrl = createSyncController({
+      state: confirmState,
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await confirmCtrl.runSync(false);
+    expect(mockSyncWithCloud).toHaveBeenCalledWith('user-1');
+    expect(loadSyncMeta().uid).toBe('previous-user');
+  });
+
+  it('encola una segunda ejecución con syncPending ante llamadas concurrentes a runSync', async () => {
+    const first = makeDeferred<{
+      pushedBuckets: number;
+      pulledItems: number;
+      deletedItems: number;
+      settingsDirection: 'none';
+    }>();
+    mockSyncWithCloud
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce({
+        pushedBuckets: 0,
+        pulledItems: 0,
+        deletedItems: 0,
+        settingsDirection: 'none',
+      });
+
+    const ctrl = createSyncController({
+      state: makeTestState({ user: verifiedUser }),
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+
+    const p1 = ctrl.runSync(false);
+    const p2 = ctrl.runSync(false);
+
+    await vi.waitFor(() => expect(mockSyncWithCloud).toHaveBeenCalledTimes(1));
+    await p2;
+
+    first.resolve({
+      pushedBuckets: 0,
+      pulledItems: 0,
+      deletedItems: 0,
+      settingsDirection: 'none',
+    });
+    await p1;
+
+    await vi.waitFor(() => expect(mockSyncWithCloud).toHaveBeenCalledTimes(2));
+  });
+
+  it('aplica backoff exponencial tras fallo y descarta SyncJob expirado (>24 h)', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const baseNow = 1_700_000_000_000;
+    vi.setSystemTime(baseNow);
+
+    mockSyncWithCloud.mockRejectedValue(new Error('Sin red'));
+
+    const failCtrl = createSyncController({
+      state: makeTestState({ user: verifiedUser }),
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+
+    await failCtrl.runSync(false);
+    const job1 = await loadSyncJob();
+    expect(job1?.attempts).toBe(1);
+    expect(job1?.nextAttemptAt).toBe(baseNow + 2_000);
+
+    await failCtrl.runSync(false, { ignoreBackoff: true });
+    const job2 = await loadSyncJob();
+    expect(job2?.attempts).toBe(2);
+    expect(job2?.nextAttemptAt).toBe(baseNow + 4_000);
+
+    // Expiración SYNC_JOB_MAX_AGE_MS (>24 h)
+    mockSyncWithCloud.mockClear();
+    await saveSyncJob({
+      id: 'cloud-sync',
+      status: 'error',
+      createdAt: baseNow - 25 * 60 * 60 * 1000,
+      updatedAt: baseNow - (24 * 60 * 60 * 1000 + 1_000),
+      attempts: 3,
+      error: 'Error antiguo',
+    });
+
+    const staleToasts: string[] = [];
+    const staleCtrl = createSyncController({
+      state: makeTestState({ user: verifiedUser }),
+      render: () => {},
+      reload: async () => {},
+      toast: (m) => { staleToasts.push(m); },
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+
+    await staleCtrl.initAuth();
+    authListener?.(verifiedUser);
+
+    for (let i = 0; i < 10; i++) {
+      await new Promise((r) => setImmediate(r));
+      if ((await loadSyncJob()) === undefined) break;
+    }
+    expect(await loadSyncJob()).toBeUndefined();
+    expect(mockSyncWithCloud).not.toHaveBeenCalled();
+    expect(staleToasts).toEqual([]);
   });
 });
