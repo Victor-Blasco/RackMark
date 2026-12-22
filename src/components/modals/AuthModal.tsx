@@ -160,7 +160,7 @@ export function AuthModal({
 
             {mode !== 'reset' && (
               <p class="text-[11px] text-gray-400 leading-relaxed text-center pt-1">
-                Al continuar aceptas nuestra{' '}
+                Al continuar confirmas haber leído nuestra{' '}
                 <a
                   href="/privacidad.html"
                   target="_blank"

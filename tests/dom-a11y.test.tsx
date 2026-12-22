@@ -461,6 +461,32 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(second.getByText('Subida limpia en empuje')).toBeTruthy();
   });
 
+  it('AiCoachPanel muestra el microaviso orientativo solo antes de generar por primera vez', () => {
+    localStorage.removeItem('rackmark_ai_disclaimer_seen');
+    const onGenerate = vi.fn();
+    const state = makeTestState({
+      user: {
+        uid: 'u1',
+        email: 'a@b.com',
+        displayName: 'Atleta',
+        photoURL: null,
+        emailVerified: true,
+      },
+    });
+
+    const first = render(<AiCoachPanel state={state} tone="simple" onGenerate={onGenerate} />);
+    expect(first.getByText(/el análisis es orientativo/i)).toBeTruthy();
+
+    fireEvent.click(first.getByRole('button', { name: /Generar análisis IA/i }));
+    expect(onGenerate).toHaveBeenCalledTimes(1);
+    expect(first.queryByText(/el análisis es orientativo/i)).toBeNull();
+    cleanup();
+
+    const second = render(<AiCoachPanel state={state} tone="simple" onGenerate={onGenerate} />);
+    expect(second.queryByText(/el análisis es orientativo/i)).toBeNull();
+    localStorage.removeItem('rackmark_ai_disclaimer_seen');
+  });
+
   it('DataImportSection muestra skeleton de Samsung Health mientras procesa el ZIP y se limpia al finalizar', async () => {
     let resolveImport!: () => void;
     const onImportFiles = vi.fn(

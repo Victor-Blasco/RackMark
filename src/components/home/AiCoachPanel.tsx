@@ -11,6 +11,24 @@ import { AiReportBody } from './AiReportBody';
 
 export { AiJobStatusBanner };
 
+const AI_DISCLAIMER_KEY = 'rackmark_ai_disclaimer_seen';
+
+function hasSeenAiDisclaimer(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(AI_DISCLAIMER_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markAiDisclaimerSeen(): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(AI_DISCLAIMER_KEY, '1');
+  } catch {
+    /* almacenamiento opcional en navegación privada */
+  }
+}
+
 interface AiCoachPanelProps {
   /** Estado global con informe guardado y trabajo activo. */
   state: State;
@@ -35,7 +53,16 @@ export function AiCoachPanel({
   state, tone, onToneChange = () => {}, onSelectTab = () => {}, onGenerate = () => {}, onRetry, onDismiss, onCloudLogin = () => {},
 }: AiCoachPanelProps) {
   const [expanded, setExpanded] = useState(false);
+  const [showDisclaimer, setShowDisclaimer] = useState(() => !hasSeenAiDisclaimer());
   const vm = buildAiReportViewModel(state);
+
+  const handleFirstGenerate = () => {
+    if (showDisclaimer) {
+      markAiDisclaimerSeen();
+      setShowDisclaimer(false);
+    }
+    onGenerate();
+  };
   const tabsRef = useScrollFade([vm?.steps.length ?? 0, expanded]);
   const quota = state.user?.emailVerified ? state.aiQuota : undefined;
   const quotaExhausted = Boolean(quota && quota.remaining <= 0);
@@ -74,10 +101,17 @@ export function AiCoachPanel({
             <Icon name="login" className="h-3.5 w-3.5" /> Inicia sesión para generar análisis IA
           </button>
         ) : (
-          <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={isGenerating || quotaExhausted} onClick={onGenerate}>
-            <Icon name="chart" className="h-3.5 w-3.5" />{' '}
-            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Generar análisis IA'}
-          </button>
+          <>
+            <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={isGenerating || quotaExhausted} onClick={handleFirstGenerate}>
+              <Icon name="chart" className="h-3.5 w-3.5" />{' '}
+              {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Generar análisis IA'}
+            </button>
+            {showDisclaimer && !isGenerating && (
+              <p class="text-[11px] text-gray-400 text-center leading-relaxed">
+                Aviso: el análisis es orientativo y no sustituye criterio médico o profesional.
+              </p>
+            )}
+          </>
         )}
       </section>
     );
