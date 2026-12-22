@@ -1,10 +1,10 @@
 # RackMark
 
-> Diario de entrenamiento de fuerza para registrar series con una mano, medir tu progresión y cruzar cargas con peso corporal, sueño y recuperación, usable sin cobertura y con sincronización opcional.
+> Anota cada serie con una mano, sabe qué levantar hoy y comprueba con datos si estás progresando. Diario de fuerza gratis, sin anuncios y usable sin cobertura.
 
 ## Recursos principales
 
-- [Página de inicio](https://rackmark.web.app/): Presentación de RackMark, simulador interactivo y acceso rápido.
+- [Página de inicio](https://rackmark.web.app/): Presentación de RackMark, cómo funciona en el gimnasio y acceso rápido.
 - [Aplicación web](https://rackmark.web.app/app): Aplicación principal de seguimiento de fuerza, rutinas y analítica.
 - [Demo interactiva](https://rackmark.web.app/app?demo=1): Prueba completa con datos de ejemplo sin necesidad de crear cuenta.
 - [Política de privacidad](https://rackmark.web.app/privacidad): Información sobre datos personales, almacenamiento local y en la nube.

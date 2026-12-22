@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { Window } from 'happy-dom';
 import { describe, expect, it } from 'vitest';
 import { resolveLandingRedirect } from '../src/landingRedirect';
-import { formatTimer, remainingSeconds } from '../src/landingTraining';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -34,25 +33,6 @@ describe('landing redirect logic', () => {
 
   it('respects ?landing=1 escape hatch even in standalone mode', () => {
     expect(resolveLandingRedirect({ search: '?landing=1', isStandalone: true })).toBeNull();
-  });
-});
-
-describe('landing training simulator logic', () => {
-  it('formats timer seconds as M:SS cleanly', () => {
-    expect(formatTimer(84)).toBe('1:24');
-    expect(formatTimer(90)).toBe('1:30');
-    expect(formatTimer(5)).toBe('0:05');
-    expect(formatTimer(0)).toBe('0:00');
-    expect(formatTimer(-12)).toBe('0:00');
-    expect(formatTimer(Number.NaN)).toBe('0:00');
-  });
-
-  it('computes remaining seconds rounded up and never negative', () => {
-    expect(remainingSeconds(10_000, 10_000)).toBe(0);
-    expect(remainingSeconds(10_000, 9_100)).toBe(1);
-    expect(remainingSeconds(100_000, 10_000)).toBe(90);
-    expect(remainingSeconds(5_000, 10_000)).toBe(0);
-    expect(remainingSeconds(Number.NaN, 1000)).toBe(0);
   });
 });
 
