@@ -164,7 +164,7 @@ export function parseStepsCsv(text: string): Map<string, DailyWellbeing> {
   return out;
 }
 
-/** Parsea puntuación diaria de vitalidad, FC basal nocturna y HRV (`com.samsung.shealth.vitality_score.*.csv`). */
+/** Parsea puntuación diaria de vitalidad y FC basal nocturna (`com.samsung.shealth.vitality_score.*.csv`). */
 export function parseVitalityCsv(text: string): Map<string, DailyWellbeing> {
   const out = new Map<string, DailyWellbeing>();
   for (const r of parseSamsungCsv(text)) {
@@ -172,13 +172,11 @@ export function parseVitalityCsv(text: string): Map<string, DailyWellbeing> {
     if (!date) continue;
     const energyScore = pos(r.total_score);
     const rhr = pos(r.shr_value);
-    const hrv = pos(r.shrv_value);
-    if (energyScore == null && rhr == null && hrv == null) continue;
+    if (energyScore == null && rhr == null) continue;
     out.set(date, {
       date,
       ...(energyScore != null ? { energyScore } : {}),
       ...(rhr != null ? { rhr } : {}),
-      ...(hrv != null ? { hrv } : {}),
     });
   }
   return out;

@@ -31,7 +31,7 @@ const ADHERENCE_SECTIONS: ReadonlyArray<SegmentedOption<'workouts' | 'wellbeing'
 ];
 
 /**
- * Vista `Adherencia y bienestar`: constancia semanal, cardio, sueño, HRV y pasos diarios.
+ * Vista `Adherencia y bienestar`: constancia semanal, cardio, sueño, pulsaciones en reposo y pasos diarios.
  */
 export function AdherenceView({ state: propState, initialSection = 'workouts' }: AdherenceViewProps) {
   const { state: storeState, plan, log, analytics, setTab, openSessionDetail } = useAppStore();

@@ -29,7 +29,7 @@ const TONE_OPTIONS: { id: AiTone; title: string; desc: string }[] = [
   {
     id: 'technical',
     title: 'Técnico y detallado',
-    desc: 'Análisis completo con fuerza máxima estimada (e1RM), recuperación (HRV), pulso, actividad diaria y consejos técnicos.',
+    desc: 'Análisis completo con fuerza máxima estimada (e1RM), sueño, pulsaciones en reposo, actividad diaria y consejos técnicos.',
   },
 ];
 

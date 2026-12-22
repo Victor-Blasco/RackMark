@@ -10,7 +10,7 @@ const MAX_AUX_MAP_ENTRIES = 500;
 const MAX_PHASES = 100;
 const WELLBEING_KEYS: (keyof DailyWellbeing)[] = [
   'sleepMin', 'sleepScore', 'sleepEff', 'remMin', 'deepMin', 'physRec', 'mentalRec',
-  'steps', 'stepKm', 'activeMin', 'stepKcal', 'energyScore', 'rhr', 'hrv',
+  'steps', 'stepKm', 'activeMin', 'stepKcal', 'energyScore', 'rhr',
 ];
 const STRENGTH_NUM_KEYS: (keyof StrengthRow)[] = ['durMin', 'avgHr', 'maxHr', 'minHr', 'kcal'];
 
@@ -196,7 +196,6 @@ export function buildSavedWellbeing(existing: DailyWellbeing | undefined, entry:
   if (entry.bedTime !== undefined) next.bedTime = entry.bedTime;
   if (entry.wakeTime !== undefined) next.wakeTime = entry.wakeTime;
   if (entry.steps !== undefined) next.steps = entry.steps;
-  if (entry.hrv !== undefined) next.hrv = entry.hrv;
   if (entry.rhr !== undefined) next.rhr = entry.rhr;
   return next;
 }

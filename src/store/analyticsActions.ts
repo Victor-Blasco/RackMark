@@ -191,7 +191,6 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         entry.steps != null ||
         entry.bedTime != null ||
         entry.wakeTime != null ||
-        entry.hrv != null ||
         entry.rhr != null;
       if (!hasData) {
         deps.toast('Introduce al menos horas de sueño, horario o pasos.');

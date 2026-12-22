@@ -12,7 +12,6 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
-import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
@@ -56,7 +55,6 @@ object HealthConnectReader {
         HealthPermission.getReadPermission(SleepSessionRecord::class),
         HealthPermission.getReadPermission(HeartRateRecord::class),
         HealthPermission.getReadPermission(RestingHeartRateRecord::class),
-        HealthPermission.getReadPermission(HeartRateVariabilityRmssdRecord::class),
         HealthPermission.getReadPermission(WeightRecord::class),
         HealthPermission.getReadPermission(BodyFatRecord::class),
         HealthPermission.getReadPermission(LeanBodyMassRecord::class),
@@ -69,7 +67,6 @@ object HealthConnectReader {
         StepsRecord::class,
         SleepSessionRecord::class,
         RestingHeartRateRecord::class,
-        HeartRateVariabilityRmssdRecord::class,
         WeightRecord::class,
         BodyFatRecord::class,
         LeanBodyMassRecord::class,
@@ -173,7 +170,7 @@ object HealthConnectReader {
             applySleepRecord(rec, bestSleepMin, bestSleepRange, ::ensureWb)
         }
 
-        // 3. FC en reposo y HRV diaria (+ fallback nocturno para RHR)
+        // 3. FC en reposo diaria (+ fallback nocturno para RHR)
         val rhrAcc = mutableMapOf<String, MutableList<Long>>()
         val rhrRecords = readAll(client, RestingHeartRateRecord::class, start, end)
         for (rec in rhrRecords) {
@@ -184,17 +181,6 @@ object HealthConnectReader {
             ensureWb(date).put("rhr", vals.average().roundToInt())
         }
         val rhrFromSleepCount = fillRhrFromSleep(client, bestSleepRange, rhrAcc.keys, ::ensureWb)
-
-        val hrvAcc = mutableMapOf<String, MutableList<Double>>()
-        val hrvRecords = readAll(client, HeartRateVariabilityRmssdRecord::class, start, end)
-        for (rec in hrvRecords) {
-            val date = HealthConnectMapper.toLocalDate(rec.time, rec.zoneOffset)
-            hrvAcc.getOrPut(date) { mutableListOf() }.add(rec.heartRateVariabilityMillis)
-        }
-        for ((date, vals) in hrvAcc) {
-            val avg = (vals.average() * 10.0).roundToInt() / 10.0
-            ensureWb(date).put("hrv", avg)
-        }
 
         // 4. Medidas corporales (última muestra de cada día)
         val measuresByDate = linkedMapOf<String, JSObject>()
@@ -238,7 +224,7 @@ object HealthConnectReader {
         Log.i(
             "HealthConnectReader",
             "mode=full reason=$reason days=$clampedDays stepsBuckets=${stepsBuckets.size} sleepRecords=${sleepRecords.size} " +
-                "rhrRecords=${rhrRecords.size} rhrFromSleep=$rhrFromSleepCount hrvRecords=${hrvRecords.size} " +
+                "rhrRecords=${rhrRecords.size} rhrFromSleep=$rhrFromSleepCount " +
                 "weightRecords=${weightRecords.size} bfRecords=${bfRecords.size} muscleRecords=${muscleRecords.size} " +
                 "cardioSessions=${cardioArr.length()}",
         )
@@ -264,7 +250,6 @@ object HealthConnectReader {
         val dirtyStepDates = linkedSetOf<LocalDate>()
         val dirtySleepDates = linkedSetOf<LocalDate>()
         val dirtyRhrDates = linkedSetOf<LocalDate>()
-        val dirtyHrvDates = linkedSetOf<LocalDate>()
         val dirtyWeightDates = linkedSetOf<LocalDate>()
         val dirtyBfDates = linkedSetOf<LocalDate>()
         val dirtyMuscleDates = linkedSetOf<LocalDate>()
@@ -303,9 +288,6 @@ object HealthConnectReader {
                             }
                             is RestingHeartRateRecord -> {
                                 dirtyRhrDates.add(LocalDate.parse(HealthConnectMapper.toLocalDate(rec.time, rec.zoneOffset)))
-                            }
-                            is HeartRateVariabilityRmssdRecord -> {
-                                dirtyHrvDates.add(LocalDate.parse(HealthConnectMapper.toLocalDate(rec.time, rec.zoneOffset)))
                             }
                             is WeightRecord -> {
                                 dirtyWeightDates.add(LocalDate.parse(HealthConnectMapper.toLocalDate(rec.time, rec.zoneOffset)))
@@ -400,19 +382,6 @@ object HealthConnectReader {
             }
         }
         val rhrFromSleepCount = fillRhrFromSleep(client, bestSleepRange, explicitRhrDates, ::ensureWb)
-
-        // HRV en los días modificados
-        for (day in dirtyHrvDates) {
-            val start = day.atStartOfDay(zone).toInstant()
-            val end = minOf(now, day.plusDays(1).atStartOfDay(zone).toInstant())
-            if (start >= end) continue
-            val vals = readAll(client, HeartRateVariabilityRmssdRecord::class, start, end)
-                .map { it.heartRateVariabilityMillis }
-            if (vals.isNotEmpty()) {
-                val avg = (vals.average() * 10.0).roundToInt() / 10.0
-                ensureWb(day.toString()).put("hrv", avg)
-            }
-        }
 
         // Medidas corporales en los días modificados
         val measuresByDate = linkedMapOf<String, JSObject>()

@@ -45,7 +45,6 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
         bedTime: '23:10',
         wakeTime: '06:40',
         steps: 9400,
-        hrv: 66,
         rhr: 52,
       },
     ]);
@@ -56,7 +55,6 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
       bedTime: undefined,
       wakeTime: undefined,
       steps: undefined,
-      hrv: undefined,
       rhr: undefined,
     });
 
@@ -84,7 +82,7 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
         date: '2026-11-21',
         steps: 8700,
         bedTime: '23:30',
-        hrv: 61,
+        rhr: 54,
       },
     ]);
 
@@ -103,7 +101,7 @@ describe('IndexedDB persistence and sanitization (db.ts)', () => {
         date: '2026-11-21',
         steps: 8700,
         bedTime: '23:30',
-        hrv: 61,
+        rhr: 54,
         sleepMin: 445,
         sleepScore: 84,
       },

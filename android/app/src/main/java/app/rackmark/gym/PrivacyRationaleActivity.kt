@@ -35,7 +35,7 @@ class PrivacyRationaleActivity : AppCompatActivity() {
             setTextColor(Color.WHITE)
         }
         val body = TextView(this).apply {
-            text = "\nRackMark lee en modo solo lectura tus pasos, sueño, frecuencia cardíaca, HRV, medidas corporales y sesiones de cardio desde Health Connect para mostrarlos en tus gráficas de progreso.\n\nTus datos se guardan localmente en tu dispositivo y, si inicias sesión voluntariamente, se sincronizan únicamente en tu cuenta privada de Firebase. Nunca se venden ni se comparten con terceros."
+            text = "\nRackMark lee en modo solo lectura tus pasos, sueño, frecuencia cardíaca y pulsaciones en reposo, medidas corporales y sesiones de cardio desde Health Connect para mostrarlos en tus gráficas de progreso.\n\nTus datos se guardan localmente en tu dispositivo y, si inicias sesión voluntariamente, se sincronizan únicamente en tu cuenta privada de Firebase. Nunca se venden ni se comparten con terceros."
             textSize = 15f
             setTextColor(Color.parseColor("#CBD5E1"))
         }

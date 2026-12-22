@@ -97,9 +97,8 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
     return { lbl: 'Sueño / Pasos', val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
   }
   const rhrMain = mean(wScope.map((w) => w.rhr));
-  const hrvMain = mean(wScope.map((w) => w.hrv));
   const val = rhrMain != null ? `${Math.round(rhrMain)} lpm` : hrForce != null ? `${Math.round(hrForce)} lpm` : '—';
-  const sub = hrvMain != null ? ` · recup. ${Math.round(hrvMain)} ms` : hrForce != null && rhrMain != null ? ` · fuerza ${Math.round(hrForce)}` : '';
+  const sub = hrForce != null && rhrMain != null ? ` · fuerza ${Math.round(hrForce)}` : '';
   return { lbl: `Pulso (${scopeLbl})`, val, sub, cls: 'text-cyan-300' };
 }
 

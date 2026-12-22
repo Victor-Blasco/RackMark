@@ -222,7 +222,7 @@ describe('samsungMerge', () => {
         { id: 'hc:del-1', ts: 2000, date: '2026-12-13', type: 1002, durMin: 30, distKm: 5, avgHr: 150, kcal: 320 },
       ],
       measures: [{ date: '2026-12-13', waist: 78, weight: 74.5 }],
-      wellbeing: [{ date: '2026-12-13', hrv: 62, sleepMin: 400 }],
+      wellbeing: [{ date: '2026-12-13', rhr: 54, sleepMin: 400 }],
     });
 
     const stats = await mergeExternalHealthPayload(state, {
@@ -244,7 +244,7 @@ describe('samsungMerge', () => {
     expect(state.measures[0]).toEqual({ date: '2026-12-13', waist: 78, weight: 74.2, bf: 13.8 });
     expect(state.wellbeing[0]).toEqual({
       date: '2026-12-13',
-      hrv: 62,
+      rhr: 54,
       sleepMin: 430,
       bedTime: '23:45',
       wakeTime: '06:55',

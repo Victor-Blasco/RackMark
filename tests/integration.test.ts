@@ -72,11 +72,11 @@ describe('Integración Bloque D: db.ts, ai.ts, selectores y acciones de store', 
     });
     expect(sanitizeDataRecord('measures', { date: 'no-date', weight: 70 })).toBeNull();
 
-    expect(sanitizeDataRecord('wellbeing', { date: '2026-11-15', sleepMin: 450, steps: 10000, hrv: 68 })).toEqual({
+    expect(sanitizeDataRecord('wellbeing', { date: '2026-11-15', sleepMin: 450, steps: 10000, rhr: 54 })).toEqual({
       date: '2026-11-15',
       sleepMin: 450,
       steps: 10000,
-      hrv: 68,
+      rhr: 54,
     });
 
     const backup = parseBackup(
@@ -101,7 +101,7 @@ describe('Integración Bloque D: db.ts, ai.ts, selectores y acciones de store', 
       [{ date: '2026-11-15', weight: 74, bf: 15 }],
       state.settings,
       [],
-      [{ date: '2026-11-15', sleepMin: 440, steps: 9200, hrv: 64 }],
+      [{ date: '2026-11-15', sleepMin: 440, steps: 9200, rhr: 55 }],
     );
     expect(payload.perfil.age).toBe(DEFAULT_SETTINGS.profile.age);
     expect(payload).toHaveProperty('cardio_reciente');

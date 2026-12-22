@@ -39,7 +39,6 @@ export interface WellbeingSummaryStats {
   avgSteps?: number;
   daysAtLeast8k: number;
   stepDays: number;
-  avgHrv?: number;
   avgRhr?: number;
   avgEnergyScore?: number;
 }
@@ -63,10 +62,8 @@ export function summarizeWellbeingStats(rows: DailyWellbeing[]): WellbeingSummar
 
   const stepsList = rows.map((w) => w.steps).filter((v): v is number => v != null && v > 0);
   const avgStepsRaw = avgNum(stepsList);
-  const hrvList = rows.map((w) => w.hrv).filter((v): v is number => v != null && v > 0);
   const rhrList = rows.map((w) => w.rhr).filter((v): v is number => v != null && v > 0);
   const energyList = rows.map((w) => w.energyScore).filter((v): v is number => v != null && v > 0);
-  const avgHrvRaw = avgNum(hrvList);
   const avgRhrRaw = avgNum(rhrList);
   const avgEnergyRaw = avgNum(energyList);
 
@@ -81,7 +78,6 @@ export function summarizeWellbeingStats(rows: DailyWellbeing[]): WellbeingSummar
     ...(avgStepsRaw != null ? { avgSteps: Math.round(avgStepsRaw) } : {}),
     daysAtLeast8k: stepsList.filter((s) => s >= 8000).length,
     stepDays: stepsList.length,
-    ...(avgHrvRaw != null ? { avgHrv: Math.round(avgHrvRaw) } : {}),
     ...(avgRhrRaw != null ? { avgRhr: Math.round(avgRhrRaw) } : {}),
     ...(avgEnergyRaw != null ? { avgEnergyScore: Math.round(avgEnergyRaw) } : {}),
   };

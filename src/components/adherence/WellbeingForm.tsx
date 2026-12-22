@@ -92,7 +92,6 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
       ...(HHMM_RE.test(bedTime) ? { bedTime } : {}),
       ...(HHMM_RE.test(wakeTime) ? { wakeTime } : {}),
       ...(steps != null ? { steps } : {}),
-      ...(existing?.hrv != null ? { hrv: existing.hrv } : {}),
       ...(rhr != null ? { rhr } : {}),
     });
     if (ok) onCancel();

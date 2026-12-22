@@ -148,7 +148,7 @@ El ruido visual en móvil proviene de encerrar cada fila, input y cabecera dentr
 
 - Renderizar todas las gráficas de forma declarativa con **`<ChartCanvas config={...} />`** (`src/components/common/ChartCanvas.tsx`), apoyado en **`normalizeChartConfig()`** (`src/ui/shared.ts`) y observando `data-theme` para adaptarse automáticamente entre oscuro y claro.
 - **Sin arcoíris:** La serie principal (peso máx., tendencia 7d, horas de sueño o volumen por músculo) usa el color de acento (`chartAccentColor()`: `#2DD4BF` en oscuro / `#0F766E` en claro); las series de referencia o densidad (tonelaje o peso diario) usan gris mineral discontinuo (`#94A3A8`).
-- **Un eje `y` por defecto:** Mantener una sola escala vertical salvo cuando convivan magnitudes de distinta unidad (por ejemplo, `y` en `kg` y `y1` en `% grasa` o `HRV`).
+- **Un eje `y` por defecto:** Mantener una sola escala vertical salvo cuando convivan magnitudes de distinta unidad (por ejemplo, `y` en `kg` y `y1` en `% grasa` o `lpm`).
 - Respetar `<RangePicker />`, `resolveRange()`, `inRange()` y medias móviles (`movingAverage7d()`).
 
 ### 3.8 Animaciones y Microinteracciones

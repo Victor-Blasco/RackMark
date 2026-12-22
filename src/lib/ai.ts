@@ -70,7 +70,6 @@ function summarizeWellbeingWindow(rows: DailyWellbeing[]) {
   const steps = avgOf(rows.map((w) => w.steps), 0);
   const activeMin = avgOf(rows.map((w) => w.activeMin), 0);
   const rhr = avgOf(rows.map((w) => w.rhr), 0);
-  const hrv = avgOf(rows.map((w) => w.hrv), 0);
   const energy = avgOf(rows.map((w) => w.energyScore), 0);
   const bedMins = rows.map((w) => w.bedTime).filter((t): t is string => Boolean(t && HHMM_RE.test(t))).map(toNocturnalMinutes);
   const wakeMins = rows.map((w) => w.wakeTime).filter((t): t is string => Boolean(t && HHMM_RE.test(t))).map(toNocturnalMinutes);
@@ -87,7 +86,6 @@ function summarizeWellbeingWindow(rows: DailyWellbeing[]) {
     ...(steps != null ? { pasos_media: steps } : {}),
     ...(activeMin != null ? { min_activos_media: activeMin } : {}),
     ...(rhr != null ? { fc_reposo_media: rhr } : {}),
-    ...(hrv != null ? { hrv_media_ms: hrv } : {}),
     ...(energy != null ? { vitalidad_media: energy } : {}),
   };
 }
@@ -281,7 +279,7 @@ const TONE_SPEC: Record<
 > = {
   simple: {
     intro:
-      'Eres un entrenador personal cercano y riguroso que traduce la ciencia del entrenamiento a lenguaje cotidiano, sin jerga ni siglas técnicas (evita HRV, NEAT, e1RM, RIR o SNC). ' +
+      'Eres un entrenador personal cercano y riguroso que traduce la ciencia del entrenamiento a lenguaje cotidiano, sin jerga ni siglas técnicas (evita NEAT, e1RM, RIR o SNC). ' +
       'Aplica criterios sólidos al analizar los datos: prioriza la tendencia semanal de peso y la cintura por encima de cambios diarios o fluctuaciones de báscula; valora mantener la fuerza durante una pérdida de peso como señal de que se conserva el músculo; y recuerda que para progresar basta con sumar repeticiones controladas antes de subir kilos. ' +
       'No menciones descansos entre series salvo que aparezcan registrados en segundos en los datos. Ten en cuenta que saltos bruscos de peso en máquinas pueden deberse a cambiar de máquina o sistema de poleas. Omite cualquier dato que venga vacío sin mencionarlo.',
     titles: [
@@ -310,7 +308,7 @@ const TONE_SPEC: Record<
       'Eres un preparador de fuerza e hipertrofia basado en evidencia científica actual. Analiza de forma integrada todos los datos del JSON aplicando estas reglas de criterio: ' +
       '1) Composición corporal: prioriza resumen_composicion (tendencia 7d vs 28d, ritmo semanal y cintura) sobre lecturas aisladas de bioimpedancia (% graso/músculo fluctúan por agua y glucógeno); evalúa el ritmo frente a rangos óptimos (~0,5-1% peso/sem en déficit; ~0,25-0,5%/sem en ganancia limpia) y la posible compensación de NEAT. ' +
       '2) Hipertrofia y carga: juzga el rendimiento según la fase energética (en déficit, sostener cargas/e1RM indica buena retención de masa magra, no meseta negativa); aplica doble progresión (completar rango de reps con RIR 0-3 antes de subir carga), evalúa volumen_semanal efectivo y usa descansos por demanda del ejercicio (2-4 min en compuestos, 1,5-2,5 min en analíticos), usando la FC de fuerza solo como dato contextual de fatiga/densidad y nunca como medida de estímulo muscular. ' +
-      '3) Fatiga y descarga: sugiere deload solo ante caída o estancamiento simultáneo en varios ejercicios durante 2+ semanas junto a deterioro de sueño/HRV/FC reposo. ' +
+      '3) Fatiga y descarga: sugiere deload solo ante caída o estancamiento simultáneo en varios ejercicios durante 2+ semanas junto a deterioro de sueño/FC reposo. ' +
       '4) Rigor de datos: comenta descansos entre series solo si existen tiempos en segundos ("...s") en el JSON; interpreta saltos atípicos en máquinas como cambio de poleas/placas y omite cualquier métrica ausente sin malgastar texto disculpándote.',
     titles: [
       'Composición Corporal y Balance Energético',
@@ -321,7 +319,7 @@ const TONE_SPEC: Record<
     sectionHints: [
       'Evalúa la tendencia de peso, cintura y composición frente a la fase activa y el ritmo semanal óptimo, cruzándolo con pasos/NEAT y cardio. No repitas métricas de sueño ni pulso.',
       'Identifica progresiones reales (carga o e1RM), mesetas verdaderas (descartando el contexto de déficit) y desequilibrios en volumen_semanal entre grupos musculares citando ejercicios y cifras exactas.',
-      'Analiza sueño, HRV nocturna, FC en reposo y densidad/pulso en sesión para valorar la recuperación y la fatiga acumulada. No repitas peso corporal ni prescripciones individuales.',
+      'Analiza sueño, FC en reposo y densidad/pulso en sesión para valorar la recuperación y la fatiga acumulada. No repitas peso corporal ni prescripciones individuales.',
       'Define 2-3 ajustes medibles para las próximas 2-4 semanas: ajuste calórico o de pasos, redistribución de series/descansos en grupos rezagados y decisión fundamentada de progresar o realizar descarga.',
     ],
     exerciseHint: {

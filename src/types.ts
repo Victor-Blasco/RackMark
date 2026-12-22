@@ -89,7 +89,6 @@ export interface DailyWellbeing {
   stepKcal?: number;    // kcal activas por pasos
   energyScore?: number; // Energy Score / vitalidad (0-100)
   rhr?: number;         // FC en reposo nocturna (lpm)
-  hrv?: number;         // HRV nocturna (ms)
 }
 
 export interface Measure {

@@ -214,11 +214,10 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
       'day_time,total_score,shr_value,shrv_value',
       '2026-11-10 00:00:00.000,87.3,55.0,100.0',
     ].join('\n');
-    expect(parseVitalityCsv(vitCsv).get('2026-11-10')).toMatchObject({
+    expect(parseVitalityCsv(vitCsv).get('2026-11-10')).toEqual({
       date: '2026-11-10',
       energyScore: 87,
       rhr: 55,
-      hrv: 100,
     });
 
     const epochMs = String(Date.parse('2026-11-11T00:00:00Z'));
@@ -227,10 +226,10 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
       'day_time,total_score,shr_value,shrv_value',
       `${epochMs},82.4,54,78`,
     ].join('\n');
-    expect(parseVitalityCsv(vitEpochCsv).get('2026-11-11')).toMatchObject({
+    expect(parseVitalityCsv(vitEpochCsv).get('2026-11-11')).toEqual({
+      date: '2026-11-11',
       energyScore: 82,
       rhr: 54,
-      hrv: 78,
     });
   });
 
@@ -320,7 +319,6 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
         stepKcal: 390,
         energyScore: 88,
         rhr: 52,
-        hrv: 79,
       },
     ]);
   });
@@ -333,14 +331,14 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
       ref: 'name:Jalones al pecho', sets: [{ w: 80, r: 10 }], avgHr: 128, maxHr: 149, durMin: 10, kcal: 96, day: 'Pull',
     }];
     const cardio: CardioRow[] = [{ id: 'c-1', ts: Date.now(), date: today, type: 1001, durMin: 25, distKm: 4.2, avgHr: 145, kcal: 240, vo2: 48 }];
-    const wellbeing: DailyWellbeing[] = [{ date: today, sleepMin: 462, steps: 9117, rhr: 55, hrv: 100 }];
+    const wellbeing: DailyWellbeing[] = [{ date: today, sleepMin: 462, steps: 9117, rhr: 55 }];
     const a = analyze(rows, s);
     const payload = buildPayload(a, [], s, cardio, wellbeing);
 
     expect((payload.ejercicios as Record<string, { fc_media_historica?: number }>)['Jalones al pecho'].fc_media_historica).toBe(128);
     expect(payload).not.toHaveProperty('sesiones_fuerza_recientes');
     expect(payload.cardio_reciente.resumen_8_sem).toMatchObject({ sesiones: 1, km_totales: 4.2, vo2_max_reciente: 48 });
-    expect(payload.recuperacion_y_actividad.ultimos_7_dias).toMatchObject({ pasos_media: 9117, fc_reposo_media: 55, hrv_media_ms: 100 });
+    expect(payload.recuperacion_y_actividad.ultimos_7_dias).toMatchObject({ pasos_media: 9117, fc_reposo_media: 55 });
   });
 
   it('calcula duración nocturna, medias/regularidad de horarios y sanea bedTime/wakeTime', () => {
@@ -349,7 +347,7 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
     expect(diffSleepMinutes('bad', '07:30')).toBeUndefined();
 
     const stats = summarizeWellbeingStats([
-      { date: '2026-11-28', sleepMin: 480, bedTime: '23:30', wakeTime: '07:30', steps: 9500, hrv: 64 },
+      { date: '2026-11-28', sleepMin: 480, bedTime: '23:30', wakeTime: '07:30', steps: 9500 },
       { date: '2026-11-29', sleepMin: 420, bedTime: '00:30', wakeTime: '07:30', steps: 7500, rhr: 52 },
     ]);
     expect(stats.avgSleepHours).toBe(7.5);
@@ -359,7 +357,6 @@ describe('parsers Samsung Health individuales, ZIP real y buildPayload', () => {
     expect(stats.bedRegularityMin).toBe(30);
     expect(stats.avgSteps).toBe(8500);
     expect(stats.daysAtLeast8k).toBe(1);
-    expect(stats.avgHrv).toBe(64);
     expect(stats.avgRhr).toBe(52);
 
     const clean = sanitizeDataRecord('wellbeing', {
@@ -453,7 +450,7 @@ describe('importSamsungInWorker', () => {
   it('hace fallback a importSamsungFiles cuando Worker no existe o falla al construirse', async () => {
     vi.stubGlobal('Worker', undefined);
     const resUndefined = await importSamsungInWorker([sampleCsvFile()]);
-    expect(resUndefined.wellbeing).toEqual([{ date: '2026-11-15', energyScore: 85, rhr: 54, hrv: 70 }]);
+    expect(resUndefined.wellbeing).toEqual([{ date: '2026-11-15', energyScore: 85, rhr: 54 }]);
 
     class ThrowingWorker {
       constructor() {
@@ -462,6 +459,6 @@ describe('importSamsungInWorker', () => {
     }
     vi.stubGlobal('Worker', ThrowingWorker);
     const resThrown = await importSamsungInWorker([sampleCsvFile()]);
-    expect(resThrown.wellbeing).toEqual([{ date: '2026-11-15', energyScore: 85, rhr: 54, hrv: 70 }]);
+    expect(resThrown.wellbeing).toEqual([{ date: '2026-11-15', energyScore: 85, rhr: 54 }]);
   });
 });

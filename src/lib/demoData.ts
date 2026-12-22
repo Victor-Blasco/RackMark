@@ -280,7 +280,6 @@ export function buildDemoDataset(): DemoDataset {
       steps: 8200 + ((d * 733) % 3900),
       sleepMin: 410 + ((d * 29) % 75),
       sleepScore: 76 + ((d * 7) % 18),
-      hrv: 50 + ((d * 11) % 16),
       rhr: 53 + (d % 5),
     });
   }

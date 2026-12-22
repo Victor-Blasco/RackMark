@@ -8,9 +8,9 @@ import { SegmentedControl } from '../common/SegmentedControl';
 interface WellbeingSectionProps {
   /** Etiqueta del rango temporal activo (`1M`, `3M`, etc.). */
   rangeLabel: string;
-  /** Métricas agregadas de sueño, horarios, pasos y HRV del rango activo. */
+  /** Métricas agregadas de sueño, horarios, pasos y pulsaciones en reposo del rango activo. */
   wellStats: WellbeingSummaryStats;
-  /** Gráfica lineal de duración de sueño + referencia 7h + HRV opcional. */
+  /** Gráfica lineal de duración de sueño + referencia 7h. */
   sleepChartCfg: ChartConfiguration<'line'> | null;
   /** Gráfica flotante de horarios de acostarse y despertarse. */
   sleepScheduleChartCfg: ChartConfiguration<'bar'> | null;
