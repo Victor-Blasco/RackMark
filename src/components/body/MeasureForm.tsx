@@ -131,6 +131,7 @@ export function MeasureForm(props: MeasureFormProps) {
             <input
               class="inp"
               name="note"
+              autoComplete="off"
               enterKeyHint="done"
               value={noteValue}
               placeholder="p. ej. en ayunas…"

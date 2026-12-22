@@ -3,6 +3,7 @@ import { formatRoutineTargetBadge } from '../lib/routineTarget';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
 import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
+import { CHART_COLORS } from '../ui/palette';
 import { r1, routineColor, routineNames, todayIso, type State } from '../ui/shared';
 
 /** Sugiere la siguiente rutina en rotación respecto a la última sesión registrada. */
@@ -205,7 +206,7 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
     prevIdx: live.lastCompletedExIdx,
     prevBannerEx,
     prevSummary: prevBannerEx ? buildExerciseCompletionSummary(state, prevBannerEx) : undefined,
-    dayColor: rIdx >= 0 ? routineColor(live.day, state.settings, rIdx) : '#9CA3AF',
+    dayColor: rIdx >= 0 ? routineColor(live.day, state.settings, rIdx) : CHART_COLORS.neutralGray,
     activeCtx,
     activeRestSec: activeCtx?.tgt?.restSec ?? live.targetRestSec,
     elapsedLabel: fmtElapsed(live.startedAt),

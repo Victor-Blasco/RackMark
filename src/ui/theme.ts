@@ -1,13 +1,15 @@
 import type { ThemeMode } from '../types';
 
+import { CHART_COLORS, THEME_SURFACE_COLORS } from './palette';
+
 export const THEME_STORAGE_KEY = 'gymapp_theme';
 
 /** Color principal de las gráficas según el tema efectivo del DOM (`#2DD4BF` oscuro, `#0F766E` claro). */
 export function chartAccentColor(): string {
   if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light') {
-    return '#0F766E';
+    return CHART_COLORS.accentLight;
   }
-  return '#2DD4BF';
+  return CHART_COLORS.accentDark;
 }
 
 /** Lee el tema guardado en `localStorage` para evitar parpadeos antes de cargar IndexedDB. */
@@ -49,7 +51,7 @@ export function applyTheme(mode: ThemeMode = 'system'): 'dark' | 'light' {
     root.classList.toggle('light', resolved === 'light');
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'light' ? '#F3F7F8' : '#0A0D0E');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? THEME_SURFACE_COLORS.light : THEME_SURFACE_COLORS.dark);
   }
 
   return resolved;

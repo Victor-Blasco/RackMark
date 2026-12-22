@@ -10,6 +10,7 @@ import {
   type DateBounds,
   type State,
 } from '../ui/shared';
+import { CHART_COLORS } from '../ui/palette';
 import { chartAccentColor } from '../ui/theme';
 import { buildCompChartConfig } from './bodyChartConfigs';
 
@@ -72,7 +73,7 @@ export function exerciseChartConfig(sessions: ExSession[], color: string): Chart
       labels: sessions.map((x) => short(x.date)),
       datasets: [
         { label: allBw ? 'Reps máx' : 'Peso máx (kg)', data: sessions.map((x) => (allBw ? x.repsAtTop : x.top)), borderColor: color, backgroundColor: color, borderWidth: 2.5, tension: 0.25, yAxisID: 'y' },
-        { label: allBw ? 'Reps totales' : 'Kilos totales (kg)', data: sessions.map((x) => (allBw ? x.sets.reduce((a, s) => a + s.r, 0) : Math.round(x.volume))), borderColor: '#94A3A8', backgroundColor: '#94A3A8', borderDash: [4, 3], borderWidth: 1.75, tension: 0.25, yAxisID: 'y1' },
+        { label: allBw ? 'Reps totales' : 'Kilos totales (kg)', data: sessions.map((x) => (allBw ? x.sets.reduce((a, s) => a + s.r, 0) : Math.round(x.volume))), borderColor: CHART_COLORS.mineral, backgroundColor: CHART_COLORS.mineral, borderDash: [4, 3], borderWidth: 1.75, tension: 0.25, yAxisID: 'y1' },
       ],
     },
     options: {

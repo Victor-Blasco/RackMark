@@ -19,13 +19,14 @@ interface MeasureFieldInputProps {
 export function MeasureFieldInput({ field, value, placeholder, lastLabel, onUpdateDraft }: MeasureFieldInputProps) {
   return (
     <label class="flex flex-col justify-end">
-      <span class="lbl flex items-baseline justify-between gap-1">
+      <span class="lbl flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <span>{field.label} ({field.unit})</span>
-        {lastLabel && <span class="text-[10px] font-normal text-gray-400 tabular-nums">{lastLabel}</span>}
+        {lastLabel && <span class="shrink-0 text-[10px] font-normal text-gray-400 tabular-nums">{lastLabel}</span>}
       </span>
       <input
         class="inp tabular-nums font-medium"
         inputMode="decimal"
+        autoComplete="off"
         enterKeyHint="next"
         name={field.key}
         value={value}

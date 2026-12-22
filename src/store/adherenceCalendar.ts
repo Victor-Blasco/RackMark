@@ -1,8 +1,9 @@
 import { cardioTypeLabel } from '../lib/cardioTypes';
+import { CHART_COLORS } from '../ui/palette';
 import { inRange, routineColor, routineNames, todayIso, type DateBounds, type State } from '../ui/shared';
 
-export const CARDIO_CALENDAR_COLOR = '#06B6D4';
-export const OTHER_CALENDAR_COLOR = '#6B7280';
+export const CARDIO_CALENDAR_COLOR = CHART_COLORS.cyan;
+export const OTHER_CALENDAR_COLOR = CHART_COLORS.mutedGray;
 export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
 
 const MONTH_NAMES = [

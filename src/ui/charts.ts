@@ -29,9 +29,11 @@ Chart.defaults.maintainAspectRatio = false;
 
 export { Chart };
 
+import { CHART_COLORS } from './palette';
+
 function syncChartThemeDefaults(): void {
   const isLight = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light';
-  Chart.defaults.color = isLight ? '#4B5E65' : '#94A3A8';
+  Chart.defaults.color = isLight ? CHART_COLORS.mineralLight : CHART_COLORS.mineral;
   Chart.defaults.borderColor = isLight ? 'rgba(15, 23, 26, 0.08)' : 'rgba(238, 243, 245, 0.07)';
 }
 

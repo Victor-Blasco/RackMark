@@ -1,6 +1,7 @@
 import type { ChartConfiguration } from 'chart.js';
 import { MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
 import { inRange, movingAverage7dFor, resolveRange, short, type State } from '../ui/shared';
+import { CHART_COLORS, PERIMETER_PALETTE } from '../ui/palette';
 import { chartAccentColor } from '../ui/theme';
 
 export const PERIM: Record<string, { label: string; keys: NumericMeasureKey[] }> = {
@@ -18,7 +19,7 @@ export const PERIM_GROUPS: { title: string; keys: NumericMeasureKey[] }[] = [
 
 export const PERIM_ALL_KEYS: NumericMeasureKey[] = PERIM_GROUPS.flatMap((g) => g.keys);
 const MEASURE_LABEL = new Map<NumericMeasureKey, string>(MEASURE_FIELDS.map((f) => [f.key, f.label]));
-const PAL = ['#2DD4BF', '#22C55E', '#F59E0B', '#A78BFA', '#38BDF8', '#94A3A8'];
+const PAL = PERIMETER_PALETTE;
 
 /** Construye la configuración de Composición Corporal separando Peso y Masa muscular. */
 export function buildCompChartConfig(
@@ -42,8 +43,8 @@ export function buildCompChartConfig(
     datasets.push({
       label: 'Masa muscular (kg)',
       data: comp.map((m) => m.muscle ?? null),
-      borderColor: '#10B981',
-      backgroundColor: '#10B981',
+      borderColor: CHART_COLORS.emerald,
+      backgroundColor: CHART_COLORS.emerald,
       yAxisID: 'y',
       tension: 0.25,
       spanGaps: true,
@@ -81,8 +82,8 @@ export function buildCompChartConfig(
     datasets.push({
       label: '% Grasa',
       data: comp.map((m) => m.bf ?? null),
-      borderColor: '#F59E0B',
-      backgroundColor: '#F59E0B',
+      borderColor: CHART_COLORS.amber,
+      backgroundColor: CHART_COLORS.amber,
       yAxisID: hasWeight || hasMuscle ? 'y1' : 'y',
       tension: 0.25,
       spanGaps: true,
@@ -117,18 +118,25 @@ export function buildPerimChartConfig(
   const perimRows = list.filter((m) => pk.keys.some((k) => m[k] != null));
   if (!perimRows.length) return null;
   const activeKeys = pk.keys.filter((k) => perimRows.some((m) => m[k] != null));
+  const accent = chartAccentColor();
   return {
     type: 'line',
     data: {
       labels: perimRows.map((m) => short(m.date)),
-      datasets: activeKeys.map((k, i) => ({
-        label: MEASURE_LABEL.get(k) ?? k,
-        data: perimRows.map((m) => m[k] ?? null),
-        borderColor: PAL[i],
-        backgroundColor: PAL[i],
-        tension: 0.25,
-        spanGaps: true,
-      })),
+      datasets: activeKeys.map((k, i) => {
+        const color = i === 0 ? accent : PAL[i % PAL.length];
+        return {
+          label: MEASURE_LABEL.get(k) ?? k,
+          data: perimRows.map((m) => m[k] ?? null),
+          borderColor: color,
+          backgroundColor: color,
+          tension: 0.25,
+          spanGaps: true,
+        };
+      }),
+    },
+    options: {
+      plugins: { legend: { display: true } },
     },
   };
 }

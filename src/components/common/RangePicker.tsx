@@ -67,6 +67,7 @@ export function RangePicker({
           <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0 text-gray-400">
             <span>Desde</span>
             <DateInput
+              name="range-from"
               value={custom?.from ?? ''}
               ariaLabel="Fecha de inicio"
               className="w-full sm:w-auto min-w-0"
@@ -77,6 +78,7 @@ export function RangePicker({
           <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0 text-gray-400">
             <span>Hasta</span>
             <DateInput
+              name="range-to"
               value={custom?.to ?? ''}
               ariaLabel="Fecha de fin"
               className="w-full sm:w-auto min-w-0"

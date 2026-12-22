@@ -7,6 +7,7 @@ import {
   toNocturnalMinutes,
 } from '../lib/wellbeing';
 import type { DayName } from '../types';
+import { CHART_COLORS } from '../ui/palette';
 import { inRange, resolveRange, routineNames, short, todayIso, type DateBounds, type State } from '../ui/shared';
 import { chartAccentColor } from '../ui/theme';
 import { buildAdherenceCalendarData } from './adherenceCalendar';
@@ -107,7 +108,7 @@ export function buildAdherenceViewModel(state: State) {
     }
   }
   if (hasSecondary) {
-    const secColor = hasSleepHours ? '#94A3A8' : accent;
+    const secColor = hasSleepHours ? CHART_COLORS.mineral : accent;
     sleepDatasets.push({
       label: hasEnergy ? 'Energy Score' : 'FC reposo (lpm)',
       data: wellScope.map((w) => (hasEnergy ? w.energyScore ?? null : w.rhr ?? null)),

@@ -538,12 +538,13 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     fireEvent.click(getByText('Objetivo y disponibilidad'));
     expect(onSkip).not.toHaveBeenCalled();
 
-    const backdrop = [...dialog.children].find((el) => el.getAttribute('aria-hidden') === 'true') as HTMLElement;
-    expect(backdrop).toBeDefined();
-    fireEvent.click(backdrop);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
     expect(onSkip).toHaveBeenCalledTimes(1);
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    const cancelEvent = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancelEvent);
+    expect(cancelEvent.defaultPrevented).toBe(true);
     expect(onSkip).toHaveBeenCalledTimes(2);
   });
 
@@ -665,9 +666,8 @@ describe('DOM & A11y interactions (happy-dom)', () => {
 
     fireEvent.input(getByLabelText('Nota de sensaciones (opcional)'), { target: { value: 'Muy buenas sensaciones' } });
     const dialog = getByRole('dialog');
-    const summaryBackdrop = [...dialog.children].find((el) => el.getAttribute('aria-hidden') === 'true') as HTMLElement;
-    expect(summaryBackdrop).toBeDefined();
-    fireEvent.click(summaryBackdrop);
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog);
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(getByRole('button', { name: 'Guardar y continuar' }));
@@ -895,7 +895,8 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
 
     const dialog = modal.getByRole('dialog');
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.tagName).toBe('DIALOG');
+    expect(dialog.getAttribute('aria-modal')).toBeNull();
     expect(dialog.getAttribute('aria-labelledby')).toBe('volumeDetailTitle');
 
     fireEvent.click(modal.getByRole('button', { name: /Ver detalle de la sesión Push del 24\/11\/2026/ }));
@@ -905,7 +906,9 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenWeekSessions).toHaveBeenCalledWith('2026-11-23');
 
-    fireEvent.keyDown(window, { key: 'Escape' });
+    const cancelEvent = new Event('cancel', { cancelable: true });
+    dialog.dispatchEvent(cancelEvent);
+    expect(cancelEvent.defaultPrevented).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
@@ -944,7 +947,9 @@ describe('DOM & A11y interactions (happy-dom)', () => {
         expect(document.activeElement).toBe(mobDialog);
       });
       expect(document.activeElement).not.toBe(mobSearch);
-      fireEvent.keyDown(window, { key: 'Escape' });
+      const mobCancel = new Event('cancel', { cancelable: true });
+      mobDialog.dispatchEvent(mobCancel);
+      expect(mobCancel.defaultPrevented).toBe(true);
       expect(onClose).toHaveBeenCalledTimes(1);
       cleanup();
 

@@ -206,6 +206,8 @@ export function WorkoutSetsSection({
             <div class="min-w-0 flex-1">
               <input
                 ref={noteInputRef}
+                name="session-ex-note"
+                autoComplete="off"
                 class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 enterKeyHint="done"
                 value={note}

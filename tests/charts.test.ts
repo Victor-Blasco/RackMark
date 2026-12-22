@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildCompChartConfig } from '../src/store/bodyChartConfigs';
+import { buildCompChartConfig, buildPerimChartConfig } from '../src/store/bodyChartConfigs';
 import { buildBodyHomeChartConfig } from '../src/store/homeChartConfigs';
 import { normalizeChartConfig } from '../src/ui/charts';
+import { makeTestState } from './helpers/makeState';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -73,5 +74,19 @@ describe('buildBodyHomeChartConfig y buildCompChartConfig', () => {
     ], 'weight');
     expect(withBf?.data.datasets.map((d) => d.label)).toEqual(['Tendencia 7d (kg)', 'Peso diario (kg)', '% Grasa']);
     expect((withBf?.options?.scales as Record<string, unknown>)?.y1).toBeDefined();
+  });
+
+  it('usa el acento adaptado al tema en la serie principal de perímetros', () => {
+    const state = makeTestState({
+      measures: [{ date: '2026-12-20', waist: 80 }],
+    });
+
+    vi.stubGlobal('document', { documentElement: { dataset: { theme: 'light' } } });
+    const lightCfg = buildPerimChartConfig(state, state.measures, 'trunk');
+    expect(lightCfg?.data.datasets[0]?.borderColor).toBe('#0F766E');
+
+    vi.stubGlobal('document', { documentElement: { dataset: { theme: 'dark' } } });
+    const darkCfg = buildPerimChartConfig(state, state.measures, 'trunk');
+    expect(darkCfg?.data.datasets[0]?.borderColor).toBe('#2DD4BF');
   });
 });

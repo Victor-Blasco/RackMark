@@ -3,7 +3,7 @@ import type {
   AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, RoutineSetSpec, SetKind, Settings, StrengthRow, SyncJob,
 } from '../types';
 import { normalizeRoutineEx } from './routineTarget';
-import { DEFAULT_SETTINGS, HEX_COLOR_RE, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, UNSAFE_KEYS } from './seed';
+import { DEFAULT_SETTINGS, HEX_COLOR_RE, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, ROUTINE_COLORS, UNSAFE_KEYS } from './seed';
 
 const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 const MAX_AUX_MAP_ENTRIES = 500;
@@ -309,7 +309,7 @@ function sanitizeRoutineMeta(raw: unknown): Record<DayName, RoutineMeta> | null 
     const meta: RoutineMeta = {};
     if (typeof val.color === 'string' && HEX_COLOR_RE.test(val.color)) {
       const up = val.color.toUpperCase();
-      meta.color = LEGACY_ROUTINE_COLORS.has(up) ? '#A855F7' : up;
+      meta.color = LEGACY_ROUTINE_COLORS.has(up) ? ROUTINE_COLORS[0] : up;
     }
     if (typeof val.sub === 'string' && val.sub.trim()) meta.sub = val.sub.trim().slice(0, 40);
     const freq = fin(val.freq);

@@ -10,6 +10,8 @@ interface StepperInputProps {
   step: string;
   /** Modo de teclado virtual en móvil (`decimal` o `numeric`). */
   inputMode: 'decimal' | 'numeric';
+  /** Nombre del campo para formularios y autocompletado del navegador. */
+  name?: string;
   /** Etiqueta accesible del `<input>`. */
   inputAria: string;
   /** Delta aplicado al pulsar los botones `−` o `+`. */
@@ -80,6 +82,8 @@ export function StepperInput(props: StepperInputProps) {
         </button>
         <input
           ref={props.inputRef}
+          name={props.name}
+          autoComplete="off"
           class={inp}
           type="number"
           step={props.step}

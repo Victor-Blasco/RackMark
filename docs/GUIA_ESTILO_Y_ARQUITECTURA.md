@@ -307,8 +307,11 @@ Cualquier cambio en `Settings`, rutinas, fases o buckets de sincronización **ex
 Ejecutar desde la raíz del repositorio:
 
 ```bash
-# Suite de tests unitarios y contratos (Vitest: tests/features.test.ts, integration.test.ts, sync.test.ts, security.test.ts, parsers.test.ts)
+# Suite de tests unitarios, integración, interacción de vistas y A11y (Vitest + happy-dom + axe-core)
 npm test
+
+# Tests de reglas de seguridad de Cloud Firestore (emulador local)
+npm run test:rules
 
 # Comprobación estricta de tipos TypeScript + bundle de producción (tsc --noEmit && vite build)
 npm run build
@@ -319,9 +322,9 @@ npx cap sync android
 ```
 
 Cobertura mínima verificada en `tests/`:
-- **Dominio, fechas locales y sanitización:** `todayIso()` sin desfase UTC y `sanitizeSettings()` / `parseBackup()` en `tests/features.test.ts`, `tests/integration.test.ts` y `tests/security.test.ts`.
-- **Sincronización y reglas:** resolución de conflictos, tombstones, limpieza de sesión y reglas Firestore en `tests/sync.test.ts` y `tests/security.test.ts`.
-- **Renderizado Preact, selectores y ergonomía:** renderizado aislado con `preact-render-to-string` en `tests/features.test.ts` (roles ARIA, controles táctiles y paletas).
+- **Dominio, fechas locales y sanitización:** `todayIso()` sin desfase UTC y `sanitizeSettings()` / `parseBackup()` en `tests/integration.test.ts`, `tests/security.test.ts` y `tests/db.test.ts`.
+- **Sincronización y reglas:** resolución de conflictos, tombstones, limpieza de sesión y reglas Firestore en `tests/sync.test.ts`, `tests/security.test.ts` y `tests/rules/firestore.rules.test.ts` (`npm run test:rules`).
+- **Interacción real y accesibilidad (`happy-dom` + `axe-core`):** interacción de modales, teclado, foco, flujos de vistas clave (`LiveWorkoutView`, `LogWorkoutView`, `RestTimerBar`, `BodyView`, `DataView`) y auditoría ARIA automatizada en `tests/dom-a11y.test.tsx`, `tests/views-interaction.test.tsx` y `tests/a11y-audit.test.tsx`.
 
 Todo cambio con impacto visual o interactivo debe verificarse también en navegador en viewport móvil (`~390px`) y escritorio (`~1440px`), prestando especial atención al flujo completo en `Entrenar` (`En vivo` y `Registrar hecho`) y al comportamiento sin errores en consola.
 
@@ -336,5 +339,5 @@ Los bloques de refactorización de auditoría v2 y migración a Preact han queda
 
 ### 5.4 Hoja de Ruta Pendiente
 
-1. **Auditoría automática de accesibilidad:** incorporar chequeos automatizados (`axe-core`) sobre vistas clave en verificación E2E/CI para validar contraste y roles ARIA de forma continua.
+1. **Auditoría automática de accesibilidad con `axe-core` (completada en Vitest/CI):** `tests/a11y-audit.test.tsx` valida roles ARIA, etiquetas y jerarquía en vistas clave y modales sobre `<dialog>` nativo (`ModalShell`). Sigue pendiente añadir opcionalmente E2E en navegador real para contraste CSS computado.
 2. **Soporte opcional de unidades (`lb`):** valorar selector de unidad visual manteniendo `kg` como unidad canónica almacenada en IndexedDB y Cloud Firestore.

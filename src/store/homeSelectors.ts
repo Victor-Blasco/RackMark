@@ -1,6 +1,7 @@
 import { currentPhase, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, diffIsoDays } from '../lib/seed';
 import type { AiTone, DayName, Measure } from '../types';
+import { CHART_COLORS } from '../ui/palette';
 import {
   findAiExercise,
   inRange,
@@ -155,7 +156,7 @@ export function buildHomeViewModel(state: State) {
     sessionsThisWeek,
     targetDaysPerWeek,
     phase,
-    lastDayHex: lastS?.day ? routineColor(lastS.day, state.settings, Math.max(0, routines.indexOf(lastS.day))) : '#3B82F6',
+    lastDayHex: lastS?.day ? routineColor(lastS.day, state.settings, Math.max(0, routines.indexOf(lastS.day))) : CHART_COLORS.blue,
     lastBadge: lastS ? routineShort(lastS.day ?? 'Sesión') : '—',
     fourthMetric,
     cur,

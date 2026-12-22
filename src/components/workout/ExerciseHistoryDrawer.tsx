@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
 import { isWorkSet, musclesOf, type ExStats } from '../../lib/analysis';
 import type { Settings } from '../../types';
+import { CHART_COLORS } from '../../ui/palette';
 import { r1, short } from '../../ui/shared';
 import { chartAccentColor } from '../../ui/theme';
 import { ChartCanvas } from '../common/ChartCanvas';
@@ -60,7 +61,7 @@ const valueLabelsPlugin: Plugin<'line'> = {
     const { ctx } = chart;
     ctx.save();
     ctx.font = '600 11px Inter, system-ui, sans-serif';
-    ctx.fillStyle = (chart.options as { color?: string }).color ?? '#94A3A8';
+    ctx.fillStyle = (chart.options as { color?: string }).color ?? CHART_COLORS.mineral;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
     meta.data.forEach((pt, i) => {

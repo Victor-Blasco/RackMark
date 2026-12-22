@@ -132,6 +132,7 @@ export function SetRow({
           label="Peso (kg)"
           labelClass="sr-only"
           wrapClass="flex-[1.15] min-w-0"
+          name={`set-${n}-weight`}
           value={s.w}
           step="0.5"
           inputMode="decimal"
@@ -152,6 +153,7 @@ export function SetRow({
           label="Reps"
           labelClass="sr-only"
           wrapClass="flex-[0.95] min-w-0"
+          name={`set-${n}-reps`}
           value={s.r}
           step="1"
           inputMode="numeric"
@@ -189,6 +191,8 @@ export function SetRow({
           <label class="inline-flex items-center gap-1.5">
             <span title="Repeticiones en reserva">RIR</span>
             <input
+              name={`set-${n}-rir`}
+              autoComplete="off"
               class={`${EXTRA_INP} w-12`}
               type="number"
               step="1"
@@ -205,6 +209,8 @@ export function SetRow({
           <label class="inline-flex items-center gap-1.5">
             <span title="Descanso real en esta serie (se rellena solo al usar el reloj)">Desc. real</span>
             <input
+              name={`set-${n}-rest`}
+              autoComplete="off"
               class={`${EXTRA_INP} w-16`}
               type="number"
               step="5"

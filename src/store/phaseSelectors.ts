@@ -1,5 +1,6 @@
 import { isCountedSet, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, todayIso } from '../lib/seed';
+import { PHASE_COLORS } from '../ui/palette';
 import { r1, short, type State } from '../ui/shared';
 import { monthList } from './adherenceCalendar';
 
@@ -42,11 +43,11 @@ export interface PhaseAnalyticsModel {
 }
 
 const phaseColorFor = (name: string): string => {
-  if (/defini|cut|baja|descarga/i.test(name)) return '#F59E0B';
-  if (/recomp/i.test(name)) return '#38BDF8';
-  if (/volum|bulk|hipertrof/i.test(name)) return '#2DD4BF';
-  if (/fuerz|strength|peaking/i.test(name)) return '#A855F7';
-  return '#94A3A8';
+  if (/defini|cut|baja|descarga/i.test(name)) return PHASE_COLORS.cut;
+  if (/recomp/i.test(name)) return PHASE_COLORS.recomp;
+  if (/volum|bulk|hipertrof/i.test(name)) return PHASE_COLORS.bulk;
+  if (/fuerz|strength|peaking/i.test(name)) return PHASE_COLORS.strength;
+  return PHASE_COLORS.neutral;
 };
 
 const prevIsoDay = (iso: string): string => {
@@ -78,7 +79,7 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
     name: 'Sin fase (90d)',
     start: daysAgoIso(90),
     end: today,
-    color: '#64748B',
+    color: PHASE_COLORS.free,
     isFree: true,
   };
 

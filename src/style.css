@@ -594,6 +594,44 @@ dialog.exercise-drawer-dialog[open]:not([hidden]) {
   transition: opacity 180ms ease-in;
 }
 
+.modal-shell-dialog,
+dialog.modal-shell-dialog[open]:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow-y: auto;
+}
+dialog.modal-shell-dialog[open]:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+dialog.modal-shell-dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog.modal-shell-dialog::backdrop {
+  background: rgb(0 0 0 / 0.8);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+dialog.modal-shell-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog.modal-shell-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
 .cv-below-fold {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 420px;
@@ -648,7 +686,8 @@ dialog.exercise-drawer-dialog[open]:not([hidden]) {
   .bnav-label,
   #app-shell-content,
   .exercise-drawer-dialog::backdrop,
-  .exercise-drawer-dialog[data-closing='true']::backdrop {
+  .exercise-drawer-dialog[data-closing='true']::backdrop,
+  dialog.modal-shell-dialog::backdrop {
     transition: none;
   }
   #app-shell-content[data-drawer-depth='1'] {

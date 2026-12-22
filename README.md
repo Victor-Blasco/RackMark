@@ -93,7 +93,7 @@ flowchart LR
 - **Build y PWA:** Vite, `vite-plugin-pwa` (Workbox)
 - **Android nativo:** Capacitor (`@capacitor/core`, `@capacitor/android`), Kotlin, Credential Manager, Health Connect y Samsung Health Data SDK (flavor `samsung` opcional)
 - **Datos y nube:** IndexedDB, Web Worker (`fflate` + `papaparse`), Firebase Auth, Cloud Firestore, Firebase App Check y Firebase AI Logic
-- **Tests:** Vitest + `preact-render-to-string`, JUnit (Android)
+- **Tests:** Vitest + `@testing-library/preact` + `happy-dom` + `axe-core` + `@firebase/rules-unit-testing`, JUnit (Android)
 
 ## Desarrollo local
 
@@ -114,7 +114,8 @@ Comandos disponibles:
 ```bash
 npm run dev      # Servidor de desarrollo Vite
 npm run lint     # Linter estático (Biome)
-npm test         # Suite de tests (Vitest)
+npm run test       # Suite de tests (Vitest)
+npm run test:rules # Tests de reglas de Firestore (emulador local)
 npm run build    # Comprobación de tipos (tsc --noEmit) + build de producción en dist/
 npm run preview  # Previsualización local del build
 ```
@@ -123,10 +124,10 @@ npm run preview  # Previsualización local del build
 
 Requisitos adicionales: JDK 21, Android SDK (`compileSdk 37`, `minSdk 26`), `android/app/google-services.json` y `VITE_GOOGLE_WEB_CLIENT_ID` en `.env.local` para Google Sign-In nativo.
 
-El módulo `android/` define dos *product flavors*:
+El módulo `android/` selecciona automáticamente la implementación de salud en `sourceSets` de `android/app/build.gradle`:
 
-- `standard`: build base con Health Connect, descanso nativo (`RestTimerService`), Credential Manager y App Check (`Debug` / `Play Integrity`).
-- `samsung`: añade lectura directa con el **Samsung Health Data SDK** si se coloca el `.aar` en `android/app/libs/` (excluido de Git).
+- **Base (sin `.aar`):** compila con `src/samsungStub/java` manteniendo Health Connect, descanso nativo (`RestTimerService`), Credential Manager y App Check (`Debug` / `Play Integrity`).
+- **Con Samsung Health Data SDK:** si se coloca el archivo `samsung-health-data-api*.aar` en `android/app/libs/` (excluido de Git), compila con `src/samsung/java` para añadir lectura directa de Samsung Health.
 
 ```bash
 npm run build

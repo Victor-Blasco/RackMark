@@ -103,7 +103,7 @@ export function MobileHeader({
         <div
           class={`min-w-0 transition-[opacity,transform] duration-200 motion-reduce:transition-none ${hidePromotedTitle ? 'opacity-0 translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'}`}
         >
-          <p class="truncate text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
+          <p class="truncate text-base sm:text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-2">

@@ -1,11 +1,10 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface ModalShellProps {
   /** Identificador DOM único del modal. */
   id: string;
-  /** Rol ARIA del diálogo (`dialog` o `alertdialog`). */
+  /** Rol ARIA del diálogo (`dialog` nativo o `alertdialog`). */
   role?: 'dialog' | 'alertdialog';
   /** ID del título para `aria-labelledby`. */
   labelledBy: string;
@@ -13,7 +12,7 @@ interface ModalShellProps {
   describedBy?: string;
   /** Clases de espaciado del contenedor exterior fijo. */
   wrapperClass?: string;
-  /** Clases extra para el fondo atenuado (p. ej. animación de apertura). */
+  /** Clases extra opcionales aplicadas al `<dialog>` (p. ej. animación de apertura). */
   backdropClass?: string;
   /** Si el clic fuera del panel cierra el modal (por defecto `true`). */
   closeOnBackdrop?: boolean;
@@ -23,16 +22,25 @@ interface ModalShellProps {
   scrollInside?: boolean;
   /** Si es `true`, evita auto-enfocar el primer `<input>` en pantallas táctiles para no abrir el teclado de golpe. */
   avoidInputAutoFocusOnTouch?: boolean;
-  /** Referencia opcional al contenedor raíz para consultas DOM del llamador. */
-  dialogRef?: RefObject<HTMLDivElement | null>;
+  /** Referencia opcional al `<dialog>` raíz para consultas DOM del llamador. */
+  dialogRef?: RefObject<HTMLDialogElement | null>;
   /** Se ejecuta al pulsar Escape o hacer clic en el fondo (si aplica). */
   onClose: () => void;
   /** Contenido interno del diálogo modal. */
   children: ComponentChildren;
 }
 
+function isCoarsePointer(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches
+  );
+}
+
 /**
- * Contenedor modal accesible con foco atrapado, cierre por `Escape` y fondo atenuado.
+ * Contenedor modal accesible sobre `<dialog>` nativo (`showModal()`, top-layer, `::backdrop`,
+ * contención de foco y cierre controlado por Preact).
  */
 export function ModalShell({
   id,
@@ -49,9 +57,77 @@ export function ModalShell({
   onClose,
   children,
 }: ModalShellProps) {
-  const internalRef = useRef<HTMLDivElement>(null);
+  const internalRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const resolvedRef = externalRef ?? internalRef;
-  useFocusTrap(resolvedRef, true, onClose, { avoidInputOnTouch: avoidInputAutoFocusOnTouch });
+  const onCloseRef = useRef(onClose);
+  const closeOnBackdropRef = useRef(closeOnBackdrop);
+  const downOutsideRef = useRef(false);
+  const unmountingRef = useRef(false);
+  onCloseRef.current = onClose;
+  closeOnBackdropRef.current = closeOnBackdrop;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const el = resolvedRef.current;
+    if (!el) return;
+    unmountingRef.current = false;
+
+    const prevTrigger =
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body &&
+      !el.contains(document.activeElement)
+        ? document.activeElement
+        : null;
+
+    if (!el.open) {
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+    }
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      const dialog = resolvedRef.current;
+      if (!dialog?.open) return;
+      if (avoidInputAutoFocusOnTouch && isCoarsePointer()) {
+        dialog.focus({ preventScroll: true });
+        return;
+      }
+      if (dialog.querySelector('[autofocus]')) return;
+      const firstInput = dialog.querySelector<HTMLElement>('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])');
+      firstInput?.focus({ preventScroll: true });
+    });
+
+    const handleCancel = (e: Event) => {
+      if (e.cancelable) e.preventDefault();
+      onCloseRef.current();
+    };
+    const handleClose = () => {
+      if (!unmountingRef.current) onCloseRef.current();
+    };
+
+    el.addEventListener('cancel', handleCancel);
+    el.addEventListener('close', handleClose);
+
+    return () => {
+      unmountingRef.current = true;
+      window.cancelAnimationFrame(focusTimer);
+      el.removeEventListener('cancel', handleCancel);
+      el.removeEventListener('close', handleClose);
+      if (el.open) {
+        if (typeof el.close === 'function') el.close();
+        else el.removeAttribute('open');
+      }
+      if (prevTrigger?.isConnected && document.activeElement === document.body) {
+        prevTrigger.focus({ preventScroll: true });
+      }
+    };
+  }, [resolvedRef, avoidInputAutoFocusOnTouch]);
+
+  useEffect(() => {
+    const el = resolvedRef.current;
+    if (!el) return;
+    el.setAttribute('closedby', closeOnBackdrop ? 'any' : 'closerequest');
+  }, [resolvedRef, closeOnBackdrop]);
 
   useEffect(() => {
     const vv = typeof window !== 'undefined' ? window.visualViewport : null;
@@ -83,25 +159,41 @@ export function ModalShell({
     };
   }, [resolvedRef]);
 
+  const handlePointerDown = (e: PointerEvent) => {
+    downOutsideRef.current = !panelRef.current?.contains(e.target as Node);
+  };
+
+  const handleClick = (e: MouseEvent) => {
+    const startedOutside = downOutsideRef.current;
+    downOutsideRef.current = false;
+    if (!closeOnBackdropRef.current) return;
+    const target = e.target as Node | null;
+    const clickedOutside = !panelRef.current?.contains(target);
+    // Fallback para navegadores sin closedby y eventos click sintéticos (p. ej. tests).
+    if (clickedOutside && (startedOutside || e.target === resolvedRef.current)) {
+      onCloseRef.current();
+    }
+  };
+
   return (
-    <div
+    <dialog
       id={id}
       ref={resolvedRef}
-      role={role}
-      aria-modal="true"
+      open={typeof window === 'undefined' ? true : undefined}
+      role={role === 'alertdialog' ? 'alertdialog' : undefined}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
       tabIndex={-1}
-      class={`fixed inset-x-0 top-0 h-[100dvh] z-50 flex items-center justify-center overflow-y-auto focus:outline-none ${wrapperClass}`}
+      class={`modal-shell-dialog focus:outline-none ${wrapperClass} ${backdropClass}`}
+      onPointerDown={handlePointerDown}
+      onClick={handleClick}
     >
       <div
-        class={`fixed inset-0 bg-black/80 backdrop-in ${backdropClass}`}
-        aria-hidden="true"
-        onClick={closeOnBackdrop ? onClose : undefined}
-      />
-      <div class={`relative z-10 my-auto ${/\bmax-h-/.test(panelClass) ? '' : 'max-h-full '}w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}>
+        ref={panelRef}
+        class={`relative z-10 my-auto ${/\bmax-h-/.test(panelClass) ? '' : 'max-h-full '}w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}
+      >
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }

@@ -40,7 +40,7 @@ export function WizardModal({
   onSubmitStep,
   onSkip,
 }: WizardModalProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const stepBodyRef = useRef<HTMLDivElement>(null);
   const firstStepRef = useRef(true);
 
