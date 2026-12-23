@@ -4,6 +4,7 @@ import type { Measure, NumericMeasureKey } from '../types';
 import {
   fmtDate,
   inRange,
+  linearTrendSeries,
   r1,
   resolveRange,
   short,
@@ -11,7 +12,7 @@ import {
   type State,
 } from '../ui/shared';
 import { CHART_COLORS } from '../ui/palette';
-import { chartAccentColor } from '../ui/theme';
+import { chartAccentColor, chartAccentMutedColor, chartNeutralMutedColor } from '../ui/theme';
 import { buildCompChartConfig } from './bodyChartConfigs';
 
 export const STATUS_STYLE: Record<ExStats['statusColor'], { dot: string; text: string; glyph: string }> = {
@@ -65,16 +66,61 @@ export function lastMetric(ms: Measure[], hasFilter: boolean, key: NumericMeasur
 }
 
 /** Configura la gráfica de carga (o repeticiones si es de peso corporal `0 kg`). */
-export function exerciseChartConfig(sessions: ExSession[], color: string): ChartConfiguration<'line'> {
+export function exerciseChartConfig(
+  sessions: ExSession[],
+  color: string,
+  opts?: { showTrend?: boolean },
+): ChartConfiguration<'line'> {
   const allBw = sessions.length > 0 && sessions.every((x) => x.top === 0);
+  const primaryValues = sessions.map((x) => (allBw ? x.repsAtTop : x.top));
+  const trend = opts?.showTrend
+    ? linearTrendSeries(sessions.map((x, i) => ({ date: x.date, value: primaryValues[i] })))
+    : null;
+  const mutedPrimary = chartAccentMutedColor();
+  const mutedSecondary = chartNeutralMutedColor();
+  const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
+    {
+      label: allBw ? 'Reps máx' : 'Peso máx (kg)',
+      data: primaryValues,
+      borderColor: trend ? mutedPrimary : color,
+      backgroundColor: trend ? mutedPrimary : color,
+      borderWidth: trend ? 1.5 : 2.5,
+      ...(trend ? { pointRadius: 2, pointHoverRadius: 4, order: 2 } : {}),
+      tension: 0.25,
+      yAxisID: 'y',
+    },
+    {
+      label: allBw ? 'Reps totales' : 'Kilos totales (kg)',
+      data: sessions.map((x) => (allBw ? x.sets.reduce((a, s) => a + s.r, 0) : Math.round(x.volume))),
+      borderColor: trend ? mutedSecondary : CHART_COLORS.mineral,
+      backgroundColor: trend ? mutedSecondary : CHART_COLORS.mineral,
+      borderDash: [4, 3],
+      borderWidth: trend ? 1.25 : 1.75,
+      ...(trend ? { pointRadius: 0, pointHoverRadius: 2, order: 3 } : {}),
+      tension: 0.25,
+      yAxisID: 'y1',
+    },
+  ];
+  if (trend) {
+    datasets.push({
+      label: 'Tendencia',
+      data: trend,
+      borderColor: color,
+      backgroundColor: color,
+      borderWidth: 2.75,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      tension: 0,
+      fill: false,
+      order: 0,
+      yAxisID: 'y',
+    });
+  }
   return {
     type: 'line',
     data: {
       labels: sessions.map((x) => short(x.date)),
-      datasets: [
-        { label: allBw ? 'Reps máx' : 'Peso máx (kg)', data: sessions.map((x) => (allBw ? x.repsAtTop : x.top)), borderColor: color, backgroundColor: color, borderWidth: 2.5, tension: 0.25, yAxisID: 'y' },
-        { label: allBw ? 'Reps totales' : 'Kilos totales (kg)', data: sessions.map((x) => (allBw ? x.sets.reduce((a, s) => a + s.r, 0) : Math.round(x.volume))), borderColor: CHART_COLORS.mineral, backgroundColor: CHART_COLORS.mineral, borderDash: [4, 3], borderWidth: 1.75, tension: 0.25, yAxisID: 'y1' },
-      ],
+      datasets,
     },
     options: {
       animation: { duration: 320, easing: 'easeOutCubic' },
@@ -105,6 +151,10 @@ export function exerciseChartConfig(sessions: ExSession[], color: string): Chart
               return s ? fmtDate(s.date) : '';
             },
             label: (ctx) => {
+              if (ctx.dataset?.label === 'Tendencia') {
+                const val = Number(ctx.parsed.y);
+                return allBw ? `Tendencia: ${r1(val)} reps` : `Tendencia: ${r1(val)} kg`;
+              }
               const s = sessions[ctx.dataIndex];
               if (!s) return '';
               if (allBw) return ctx.datasetIndex === 0 ? `Reps máx: ${s.repsAtTop}` : `Reps totales: ${s.sets.reduce((a, x) => a + x.r, 0)}`;
@@ -122,8 +172,12 @@ export function exerciseChartConfig(sessions: ExSession[], color: string): Chart
 }
 
 /** Construye la configuración de composición corporal para Resumen evitando crear eje `y1` si falta dato. */
-export function buildBodyHomeChartConfig(ms: Measure[], allMeasures?: Measure[]): ChartConfiguration<'line'> | null {
-  return buildCompChartConfig(ms, 'weight', allMeasures, { includeMuscle: false });
+export function buildBodyHomeChartConfig(
+  ms: Measure[],
+  allMeasures?: Measure[],
+  opts?: { showTrend?: boolean },
+): ChartConfiguration<'line'> | null {
+  return buildCompChartConfig(ms, 'weight', allMeasures, { includeMuscle: false, showTrend: opts?.showTrend });
 }
 
 /** Devuelve la lista priorizada de ejercicios disponibles en la vista Resumen. */
@@ -134,11 +188,14 @@ export function homeExercises(state: State): ExStats[] {
 }
 
 /** Construye la configuración de progresión del ejercicio seleccionado en Resumen. */
-export function buildHomeExChartConfig(state: State): ChartConfiguration<'line'> | null {
+export function buildHomeExChartConfig(
+  state: State,
+  opts?: { showTrend?: boolean },
+): ChartConfiguration<'line'> | null {
   const bounds = resolveRange(state, 'home');
   const ex = homeExercises(state);
   const cur = state.sel.home && state.analysis.exercises.has(state.sel.home) ? state.sel.home : ex[0]?.name;
   const found = cur ? state.analysis.exercises.get(cur) : undefined;
   const curEx = found ? filterExByRange(found, bounds) : undefined;
-  return curEx?.sessions.length ? exerciseChartConfig(curEx.sessions, chartAccentColor()) : null;
+  return curEx?.sessions.length ? exerciseChartConfig(curEx.sessions, chartAccentColor(), opts) : null;
 }

@@ -1,13 +1,13 @@
-import { useMemo } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { AiCoachPanel } from '../components/home/AiCoachPanel';
 import { NoDataCard } from '../components/common/AiInsightBanner';
 import { HomeChartsSection } from '../components/home/HomeChartsSection';
 import { HomeHeroStrip } from '../components/home/HomeHeroStrip';
 import { LoadControlSection } from '../components/home/LoadControlSection';
 import { OnboardingHome } from '../components/home/OnboardingHome';
-import { buildHomeViewModel } from '../store/homeSelectors';
+import { buildBodyHomeChartConfig, buildHomeExChartConfig, buildHomeViewModel, filterExByRange } from '../store/homeSelectors';
 import { useAppStore } from '../store/appStore';
-import type { State } from '../ui/shared';
+import { linearTrendSeries, type State } from '../ui/shared';
 
 interface HomeViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
@@ -20,7 +20,29 @@ interface HomeViewProps {
 export function HomeView({ state: propState }: HomeViewProps) {
   const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab } = useAppStore();
   const state = propState ?? storeState;
+  const [showExTrend, setShowExTrend] = useState(false);
+  const [showBodyTrend, setShowBodyTrend] = useState(false);
   const vm = useMemo(() => buildHomeViewModel(state), [state]);
+  const canShowExTrend = useMemo(() => {
+    const found = vm.cur ? state.analysis.exercises.get(vm.cur) : undefined;
+    const sessions = found ? filterExByRange(found, vm.bounds).sessions : [];
+    const allBw = sessions.length > 0 && sessions.every((x) => x.top === 0);
+    return linearTrendSeries(sessions.map((x) => ({ date: x.date, value: allBw ? x.repsAtTop : x.top }))) != null;
+  }, [state.analysis.exercises, vm.cur, vm.bounds.from, vm.bounds.to]);
+  const canShowBodyTrend = useMemo(
+    () =>
+      linearTrendSeries(vm.ms.map((m) => ({ date: m.date, value: m.weight }))) != null
+      || linearTrendSeries(vm.ms.map((m) => ({ date: m.date, value: m.bf }))) != null,
+    [vm.ms],
+  );
+  const exChartCfg = useMemo(
+    () => (showExTrend && canShowExTrend ? buildHomeExChartConfig(state, { showTrend: true }) : vm.homeExCfg),
+    [state, showExTrend, canShowExTrend, vm.homeExCfg],
+  );
+  const bodyChartCfg = useMemo(
+    () => (showBodyTrend && canShowBodyTrend ? buildBodyHomeChartConfig(vm.ms, state.measures, { showTrend: true }) : vm.bodyHomeCfg),
+    [vm.ms, state.measures, showBodyTrend, canShowBodyTrend, vm.bodyHomeCfg],
+  );
 
   if (vm.isOnboarding) {
     return (
@@ -68,8 +90,14 @@ export function HomeView({ state: propState }: HomeViewProps) {
         rangeLabel={vm.bounds.label}
         exVerdict={vm.exVerdict}
         bodyVerdict={vm.bodyVerdict}
-        exChartCfg={vm.homeExCfg}
-        bodyChartCfg={vm.bodyHomeCfg}
+        exChartCfg={exChartCfg}
+        bodyChartCfg={bodyChartCfg}
+        showExTrend={showExTrend && canShowExTrend}
+        canShowExTrend={canShowExTrend}
+        onToggleExTrend={() => setShowExTrend((v) => !v)}
+        showBodyTrend={showBodyTrend && canShowBodyTrend}
+        canShowBodyTrend={canShowBodyTrend}
+        onToggleBodyTrend={() => setShowBodyTrend((v) => !v)}
         onOpenPicker={plan.openHomeExercisePicker}
       />
 

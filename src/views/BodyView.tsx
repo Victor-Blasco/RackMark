@@ -6,7 +6,7 @@ import { BodyChartsSection } from '../components/body/BodyChartsSection';
 import { MeasuresHistoryTable } from '../components/body/MeasuresHistoryTable';
 import { useAppStore } from '../store/appStore';
 import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig, PERIM } from '../store/bodySelectors';
-import { r1, short, type State } from '../ui/shared';
+import { linearTrendSeries, r1, short, type State } from '../ui/shared';
 
 interface BodyViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
@@ -21,6 +21,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
   const state = propState ?? storeState;
   const [pickedPerim, setPickedPerim] = useState(false);
   const [showBf, setShowBf] = useState(false);
+  const [showTrend, setShowTrend] = useState(false);
   const vm = useMemo(
     () => buildBodyViewModel(state),
     [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter],
@@ -28,10 +29,19 @@ export function BodyView({ state: propState }: BodyViewProps) {
   const currentPerimHasData = vm.msInRange.some((m) => vm.pk.keys.some((k) => m[k] != null));
   const effectivePerimeter = pickedPerim || currentPerimHasData ? state.perimeter : vm.defaultPerimeter;
   const effectivePk = PERIM[effectivePerimeter] ?? vm.pk;
+  const includeBf = showBf || (!vm.hasCompWeight && !vm.hasCompMuscle);
+  const canShowTrend = useMemo(() => {
+    const comp = vm.msInRange.filter((m) => m.weight != null || m.bf != null || m.muscle != null);
+    const hasMainTrend = vm.activeCompMode === 'muscle'
+      ? linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.muscle }))) != null
+      : linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.weight }))) != null;
+    const hasBfTrend = includeBf && linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.bf }))) != null;
+    return hasMainTrend || hasBfTrend;
+  }, [vm.msInRange, vm.activeCompMode, includeBf]);
 
   const compCfg = useMemo(
-    () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures, { includeBf: showBf || (!vm.hasCompWeight && !vm.hasCompMuscle) }),
-    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode, showBf, vm.hasCompWeight, vm.hasCompMuscle],
+    () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures, { includeBf, showTrend: showTrend && canShowTrend }),
+    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode, includeBf, showTrend, canShowTrend],
   );
   const perimCfg = useMemo(
     () => buildPerimChartConfig(state, vm.msInRange, effectivePerimeter),
@@ -98,6 +108,9 @@ export function BodyView({ state: propState }: BodyViewProps) {
         hasCompBf={vm.hasCompBf}
         showBf={showBf}
         onToggleBf={() => setShowBf((v) => !v)}
+        showTrend={showTrend && canShowTrend}
+        canShowTrend={canShowTrend}
+        onToggleTrend={() => setShowTrend((v) => !v)}
         activeCompMode={vm.activeCompMode}
         compVerdict={vm.compVerdict}
         compCfg={compCfg}

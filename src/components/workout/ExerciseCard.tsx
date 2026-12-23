@@ -85,7 +85,7 @@ export function ExerciseCard({
                 type="button"
                 aria-label={`Historial y PRs de ${ex.name} (${ctx.hist.n})`}
                 title={`Historial y PRs (${ctx.hist.n})`}
-                class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-blue-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-blue-300 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => setHistoryOpen(true)}
               >
                 <Icon name="chart" className="h-4 w-4" />
@@ -97,7 +97,7 @@ export function ExerciseCard({
               aria-haspopup="menu"
               aria-expanded={menuOpen ? 'true' : 'false'}
               aria-label={`Opciones de ${ex.name}`}
-              class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Icon name="dotsVertical" className="h-4 w-4" />

@@ -12,6 +12,53 @@ interface ChartCanvasProps {
   ariaLabel?: string;
 }
 
+function samePrimitiveArray(a: unknown[] | undefined, b: unknown[] | undefined): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (!Object.is(a[i], b[i])) return false;
+  }
+  return true;
+}
+
+/**
+ * Actualiza datasets en sitio cuando etiquetas y prefijo coinciden para mantener fijas las series
+ * existentes (p. ej. al activar/desactivar `Tendencia`) y solo animar el cambio de foco.
+ */
+function syncChartInPlace(cur: Chart, normalized: ChartConfiguration): boolean {
+  const curLabels = cur.data.labels as unknown[] | undefined;
+  const nextLabels = normalized.data.labels as unknown[] | undefined;
+  if (!samePrimitiveArray(curLabels, nextLabels)) return false;
+
+  const curDs = cur.data.datasets as unknown as Record<string, unknown>[];
+  const nextDs = (normalized.data.datasets ?? []) as unknown as Record<string, unknown>[];
+  const shared = Math.min(curDs.length, nextDs.length);
+  for (let i = 0; i < shared; i++) {
+    if (curDs[i]?.label !== nextDs[i]?.label) return false;
+  }
+
+  for (let i = 0; i < shared; i++) {
+    const existing = curDs[i];
+    const next = nextDs[i];
+    const keepData = samePrimitiveArray(existing.data as unknown[] | undefined, next.data as unknown[] | undefined);
+    const prevData = existing.data;
+    for (const k of Object.keys(existing)) {
+      if (!(k in next) && !k.startsWith('_')) delete existing[k];
+    }
+    Object.assign(existing, next);
+    if (keepData) existing.data = prevData;
+  }
+  if (nextDs.length > curDs.length) {
+    curDs.push(...nextDs.slice(curDs.length));
+  } else if (nextDs.length < curDs.length) {
+    curDs.splice(nextDs.length);
+  }
+
+  const nextLegendDisplay = (normalized.options?.plugins as { legend?: { display?: boolean } } | undefined)?.legend?.display;
+  const curLegend = (cur.options?.plugins as { legend?: { display?: boolean } } | undefined)?.legend;
+  if (curLegend && typeof nextLegendDisplay === 'boolean') curLegend.display = nextLegendDisplay;
+  return true;
+}
+
 /**
  * Encapsula el ciclo de vida de Chart.js con creación única, actualización suave y destrucción al desmontar.
  */
@@ -40,9 +87,13 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
       const themeChanged = lastThemeRevRef.current !== themeRev;
       lastThemeRevRef.current = themeRev;
       if (cur && !themeChanged && cur.canvas === el && typeRef.current === normalized.type) {
-        cur.data = normalized.data;
-        if (normalized.options) cur.options = normalized.options as never;
-        cur.update('none');
+        const updatedInPlace = syncChartInPlace(cur, normalized);
+        if (!updatedInPlace) {
+          cur.data = normalized.data;
+          if (normalized.options) cur.options = normalized.options as never;
+        }
+        const animate = normalized.options?.animation !== false;
+        cur.update(animate ? undefined : 'none');
         return;
       }
       cur?.destroy();

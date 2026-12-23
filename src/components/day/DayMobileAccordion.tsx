@@ -17,6 +17,9 @@ interface DayMobileAccordionProps {
   aiDate?: string;
   userNotes: Record<string, string>;
   mobileChartCfg: ChartConfiguration | null;
+  mobileCanTrend?: boolean;
+  showTrend?: boolean;
+  onToggleTrend?: () => void;
   aiFor: (ex: ExStats) => AiEntry | undefined;
   onSelectEx: (name: string) => void;
   onStartWorkout: () => void;
@@ -28,7 +31,7 @@ interface DayMobileAccordionProps {
 /** Acordeón móvil de ejercicios para pantallas pequeñas (`< lg`) con acceso discreto al modal de edición. */
 export function DayMobileAccordion({
   exercises, routineRows = [], mobileCur, rangeLabel, aiDate, userNotes,
-  mobileChartCfg, aiFor, onSelectEx, onStartWorkout, onEditNote, onEditRoutineEx, onAddToRoutine,
+  mobileChartCfg, mobileCanTrend = false, showTrend = false, onToggleTrend, aiFor, onSelectEx, onStartWorkout, onEditNote, onEditRoutineEx, onAddToRoutine,
 }: DayMobileAccordionProps) {
   return (
     <div class="lg:hidden space-y-3">
@@ -115,6 +118,9 @@ export function DayMobileAccordion({
                   historyLimit={8}
                   rangeLabel={rangeLabel}
                   chartConfig={mobileChartCfg}
+                  showTrend={showTrend && mobileCanTrend}
+                  canShowTrend={mobileCanTrend}
+                  onToggleTrend={onToggleTrend}
                   embedded
                   onStartWorkout={onStartWorkout}
                   onEditNote={() => onEditNote(x.name)}

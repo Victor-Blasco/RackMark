@@ -585,7 +585,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       prescription: '80 kg × 8',
     };
     const onAction = vi.fn();
-    const { getByText } = render(
+    const { getAllByText, getByText, queryByText } = render(
       <ExerciseHistoryDrawer
         open
         exName="Press de banca"
@@ -600,6 +600,11 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     // Mientras ExerciseHistoryDrawer está abierto, Escape NO cierra ExercisePickerSheet por debajo
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(getByText('Récords personales')).not.toBeNull();
+    expect(getAllByText('Mayor peso').length).toBeGreaterThanOrEqual(2);
+    expect(getByText('Mejor 1RM estimado')).not.toBeNull();
+    expect(getByText('Mejor volumen en sesión')).not.toBeNull();
+    expect(queryByText('Mejor 5+ reps')).toBeNull();
+    expect(queryByText('Mejor 8+ reps')).toBeNull();
 
     fireEvent.click(getByRole('tab', { name: 'Historial' }));
     expect(getByText('Nota: Controlado')).not.toBeNull();
@@ -785,12 +790,14 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       );
     }
 
-    const { getByLabelText, getByRole } = render(<NoteHarness />);
+    const { getByLabelText, getByRole, queryByRole } = render(<NoteHarness />);
     const toggleBtn = getByRole('button', { name: '+ Nota de hoy' });
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
 
     fireEvent.click(toggleBtn);
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    // Sin cambios respecto a la nota guardada, no aparece el botón Guardar
+    expect(queryByRole('button', { name: 'Guardar' })).toBeNull();
 
     const input = getByLabelText('Nota para Press de banca') as HTMLInputElement;
     fireEvent.input(input, { target: { value: '  Subir 2,5 kg la próxima  ' } });
@@ -802,9 +809,14 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     const savedBtn = getByRole('button', { name: 'Nota de hoy' });
     expect(savedBtn.getAttribute('aria-expanded')).toBe('false');
 
-    // Reabrir y confirmar también con Enter
+    // Reabrir sin editar: tampoco debe mostrar Guardar; Enter sigue confirmando
     fireEvent.click(savedBtn);
     expect(savedBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(queryByRole('button', { name: 'Guardar' })).toBeNull();
+    fireEvent.input(getByLabelText('Nota para Press de banca'), { target: { value: 'Otro ajuste' } });
+    expect(queryByRole('button', { name: 'Guardar' })).not.toBeNull();
+    fireEvent.input(getByLabelText('Nota para Press de banca'), { target: { value: 'Subir 2,5 kg la próxima' } });
+    expect(queryByRole('button', { name: 'Guardar' })).toBeNull();
     fireEvent.keyDown(getByLabelText('Nota para Press de banca'), { key: 'Enter' });
 
     await waitFor(() => {
@@ -982,6 +994,10 @@ describe('DOM & A11y interactions (happy-dom)', () => {
           onClose={() => {}}
         />,
       );
+      const mobSheetDialog = mobSheet.getByRole('dialog');
+      await waitFor(() => {
+        expect(document.activeElement).toBe(mobSheetDialog);
+      });
       expect(document.activeElement).not.toBe(mobSheet.container.querySelector('#livePickerSearch'));
       cleanup();
 
@@ -997,7 +1013,10 @@ describe('DOM & A11y interactions (happy-dom)', () => {
           onClose={() => {}}
         />,
       );
-      expect(document.activeElement).toBe(deskSheet.container.querySelector('#livePickerSearch'));
+      const deskSheetSearch = deskSheet.container.querySelector('#livePickerSearch') as HTMLInputElement;
+      await waitFor(() => {
+        expect(document.activeElement).toBe(deskSheetSearch);
+      });
     } finally {
       window.matchMedia = origMatchMedia;
     }

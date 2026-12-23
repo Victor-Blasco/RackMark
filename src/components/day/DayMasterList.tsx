@@ -16,7 +16,11 @@ interface DayMasterListProps {
   mobileCur?: string;
   desktopEx?: ExStats;
   desktopChartCfg: ChartConfiguration | null;
+  desktopCanTrend?: boolean;
   mobileChartCfg: ChartConfiguration | null;
+  mobileCanTrend?: boolean;
+  showTrend?: boolean;
+  onToggleTrend?: () => void;
   rangeLabel: string;
   aiDate?: string;
   userNotes: Record<string, string>;
@@ -40,6 +44,7 @@ const lastSummary = (x: ExStats, rangeLabel: string) => {
 export function DayMasterList(props: DayMasterListProps) {
   const {
     day, exercises, routineRows = [], desktopCur, desktopEx, desktopChartCfg,
+    desktopCanTrend = false, showTrend = false, onToggleTrend,
     rangeLabel, aiDate, userNotes, aiFor, onSelectEx, onStartWorkout, onEditNote,
     onEditRoutineEx, onAddToRoutine,
   } = props;
@@ -113,6 +118,9 @@ export function DayMasterList(props: DayMasterListProps) {
                 historyLimit={20}
                 rangeLabel={rangeLabel}
                 chartConfig={desktopChartCfg}
+                showTrend={showTrend && desktopCanTrend}
+                canShowTrend={desktopCanTrend}
+                onToggleTrend={onToggleTrend}
                 onStartWorkout={onStartWorkout}
                 onEditNote={() => onEditNote(desktopEx.name)}
               />

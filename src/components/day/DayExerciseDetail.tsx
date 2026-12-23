@@ -8,6 +8,7 @@ import { ChartCanvas } from '../common/ChartCanvas';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { StatusInline } from '../common/StatusBadge';
+import { TrendToggleButton } from '../common/TrendToggleButton';
 
 interface DayExerciseDetailProps {
   /** Estadísticas del ejercicio seleccionado. */
@@ -26,6 +27,12 @@ interface DayExerciseDetailProps {
   rangeLabel: string;
   /** Configuración Chart.js ya construida para este ejercicio. */
   chartConfig: ChartConfiguration | null;
+  /** Si el modo enfoque tendencia está activo en la gráfica. */
+  showTrend?: boolean;
+  /** Si hay suficientes sesiones para calcular la recta de tendencia. */
+  canShowTrend?: boolean;
+  /** Alterna el modo tendencia. */
+  onToggleTrend?: () => void;
   /** Indica si se muestra embebido dentro del acordeón móvil (`true`) o en tarjeta derecha (`false`). */
   embedded?: boolean;
   /** Inicia el entrenamiento en vivo de la rutina asociada. */
@@ -36,7 +43,7 @@ interface DayExerciseDetailProps {
 
 /** Panel maestro-detalle de un ejercicio concreto dentro de una rutina. */
 export function DayExerciseDetail(props: DayExerciseDetailProps) {
-  const { exercise: e, aiAdvice, userNote, aiDate, canvasId, historyLimit, rangeLabel, chartConfig, embedded = false, onStartWorkout, onEditNote } = props;
+  const { exercise: e, aiAdvice, userNote, aiDate, canvasId, historyLimit, rangeLabel, chartConfig, showTrend = false, canShowTrend = false, onToggleTrend, embedded = false, onStartWorkout, onEditNote } = props;
   const [infoOpen, setInfoOpen] = useState(false);
   const [chartReady, setChartReady] = useState(() => {
     if (!embedded || typeof window === 'undefined') return true;
@@ -107,7 +114,16 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
       </div>
 
       <div class="space-y-2">
-        <p class="text-xs font-semibold text-gray-400">Progresión · toca un punto para ver las series</p>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs font-semibold text-gray-400">Progresión · toca un punto para ver las series</p>
+          {canShowTrend && onToggleTrend && (
+            <TrendToggleButton
+              active={showTrend}
+              onToggle={onToggleTrend}
+              ariaLabel={`Destacar tendencia en ${e.name}`}
+            />
+          )}
+        </div>
         {chartConfig
           ? <div class="chart-box">{chartReady && <ChartCanvas id={canvasId} config={chartConfig} />}</div>
           : <p class="py-8 text-center text-sm text-gray-400">Sin registros para este ejercicio en {rangeLabel}.</p>}

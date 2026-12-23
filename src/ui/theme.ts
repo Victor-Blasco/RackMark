@@ -1,3 +1,4 @@
+import { syncNativeSystemBars } from '../lib/nativeBridge';
 import type { ThemeMode } from '../types';
 
 import { CHART_COLORS, THEME_SURFACE_COLORS } from './palette';
@@ -10,6 +11,22 @@ export function chartAccentColor(): string {
     return CHART_COLORS.accentLight;
   }
   return CHART_COLORS.accentDark;
+}
+
+/** Color atenuado del acento principal para series en segundo plano cuando el foco está en la tendencia. */
+export function chartAccentMutedColor(): string {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light') {
+    return 'rgba(15, 118, 110, 0.22)';
+  }
+  return 'rgba(45, 212, 191, 0.24)';
+}
+
+/** Color atenuado neutro para series secundarias cuando el foco está en la tendencia. */
+export function chartNeutralMutedColor(): string {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light') {
+    return 'rgba(75, 94, 101, 0.18)';
+  }
+  return 'rgba(148, 163, 168, 0.2)';
 }
 
 /** Lee el tema guardado en `localStorage` para evitar parpadeos antes de cargar IndexedDB. */
@@ -43,6 +60,7 @@ export function applyTheme(mode: ThemeMode = 'system'): 'dark' | 'light' {
   }
 
   const resolved = resolveEffectiveTheme(mode);
+  const surfaceColor = resolved === 'light' ? THEME_SURFACE_COLORS.light : THEME_SURFACE_COLORS.dark;
 
   if (typeof document !== 'undefined') {
     const root = document.documentElement;
@@ -51,8 +69,9 @@ export function applyTheme(mode: ThemeMode = 'system'): 'dark' | 'light' {
     root.classList.toggle('light', resolved === 'light');
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'light' ? THEME_SURFACE_COLORS.light : THEME_SURFACE_COLORS.dark);
+    if (meta) meta.setAttribute('content', surfaceColor);
   }
+  syncNativeSystemBars(resolved, surfaceColor);
 
   return resolved;
 }

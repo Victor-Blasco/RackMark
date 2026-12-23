@@ -23,12 +23,13 @@ interface DayRoutineViewProps {
 export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
   const { state: storeState, plan, analytics, openSessionDetail, openFixedNote } = useAppStore();
   const state = propState ?? storeState;
-  const vm = useMemo(
-    () => buildDayRoutineViewModel(state, day),
-    [state.analysis, state.settings, state.sel, state.dayExtra, state.ranges, state.customRanges, day],
-  );
   const [tplOpen, setTplOpen] = useState(false);
   const [simOpen, setSimOpen] = useState(false);
+  const [showTrend, setShowTrend] = useState(false);
+  const vm = useMemo(
+    () => buildDayRoutineViewModel(state, day, { showTrend }),
+    [state.analysis, state.settings, state.sel, state.dayExtra, state.ranges, state.customRanges, day, showTrend],
+  );
   const routineRows = state.settings.routines[day] ?? [];
 
   const templatesPanel = (
@@ -134,7 +135,11 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
           mobileCur={vm.mobileCur}
           desktopEx={vm.desktopEx}
           desktopChartCfg={vm.desktopChartCfg}
+          desktopCanTrend={vm.desktopCanTrend}
           mobileChartCfg={vm.mobileChartCfg}
+          mobileCanTrend={vm.mobileCanTrend}
+          showTrend={showTrend}
+          onToggleTrend={() => setShowTrend((v) => !v)}
           rangeLabel={vm.rangeLabel}
           aiDate={state.settings.ai?.date}
           userNotes={state.settings.notes}

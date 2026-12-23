@@ -143,14 +143,14 @@ export function MobileHeader({
       {hasSubBar && (
         <div
           aria-hidden="true"
-          class="fixed inset-x-0 top-0 z-40 h-[max(env(safe-area-inset-top),0.5rem)] bg-navDark lg:hidden"
+          class="fixed inset-x-0 top-0 z-40 h-[var(--safe-area-inset-top,env(safe-area-inset-top,0px))] bg-navDark lg:hidden"
         />
       )}
       <header
         ref={headerRef}
         data-collapsed={hasSubBar && compact ? 'true' : 'false'}
         style={hasSubBar ? fixedHeaderStyle : undefined}
-        class={`${hasSubBar ? 'mobile-header-fixed fixed inset-x-0 top-0 pb-0' : 'sticky top-0 pb-2'} z-30 border-b border-borderDark bg-navDark px-4 pt-[max(env(safe-area-inset-top),0.5rem)] lg:hidden`}
+        class={`${hasSubBar ? 'mobile-header-fixed fixed inset-x-0 top-0 pb-0' : 'sticky top-0 pb-2'} z-30 border-b border-borderDark bg-navDark px-4 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.5rem)] lg:hidden`}
       >
         {hasSubBar ? (
           <div class="mobile-header-top-fade">{headerTopRow}</div>

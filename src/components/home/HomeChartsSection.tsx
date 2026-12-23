@@ -1,6 +1,7 @@
 import type { ChartConfiguration } from 'chart.js';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { Icon } from '../common/Icon';
+import { TrendToggleButton } from '../common/TrendToggleButton';
 
 interface HomeChartsSectionProps {
   /** Nombre del ejercicio actualmente seleccionado. */
@@ -15,6 +16,18 @@ interface HomeChartsSectionProps {
   exChartCfg: ChartConfiguration | null;
   /** Configuración Chart.js de peso y % grasa (o `null`). */
   bodyChartCfg: ChartConfiguration | null;
+  /** Si el modo enfoque tendencia está activo en la gráfica de cargas. */
+  showExTrend?: boolean;
+  /** Si hay suficientes datos para mostrar la recta de tendencia en cargas. */
+  canShowExTrend?: boolean;
+  /** Alterna el modo tendencia en la gráfica de cargas. */
+  onToggleExTrend?: () => void;
+  /** Si el modo enfoque tendencia está activo en la gráfica corporal. */
+  showBodyTrend?: boolean;
+  /** Si hay suficientes datos para mostrar la recta de tendencia corporal. */
+  canShowBodyTrend?: boolean;
+  /** Alterna el modo tendencia en la gráfica corporal. */
+  onToggleBodyTrend?: () => void;
   /** Abre el modal buscador NFD multi-músculo para elegir ejercicio. */
   onOpenPicker: () => void;
 }
@@ -29,6 +42,12 @@ export function HomeChartsSection({
   bodyVerdict,
   exChartCfg,
   bodyChartCfg,
+  showExTrend = false,
+  canShowExTrend = false,
+  onToggleExTrend,
+  showBodyTrend = false,
+  canShowBodyTrend = false,
+  onToggleBodyTrend,
   onOpenPicker,
 }: HomeChartsSectionProps) {
   return (
@@ -49,7 +68,18 @@ export function HomeChartsSection({
             <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
           </button>
         </div>
-        {exVerdict && <p class="text-xs font-semibold text-gray-200 num-col">{exVerdict}</p>}
+        {(exVerdict || (canShowExTrend && onToggleExTrend)) && (
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            {exVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{exVerdict}</p> : <span />}
+            {canShowExTrend && onToggleExTrend && (
+              <TrendToggleButton
+                active={showExTrend}
+                onToggle={onToggleExTrend}
+                ariaLabel="Destacar tendencia en evolución de cargas"
+              />
+            )}
+          </div>
+        )}
         {exChartCfg ? (
           <div class="chart-box"><ChartCanvas id="c-home-ex" config={exChartCfg} /></div>
         ) : (
@@ -62,7 +92,18 @@ export function HomeChartsSection({
           <h2 class="text-base font-bold text-white">Peso y % de grasa</h2>
           <p class="text-xs text-gray-400">Tendencia media 7 días + registros ({rangeLabel})</p>
         </div>
-        {bodyVerdict && <p class="text-xs font-semibold text-gray-200 num-col">{bodyVerdict}</p>}
+        {(bodyVerdict || (canShowBodyTrend && onToggleBodyTrend)) && (
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            {bodyVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{bodyVerdict}</p> : <span />}
+            {canShowBodyTrend && onToggleBodyTrend && (
+              <TrendToggleButton
+                active={showBodyTrend}
+                onToggle={onToggleBodyTrend}
+                ariaLabel="Destacar tendencia en peso y porcentaje de grasa"
+              />
+            )}
+          </div>
+        )}
         {bodyChartCfg ? (
           <div class="chart-box"><ChartCanvas id="c-home-body" config={bodyChartCfg} /></div>
         ) : (

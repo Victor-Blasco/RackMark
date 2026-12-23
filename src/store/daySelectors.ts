@@ -2,7 +2,7 @@ import type { ExStats } from '../lib/analysis';
 import { formatRepsTarget } from '../lib/routineTarget';
 import { norm } from '../lib/seed';
 import type { DayName } from '../types';
-import { findAiExercise, inRange, isAiFreshForEx, resolveRange, routineColor, routineNames, type State } from '../ui/shared';
+import { findAiExercise, inRange, isAiFreshForEx, linearTrendSeries, resolveRange, routineColor, routineNames, type State } from '../ui/shared';
 import { chartAccentColor } from '../ui/theme';
 import { exerciseChartConfig, filterExByRange } from './homeSelectors';
 
@@ -13,7 +13,7 @@ import { exerciseChartConfig, filterExByRange } from './homeSelectors';
  * @param day - Nombre de la rutina seleccionada.
  * @returns Listas `primary` / `extraAll`, ejercicio seleccionado en escritorio y móvil, y gráficas.
  */
-export function buildDayRoutineViewModel(state: State, day: DayName) {
+export function buildDayRoutineViewModel(state: State, day: DayName, opts?: { showTrend?: boolean }) {
   const bounds = resolveRange(state, day);
   const hasFilter = Boolean(bounds.from || bounds.to);
   const rangeLabel = bounds.label;
@@ -82,13 +82,20 @@ export function buildDayRoutineViewModel(state: State, day: DayName) {
   const mobileCur = rawSel === '__closed__' ? undefined : desktopCur;
 
   const chartColor = chartAccentColor();
+  const hasTrendFor = (ex?: ExStats) => {
+    if (!ex?.sessions.length) return false;
+    const allBw = ex.sessions.every((s) => s.top === 0);
+    return linearTrendSeries(ex.sessions.map((s) => ({ date: s.date, value: allBw ? s.repsAtTop : s.top }))) != null;
+  };
   const desktopEx = desktopCur ? allPool.find((x) => x.name === desktopCur) : undefined;
+  const desktopCanTrend = hasTrendFor(desktopEx);
   const desktopChartCfg =
-    desktopEx?.sessions.length ? exerciseChartConfig(desktopEx.sessions, chartColor) : null;
+    desktopEx?.sessions.length ? exerciseChartConfig(desktopEx.sessions, chartColor, { showTrend: Boolean(opts?.showTrend && desktopCanTrend) }) : null;
 
   const mobileEx = mobileCur ? allPool.find((x) => x.name === mobileCur) : undefined;
+  const mobileCanTrend = hasTrendFor(mobileEx);
   const mobileChartCfg =
-    mobileEx?.sessions.length ? exerciseChartConfig(mobileEx.sessions, chartColor) : null;
+    mobileEx?.sessions.length ? exerciseChartConfig(mobileEx.sessions, chartColor, { showTrend: Boolean(opts?.showTrend && mobileCanTrend) }) : null;
 
   const sess = hasFilter ? sessAll.filter((x) => inRange(x.date, bounds)) : sessAll;
   const lastS = sess[sess.length - 1];
@@ -113,7 +120,9 @@ export function buildDayRoutineViewModel(state: State, day: DayName) {
     mobileCur,
     desktopEx,
     desktopChartCfg,
+    desktopCanTrend,
     mobileChartCfg,
+    mobileCanTrend,
     sess,
     lastS,
     aiFor,

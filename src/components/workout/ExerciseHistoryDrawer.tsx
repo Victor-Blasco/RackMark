@@ -1,13 +1,14 @@
 import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
-import { isWorkSet, musclesOf, type ExStats } from '../../lib/analysis';
+import { musclesOf, type ExStats } from '../../lib/analysis';
 import type { Settings } from '../../types';
 import { CHART_COLORS } from '../../ui/palette';
-import { r1, short } from '../../ui/shared';
-import { chartAccentColor } from '../../ui/theme';
+import { linearTrendSeries, r1, short } from '../../ui/shared';
+import { chartAccentColor, chartAccentMutedColor } from '../../ui/theme';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { Icon } from '../common/Icon';
+import { TrendToggleButton } from '../common/TrendToggleButton';
 
 type DrawerTab = 'resumen' | 'historial' | 'notas';
 type MetricKey = 'max' | '1rm' | 'vol';
@@ -40,21 +41,11 @@ interface ExerciseHistoryDrawerProps {
   onClose: () => void;
 }
 
-const bestRm = (hist: ExStats | undefined, minReps: number): number | null => {
-  if (!hist) return null;
-  let best: number | null = null;
-  for (const sess of hist.sessions) {
-    for (const s of sess.sets) {
-      if (isWorkSet(s) && s.r >= minReps && (best == null || s.w > best)) best = s.w;
-    }
-  }
-  return best;
-};
-
 /** Plugin inline de Chart.js que escribe el valor sobre cada punto de la serie principal. */
 const valueLabelsPlugin: Plugin<'line'> = {
   id: 'valueLabels',
   afterDatasetsDraw(chart) {
+    if (chart.data.datasets.some((d) => d.label === 'Tendencia')) return;
     const meta = chart.getDatasetMeta(0);
     const data = chart.data.datasets[0]?.data as number[] | undefined;
     if (!data) return;
@@ -103,6 +94,7 @@ export function ExerciseHistoryDrawer({
   const [tab, setTab] = useState<DrawerTab>('resumen');
   const [metric, setMetric] = useState<MetricKey>('1rm');
   const [range, setRange] = useState<RangeKey>('3m');
+  const [showTrend, setShowTrend] = useState(false);
   const [themeRev, setThemeRev] = useState(0);
   const [entered, setEntered] = useState(() => typeof window === 'undefined');
   const { dragHandlers, wasDraggedCloseRef } = useDrawerDrag({
@@ -144,6 +136,10 @@ export function ExerciseHistoryDrawer({
     if (!el.open) {
       if (typeof el.showModal === 'function') el.showModal();
       else el.setAttribute('open', '');
+      el.scrollTop = 0;
+      window.requestAnimationFrame(() => {
+        if (el.scrollTop !== 0) el.scrollTop = 0;
+      });
     }
     const handleCancel = (e: Event) => {
       if (e.cancelable) {
@@ -176,7 +172,7 @@ export function ExerciseHistoryDrawer({
       return;
     }
     setEntered(false);
-    const id = window.setTimeout(() => setEntered(true), 280);
+    const id = window.setTimeout(() => setEntered(true), 340);
     return () => window.clearTimeout(id);
   }, [open]);
 
@@ -197,7 +193,7 @@ export function ExerciseHistoryDrawer({
     const id = window.setTimeout(() => {
       closeDialogEl();
       setRendered(false);
-    }, 185);
+    }, 245);
     return () => window.clearTimeout(id);
   }, [open, rendered]);
 
@@ -206,6 +202,7 @@ export function ExerciseHistoryDrawer({
     setTab('resumen');
     setMetric('1rm');
     setRange('3m');
+    setShowTrend(false);
   }, [exName, open]);
 
   useEffect(() => {
@@ -217,8 +214,6 @@ export function ExerciseHistoryDrawer({
 
   const muscles = settings ? musclesOf(exName, settings) : null;
   const sessions = hist?.sessions ?? [];
-  const pr5 = useMemo(() => bestRm(hist, 5), [hist]);
-  const pr8 = useMemo(() => bestRm(hist, 8), [hist]);
   const bestVolume = useMemo(
     () => (sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null),
     [sessions],
@@ -234,34 +229,62 @@ export function ExerciseHistoryDrawer({
   const recent = useMemo(() => [...rangeSessions].reverse(), [rangeSessions]);
   const cleanNote = fixedNote?.trim() ?? '';
 
+  const metricData = useMemo(
+    () => rangeSessions.map((s) =>
+      metric === 'max' ? s.top : metric === '1rm' ? Math.round(s.e1rm * 10) / 10 : Math.round(s.volume),
+    ),
+    [rangeSessions, metric],
+  );
+  const trendSeries = useMemo(
+    () => linearTrendSeries(rangeSessions.map((s, i) => ({ date: s.date, value: metricData[i] }))),
+    [rangeSessions, metricData],
+  );
+  const canShowTrend = Boolean(trendSeries);
+
   const chartConfig = useMemo<ChartConfiguration<'line'> | null>(() => {
     if (!sessions.length) return null;
     const accent = chartAccentColor();
+    const mutedAccent = chartAccentMutedColor();
     const meta = METRIC_OPTIONS.find((m) => m.key === metric) ?? METRIC_OPTIONS[1];
-    const data = rangeSessions.map((s) =>
-      metric === 'max' ? s.top : metric === '1rm' ? Math.round(s.e1rm * 10) / 10 : Math.round(s.volume),
-    );
     const showValues = rangeSessions.length <= 12;
+    const trendActive = showTrend && Boolean(trendSeries);
+    const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
+      {
+        label: meta.dsLabel,
+        data: metricData,
+        borderColor: trendActive ? mutedAccent : accent,
+        backgroundColor: trendActive ? mutedAccent : accent,
+        borderWidth: trendActive ? 1.5 : 2,
+        tension: 0.25,
+        pointRadius: trendActive ? (showValues ? 2.5 : 1.5) : (showValues ? 4 : 2),
+        ...(trendActive ? { pointHoverRadius: 4, order: 2 } : {}),
+      },
+    ];
+    if (trendActive && trendSeries) {
+      datasets.push({
+        label: 'Tendencia',
+        data: trendSeries,
+        borderColor: accent,
+        backgroundColor: accent,
+        borderWidth: 2.75,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0,
+        fill: false,
+        order: 0,
+      });
+    }
     return {
       type: 'line',
       data: {
         labels: rangeSessions.map((s) => short(s.date)),
-        datasets: [
-          {
-            label: meta.dsLabel,
-            data,
-            borderColor: accent,
-            backgroundColor: accent,
-            borderWidth: 2,
-            tension: 0.25,
-            pointRadius: showValues ? 4 : 2,
-          },
-        ],
+        datasets,
       },
       plugins: showValues ? [valueLabelsPlugin] : [],
       options: {
+        animation: { duration: 320, easing: 'easeOutCubic' },
         layout: { padding: { top: showValues ? 18 : 4, right: 8 } },
-        plugins: { legend: { display: false } },
+        plugins: { legend: { display: trendActive } },
         scales: {
           y: {
             ticks: {
@@ -271,7 +294,7 @@ export function ExerciseHistoryDrawer({
         },
       },
     };
-  }, [rangeSessions, metric, themeRev]);
+  }, [sessions.length, rangeSessions, metricData, trendSeries, showTrend, metric, themeRev]);
 
   if (!open && !rendered) return null;
   const isClosing = !open && rendered;
@@ -354,7 +377,7 @@ export function ExerciseHistoryDrawer({
           })}
         </div>
 
-        <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
+        <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 sheet-safe-pb space-y-4">
           {tab === 'resumen' && (
             <div id="ex-sheet-panel-resumen" role="tabpanel" aria-labelledby="ex-sheet-tab-resumen" class="space-y-4">
               {!hist || sessions.length === 0 ? (
@@ -378,22 +401,31 @@ export function ExerciseHistoryDrawer({
                     })}
                   </div>
 
-                  <div class="flex gap-1.5" role="group" aria-label="Rango del gráfico">
-                    {RANGE_OPTIONS.map((r) => (
-                      <button
-                        key={r.key}
-                        type="button"
-                        aria-pressed={range === r.key ? 'true' : 'false'}
-                        class={`min-h-[44px] sm:min-h-[34px] min-w-[52px] rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${range === r.key ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/15 text-gray-300 hover:text-white'}`}
-                        onClick={() => setRange(r.key)}
-                      >
-                        {r.label}
-                      </button>
-                    ))}
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex gap-1.5" role="group" aria-label="Rango del gráfico">
+                      {RANGE_OPTIONS.map((r) => (
+                        <button
+                          key={r.key}
+                          type="button"
+                          aria-pressed={range === r.key ? 'true' : 'false'}
+                          class={`min-h-[44px] sm:min-h-[34px] min-w-[52px] rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${range === r.key ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/15 text-gray-300 hover:text-white'}`}
+                          onClick={() => setRange(r.key)}
+                        >
+                          {r.label}
+                        </button>
+                      ))}
+                    </div>
+                    {canShowTrend && (
+                      <TrendToggleButton
+                        active={showTrend}
+                        onToggle={() => setShowTrend((v) => !v)}
+                        ariaLabel="Destacar tendencia del ejercicio"
+                      />
+                    )}
                   </div>
 
                   {chartConfig && (
-                    <div class="h-56 sm:h-64 w-full border-b border-white/10 pb-3">
+                    <div class="h-56 sm:h-64 w-full shrink-0 overflow-hidden border-b border-white/10 pb-3">
                       {entered && (
                         <ChartCanvas
                           config={chartConfig}
@@ -419,18 +451,6 @@ export function ExerciseHistoryDrawer({
                         <div class="flex items-center justify-between py-2.5">
                           <span class="text-gray-300">Mejor volumen en sesión</span>
                           <span class="tabular-nums font-extrabold text-white">{bestVolume.toLocaleString('es-ES')} kg</span>
-                        </div>
-                      )}
-                      {pr5 != null && (
-                        <div class="flex items-center justify-between py-2.5">
-                          <span class="text-gray-300">Mejor 5+ reps</span>
-                          <span class="tabular-nums font-bold text-white">{r1(pr5)} kg</span>
-                        </div>
-                      )}
-                      {pr8 != null && (
-                        <div class="flex items-center justify-between py-2.5">
-                          <span class="text-gray-300">Mejor 8+ reps</span>
-                          <span class="tabular-nums font-bold text-white">{r1(pr8)} kg</span>
                         </div>
                       )}
                     </div>

@@ -48,7 +48,7 @@ export function LiveExerciseMenu({
       id="live-ex-menu-wrap"
       open={open}
       keepMounted
-      className={`origin-top-left ${open ? 'mt-3 scale-100' : 'mt-0 -translate-y-1 scale-[0.98]'} motion-reduce:transform-none`}
+      className={`absolute left-0 right-0 top-full z-20 origin-top-left ${open ? 'mt-2 scale-100' : 'mt-0 -translate-y-1 scale-[0.98] pointer-events-none'} motion-reduce:transform-none`}
     >
       <nav id="live-ex-menu" aria-label="Ejercicios del entrenamiento" class="rounded-2xl border border-white/15 bg-floatDark p-2.5 shadow-2xl shadow-black/45 space-y-2">
           <div class="flex items-center justify-between px-1.5 pb-1">
@@ -70,7 +70,7 @@ export function LiveExerciseMenu({
                     onClick={() => onSelectExercise(idx)}
                   >
                     <div class="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${allDoneInEx ? 'bg-emeraldGreen/20 text-emerald-300' : active ? 'bg-electricBlue text-white' : 'bg-white/10 text-gray-300'}`}>
+                      <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${allDoneInEx ? 'bg-emeraldGreen/20 text-emerald-300' : active ? 'bg-electricBlue text-accentFg' : 'bg-white/10 text-gray-300'}`}>
                         {allDoneInEx ? <Icon name="check" className="h-3.5 w-3.5" /> : idx + 1}
                       </span>
                       <div class="min-w-0 flex-1">

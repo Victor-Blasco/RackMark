@@ -3,6 +3,7 @@ import { PERIM } from '../../store/bodySelectors';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl } from '../common/SegmentedControl';
+import { TrendToggleButton } from '../common/TrendToggleButton';
 
 interface BodyChartsSectionProps {
   /** Total de registros de composición corporal en el rango activo. */
@@ -17,6 +18,12 @@ interface BodyChartsSectionProps {
   showBf: boolean;
   /** Alterna la visibilidad de `% Grasa` en la gráfica de composición. */
   onToggleBf: () => void;
+  /** Si el modo enfoque tendencia está activo en la gráfica de composición. */
+  showTrend?: boolean;
+  /** Si hay suficientes datos para mostrar la recta de tendencia. */
+  canShowTrend?: boolean;
+  /** Alterna el modo tendencia en la gráfica de composición. */
+  onToggleTrend?: () => void;
   /** Métrica principal seleccionada en la gráfica de composición. */
   activeCompMode: 'weight' | 'muscle';
   /** Veredicto de 1 línea para composición corporal. */
@@ -60,6 +67,9 @@ export function BodyChartsSection({
   hasCompBf,
   showBf,
   onToggleBf,
+  showTrend = false,
+  canShowTrend = false,
+  onToggleTrend,
   activeCompMode,
   compVerdict,
   compCfg,
@@ -80,7 +90,7 @@ export function BodyChartsSection({
       <div class="min-w-0 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 sm:min-h-[38px]">
           <h2 class="font-bold text-white tabular-nums">Composición corporal ({compCount} registros)</h2>
-          {(hasCompWeight && hasCompMuscle || showBfToggle) && (
+          {(hasCompWeight && hasCompMuscle || showBfToggle || (canShowTrend && onToggleTrend)) && (
             <div class="flex flex-wrap items-center gap-2">
               {hasCompWeight && hasCompMuscle && (
                 <SegmentedControl
@@ -105,6 +115,13 @@ export function BodyChartsSection({
                 >
                   {showBf ? 'Ocultar % grasa' : '+ % Grasa'}
                 </button>
+              )}
+              {canShowTrend && onToggleTrend && (
+                <TrendToggleButton
+                  active={showTrend}
+                  onToggle={onToggleTrend}
+                  ariaLabel="Destacar tendencia en composición corporal"
+                />
               )}
             </div>
           )}

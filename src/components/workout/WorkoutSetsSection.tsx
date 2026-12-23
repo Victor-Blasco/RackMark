@@ -75,9 +75,16 @@ export function WorkoutSetsSection({
 }: WorkoutSetsSectionProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
+  const [savedNote, setSavedNote] = useState(note);
+  const [draftNote, setDraftNote] = useState(note);
   const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setSavedNote(note);
+    setDraftNote(note);
+  }, [exName, note]);
 
   useEffect(() => {
     if (!resetOnExerciseChange) return;
@@ -91,8 +98,10 @@ export function WorkoutSetsSection({
   }, []);
 
   const confirmNote = () => {
-    const raw = noteInputRef.current?.value ?? note;
+    const raw = noteInputRef.current?.value ?? draftNote;
     const trimmed = raw.trim();
+    setSavedNote(trimmed);
+    setDraftNote(trimmed);
     onUpdateNote(trimmed, true);
     setNoteOpen(false);
     setNoteFeedback(trimmed ? 'Nota guardada' : 'Nota borrada');
@@ -104,7 +113,8 @@ export function WorkoutSetsSection({
   };
 
   const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
-  const hasNote = Boolean(note.trim());
+  const hasNote = Boolean(savedNote.trim());
+  const hasNoteChange = draftNote.trim() !== savedNote.trim();
   const colWeightLabel = loadType === 'weighted' ? 'Lastre (+kg)' : loadType === 'assisted' ? 'Asistencia (−kg)' : 'Peso (kg)';
 
   return (
@@ -202,18 +212,22 @@ export function WorkoutSetsSection({
           </p>
         )}
         <Collapsible open={noteOpen} keepMounted>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 p-1">
             <div class="min-w-0 flex-1">
               <input
                 ref={noteInputRef}
                 name="session-ex-note"
                 autoComplete="off"
-                class="w-full min-h-[44px] rounded-sm border-b border-white/15 bg-transparent py-2 text-base sm:text-sm text-gray-200 placeholder-gray-400 focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="inp placeholder-gray-400"
                 enterKeyHint="done"
-                value={note}
+                value={draftNote}
                 placeholder="Nota de hoy (sensaciones, ajustes)…"
                 aria-label={`Nota para ${exName}`}
-                onInput={(e) => onUpdateNote(e.currentTarget.value)}
+                onInput={(e) => {
+                  const val = e.currentTarget.value;
+                  setDraftNote(val);
+                  onUpdateNote(val);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.isComposing) {
                     e.preventDefault();
@@ -222,14 +236,16 @@ export function WorkoutSetsSection({
                 }}
               />
             </div>
-            <button
-              type="button"
-              class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-emeraldGreen/40 text-emerald-300 hover:border-emeraldGreen"
-              onClick={confirmNote}
-            >
-              <Icon name="check" className="h-3.5 w-3.5" />
-              Guardar
-            </button>
+            {hasNoteChange && (
+              <button
+                type="button"
+                class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-emeraldGreen/40 text-emerald-300 hover:border-emeraldGreen"
+                onClick={confirmNote}
+              >
+                <Icon name="check" className="h-3.5 w-3.5" />
+                Guardar
+              </button>
+            )}
           </div>
         </Collapsible>
       </div>

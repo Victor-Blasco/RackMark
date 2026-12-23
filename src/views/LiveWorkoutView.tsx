@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { Collapsible } from '../components/common/Collapsible';
+import { useEffect, useState } from 'preact/hooks';
 import { Icon } from '../components/common/Icon';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { ExerciseHistoryDrawer } from '../components/workout/ExerciseHistoryDrawer';
@@ -30,10 +29,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const state = propState ?? storeState;
   const live = state.liveWorkout;
 
-  const lastModeRef = useRef<'add' | 'swap' | 'superset'>('add');
-  const lastPickerDataRef = useRef<ReturnType<typeof quickExSuggestions> | null>(null);
   const [inspectEx, setInspectEx] = useState<string | null>(null);
-  if (live?.pickerMode) lastModeRef.current = live.pickerMode;
   const pickerOpen = Boolean(live?.pickerMode);
   useWakeLock(Boolean(live && !isNativeAndroid()));
 
@@ -53,18 +49,17 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   }
 
   const vm = buildLiveWorkoutViewModel(state, live);
-  const pickerMode = live.pickerMode ?? lastModeRef.current;
-  if (pickerOpen) {
-    lastPickerDataRef.current = quickExSuggestions(
-      state, live.day, live.exercises.map((e) => e.name), 8, pickerMode === 'swap' ? vm.currentEx?.name : undefined,
-    );
-  }
-  const pickerData = lastPickerDataRef.current;
-  const secondarySave = vm.allDone || (!vm.currentEx && !pickerOpen);
+  const pickerMode = live.pickerMode ?? 'add';
+  const pickerData = pickerOpen
+    ? quickExSuggestions(
+        state, live.day, live.exercises.map((e) => e.name), 8, pickerMode === 'swap' ? vm.currentEx?.name : undefined,
+      )
+    : null;
+  const secondarySave = vm.allDone || !vm.currentEx;
 
   return (
     <div class="mx-auto max-w-xl space-y-3">
-      <div>
+      <div class="relative z-20">
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
           doneSetsCount={vm.doneSetsCount} totalSetsCount={vm.totalSetsCount} elapsedLabel={vm.elapsedLabel}
@@ -103,13 +98,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         onStop={actions.stopRest}
       />
 
-      <Collapsible open={pickerOpen}>
-        {pickerData && (
-          <ExercisePickerSheet mode={pickerMode} currentExName={vm.currentEx?.name} available={pickerData.avail} quickSuggestions={pickerData.quick} settings={state.settings} query={live.pickerQuery ?? ''} onQueryChange={actions.setPickerQuery} onPick={actions.pickExercise} onInspect={setInspectEx} onClose={() => { setInspectEx(null); actions.closePicker(); }} />
-        )}
-      </Collapsible>
-
-      {!vm.currentEx && !pickerOpen && (
+      {!vm.currentEx && (
         <div class="rounded-2xl border border-white/10 bg-cardDark p-5 text-center space-y-3">
           <p class="text-sm text-gray-300">Esta rutina todavía no tiene ejercicios añadidos.</p>
           <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openPicker('add')}>
@@ -142,6 +131,21 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
             Siguiente <Icon name="caretRight" className="h-4 w-4" />
           </button>
         </div>
+      )}
+
+      {pickerOpen && pickerData && (
+        <ExercisePickerSheet
+          mode={pickerMode}
+          currentExName={vm.currentEx?.name}
+          available={pickerData.avail}
+          quickSuggestions={pickerData.quick}
+          settings={state.settings}
+          query={live.pickerQuery ?? ''}
+          onQueryChange={actions.setPickerQuery}
+          onPick={actions.pickExercise}
+          onInspect={setInspectEx}
+          onClose={() => { setInspectEx(null); actions.closePicker(); }}
+        />
       )}
 
       <ExerciseHistoryDrawer

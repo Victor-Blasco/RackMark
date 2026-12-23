@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { CardioRow, DailyWellbeing, LiveWorkout, Measure, Settings, StrengthRow } from '../types';
 
 export type NativeHealthSource = 'health_connect' | 'samsung_sdk';
@@ -73,10 +73,15 @@ interface NativeAppCheckPlugin {
   getToken(opts: { forceRefresh?: boolean }): Promise<NativeAppCheckToken>;
 }
 
+interface ThemeSurfaceNativePlugin {
+  setBackground(opts: { color: string; light: boolean }): Promise<void>;
+}
+
 const RestTimer = registerPlugin<RestTimerNativePlugin>('RestTimer');
 const HealthSync = registerPlugin<HealthSyncNativePlugin>('HealthSync');
 const GoogleAuth = registerPlugin<GoogleAuthNativePlugin>('GoogleAuth');
 const NativeAppCheck = registerPlugin<NativeAppCheckPlugin>('NativeAppCheck');
+const ThemeSurface = registerPlugin<ThemeSurfaceNativePlugin>('ThemeSurface');
 
 /** Indica si la app se ejecuta dentro del contenedor nativo de Android (Capacitor). */
 export function isNativeAndroid(): boolean {
@@ -310,4 +315,14 @@ export async function nativeGetAppCheckToken(forceRefresh = false): Promise<Nati
     throw new Error('App Check nativo solo está disponible en la app Android.');
   }
   return NativeAppCheck.getToken({ forceRefresh });
+}
+
+/** Ajusta el estilo de las barras del sistema y el fondo nativo del contenedor según el tema efectivo. */
+export function syncNativeSystemBars(theme: 'dark' | 'light', bgColor?: string): void {
+  if (!isNativeAndroid()) return;
+  const isLight = theme === 'light';
+  void SystemBars.setStyle({ style: isLight ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {});
+  if (bgColor) {
+    void ThemeSurface.setBackground({ color: bgColor, light: isLight }).catch(() => {});
+  }
 }

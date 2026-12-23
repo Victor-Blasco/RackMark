@@ -1,8 +1,8 @@
 import type { ChartConfiguration } from 'chart.js';
 import { MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
-import { inRange, movingAverage7dFor, resolveRange, short, type State } from '../ui/shared';
+import { inRange, linearTrendSeries, movingAverage7dFor, resolveRange, short, type State } from '../ui/shared';
 import { CHART_COLORS, PERIMETER_PALETTE } from '../ui/palette';
-import { chartAccentColor } from '../ui/theme';
+import { chartAccentColor, chartAccentMutedColor, chartNeutralMutedColor } from '../ui/theme';
 
 export const PERIM: Record<string, { label: string; keys: NumericMeasureKey[] }> = {
   arms: { label: 'Brazos', keys: ['armL', 'armR'] },
@@ -26,10 +26,11 @@ export function buildCompChartConfig(
   msInRange: Measure[],
   mode: 'weight' | 'muscle' = 'weight',
   allMeasures?: Measure[],
-  opts?: { includeMuscle?: boolean; includeBf?: boolean },
+  opts?: { includeMuscle?: boolean; includeBf?: boolean; showTrend?: boolean },
 ): ChartConfiguration<'line'> | null {
   const includeMuscle = opts?.includeMuscle ?? true;
   const includeBf = opts?.includeBf ?? true;
+  const showTrend = Boolean(opts?.showTrend);
   const comp = msInRange.filter((m) => m.weight != null || m.bf != null || (includeMuscle && m.muscle != null));
   if (!comp.length) return null;
   const hasWeight = comp.some((m) => m.weight != null);
@@ -37,28 +38,60 @@ export function buildCompChartConfig(
   const hasBf = comp.some((m) => m.bf != null);
   const showMuscle = (mode === 'muscle' && hasMuscle) || (!hasWeight && hasMuscle);
   const showBf = hasBf && (includeBf || (!hasWeight && !hasMuscle));
+  const muscleTrend = showTrend && showMuscle
+    ? linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.muscle })))
+    : null;
+  const weightTrend = showTrend && !showMuscle && hasWeight
+    ? linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.weight })))
+    : null;
+  const bfTrend = showTrend && showBf
+    ? linearTrendSeries(comp.map((m) => ({ date: m.date, value: m.bf })))
+    : null;
+  const trendActive = Boolean(muscleTrend || weightTrend || bfTrend);
+  const accent = chartAccentColor();
+  const mutedAccent = chartAccentMutedColor();
+  const mutedNeutral = chartNeutralMutedColor();
   const datasets: ChartConfiguration<'line'>['data']['datasets'] = [];
+  const trendDatasets: ChartConfiguration<'line'>['data']['datasets'] = [];
+  const makeTrendDataset = (label: string, data: (number | null)[], color: string, yAxisID: 'y' | 'y1') => ({
+    label,
+    data,
+    borderColor: color,
+    backgroundColor: color,
+    borderWidth: 2.75,
+    pointRadius: 0,
+    pointHoverRadius: 4,
+    yAxisID,
+    tension: 0,
+    fill: false,
+    order: 0,
+    spanGaps: true,
+  });
 
   if (showMuscle) {
+    const color = trendActive ? 'rgba(16, 185, 129, 0.22)' : CHART_COLORS.emerald;
     datasets.push({
       label: 'Masa muscular (kg)',
       data: comp.map((m) => m.muscle ?? null),
-      borderColor: CHART_COLORS.emerald,
-      backgroundColor: CHART_COLORS.emerald,
+      borderColor: color,
+      backgroundColor: color,
+      borderWidth: trendActive ? 1.5 : 2,
+      ...(trendActive ? { pointRadius: 2, order: 2 } : {}),
       yAxisID: 'y',
       tension: 0.25,
       spanGaps: true,
     });
+    if (muscleTrend) trendDatasets.push(makeTrendDataset('Tendencia músculo (kg)', muscleTrend, CHART_COLORS.emerald, 'y'));
   } else if (hasWeight) {
-    const accent = chartAccentColor();
     datasets.push(
       {
         label: 'Tendencia 7d (kg)',
         data: movingAverage7dFor(comp, allMeasures),
-        borderColor: accent,
-        backgroundColor: accent,
-        borderWidth: 2.5,
+        borderColor: trendActive ? mutedAccent : accent,
+        backgroundColor: trendActive ? mutedAccent : accent,
+        borderWidth: trendActive ? 1.5 : 2.5,
         pointRadius: 0,
+        ...(trendActive ? { order: 2 } : {}),
         yAxisID: 'y',
         tension: 0.3,
         spanGaps: true,
@@ -66,29 +99,37 @@ export function buildCompChartConfig(
       {
         label: 'Peso diario (kg)',
         data: comp.map((m) => m.weight ?? null),
-        borderColor: 'rgba(148,163,168,0.55)',
-        backgroundColor: 'rgba(148,163,168,0.65)',
+        borderColor: trendActive ? mutedNeutral : 'rgba(148,163,168,0.55)',
+        backgroundColor: trendActive ? mutedNeutral : 'rgba(148,163,168,0.65)',
         borderDash: [3, 3],
-        borderWidth: 1.5,
-        pointRadius: 2,
+        borderWidth: trendActive ? 1.25 : 1.5,
+        pointRadius: trendActive ? 1.5 : 2,
+        ...(trendActive ? { order: 3 } : {}),
         yAxisID: 'y',
         tension: 0.2,
         spanGaps: true,
       },
     );
+    if (weightTrend) trendDatasets.push(makeTrendDataset('Tendencia lineal peso (kg)', weightTrend, accent, 'y'));
   }
 
   if (showBf) {
+    const bfAxis: 'y' | 'y1' = hasWeight || hasMuscle ? 'y1' : 'y';
+    const color = trendActive ? 'rgba(245, 158, 11, 0.22)' : CHART_COLORS.amber;
     datasets.push({
       label: '% Grasa',
       data: comp.map((m) => m.bf ?? null),
-      borderColor: CHART_COLORS.amber,
-      backgroundColor: CHART_COLORS.amber,
-      yAxisID: hasWeight || hasMuscle ? 'y1' : 'y',
+      borderColor: color,
+      backgroundColor: color,
+      borderWidth: trendActive ? 1.5 : 2,
+      ...(trendActive ? { pointRadius: 2, order: 2 } : {}),
+      yAxisID: bfAxis,
       tension: 0.25,
       spanGaps: true,
     });
+    if (bfTrend) trendDatasets.push(makeTrendDataset('Tendencia % grasa', bfTrend, CHART_COLORS.amber, bfAxis));
   }
+  datasets.push(...trendDatasets);
 
   const hasDualY = (hasWeight || hasMuscle) && showBf;
   return {

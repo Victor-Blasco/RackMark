@@ -125,6 +125,51 @@ export function movingAverage7d(items: { date: string; weight?: number }[]): (nu
   });
 }
 
+/**
+ * Calcula una recta de regresión lineal (OLS) usando las fechas reales como eje X.
+ * Devuelve `null` si hay menos de 3 puntos válidos o todas las fechas coinciden.
+ */
+export function linearTrendSeries(
+  items: { date: string; value: number | null | undefined }[],
+): (number | null)[] | null {
+  let baseMs: number | null = null;
+  for (const item of items) {
+    const ms = Date.parse(`${item.date}T00:00:00Z`);
+    if (!Number.isFinite(ms) || typeof item.value !== 'number' || !Number.isFinite(item.value)) continue;
+    if (baseMs == null || ms < baseMs) baseMs = ms;
+  }
+  if (baseMs == null) return null;
+
+  const valid: { x: number; y: number }[] = [];
+  for (const item of items) {
+    const ms = Date.parse(`${item.date}T00:00:00Z`);
+    if (!Number.isFinite(ms) || typeof item.value !== 'number' || !Number.isFinite(item.value)) continue;
+    valid.push({ x: (ms - baseMs) / 864e5, y: item.value });
+  }
+  if (valid.length < 3) return null;
+
+  const n = valid.length;
+  const meanX = valid.reduce((s, p) => s + p.x, 0) / n;
+  const meanY = valid.reduce((s, p) => s + p.y, 0) / n;
+  let sxx = 0;
+  let sxy = 0;
+  for (const p of valid) {
+    const dx = p.x - meanX;
+    sxx += dx * dx;
+    sxy += dx * (p.y - meanY);
+  }
+  if (sxx === 0) return null;
+
+  const slope = sxy / sxx;
+  const intercept = meanY - slope * meanX;
+  return items.map((item) => {
+    const ms = Date.parse(`${item.date}T00:00:00Z`);
+    if (!Number.isFinite(ms)) return null;
+    const x = (ms - baseMs) / 864e5;
+    return Math.round((intercept + slope * x) * 10) / 10;
+  });
+}
+
 /** Tono semántico de una variación de peso según la fase nutricional activa. */
 export type WeightDeltaTone = 'positive' | 'caution' | 'neutral';
 
