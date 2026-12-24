@@ -21,7 +21,6 @@ import { createLogWorkoutActions } from './store/logActions';
 import { ANALYTICS_IDS, FIXED_TAB_IDS, isRoutineTab, isValidTab } from './store/navigation';
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
-import { markTourSeen } from './store/tourSteps';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
@@ -245,9 +244,6 @@ function closeModal() {
     S.measureDate = undefined;
     S.measureDraft = undefined;
     S.measurePerimOpen = undefined;
-  }
-  if (S.activeModal.type === 'tourPrompt') {
-    markTourSeen();
   }
   S.activeModal = null;
   renderChrome();

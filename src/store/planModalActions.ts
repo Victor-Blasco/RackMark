@@ -120,6 +120,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         S.planRoutine = rawName;
         if (!deps.getLastRoutine() || !S.settings.routines[deps.getLastRoutine()]) deps.setLastRoutine(rawName);
         S.activeModal = null;
+        deps.setTab(rawName);
         await deps.persist();
         trackEvent('routine_created', { source: 'manual' });
         deps.toast(`Rutina "${rawName}" creada.`);

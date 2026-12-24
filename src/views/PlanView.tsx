@@ -1,8 +1,11 @@
+import { useState } from 'preact/hooks';
+import { Collapsible } from '../components/common/Collapsible';
+import { Icon } from '../components/common/Icon';
 import { SegmentedControl } from '../components/common/SegmentedControl';
 import { PhaseAnalyticsPanel } from '../components/plan/PhaseAnalyticsPanel';
 import { PlanExercisesTab } from '../components/plan/PlanExercisesTab';
 import { PlanPhasesSection } from '../components/plan/PlanPhasesSection';
-import { PlanRoutinesTab } from '../components/plan/PlanRoutinesTab';
+import { ROUTINE_TEMPLATES } from '../lib/seed';
 import { useAppStore } from '../store/appStore';
 import { allExerciseNames } from '../store/exerciseCatalog';
 import { isRoutineTab } from '../store/navigation';
@@ -25,16 +28,17 @@ const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
     desc: 'Analiza peso, constancia, volumen y fuerza por etapa de volumen, definición o mantenimiento.',
   },
   routines: {
-    title: 'Editar rutina',
-    desc: 'Ajusta series, repeticiones objetivo, descanso y orden de ejercicios.',
+    title: 'Rutinas',
+    desc: 'Crea una rutina desde cero o aplica una plantilla base para empezar.',
   },
 };
 
 /**
- * Vista compartida para Catálogo de ejercicios, Fases y editor de rutinas.
+ * Vista compartida para Catálogo de ejercicios, Fases y estado inicial sin rutinas.
  */
 export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const { state: storeState, lastRoutine, plan: actions, setTab } = useAppStore();
+  const [tplOpen, setTplOpen] = useState(false);
   const state = propState ?? storeState;
   const routines = routineNames(state.settings);
   const tab = forcedTab ?? state.planTab ?? (routines.length > 0 ? 'exercises' : 'routines');
@@ -85,7 +89,49 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
           managePhases={<PlanPhasesSection phases={state.settings.phases} onAddPhase={actions.addPhase} onDeletePhase={actions.deletePhase} />}
         />
       ) : (
-        <PlanRoutinesTab state={state} actions={actions} onOpenRoutineTab={setTab} />
+        <div class="space-y-4">
+          <div class="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center space-y-4">
+            <p class="text-sm text-gray-300">
+              {routines.length === 0
+                ? 'Todavía no tienes rutinas creadas. Crea una desde cero o aplica una plantilla base.'
+                : 'Selecciona una rutina en la barra superior o crea una nueva.'}
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <button type="button" class="btn-primary-sm min-h-[44px] sm:min-h-[36px]" onClick={actions.openRoutineModalNew}>
+                + Nueva rutina
+              </button>
+              <button
+                type="button"
+                class="btn-sm min-h-[44px] sm:min-h-[36px]"
+                aria-expanded={tplOpen}
+                aria-controls="plan-templates-panel"
+                onClick={() => setTplOpen((v) => !v)}
+              >
+                <span>Plantillas</span>
+                <Icon name="caretDown" className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${tplOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+          </div>
+
+          <Collapsible open={tplOpen}>
+            <div id="plan-templates-panel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {Object.entries(ROUTINE_TEMPLATES).map(([key, tpl]) => (
+                <button
+                  key={key}
+                  type="button"
+                  class="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left hover:border-electricBlue/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  onClick={() => {
+                    setTplOpen(false);
+                    void actions.applyTemplate(key);
+                  }}
+                >
+                  <div class="text-xs font-bold text-white">{tpl.label}</div>
+                  <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{tpl.desc}</p>
+                </button>
+              ))}
+            </div>
+          </Collapsible>
+        </div>
       )}
     </div>
   );

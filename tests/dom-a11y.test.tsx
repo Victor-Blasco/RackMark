@@ -552,6 +552,52 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(onSkip).toHaveBeenCalledTimes(2);
   });
 
+  it('WizardModal paso 2 muestra vista previa real de ejercicios por día y permite cambiar de día', () => {
+    const state = makeTestState();
+    const draft = { ...createWizardDraft(state), step: 2 as const, templateKey: 'upperLower' };
+    const { getByRole, getByText } = render(
+      <WizardModal
+        draft={draft}
+        onPatch={() => {}}
+        onBack={() => {}}
+        onSubmitStep={() => {}}
+        onSkip={() => {}}
+      />,
+    );
+
+    expect(getByText('Vista previa de ejercicios')).not.toBeNull();
+    expect(getByRole('list', { name: 'Ejercicios de Torso A' })).not.toBeNull();
+    fireEvent.click(getByRole('button', { name: /^Pierna A/ }));
+    expect(getByRole('list', { name: 'Ejercicios de Pierna A' })).not.toBeNull();
+  });
+
+  it('HomeView en onboarding configurado ofrece botón directo para empezar la primera rutina', () => {
+    const startWorkout = vi.fn();
+    const state = makeTestState({
+      settings: sanitizeSettings({
+        onboardingCompleted: true,
+        profile: { goal: 'bulk', daysPerWeek: 3 },
+        routines: {
+          Push: [{ name: 'Press de banca', sets: 3, reps: 8 }],
+          Pull: [{ name: 'Jalón al pecho', sets: 3, reps: 10 }],
+        },
+      }),
+    });
+    const store = makeTestStore(state, {
+      plan: new Proxy({} as AppStoreValue['plan'], {
+        get: (_t, prop) => (prop === 'startWorkout' ? startWorkout : () => {}),
+      }),
+    });
+    const { getByRole } = render(
+      <AppStoreProvider value={store}>
+        <HomeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Empezar Push ahora' }));
+    expect(startWorkout).toHaveBeenCalledWith('Push');
+  });
+
   it('ExercisePickerSheet filtra por músculo y abre ficha desde (i); ExerciseHistoryDrawer cambia entre Resumen, Historial y Notas', () => {
     const state = makeTestState();
     const onInspect = vi.fn();

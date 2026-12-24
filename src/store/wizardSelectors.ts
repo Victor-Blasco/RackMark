@@ -3,8 +3,8 @@ import type { State } from '../ui/shared';
 
 /** Borrador paso a paso del asistente de configuración inicial. */
 export interface WizardDraft {
-  step: 1 | 2 | 3;
-  sex: 'hombre' | 'mujer';
+  step: 1 | 2;
+  sex: 'hombre' | 'mujer' | '';
   age: string;
   height: string;
   weight: string;
@@ -20,10 +20,10 @@ export interface WizardDraft {
 }
 
 export const WIZARD_GOALS: { id: TrainingGoal; label: string; desc: string }[] = [
-  { id: 'bulk', label: 'Ganar músculo', desc: 'Comer un poco más (+225 kcal) para subir fuerza y músculo.' },
-  { id: 'cut', label: 'Definición', desc: 'Comer algo menos (−350 kcal) manteniendo tu fuerza.' },
-  { id: 'recomp', label: 'Recomposición', desc: 'Perder grasa y ganar músculo a la vez.' },
-  { id: 'strength', label: 'Fuerza máxima', desc: 'Prioridad en ganar fuerza levantando más peso.' },
+  { id: 'bulk', label: 'Ganar músculo', desc: 'Priorizar hipertrofia y subir cargas progresivamente.' },
+  { id: 'cut', label: 'Definición', desc: 'Mantener tu fuerza mientras reduces grasa corporal.' },
+  { id: 'recomp', label: 'Recomposición', desc: 'Ganar músculo y perder grasa de forma progresiva.' },
+  { id: 'strength', label: 'Fuerza máxima', desc: 'Prioridad en levantar más peso en tus básicos.' },
 ];
 
 export const WIZARD_EXPERIENCES: { id: ExperienceLevel; label: string; sub: string }[] = [
@@ -41,7 +41,8 @@ export const WIZARD_TONES: { id: AiTone; label: string; desc: string }[] = [
 
 /** Devuelve la plantilla inicial recomendada según los días semanales y el nivel del atleta. */
 export function recommendTemplate(daysPerWeek: number, experience: ExperienceLevel): string {
-  if (daysPerWeek <= 3) return experience === 'beginner' ? 'fullBody' : 'ppl';
+  if (daysPerWeek <= 2) return 'fullBody';
+  if (daysPerWeek === 3) return experience === 'beginner' ? 'fullBody' : 'ppl';
   if (daysPerWeek === 4) return 'upperLower';
   return 'ppl';
 }
@@ -99,9 +100,9 @@ export function createWizardDraft(state: State): WizardDraft {
   const hasRoutines = Object.keys(state.settings.routines).length > 0;
   return {
     step: 1,
-    sex: p.sex === 'mujer' ? 'mujer' : 'hombre',
-    age: String(p.age || 25),
-    height: String(p.height || 170),
+    sex: p.sex === 'mujer' ? 'mujer' : p.sex === 'hombre' ? 'hombre' : '',
+    age: p.age ? String(p.age) : '',
+    height: p.height ? String(p.height) : '',
     weight: latestMeasureValue(state, 'weight'),
     bf: latestMeasureValue(state, 'bf'),
     waist: latestMeasureValue(state, 'waist'),

@@ -1,6 +1,6 @@
 import { parseDecimal } from '../lib/seed';
 import type { LiveWorkout, LogExDraft, SetRec } from '../types';
-import { isCompletedSet, setOptionalSetInt } from './draftSetHelpers';
+import { fillZeroPendingWorkSets, isCompletedSet, setOptionalSetInt } from './draftSetHelpers';
 
 export const mapExercise = (live: LiveWorkout, ei: number, updater: (ex: LogExDraft) => LogExDraft): LiveWorkout => ({
   ...live,
@@ -40,7 +40,11 @@ export function createWorkoutSetInputs(
       const trimmed = raw.trim();
       if (!finalize && (!trimmed || /[.,]$/.test(trimmed))) return;
       const nextW = Math.max(0, parseDecimal(trimmed) ?? 0);
-      const nextLive = mapSet(live, ei, si, (set) => ({ ...set, w: nextW }));
+      const nextLive = mapExercise(live, ei, (ex) => {
+        const updated = ex.sets.map((set, j) => (j === si ? { ...set, w: nextW } : set));
+        const sets = finalize && nextW > 0 ? fillZeroPendingWorkSets(updated, si, nextW) : updated;
+        return { ...ex, sets, done: sets.some(isCompletedSet) };
+      });
       if (finalize || s.done) commit(nextLive);
       else saveOnly(nextLive);
     },

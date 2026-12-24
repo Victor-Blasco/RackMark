@@ -1,9 +1,25 @@
+import { isCountedSet } from '../lib/analysis';
 import type { DayName, LogDraft, LogExDraft, SetRec } from '../types';
 import { manualSessionId } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
 
 /** Comprueba si una serie tiene check marcado y al menos 1 repetición válida. */
 export const isCompletedSet = (s: SetRec): boolean => Boolean(s.done && s.r > 0);
+
+/** Propaga el peso confirmado de una serie de trabajo a las siguientes series de trabajo pendientes a 0 kg. */
+export function fillZeroPendingWorkSets(sets: SetRec[], fromIdx: number, weight: number): SetRec[] {
+  const src = sets[fromIdx];
+  if (!src || weight <= 0 || !isCountedSet(src)) return sets;
+  let changed = false;
+  const next = sets.map((s, i) => {
+    if (i > fromIdx && !isCompletedSet(s) && isCountedSet(s) && s.w === 0) {
+      changed = true;
+      return { ...s, w: weight };
+    }
+    return s;
+  });
+  return changed ? next : sets;
+}
 
 /** Genera el siguiente identificador `ss-N` libre para agrupar superseries en una sesión. */
 export function nextSupersetId(exercises: LogExDraft[]): string {

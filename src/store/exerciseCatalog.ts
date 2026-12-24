@@ -1,4 +1,4 @@
-import { findAnalyzedExercise, formatWorkSetsText, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
+import { findAnalyzedExercise, formatWorkSetsText, isCountedSet, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
 import { CATALOG_EXERCISES, MUSCLE_DAY, norm } from '../lib/seed';
 import type { DayName, LogExDraft, RoutineEx, SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
@@ -131,7 +131,7 @@ export function exerciseContext(state: State, day: DayName | 'Libre', ex: LogExD
   const fixedNote = state.settings.notes[ex.name]?.trim() ?? '';
   const doneInEx = ex.sets.filter((s) => s.done && s.r > 0).length;
   const allDoneInEx = ex.sets.length > 0 && doneInEx === ex.sets.length;
-  const showApplyBtn = targetW != null && ex.sets.some((s) => !s.done && s.w !== targetW);
+  const showApplyBtn = targetW != null && ex.sets.some((s) => !s.done && isCountedSet(s) && s.w !== targetW);
   const loadType = loadTypeOf(ex.name, state.settings);
   const bodyWeightKg = latestBodyWeight(state.measures);
   return { hist, tgt, lastRef, prescription, targetW, fixedNote, doneInEx, allDoneInEx, showApplyBtn, loadType, bodyWeightKg };

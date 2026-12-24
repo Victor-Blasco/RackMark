@@ -1,3 +1,4 @@
+import { isCountedSet } from '../lib/analysis';
 import type { LogDraft, SetKind } from '../types';
 import { moveItem } from '../ui/reorder';
 import { clearSupersetLinks } from './draftSetHelpers';
@@ -72,7 +73,7 @@ export function createLogSetActions(
       if (!Number.isFinite(targetW)) return;
       const w = Math.max(0, targetW);
       commitDraft(mapDraftEx(ensureDraft(), ei, (ex) => {
-        const sets = ex.sets.map((s) => (s.done ? s : { ...s, w, done: s.r > 0 }));
+        const sets = ex.sets.map((s) => (s.done || !isCountedSet(s) ? s : { ...s, w, done: s.r > 0 }));
         return { ...ex, sets, done: sets.some((s) => Boolean(s.done && s.r > 0)) };
       }));
     },

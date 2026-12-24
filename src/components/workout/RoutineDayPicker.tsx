@@ -11,12 +11,14 @@ interface RoutineDayPickerProps {
   onGoToLog: () => void;
   /** Abre el creador de rutinas cuando el usuario aún no tiene ninguna. */
   onCreateRoutine?: () => void;
+  /** Abre el asistente inicial con plantillas recomendadas cuando no hay rutinas. */
+  onOpenWizard?: () => void;
 }
 
 /**
  * Pantalla inicial de `En vivo` para elegir la rutina del día o comenzar un entreno libre.
  */
-export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRoutine }: RoutineDayPickerProps) {
+export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRoutine, onOpenWizard }: RoutineDayPickerProps) {
   return (
     <div class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
@@ -25,6 +27,20 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
       </div>
 
       <div data-tour="train-picker-list" class="divide-y divide-white/10 border-y border-white/10">
+        {items.length === 0 && onOpenWizard && (
+          <button
+            type="button"
+            class="flex min-h-[68px] w-full items-center justify-between gap-3 bg-electricBlue/[0.06] py-3.5 px-2.5 text-left transition-colors hover:bg-electricBlue/10 active:bg-electricBlue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            onClick={onOpenWizard}
+          >
+            <div class="space-y-0.5">
+              <p class="text-sm font-extrabold text-white">Configurar mi plan (1 min)</p>
+              <p class="text-xs text-gray-400">Elige una plantilla recomendada lista para entrenar.</p>
+            </div>
+            <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
+          </button>
+        )}
+
         {items.map((item) => (
           <button
             key={item.day}

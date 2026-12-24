@@ -72,6 +72,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
         hasFilter={vm.hasFilter}
         customRange={state.customRanges?.[day]}
         unmappedCount={state.analysis.unmapped.length}
+        isEmpty={vm.isEmpty}
         tplOpen={tplOpen}
         simOpen={simOpen}
         showingExtra={vm.showingExtra}
@@ -106,9 +107,6 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
           <div class="flex flex-wrap gap-2">
             <button type="button" class="btn-primary-sm" onClick={() => plan.openRoutineExercisePicker(day)}>+ Añadir ejercicio</button>
             <button type="button" class="btn-sm" onClick={() => setTplOpen((v) => !v)}>{tplOpen ? 'Ocultar plantillas' : 'Plantillas'}</button>
-            <button type="button" class="btn-sm whitespace-nowrap" onClick={() => plan.startWorkout(day)}>
-              <Icon name="play" className="h-3.5 w-3.5" /> Iniciar {day}
-            </button>
           </div>
         </div>
         {templatesPanel}

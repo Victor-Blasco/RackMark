@@ -13,6 +13,7 @@ interface DayRoutineHeaderProps {
   hasFilter: boolean;
   customRange?: { from?: string; to?: string };
   unmappedCount: number;
+  isEmpty?: boolean;
   tplOpen: boolean;
   simOpen: boolean;
   showingExtra: boolean;
@@ -38,13 +39,29 @@ interface DayRoutineHeaderProps {
 
 /** Cabecera de `Rutina` con resumen de última sesión, menú compacto de opciones y filtros. */
 export function DayRoutineHeader({
-  day, dayColor, sessCount, lastSess, bounds, customRange, unmappedCount,
+  day, dayColor, sessCount, lastSess, bounds, customRange, unmappedCount, isEmpty,
   tplOpen, simOpen, showingExtra, primaryCount, extraCount,
   onInspectLastSession, onOpenAllSessions,
   onOpenUnmapped, onAddExercise, onToggleTemplates, onNewRoutine, onEditRoutine,
   onToggleSim, onOpenCatalog, onDeleteRoutine, onOpenLog, onStartWorkout, onSetScope,
   onSelectRange, onChangeFrom, onChangeTo,
 }: DayRoutineHeaderProps) {
+  const hideSessionControls = Boolean(isEmpty && sessCount === 0);
+  const optionsMenu = (
+    <DayRoutineOptionsMenu
+      day={day}
+      tplOpen={tplOpen}
+      simOpen={simOpen}
+      onAddExercise={onAddExercise}
+      onToggleTemplates={onToggleTemplates}
+      onNewRoutine={onNewRoutine}
+      onEditRoutine={onEditRoutine}
+      onToggleSim={onToggleSim}
+      onOpenCatalog={onOpenCatalog}
+      onDeleteRoutine={onDeleteRoutine}
+    />
+  );
+
   return (
     <section class="pb-4 border-b border-white/10 space-y-3">
       <div class="space-y-1.5">
@@ -53,96 +70,100 @@ export function DayRoutineHeader({
             <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
             <h1 class="truncate text-lg font-extrabold text-white">Rutina {day}</h1>
           </div>
-          <div class="shrink-0">
-            <RangePicker
-              active={bounds.key}
-              custom={customRange}
-              onSelectRange={onSelectRange}
-              onChangeFrom={onChangeFrom}
-              onChangeTo={onChangeTo}
-            />
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <p class="text-xs sm:text-sm text-gray-400 tabular-nums">
-            {sessCount} {sessCount === 1 ? 'sesión' : 'sesiones'}
-            {lastSess ? (
-              <>
-                {' · '}Última: {fmtDate(lastSess.date)} · {lastSess.sets} {lastSess.sets === 1 ? 'serie' : 'series'}
-                {lastSess.durMin ? ` · ${Math.round(lastSess.durMin)} min` : ''}
-                {lastSess.avgHr ? ` · Pulso ${lastSess.avgHr}${lastSess.maxHr ? `/${lastSess.maxHr}` : ''} lpm` : ''}
-                {lastSess.kcal ? ` · ${lastSess.kcal} kcal` : ''}
-              </>
-            ) : ` · Sin sesiones en ${bounds.label}`}
-          </p>
-          {((lastSess && onInspectLastSession) || (onOpenAllSessions && sessCount > 0)) && (
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-              {lastSess && onInspectLastSession && (
-                <button
-                  type="button"
-                  aria-label={`Ver resumen de la última sesión de ${day} (${fmtDate(lastSess.date)})`}
-                  class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  onClick={onInspectLastSession}
-                >
-                  Ver resumen →
+          {hideSessionControls ? (
+            <div class="shrink-0 flex items-center gap-2">
+              {unmappedCount > 0 && (
+                <button type="button" class="btn-sm border-amberGold/40 text-amberGold tabular-nums" onClick={onOpenUnmapped}>
+                  {unmappedCount} sin nombre
                 </button>
               )}
-              {onOpenAllSessions && sessCount > 0 && (
-                <button
-                  type="button"
-                  class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  onClick={onOpenAllSessions}
-                >
-                  Ver todas →
-                </button>
-              )}
+              {optionsMenu}
+            </div>
+          ) : (
+            <div class="shrink-0">
+              <RangePicker
+                active={bounds.key}
+                custom={customRange}
+                onSelectRange={onSelectRange}
+                onChangeFrom={onChangeFrom}
+                onChangeTo={onChangeTo}
+              />
             </div>
           )}
         </div>
+
+        {!hideSessionControls && (
+          <div class="space-y-1">
+            <p class="text-xs sm:text-sm text-gray-400 tabular-nums">
+              {sessCount} {sessCount === 1 ? 'sesión' : 'sesiones'}
+              {lastSess ? (
+                <>
+                  {' · '}Última: {fmtDate(lastSess.date)} · {lastSess.sets} {lastSess.sets === 1 ? 'serie' : 'series'}
+                  {lastSess.durMin ? ` · ${Math.round(lastSess.durMin)} min` : ''}
+                  {lastSess.avgHr ? ` · Pulso ${lastSess.avgHr}${lastSess.maxHr ? `/${lastSess.maxHr}` : ''} lpm` : ''}
+                  {lastSess.kcal ? ` · ${lastSess.kcal} kcal` : ''}
+                </>
+              ) : ` · Sin sesiones en ${bounds.label}`}
+            </p>
+            {((lastSess && onInspectLastSession) || (onOpenAllSessions && sessCount > 0)) && (
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                {lastSess && onInspectLastSession && (
+                  <button
+                    type="button"
+                    aria-label={`Ver resumen de la última sesión de ${day} (${fmtDate(lastSess.date)})`}
+                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    onClick={onInspectLastSession}
+                  >
+                    Ver resumen →
+                  </button>
+                )}
+                {onOpenAllSessions && sessCount > 0 && (
+                  <button
+                    type="button"
+                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    onClick={onOpenAllSessions}
+                  >
+                    Ver todas →
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        {extraCount > 0 && primaryCount > 0 ? (
-          <SegmentedControl
-            role="tablist"
-            options={[
-              { id: 'routine' as const, label: `En rutina (${primaryCount})` },
-              { id: 'extra' as const, label: `Fuera de rutina (${extraCount})` },
-            ]}
-            value={showingExtra ? 'extra' : 'routine'}
-            ariaLabel="Filtro de ejercicios"
-            className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-1"
-            buttonClassName="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs tabular-nums"
-            onChange={onSetScope}
-          />
-        ) : primaryCount === 0 && extraCount > 0 ? (
-          <span class="text-xs font-semibold text-amberGold tabular-nums">Sin ejercicios fijos en rutina · {extraCount} fuera de rutina</span>
-        ) : <span />}
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          {unmappedCount > 0 && (
-            <button type="button" class="btn-sm border-amberGold/40 text-amberGold tabular-nums" onClick={onOpenUnmapped}>
-              {unmappedCount} sin nombre
+      {!hideSessionControls && (
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          {extraCount > 0 && primaryCount > 0 ? (
+            <SegmentedControl
+              role="tablist"
+              options={[
+                { id: 'routine' as const, label: `En rutina (${primaryCount})` },
+                { id: 'extra' as const, label: `Fuera de rutina (${extraCount})` },
+              ]}
+              value={showingExtra ? 'extra' : 'routine'}
+              ariaLabel="Filtro de ejercicios"
+              className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-1"
+              buttonClassName="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs tabular-nums"
+              onChange={onSetScope}
+            />
+          ) : primaryCount === 0 && extraCount > 0 ? (
+            <span class="text-xs font-semibold text-amberGold tabular-nums">Sin ejercicios fijos en rutina · {extraCount} fuera de rutina</span>
+          ) : <span />}
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {unmappedCount > 0 && (
+              <button type="button" class="btn-sm border-amberGold/40 text-amberGold tabular-nums" onClick={onOpenUnmapped}>
+                {unmappedCount} sin nombre
+              </button>
+            )}
+            {optionsMenu}
+            <button type="button" class="btn-sm sm:text-sm" onClick={onOpenLog}>Registrar hecho</button>
+            <button type="button" class="btn-primary-sm flex-1 sm:flex-initial sm:text-sm whitespace-nowrap" onClick={onStartWorkout}>
+              <Icon name="play" className="h-3.5 w-3.5" /> Iniciar {day}
             </button>
-          )}
-          <DayRoutineOptionsMenu
-            day={day}
-            tplOpen={tplOpen}
-            simOpen={simOpen}
-            onAddExercise={onAddExercise}
-            onToggleTemplates={onToggleTemplates}
-            onNewRoutine={onNewRoutine}
-            onEditRoutine={onEditRoutine}
-            onToggleSim={onToggleSim}
-            onOpenCatalog={onOpenCatalog}
-            onDeleteRoutine={onDeleteRoutine}
-          />
-          <button type="button" class="btn-sm sm:text-sm" onClick={onOpenLog}>Registrar hecho</button>
-          <button type="button" class="btn-primary-sm flex-1 sm:flex-initial sm:text-sm whitespace-nowrap" onClick={onStartWorkout}>
-            <Icon name="play" className="h-3.5 w-3.5" /> Iniciar {day}
-          </button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

@@ -22,14 +22,16 @@ export type TourActions = ReturnType<typeof createTourActions>;
 export function createTourActions(deps: TourActionDeps) {
   const closeAndReturn = (completed: boolean) => {
     const S = deps.getState();
-    const fallback = S.tour?.returnTab && S.tour.returnTab !== 'tour' && isValidTab(S, S.tour.returnTab)
+    const hadLive = Boolean(S.tour?.savedLiveWorkout);
+    const rawReturn = S.tour?.returnTab && S.tour.returnTab !== 'tour' && isValidTab(S, S.tour.returnTab)
       ? S.tour.returnTab
       : 'home';
+    const targetTab = completed && rawReturn === 'home' && !hadLive ? 'workout' : rawReturn;
     S.liveWorkout = S.tour?.savedLiveWorkout;
     if (S.tour?.savedRoutines) S.settings.routines = S.tour.savedRoutines;
     markTourSeen();
     S.tour = undefined;
-    deps.setTab(fallback);
+    deps.setTab(targetTab);
     deps.toast(
       completed
         ? 'Tutorial completado. Puedes repetirlo cuando quieras en Ajustes.'
@@ -87,13 +89,5 @@ export function createTourActions(deps: TourActionDeps) {
 
     skip: () => closeAndReturn(false),
     finish: () => closeAndReturn(true),
-
-    dismissPrompt() {
-      const S = deps.getState();
-      markTourSeen();
-      if (S.activeModal?.type === 'tourPrompt') S.activeModal = null;
-      deps.render();
-      deps.toast('Cuando quieras puedes lanzar el tutorial desde Ajustes.');
-    },
   };
 }

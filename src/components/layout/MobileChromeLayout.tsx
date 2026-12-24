@@ -27,6 +27,8 @@ interface MobileChromeLayoutProps {
   hasAnyModal: boolean;
   /** Inicia directamente una rutina o sesión libre desde el menú rápido de `Entrenar`. */
   onStartWorkout: (day: string) => void;
+  /** Abre el asistente inicial cuando el usuario aún no tiene rutinas. */
+  onOpenWizard?: () => void;
   /** Navega a la pestaña seleccionada. */
   onSelectTab: (tab: string) => void;
   /** Navega a una subpestaña concreta de `Planificación`. */
@@ -55,6 +57,7 @@ export function MobileChromeLayout({
   targetRestSec,
   hasAnyModal,
   onStartWorkout,
+  onOpenWizard,
   onSelectTab,
   onSelectPlanTab,
   onNewRoutine,
@@ -92,6 +95,7 @@ export function MobileChromeLayout({
         targetRestSec={targetRestSec}
         compact={scrollChrome.compact}
         onStartWorkout={onStartWorkout}
+        onOpenWizard={onOpenWizard}
         onSelectTab={onSelectTab}
         onSelectPlanTab={onSelectPlanTab}
       />

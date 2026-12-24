@@ -87,6 +87,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
           store.live.start(day);
           store.setTab('workout');
         }}
+        onOpenWizard={store.plan.openWizard}
         onSelectTab={store.setTab}
         onSelectPlanTab={store.plan.openPlanTab}
         onNewRoutine={store.plan.openRoutineModalNew}

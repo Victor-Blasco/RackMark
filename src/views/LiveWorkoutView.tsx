@@ -44,6 +44,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         onStartWorkout={(day) => actions.start(day)}
         onGoToLog={() => setTab('log')}
         onCreateRoutine={plan.openRoutineModalNew}
+        onOpenWizard={plan.openWizard}
       />
     );
   }

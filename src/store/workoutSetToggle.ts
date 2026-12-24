@@ -1,5 +1,5 @@
 import type { LiveWorkout } from '../types';
-import { isCompletedSet } from './draftSetHelpers';
+import { fillZeroPendingWorkSets, isCompletedSet } from './draftSetHelpers';
 import { finalizePendingRest } from './workoutRestActions';
 
 const clearRestFields = (live: LiveWorkout): LiveWorkout => {
@@ -55,7 +55,8 @@ export function applyToggleLiveSet(
 
   const nextExercises = workingLive.exercises.map((item, idx) => {
     if (idx !== ei) return item;
-    const nextSets = item.sets.map((set, setIdx) => (setIdx === si ? { ...set, done: nextDone } : set));
+    const markedSets = item.sets.map((set, setIdx) => (setIdx === si ? { ...set, done: nextDone } : set));
+    const nextSets = nextDone ? fillZeroPendingWorkSets(markedSets, si, s.w) : markedSets;
     const hasDone = nextSets.some(isCompletedSet);
     let nextMeta = item.meta;
     if (nextDone && !nextMeta?.ts) {

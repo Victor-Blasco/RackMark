@@ -4,8 +4,9 @@ import { analyze, describeStatus, effectiveLoadKg, judge, latestBodyWeight, load
 import { buildSessionKeepCleanup, findDuplicateSessionGroups } from '../src/lib/dedupSessions';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
 import { DEFAULT_SETTINGS } from '../src/lib/seed';
+import type { LiveWorkout, LogDraft } from '../src/types';
 import { makePplSettings } from './helpers/makeState';
-import { manualSessionId } from '../src/store/exerciseCatalog';
+import { exerciseContext, manualSessionId } from '../src/store/exerciseCatalog';
 import { buildHomeViewModel } from '../src/store/homeSelectors';
 import { createLogWorkoutActions } from '../src/store/logActions';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
@@ -1082,5 +1083,146 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(bwSummary.totalReps).toBe(20);
     expect(bwSummary.prevVolumeDelta?.label).toContain('+4 reps');
     expect(bwSummary.exerciseItems?.[0].isPr).toBe(true);
+  });
+
+  it('applyTargetWeight y showApplyBtn respetan series de calentamiento (W), descendentes (D) y completadas', () => {
+    const settings = sanitizeSettings({
+      routines: { Push: [{ name: 'Press de banca', sets: 3, reps: 8 }] },
+      ai: {
+        date: todayIso(),
+        byExercise: { 'press de banca': { prescription: 'Sube a 85 kg en la próxima sesión' } },
+      },
+    });
+    const baseSets = [
+      { w: 40, r: 10, kind: 'W' as const, done: false },
+      { w: 80, r: 8, done: true },
+      { w: 80, r: 8, done: false },
+      { w: 60, r: 10, kind: 'D' as const, done: false },
+      { w: 80, r: 6, kind: 'F' as const, done: false },
+    ];
+    let live: LiveWorkout = {
+      date: todayIso(),
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Press de banca', done: false, note: '', sets: structuredClone(baseSets) }],
+    };
+    const state: State = {
+      tab: 'workout',
+      strength: [],
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings,
+      analysis: analyze([], settings),
+      sel: {},
+      perimeter: 'arms',
+      muscleSel: 'Pecho',
+      liveWorkout: live,
+    };
+
+    expect(exerciseContext(state, 'Push', live.exercises[0]).showApplyBtn).toBe(true);
+
+    const liveActions = createWorkoutSetActions(
+      () => live,
+      (next) => { if (next) live = next; },
+      (next) => { if (next) live = next; },
+      () => {},
+    );
+    liveActions.applyTargetWeight(0, 85);
+
+    expect(live.exercises[0].sets).toEqual([
+      { w: 40, r: 10, kind: 'W', done: false },
+      { w: 80, r: 8, done: true },
+      { w: 85, r: 8, done: false },
+      { w: 60, r: 10, kind: 'D', done: false },
+      { w: 85, r: 6, kind: 'F', done: false },
+    ]);
+    expect(exerciseContext(state, 'Push', live.exercises[0]).showApplyBtn).toBe(false);
+
+    let draft: LogDraft = {
+      date: todayIso(),
+      day: 'Push',
+      exercises: [{ name: 'Press de banca', done: false, note: '', sets: structuredClone(baseSets) }],
+    };
+    const logActions = createLogSetActions(
+      () => draft,
+      (next) => { if (next) draft = next; },
+      () => {},
+    );
+    logActions.applyTargetWeight(0, 85);
+
+    expect(draft.exercises[0].sets).toEqual([
+      { w: 40, r: 10, kind: 'W', done: false },
+      { w: 80, r: 8, done: true },
+      { w: 85, r: 8, done: true },
+      { w: 60, r: 10, kind: 'D', done: false },
+      { w: 85, r: 6, kind: 'F', done: true },
+    ]);
+  });
+
+  it('auto-rellena peso en series de trabajo pendientes a 0 kg sin tocar calentamiento, descendentes ni pesos existentes', () => {
+    let live: LiveWorkout = {
+      date: todayIso(),
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [
+        {
+          name: 'Press de banca',
+          done: false,
+          note: '',
+          sets: [
+            { w: 0, r: 12, kind: 'W', done: false },
+            { w: 0, r: 8, done: false },
+            { w: 0, r: 8, done: false },
+            { w: 50, r: 8, done: false },
+            { w: 0, r: 10, kind: 'D', done: false },
+            { w: 0, r: 6, kind: 'F', done: false },
+          ],
+        },
+      ],
+    };
+    const actions = createWorkoutSetActions(
+      () => live,
+      (next) => { if (next) live = next; },
+      (next) => { if (next) live = next; },
+      () => {},
+    );
+
+    // Calentamiento NO propaga peso a series de trabajo
+    actions.updateWeight(0, 0, '30', true);
+    expect(live.exercises[0].sets.map((s) => s.w)).toEqual([30, 0, 0, 50, 0, 0]);
+
+    // Tecleo intermedio (finalize=false) no propaga todavía
+    actions.updateWeight(0, 1, '60', false);
+    expect(live.exercises[0].sets[2].w).toBe(0);
+
+    // Confirmar peso en serie de trabajo (finalize=true) propaga solo a S/F pendientes en 0 kg
+    actions.updateWeight(0, 1, '60', true);
+    expect(live.exercises[0].sets.map((s) => s.w)).toEqual([30, 60, 60, 50, 0, 60]);
+
+    // Marcar serie con peso ajustado también propaga a las siguientes series de trabajo en 0 kg
+    live = {
+      ...live,
+      exercises: [
+        {
+          name: 'Sentadilla',
+          done: false,
+          note: '',
+          sets: [
+            { w: 0, r: 8, done: false },
+            { w: 0, r: 8, done: false },
+            { w: 0, r: 10, kind: 'D' as const, done: false },
+          ],
+        },
+      ],
+    };
+    actions.stepWeight(0, 0, 40);
+    expect(live.exercises[0].sets.map((s) => s.w)).toEqual([40, 0, 0]);
+    const toggled = applyToggleLiveSet(live, 0, 0, () => {});
+    expect(toggled.nextLive.exercises[0].sets.map((s) => s.w)).toEqual([40, 40, 0]);
   });
 });

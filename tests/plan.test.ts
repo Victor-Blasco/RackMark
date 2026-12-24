@@ -312,6 +312,8 @@ describe('onboarding wizard & athlete profile', () => {
   });
 
   it('calcula plantilla recomendada, fase inicial, ajuste calórico y factor de actividad', () => {
+    expect(recommendTemplate(2, 'intermediate')).toBe('fullBody');
+    expect(recommendTemplate(2, 'advanced')).toBe('fullBody');
     expect(recommendTemplate(3, 'beginner')).toBe('fullBody');
     expect(recommendTemplate(3, 'intermediate')).toBe('ppl');
     expect(recommendTemplate(4, 'beginner')).toBe('upperLower');
@@ -332,7 +334,25 @@ describe('onboarding wizard & athlete profile', () => {
     expect(daysActivityFactor(6)).toBe('1.75');
   });
 
-  it('gestiona borrador, validación por pasos, salto y cierre del wizard de onboarding', async () => {
+  it('gestiona borrador sin datos fantasma, validación opcional en paso 2 y cierre del wizard de 2 pasos', async () => {
+    const emptyProfileSettings = sanitizeSettings({ aiTone: 'simple' });
+    const emptyState: State = {
+      tab: 'home',
+      strength: [],
+      cardio: [],
+      measures: [],
+      wellbeing: [],
+      settings: emptyProfileSettings,
+      analysis: analyze([], emptyProfileSettings),
+      sel: {},
+      perimeter: 'waist',
+      muscleSel: 'Pecho',
+    };
+    const emptyDraft = createWizardDraft(emptyState);
+    expect(emptyDraft.sex).toBe('');
+    expect(emptyDraft.age).toBe('');
+    expect(emptyDraft.height).toBe('');
+
     const settings = sanitizeSettings({
       aiTone: 'simple',
       profile: { sex: 'mujer', age: 26, height: 164, goal: 'recomp', experience: 'beginner', daysPerWeek: 3 },
@@ -369,10 +389,11 @@ describe('onboarding wizard & athlete profile', () => {
     });
     expect(onboardedEmptyDraft.templateKey).toBe('none');
 
+    // Guardar sin rellenar datos físicos no inventa sex/age/height en profile
     let savedState: State = {
-      ...baseState,
+      ...emptyState,
       demoMode: true,
-      activeModal: { type: 'wizard', draft: { ...draft, step: 3, templateKey: 'none' } },
+      activeModal: { type: 'wizard', draft: { ...emptyDraft, step: 2, templateKey: 'none' } },
     };
     const wizardCtrl = createWizardActions({
       getState: () => savedState,
@@ -390,6 +411,9 @@ describe('onboarding wizard & athlete profile', () => {
     await wizardCtrl.submitStep();
     expect(savedState.settings.routines).toEqual({});
     expect(savedState.settings.onboardingCompleted).toBe(true);
+    expect(savedState.settings.profile.sex).toBeUndefined();
+    expect(savedState.settings.profile.age).toBeUndefined();
+    expect(savedState.settings.profile.height).toBeUndefined();
 
     expect(routineNames(DEFAULT_SETTINGS)).toEqual([]);
     let skippedState: State = {
@@ -413,9 +437,10 @@ describe('onboarding wizard & athlete profile', () => {
     expect(skippedState.activeModal).toBeNull();
     expect(skippedState.settings.onboardingCompleted).toBeUndefined();
 
-    // Avance paso 1 -> paso 2 sin error, validación en paso 2 y avance a paso 3
+    // Avance paso 1 -> paso 2 sin error, validación opcional en paso 2 y guardado
     let navState: State = {
       ...baseState,
+      demoMode: true,
       activeModal: { type: 'wizard', draft },
     };
     const navCtrl = createWizardActions({
@@ -445,10 +470,8 @@ describe('onboarding wizard & athlete profile', () => {
       navCtrl.updateDraft({ age: '26' });
     }
     await navCtrl.submitStep();
-    if (navState.activeModal?.type === 'wizard') {
-      expect(navState.activeModal.draft.step).toBe(3);
-      expect(navState.activeModal.draft.error).toBeUndefined();
-    }
+    expect(navState.activeModal).toBeNull();
+    expect(navState.settings.profile.age).toBe(26);
   });
 
   it('usa todayIso local, extractTargetWeight sin falsos deltas, telemetría en initLogDraft y fmtMMSS', () => {

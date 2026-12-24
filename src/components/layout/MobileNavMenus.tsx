@@ -20,6 +20,8 @@ interface MobileTrainQuickMenuProps {
   onGoLog: () => void;
   /** Abre el selector completo en `Entrenar`. */
   onOpenAll: () => void;
+  /** Abre el asistente inicial con plantillas recomendadas si aún no hay rutinas. */
+  onOpenWizard?: () => void;
   /** Cierra el menú rápido. */
   onClose: () => void;
 }
@@ -35,6 +37,7 @@ export function MobileTrainQuickMenu({
   onStartRoutine,
   onGoLog,
   onOpenAll,
+  onOpenWizard,
   onClose,
 }: MobileTrainQuickMenuProps) {
   const { popoverRef, popoverStyle } = useViewportPopover({
@@ -79,6 +82,23 @@ export function MobileTrainQuickMenu({
             <span class="block text-xs text-gray-300 tabular-nums">
               {suggestedItem.exerciseCount} ej. · {suggestedItem.totalSets} series · en vivo
             </span>
+          </span>
+          <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
+        </button>
+      )}
+      {!suggestedItem && onOpenWizard && (
+        <button
+          type="button"
+          role="menuitem"
+          class="flex w-full min-h-[48px] items-center justify-between gap-2.5 rounded-xl border border-electricBlue/30 bg-electricBlue/15 px-3 py-2 text-left transition-colors hover:bg-electricBlue/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          onClick={() => {
+            onClose();
+            onOpenWizard();
+          }}
+        >
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-extrabold text-white">Configurar mi plan</span>
+            <span class="block text-xs text-gray-300">Plantilla recomendada en 1 min</span>
           </span>
           <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
         </button>

@@ -1,10 +1,9 @@
 import { trackEvent } from '../lib/analytics';
 import { parseDecimal } from '../lib/seed';
-import type { Measure } from '../types';
+import type { Measure, Settings } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState } from './demoSafeStorage';
 import { applyRoutineTemplateToState } from './routineTemplate';
-import { hasSeenTour } from './tourSteps';
 import {
   createWizardDraft,
   daysActivityFactor,
@@ -57,7 +56,7 @@ export function createWizardActions(deps: WizardActionDeps) {
     back() {
       const w = getDraft();
       if (!w || w.step <= 1) return;
-      deps.openWizardModal({ ...w, step: (w.step - 1) as 1 | 2, anim: 'prev', error: undefined });
+      deps.openWizardModal({ ...w, step: 1, anim: 'prev', error: undefined });
     },
 
     updateDraft(patch: Partial<WizardDraft>) {
@@ -75,23 +74,20 @@ export function createWizardActions(deps: WizardActionDeps) {
         deps.openWizardModal({ ...w, step: 2, anim: 'next', error: undefined });
         return;
       }
-      if (w.step === 2) {
-        const age = parseDecimal(w.age);
-        const height = parseDecimal(w.height);
-        if (age == null || age < 12 || age > 110) {
-          deps.openWizardModal({ ...w, error: 'Introduce una edad válida (12–110 años).' });
-          return;
-        }
-        if (height == null || height < 100 || height > 250) {
-          deps.openWizardModal({ ...w, error: 'Introduce una altura válida (100–250 cm).' });
-          return;
-        }
-        const weight = w.weight.trim() ? parseDecimal(w.weight) : undefined;
-        if (weight !== undefined && (weight < 25 || weight > 300)) {
-          deps.openWizardModal({ ...w, error: 'Introduce un peso válido (25–300 kg).' });
-          return;
-        }
-        deps.openWizardModal({ ...w, step: 3, anim: 'next', error: undefined });
+
+      const age = w.age.trim() ? parseDecimal(w.age) : undefined;
+      if (w.age.trim() && (age == null || age < 12 || age > 110)) {
+        deps.openWizardModal({ ...w, error: 'Introduce una edad válida (12–110 años).' });
+        return;
+      }
+      const height = w.height.trim() ? parseDecimal(w.height) : undefined;
+      if (w.height.trim() && (height == null || height < 100 || height > 250)) {
+        deps.openWizardModal({ ...w, error: 'Introduce una altura válida (100–250 cm).' });
+        return;
+      }
+      const weightVal = w.weight.trim() ? parseDecimal(w.weight) : undefined;
+      if (w.weight.trim() && (weightVal == null || weightVal < 25 || weightVal > 300)) {
+        deps.openWizardModal({ ...w, error: 'Introduce un peso válido (25–300 kg).' });
         return;
       }
 
@@ -102,23 +98,24 @@ export function createWizardActions(deps: WizardActionDeps) {
         trackEvent('routine_created', { source: 'wizard' });
       }
 
+      const nextProfile: Settings['profile'] = {
+        goal: w.goal,
+        experience: w.experience,
+        daysPerWeek: w.daysPerWeek,
+        ...(w.sex === 'hombre' || w.sex === 'mujer' ? { sex: w.sex } : {}),
+        ...(age != null ? { age: Math.round(age) } : {}),
+        ...(height != null ? { height: Math.round(height) } : {}),
+      };
+
       const nextSettings = {
         ...state.settings,
-        profile: {
-          sex: w.sex,
-          age: Math.round(parseDecimal(w.age) || state.settings.profile.age || 25),
-          height: Math.round(parseDecimal(w.height) || state.settings.profile.height || 170),
-          goal: w.goal,
-          experience: w.experience,
-          daysPerWeek: w.daysPerWeek,
-        },
+        profile: nextProfile,
         aiTone: w.aiTone,
         onboardingCompleted: true,
         phases: resolveWizardPhases(state.settings.phases, wasOnboarded, state.strength.length > 0, goalPhaseName(w.goal), today),
       };
       state.calcDraft = { ...state.calcDraft, act: daysActivityFactor(w.daysPerWeek), goal: goalCalorieDelta(w.goal) };
 
-      const weightVal = parseDecimal(w.weight);
       const bfVal = parseDecimal(w.bf);
       const waistVal = parseDecimal(w.waist);
       if (weightVal != null || bfVal != null || waistVal != null) {
@@ -132,12 +129,9 @@ export function createWizardActions(deps: WizardActionDeps) {
       state.activeModal = null;
       await persistSettingsState(state, nextSettings);
       await deps.reload();
-      if (!wasOnboarded && !hasSeenTour()) {
-        state.activeModal = { type: 'tourPrompt' };
-      }
       deps.render();
       deps.queueSync();
-      deps.toast('Perfil y plan inicial configurados.');
+      deps.toast('Plan listo. Ya puedes empezar tu primera sesión.');
     },
   };
 }

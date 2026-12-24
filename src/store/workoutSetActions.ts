@@ -1,3 +1,4 @@
+import { isCountedSet } from '../lib/analysis';
 import type { LiveWorkout, SetKind } from '../types';
 import { isCompletedSet } from './draftSetHelpers';
 import type { ToastAction } from './types';
@@ -87,7 +88,7 @@ export function createWorkoutSetActions(
       const nextW = Math.max(0, targetW);
       commit(mapExercise(live, ei, (item) => ({
         ...item,
-        sets: item.sets.map((s) => (s.done ? s : { ...s, w: nextW })),
+        sets: item.sets.map((s) => (s.done || !isCountedSet(s) ? s : { ...s, w: nextW })),
       })));
     },
 

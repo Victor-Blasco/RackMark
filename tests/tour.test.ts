@@ -11,7 +11,6 @@ import {
   buildTourDemoLiveWorkout,
   hasSeenTour,
   TOUR_STEPS,
-  TOUR_STORAGE_KEY,
 } from '../src/store/tourSteps';
 import { createWizardActions } from '../src/store/wizardActions';
 import { createWizardDraft } from '../src/store/wizardSelectors';
@@ -53,7 +52,6 @@ describe('Tutorial guiado interactivo (tour)', () => {
     const state = makeTestState({
       tab: 'settings',
       liveWorkout: initialLive,
-      activeModal: { type: 'tourPrompt' },
     });
     const tabs: string[] = [];
     const toasts: string[] = [];
@@ -159,27 +157,32 @@ describe('Tutorial guiado interactivo (tour)', () => {
     expect(hasSeenTour()).toBe(true);
   });
 
-  it('marca el tutorial como visto al descartar el prompt inicial', () => {
-    const state = makeTestState({ activeModal: { type: 'tourPrompt' } });
+  it('al completar el tour iniciado desde home sin entreno activo navega a workout y al omitir vuelve a home', () => {
+    const state = makeTestState({ tab: 'home' });
     const tour = createTourActions({
       getState: () => state,
-      setTab: () => {},
+      setTab: (tab) => {
+        state.tab = tab;
+      },
       render: () => {},
       toast: () => {},
     });
 
-    tour.dismissPrompt();
-    expect(state.activeModal).toBeNull();
+    tour.start();
+    tour.skip();
+    expect(state.tab).toBe('home');
     expect(hasSeenTour()).toBe(true);
+
+    tour.start();
+    for (let i = 0; i < TOUR_STEPS.length; i += 1) tour.next();
+    expect(state.tour).toBeUndefined();
+    expect(state.tab).toBe('workout');
   });
 
-  it('abre tourPrompt al completar por primera vez el wizard y no lo repite si ya fue completado o visto', async () => {
+  it('cierra el wizard sin encadenar un segundo modal al completarlo', async () => {
     const settings = { ...structuredClone(DEFAULT_SETTINGS), onboardingCompleted: false };
     const state = makeTestState({ settings });
-    const setStep3Modal = () => {
-      state.activeModal = { type: 'wizard', draft: { ...createWizardDraft(state), step: 3 } };
-    };
-    setStep3Modal();
+    state.activeModal = { type: 'wizard', draft: { ...createWizardDraft(state), step: 2 } };
 
     const makeWizard = () =>
       createWizardActions({
@@ -204,16 +207,6 @@ describe('Tutorial guiado interactivo (tour)', () => {
 
     await makeWizard().submitStep();
     expect(state.settings.onboardingCompleted).toBe(true);
-    expect(state.activeModal).toEqual({ type: 'tourPrompt' });
-
-    setStep3Modal();
-    await makeWizard().submitStep();
-    expect(state.activeModal).toBeNull();
-
-    state.settings.onboardingCompleted = false;
-    setStep3Modal();
-    localStorage.setItem(TOUR_STORAGE_KEY, '1');
-    await makeWizard().submitStep();
     expect(state.activeModal).toBeNull();
   });
 

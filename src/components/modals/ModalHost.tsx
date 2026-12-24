@@ -13,7 +13,6 @@ import { NoteModal } from './NoteModal';
 import { RoutineExerciseModal } from './RoutineExerciseModal';
 import { RoutineModal } from './RoutineModal';
 import { SessionDetailModal } from './SessionDetailModal';
-import { TourPromptModal } from './TourPromptModal';
 import { VolumeMuscleModal } from './VolumeMuscleModal';
 import { WellbeingModal } from './WellbeingModal';
 import { WizardModal } from './WizardModal';
@@ -109,13 +108,6 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onInspectSession={store.openSessionDetail}
           onOpenWeekSessions={(weekStart) => store.analytics.openSessionsFromVolume(weekStart)}
           onClose={store.closeModal}
-        />
-      );
-    case 'tourPrompt':
-      return (
-        <TourPromptModal
-          onStartTour={store.tour.start}
-          onDismiss={store.tour.dismissPrompt}
         />
       );
     case 'workoutSummary':

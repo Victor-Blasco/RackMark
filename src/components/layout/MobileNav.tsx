@@ -32,6 +32,8 @@ interface MobileBottomNavProps {
   compact?: boolean;
   /** Inicia directamente una rutina o sesión libre desde el menú rápido de `Entrenar`. */
   onStartWorkout?: (day: string) => void;
+  /** Abre el asistente inicial cuando el usuario aún no tiene rutinas. */
+  onOpenWizard?: () => void;
   /** Callback al seleccionar una pestaña en la barra inferior. */
   onSelectTab: (tab: string) => void;
   /** Navega a una subpestaña concreta de `Planificación`. */
@@ -54,6 +56,7 @@ export function MobileBottomNav({
   targetRestSec,
   compact = false,
   onStartWorkout,
+  onOpenWizard,
   onSelectTab,
   onSelectPlanTab,
 }: MobileBottomNavProps) {
@@ -240,6 +243,7 @@ export function MobileBottomNav({
         onStartRoutine={(day) => onStartWorkout?.(day)}
         onGoLog={() => onSelectTab('log')}
         onOpenAll={() => onSelectTab('workout')}
+        onOpenWizard={onOpenWizard}
         onClose={() => setTrainMenuOpen(false)}
       />
 
