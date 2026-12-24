@@ -44,6 +44,9 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
         </button>
       ) : (
         <>
+          {!state.authReady && (
+            <div aria-hidden="true" class="skeleton-fill h-[34px] w-full rounded-xl" />
+          )}
           {state.authReady && (
             <button
               type="button"

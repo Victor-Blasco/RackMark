@@ -5,8 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChartCanvas } from '../src/components/common/ChartCanvas';
 import { Collapsible } from '../src/components/common/Collapsible';
 import { RangePicker } from '../src/components/common/RangePicker';
+import { StepperInput } from '../src/components/common/StepperInput';
+import { SwipeRevealRow } from '../src/components/common/SwipeRevealRow';
 import { ToastBanner } from '../src/components/common/ToastBanner';
 import { UserAvatar } from '../src/components/common/UserAvatar';
+import { ViewSkeleton } from '../src/components/common/ViewSkeleton';
 import { MobileChromeLayout } from '../src/components/layout/MobileChromeLayout';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
 import { SyncStatusBadge } from '../src/components/layout/SyncStatusBadge';
@@ -63,6 +66,7 @@ function makeTestStore(state: State, overrides: Partial<AppStoreValue> = {}): Ap
     saveNoteModal: noopAsync,
     saveSessionNote: noopAsync,
     closeWorkoutSummary: noop,
+    dismissToast: noop,
     dismissSwUpdate: noop,
     reloadSwUpdate: noop,
     openFixedNote: noop,
@@ -1501,5 +1505,135 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       expect(queryByRole('dialog')).toBeNull();
       expect(getByRole('button', { name: 'Seleccionar ejercicio para gráfica: Dominadas' })).not.toBeNull();
     });
+  });
+
+  it('SetRow muestra Quitar serie en SetTypePopover y botón Eliminar en SwipeRevealRow cuando canDelete es true', () => {
+    const onRemove = vi.fn();
+    const { getByRole } = render(
+      <SetRow
+        setIndex={1}
+        tagLabel="S2"
+        nextDropNum={1}
+        canDelete
+        set={{ w: 80, r: 8 }}
+        targetRestSec={90}
+        showDetails={false}
+        onStepWeight={() => {}}
+        onWeightChange={() => {}}
+        onStepReps={() => {}}
+        onRepsChange={() => {}}
+        onToggleDone={() => {}}
+        onRirChange={() => {}}
+        onRestChange={() => {}}
+        onSelectKind={() => {}}
+        onAddDrop={() => {}}
+        onRemoveDrop={onRemove}
+      />,
+    );
+
+    expect(getByRole('button', { name: 'Eliminar serie 2' })).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /Serie 2 \(S2\)/ }));
+    fireEvent.click(getByRole('menuitem', { name: /Quitar serie/ }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('SwipeRevealRow renderiza directo cuando está deshabilitado y permite alternar y ejecutar acciones', () => {
+    const onEdit = vi.fn();
+    const disabled = render(
+      <SwipeRevealRow
+        enabled={false}
+        panelLabel="Acciones de fila"
+        actions={[{ id: 'edit', label: 'Editar', ariaLabel: 'Editar fila', icon: 'edit', tone: 'accent', onAction: onEdit }]}
+      >
+        <span>Fila estática</span>
+      </SwipeRevealRow>,
+    );
+    expect(disabled.queryByRole('group', { name: 'Acciones de fila' })).toBeNull();
+    cleanup();
+
+    const { getByRole } = render(
+      <SwipeRevealRow
+        enabled
+        panelLabel="Acciones de fila"
+        actions={[{ id: 'edit', label: 'Editar', ariaLabel: 'Editar fila', icon: 'edit', tone: 'accent', onAction: onEdit }]}
+      >
+        {({ expanded, toggle }) => (
+          <button type="button" aria-expanded={expanded ? 'true' : 'false'} onClick={toggle}>
+            Abrir acciones
+          </button>
+        )}
+      </SwipeRevealRow>,
+    );
+
+    const toggleBtn = getByRole('button', { name: 'Abrir acciones' });
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(getByRole('button', { name: 'Editar fila' }));
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ViewSkeleton anuncia carga por role="status" y marca aria-busy en variantes analítica y lista', () => {
+    const analytics = render(<ViewSkeleton tab="volume" />);
+    expect(analytics.getByRole('status').textContent).toBe('Cargando vista…');
+    expect(analytics.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+    cleanup();
+
+    const list = render(<ViewSkeleton tab="plan" />);
+    expect(list.getByRole('status').textContent).toBe('Cargando vista…');
+    expect(list.container.querySelector('[aria-busy="true"]')).toBeTruthy();
+  });
+
+  it('ToastBanner permite cerrar manualmente un aviso mediante onDismiss', () => {
+    const onDismiss = vi.fn();
+    const { getByRole } = render(
+      <ToastBanner
+        toasts={[{ id: 7, message: 'Datos sincronizados.' }]}
+        onDismiss={onDismiss}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Cerrar aviso' }));
+    expect(onDismiss).toHaveBeenCalledWith(7);
+  });
+
+  it('StepperInput selecciona el texto al enfocar solo cuando el valor es 0', () => {
+    const zero = render(
+      <StepperInput
+        label="Peso"
+        value={0}
+        step="0.5"
+        inputMode="decimal"
+        inputAria="Peso cero"
+        delta={2.5}
+        decAria="Restar peso"
+        incAria="Sumar peso"
+      />,
+    );
+    const zeroInput = zero.getByLabelText('Peso cero') as HTMLInputElement;
+    const selectZero = vi.spyOn(zeroInput, 'select');
+    fireEvent.focus(zeroInput);
+    expect(selectZero).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const nonZero = render(
+      <StepperInput
+        label="Peso"
+        value={80}
+        step="0.5"
+        inputMode="decimal"
+        inputAria="Peso ochenta"
+        delta={2.5}
+        decAria="Restar peso"
+        incAria="Sumar peso"
+      />,
+    );
+    const nonZeroInput = nonZero.getByLabelText('Peso ochenta') as HTMLInputElement;
+    const selectNonZero = vi.spyOn(nonZeroInput, 'select');
+    fireEvent.focus(nonZeroInput);
+    expect(selectNonZero).not.toHaveBeenCalled();
   });
 });

@@ -20,6 +20,7 @@ export function makeTestStore(state: State, overrides: Partial<AppStoreValue> = 
     saveNoteModal: noopAsync,
     saveSessionNote: noopAsync,
     closeWorkoutSummary: noop,
+    dismissToast: noop,
     dismissSwUpdate: noop,
     reloadSwUpdate: noop,
     openFixedNote: noop,

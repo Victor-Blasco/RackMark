@@ -152,6 +152,11 @@ export function DataImportSection({
                 : ''}
             </p>
           )}
+          {nativeStatus?.grantedSources.length ? (
+            <p class="text-[11px] text-gray-400">
+              Sincronización automática activa: se actualiza una vez al día al abrir la app.
+            </p>
+          ) : null}
           {nativeStatus && !nativeStatus.healthConnectAvailable && (
             <p class="text-xs text-amber-300">
               {nativeStatus.healthConnectUpdateRequired

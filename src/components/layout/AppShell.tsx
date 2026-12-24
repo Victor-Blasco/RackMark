@@ -5,6 +5,7 @@ import type { State } from '../../ui/shared';
 import { HomeView } from '../../views/HomeView';
 import { LiveWorkoutView } from '../../views/LiveWorkoutView';
 import { SwUpdateBanner, ToastBanner } from '../common/ToastBanner';
+import { ViewSkeleton } from '../common/ViewSkeleton';
 import { MobileChromeLayout } from './MobileChromeLayout';
 import { RestTimerWatcher } from './RestTimerPill';
 import { Sidebar } from './Sidebar';
@@ -106,7 +107,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
             {(['calc', 'settings'].includes(state.tab) || (state.tab === 'home' && !state.strength.length && !state.cardio.length)) && (
               <h1 class="sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white">{activeTabTitle(state)}</h1>
             )}
-            <Suspense fallback={<div class="py-12 text-center text-xs text-gray-400">Cargando vista…</div>}>
+            <Suspense fallback={<ViewSkeleton tab={state.tab} />}>
               {renderActiveView(state)}
             </Suspense>
           </main>
@@ -127,9 +128,15 @@ export function AppShell({ onRestExpire }: AppShellProps) {
           />
         </Suspense>
       )}
-      <ToastBanner toasts={state.toasts} message={state.toast} action={state.toastAction} />
+      <ToastBanner
+        toasts={state.toasts}
+        message={state.toast}
+        action={state.toastAction}
+        onDismiss={store.dismissToast}
+      />
       <SwUpdateBanner
         visible={store.swUpdatePending}
+        hasActiveToasts={Boolean(state.toasts?.length || state.toast)}
         onDismiss={store.dismissSwUpdate}
         onReload={store.reloadSwUpdate}
       />

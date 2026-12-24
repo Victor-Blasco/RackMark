@@ -7,6 +7,8 @@ import { todayIso } from '../src/lib/seed';
 import { makePplSettings, makeTestState } from './helpers/makeState';
 
 const mockImportSamsungInWorker = vi.fn();
+const mockIsNativeAndroid = vi.fn(() => false);
+const mockNativeGetStatus = vi.fn();
 const mockNativeRequestPermissions = vi.fn();
 const mockNativeSync = vi.fn();
 const mockTrackEvent = vi.fn();
@@ -16,7 +18,9 @@ vi.mock('../src/lib/samsung', () => ({
 }));
 
 vi.mock('../src/lib/nativeBridge', () => ({
+  isNativeAndroid: () => mockIsNativeAndroid(),
   nativeHealthSync: {
+    getStatus: (...args: unknown[]) => mockNativeGetStatus(...args),
     requestPermissions: (...args: unknown[]) => mockNativeRequestPermissions(...args),
     sync: (...args: unknown[]) => mockNativeSync(...args),
   },
@@ -26,7 +30,13 @@ vi.mock('../src/lib/analytics', () => ({
   trackEvent: (...args: unknown[]) => mockTrackEvent(...args),
 }));
 
-import { createDataSyncActions, mergeExternalHealthPayload } from '../src/store/dataSyncActions';
+import {
+  AUTO_HEALTH_SYNC_STORAGE_KEY,
+  createDataSyncActions,
+  mergeExternalHealthPayload,
+  selectSourcesForAutoSync,
+  toLocalIsoDate,
+} from '../src/store/dataSyncActions';
 
 function stubLocalStorage(): void {
   const store = new Map<string, string>();
@@ -471,6 +481,146 @@ describe('createDataSyncActions', () => {
       deferred.resolve(true);
       await p1;
       expect(await getAll('measures')).toEqual([]);
+    });
+  });
+
+  describe('autoSyncNativeHealth (una vez al día al abrir la app)', () => {
+    beforeEach(() => {
+      mockIsNativeAndroid.mockReturnValue(true);
+      mockNativeGetStatus.mockReset();
+      localStorage.removeItem(AUTO_HEALTH_SYNC_STORAGE_KEY);
+    });
+
+    it('selectSourcesForAutoSync filtra por disponibilidad, permiso y fecha local de último sync/intento', () => {
+      const today = '2026-12-24';
+      const todayMs = new Date(2026, 11, 24, 9, 30).getTime();
+      const yesterdayMs = new Date(2026, 11, 23, 21, 0).getTime();
+      expect(toLocalIsoDate(todayMs)).toBe(today);
+
+      const sources = selectSourcesForAutoSync(
+        {
+          healthConnectAvailable: true,
+          healthConnectUpdateRequired: false,
+          samsungSdkAvailable: true,
+          grantedSources: ['health_connect', 'samsung_sdk'],
+          lastHealthSyncAt: yesterdayMs,
+          lastSamsungSyncAt: todayMs,
+        },
+        today,
+        {},
+      );
+      expect(sources).toEqual(['health_connect']);
+
+      expect(
+        selectSourcesForAutoSync(
+          {
+            healthConnectAvailable: true,
+            healthConnectUpdateRequired: false,
+            samsungSdkAvailable: false,
+            grantedSources: ['health_connect'],
+            lastHealthSyncAt: yesterdayMs,
+          },
+          today,
+          { health_connect: today },
+        ),
+      ).toEqual([]);
+
+      expect(
+        selectSourcesForAutoSync(
+          {
+            healthConnectAvailable: true,
+            healthConnectUpdateRequired: false,
+            samsungSdkAvailable: true,
+            grantedSources: [],
+          },
+          today,
+          {},
+        ),
+      ).toEqual([]);
+    });
+
+    it('no consulta ni sincroniza fuera de Android o en modo demo', async () => {
+      mockIsNativeAndroid.mockReturnValue(false);
+      const h = makeActionsHarness();
+      await h.actions.autoSyncNativeHealth();
+      expect(mockNativeGetStatus).not.toHaveBeenCalled();
+
+      mockIsNativeAndroid.mockReturnValue(true);
+      const demo = makeActionsHarness(makeTestState({ demoMode: true }));
+      await demo.actions.autoSyncNativeHealth();
+      expect(mockNativeGetStatus).not.toHaveBeenCalled();
+    });
+
+    it('sincroniza silenciosamente sin pedir permisos, avisa si hay cambios y respeta el límite diario', async () => {
+      const yesterdayMs = new Date(Date.now() - 86_400_000).getTime();
+      mockNativeGetStatus.mockResolvedValue({
+        healthConnectAvailable: true,
+        healthConnectUpdateRequired: false,
+        samsungSdkAvailable: false,
+        grantedSources: ['health_connect'],
+        lastHealthSyncAt: yesterdayMs,
+      });
+      mockNativeSync.mockResolvedValueOnce({
+        strength: [],
+        cardio: [{ id: 'auto-c1', ts: 1000, date: todayIso(), type: 1002, durMin: 30, distKm: 5, avgHr: 148, kcal: 300 }],
+        measures: [],
+        wellbeing: [{ date: todayIso(), steps: 9500 }],
+        syncMode: 'incremental',
+      });
+      const h = makeActionsHarness();
+
+      await h.actions.autoSyncNativeHealth();
+
+      expect(mockNativeRequestPermissions).not.toHaveBeenCalled();
+      expect(mockNativeSync).toHaveBeenCalledWith('health_connect', 30, false);
+      expect((await getAll<CardioRow>('cardio')).map((r) => r.id)).toEqual(['auto-c1']);
+      expect(h.reload).toHaveBeenCalledTimes(1);
+      expect(h.queueSync).toHaveBeenCalledTimes(1);
+      expect(h.toasts.at(-1)).toBe('Salud actualizada: 1 cardio, 1 bienestar.');
+
+      // Segunda llamada el mismo día: no vuelve a sincronizar
+      await h.actions.autoSyncNativeHealth();
+      expect(mockNativeSync).toHaveBeenCalledTimes(1);
+    });
+
+    it('no recarga ni muestra toast cuando el sync automático no trae cambios nuevos', async () => {
+      mockNativeGetStatus.mockResolvedValueOnce({
+        healthConnectAvailable: true,
+        healthConnectUpdateRequired: false,
+        samsungSdkAvailable: false,
+        grantedSources: ['health_connect'],
+      });
+      mockNativeSync.mockResolvedValueOnce({
+        strength: [],
+        cardio: [],
+        measures: [],
+        wellbeing: [],
+        syncMode: 'incremental',
+      });
+      const h = makeActionsHarness();
+
+      await h.actions.autoSyncNativeHealth();
+
+      expect(mockNativeSync).toHaveBeenCalledTimes(1);
+      expect(h.reload).not.toHaveBeenCalled();
+      expect(h.queueSync).not.toHaveBeenCalled();
+      expect(h.toasts).toEqual([]);
+    });
+
+    it('ignora errores de red o servicio en segundo plano sin mostrar toast de error', async () => {
+      mockNativeGetStatus.mockResolvedValueOnce({
+        healthConnectAvailable: true,
+        healthConnectUpdateRequired: false,
+        samsungSdkAvailable: false,
+        grantedSources: ['health_connect'],
+      });
+      mockNativeSync.mockRejectedValueOnce(new Error('Sin servicio'));
+      const h = makeActionsHarness();
+
+      await h.actions.autoSyncNativeHealth();
+
+      expect(h.reload).not.toHaveBeenCalled();
+      expect(h.toasts).toEqual([]);
     });
   });
 

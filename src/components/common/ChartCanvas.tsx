@@ -59,6 +59,9 @@ function syncChartInPlace(cur: Chart, normalized: ChartConfiguration): boolean {
   return true;
 }
 
+let chartsModuleLoaded = false;
+const CHART_SKEL_BARS = ['h-[35%]', 'h-[60%]', 'h-[48%]', 'h-[80%]', 'h-[65%]', 'h-[90%]'];
+
 /**
  * Encapsula el ciclo de vida de Chart.js con creación única, actualización suave y destrucción al desmontar.
  */
@@ -68,6 +71,7 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
   const typeRef = useRef<string | undefined>(undefined);
   const lastThemeRevRef = useRef(0);
   const [themeRev, setThemeRev] = useState(0);
+  const [ready, setReady] = useState(chartsModuleLoaded);
 
   useEffect(() => {
     if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
@@ -81,7 +85,9 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
     if (!el || el.getBoundingClientRect().width === 0) return;
     let cancelled = false;
     void import('../../ui/charts').then(({ Chart: ChartCtor, normalizeChartConfig }) => {
+      chartsModuleLoaded = true;
       if (cancelled) return;
+      setReady(true);
       const normalized = normalizeChartConfig(config);
       const cur = chartRef.current;
       const themeChanged = lastThemeRevRef.current !== themeRev;
@@ -113,5 +119,19 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
   const dsLabels = (config.data?.datasets ?? []).map((d) => d.label).filter(Boolean).join(', ');
   const resolvedLabel = ariaLabel ?? (dsLabels ? `Gráfica de ${dsLabels}` : 'Gráfica de evolución');
 
-  return <canvas ref={canvasRef} id={id} class={className} role="img" aria-label={resolvedLabel} />;
+  return (
+    <div class="relative h-full w-full">
+      <canvas ref={canvasRef} id={id} class={className} role="img" aria-label={resolvedLabel} />
+      {!ready && (
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 flex items-end justify-between gap-2 border-b border-white/10 px-4 pb-6 pt-4"
+        >
+          {CHART_SKEL_BARS.map((h, i) => (
+            <div key={i} class={`skeleton-fill flex-1 rounded-t-md ${h}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

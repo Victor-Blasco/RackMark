@@ -108,6 +108,9 @@ export function MobileHeader({
       </div>
       <div class="flex shrink-0 items-center gap-2">
         <SyncStatusBadge status={st} />
+        {!state.authReady && !state.user && (
+          <span aria-hidden="true" class="skeleton-fill h-11 w-[84px] rounded-xl" />
+        )}
         {state.authReady && !state.user && (
           <button
             type="button"

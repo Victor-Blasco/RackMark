@@ -4,6 +4,7 @@ import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { StepperInput } from '../common/StepperInput';
+import { SwipeRevealRow } from '../common/SwipeRevealRow';
 import { SetTypePopover } from './SetTypePopover';
 
 interface SetRowProps {
@@ -90,8 +91,20 @@ export function SetRow({
           : 'border-white/15 text-gray-300';
 
   return (
-    <div
-      class={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10 -mx-2 px-2 rounded-lg' : ''}`}
+    <SwipeRevealRow
+      enabled={canDelete && !open}
+      panelLabel={`Acciones de serie ${n}`}
+      actions={[
+        {
+          id: 'delete',
+          label: 'Eliminar',
+          ariaLabel: `Eliminar serie ${n}`,
+          icon: 'trash',
+          tone: 'danger',
+          onAction: onRemoveDrop,
+        },
+      ]}
+      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10 px-1' : ''}`}
     >
       {prevSet && prevSet.r > 0 && (
         <div class="mb-1 flex items-center justify-between px-0.5 text-[11px] text-gray-400 tabular-nums">
@@ -227,6 +240,6 @@ export function SetRow({
           </label>
         </div>
       </Collapsible>
-    </div>
+    </SwipeRevealRow>
   );
 }

@@ -102,6 +102,17 @@ export function SetTypePopover({
             </span>
             <span class="font-extrabold text-electricBlue">+D</span>
           </button>
+          {onRemoveDrop && (
+            <div class="border-t border-white/10 pt-0.5">
+              <button type="button" role="menuitem" class={OPT_CLS} onClick={onRemoveDrop}>
+                <span>
+                  <b class="block text-rose-300">Quitar serie</b>
+                  <span class="block text-[11px] text-gray-400">Elimina esta serie</span>
+                </span>
+                <span class="font-extrabold text-rose-300">×</span>
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

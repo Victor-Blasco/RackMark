@@ -1,4 +1,5 @@
 import type { ToastAction, ToastItem } from '../../store/types';
+import { Icon } from './Icon';
 
 interface ToastBannerProps {
   /** Lista de notificaciones activas apiladas. */
@@ -7,12 +8,14 @@ interface ToastBannerProps {
   message?: string;
   /** Botón de acción opcional (p. ej. `Deshacer`). */
   action?: ToastAction;
+  /** Descarta manualmente el toast indicado. */
+  onDismiss?: (id: number) => void;
 }
 
 /**
  * Aviso flotante no intrusivo en la esquina inferior para confirmaciones y alertas apilables.
  */
-export function ToastBanner({ toasts, message, action }: ToastBannerProps) {
+export function ToastBanner({ toasts, message, action, onDismiss }: ToastBannerProps) {
   const items: ToastItem[] = toasts?.length
     ? toasts
     : message
@@ -29,7 +32,7 @@ export function ToastBanner({ toasts, message, action }: ToastBannerProps) {
       {items.map((item) => (
         <div
           key={item.id}
-          class="toast-in pointer-events-auto flex items-center justify-between gap-3 rounded-xl border border-electricBlue/40 bg-gray-900 p-3 text-sm text-gray-100 shadow-xl"
+          class="toast-in pointer-events-auto flex items-center justify-between gap-2 rounded-xl border border-electricBlue/40 bg-gray-900 p-3 text-sm text-gray-100 shadow-xl"
         >
           <span class="min-w-0 flex-1">{item.message}</span>
           {item.action && (
@@ -41,6 +44,16 @@ export function ToastBanner({ toasts, message, action }: ToastBannerProps) {
               {item.action.label}
             </button>
           )}
+          {onDismiss && (
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              class="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => onDismiss(item.id)}
+            >
+              <Icon name="close" className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -50,6 +63,8 @@ export function ToastBanner({ toasts, message, action }: ToastBannerProps) {
 interface SwUpdateBannerProps {
   /** Indica si hay una nueva versión del Service Worker lista para activar. */
   visible: boolean;
+  /** Desplaza el banner hacia arriba cuando hay toasts visibles para evitar solapamiento. */
+  hasActiveToasts?: boolean;
   /** Cierra el aviso hasta la próxima recarga. */
   onDismiss: () => void;
   /** Recarga la aplicación aplicando el nuevo Service Worker. */
@@ -59,13 +74,13 @@ interface SwUpdateBannerProps {
 /**
  * Banner flotante que informa cuando hay una actualización PWA disponible.
  */
-export function SwUpdateBanner({ visible, onDismiss, onReload }: SwUpdateBannerProps) {
+export function SwUpdateBanner({ visible, hasActiveToasts = false, onDismiss, onReload }: SwUpdateBannerProps) {
   if (!visible) return null;
   return (
     <div
       role="status"
       aria-live="polite"
-      class="toast-in fixed inset-x-3 bottom-20 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/50 bg-floatDark p-3 text-sm text-gray-100 shadow-2xl lg:bottom-6 lg:left-64"
+      class={`toast-in fixed inset-x-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/50 bg-floatDark p-3 text-sm text-gray-100 shadow-2xl lg:left-64 ${hasActiveToasts ? 'bottom-36 lg:bottom-24' : 'bottom-20 lg:bottom-6'}`}
     >
       <span class="font-medium text-gray-200">Nueva versión disponible.</span>
       <div class="flex shrink-0 items-center gap-1.5">

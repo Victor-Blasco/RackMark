@@ -70,7 +70,7 @@ export function WizardModal({
       id="wizard-modal"
       labelledBy="wizardTitle"
       dialogRef={dialogRef}
-      wrapperClass="p-3 sm:p-4"
+      wrapperClass="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
       backdropClass={backdropAnim}
       closeOnBackdrop={true}
       panelClass={`max-w-xl border-white/10 flex flex-col overflow-hidden max-h-[90dvh] ${modalAnim}`}

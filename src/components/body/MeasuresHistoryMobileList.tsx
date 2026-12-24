@@ -4,6 +4,7 @@ import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type Measure } from '../../types';
 import { fmtDate, r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
+import { SwipeRevealRow } from '../common/SwipeRevealRow';
 
 interface MeasuresHistoryMobileListProps {
   /** Mediciones del rango ya ordenadas cronológicamente de más reciente a más antigua. */
@@ -48,33 +49,50 @@ export function MeasuresHistoryMobileList({
         const isOpen = Boolean(openDates[m.date]);
         const isActive = m.date === activeDate;
         const panelId = `perim-row-${m.date}`;
+        const dateLabel = fmtDate(m.date);
 
         return (
-          <div key={m.date} class={`py-3 space-y-2.5 ${isActive ? 'border-l-2 border-electricBlue pl-2.5' : ''}`}>
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-semibold text-white tabular-nums">{fmtDate(m.date)}</span>
-                {m.note && <p class="text-xs text-amberGold break-words">{m.note}</p>}
-              </div>
-              <div class="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  class="icon-btn text-blue-300 hover:bg-electricBlue/15"
-                  aria-label={`Editar medición del ${fmtDate(m.date)}`}
-                  onClick={() => onEditMeasure(m.date)}
-                >
-                  <Icon name="edit" className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  class="icon-btn text-coralRed hover:bg-coralRed/10"
-                  aria-label={`Borrar medición del ${fmtDate(m.date)}`}
-                  onClick={() => onDeleteMeasure(m.date)}
-                >
-                  <Icon name="close" className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
+          <SwipeRevealRow
+            key={m.date}
+            enabled
+            panelLabel={`Acciones de medición del ${dateLabel}`}
+            actions={[
+              {
+                id: 'edit',
+                label: 'Editar',
+                ariaLabel: `Editar medición del ${dateLabel}`,
+                icon: 'edit',
+                tone: 'accent',
+                onAction: () => onEditMeasure(m.date),
+              },
+              {
+                id: 'delete',
+                label: 'Borrar',
+                ariaLabel: `Borrar medición del ${dateLabel}`,
+                icon: 'trash',
+                tone: 'danger',
+                onAction: () => onDeleteMeasure(m.date),
+              },
+            ]}
+            contentClass={`py-3 space-y-2.5 ${isActive ? 'border-l-2 border-electricBlue pl-2.5' : ''}`}
+          >
+            {({ expanded, toggle }) => (
+              <>
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="font-semibold text-white tabular-nums">{dateLabel}</span>
+                    {m.note && <p class="text-xs text-amberGold break-words">{m.note}</p>}
+                  </div>
+                  <button
+                    type="button"
+                    class="icon-btn shrink-0 text-gray-300 hover:bg-white/5"
+                    aria-label={`Acciones de medición del ${dateLabel}`}
+                    aria-expanded={expanded ? 'true' : 'false'}
+                    onClick={toggle}
+                  >
+                    <Icon name="dotsVertical" className="h-4 w-4" />
+                  </button>
+                </div>
 
             {basics.length > 0 && (
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-2">
@@ -132,7 +150,9 @@ export function MeasuresHistoryMobileList({
                 </Collapsible>
               </div>
             )}
-          </div>
+              </>
+            )}
+          </SwipeRevealRow>
         );
       })}
     </div>

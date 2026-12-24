@@ -559,6 +559,7 @@ function RootShell() {
     saveNoteModal,
     saveSessionNote,
     closeWorkoutSummary,
+    dismissToast,
     dismissSwUpdate: () => {
       swUpdatePending = false;
       renderChrome();
@@ -631,6 +632,21 @@ function scheduleAuthInit(): void {
   }
 }
 
+function scheduleAutoHealthSync(): void {
+  if (!isNativeAndroid() || S.demoMode) return;
+  const start = () => {
+    if (!S.demoMode) void dataSyncActions.autoSyncNativeHealth();
+  };
+  const win = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+  };
+  if (typeof win.requestIdleCallback === 'function') {
+    win.requestIdleCallback(start, { timeout: 3000 });
+  } else {
+    setTimeout(start, 1500);
+  }
+}
+
 if (isDemoUrl()) {
   void activateDemoMode();
 } else {
@@ -650,6 +666,7 @@ if (isDemoUrl()) {
         }
       });
       scheduleAuthInit();
+      scheduleAutoHealthSync();
       trackAppOpen({ demo: false, loggedIn: Boolean(loadSyncMeta().uid) });
     })
     .catch((e) => {

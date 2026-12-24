@@ -40,6 +40,8 @@ export interface AppStoreValue {
   saveSessionNote: (sessionId: string, note: string) => Promise<void>;
   /** Cierra el modal de resumen tras completar un entrenamiento. */
   closeWorkoutSummary: () => void;
+  /** Cierra manualmente una notificación toast concreta. */
+  dismissToast: (id: number) => void;
   /** Oculta temporalmente el banner de nueva versión PWA. */
   dismissSwUpdate: () => void;
   /** Aplica la actualización pendiente del Service Worker. */
@@ -83,6 +85,7 @@ const DEFAULT_STORE: AppStoreValue = {
   saveNoteModal: noopAsync,
   saveSessionNote: noopAsync,
   closeWorkoutSummary: noop,
+  dismissToast: noop,
   dismissSwUpdate: noop,
   reloadSwUpdate: noop,
   openFixedNote: noop,

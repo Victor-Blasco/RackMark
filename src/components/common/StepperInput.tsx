@@ -92,8 +92,9 @@ export function StepperInput(props: StepperInputProps) {
           enterKeyHint={props.enterKeyHint ?? 'done'}
           value={draft ?? props.value}
           aria-label={props.inputAria}
-          onFocus={() => {
+          onFocus={(e) => {
             focusedRef.current = true;
+            if (e.currentTarget.value === '0') e.currentTarget.select();
           }}
           onInput={(e) => {
             const raw = e.currentTarget.value;

@@ -12,7 +12,13 @@ import {
 import { buildSessionKeepCleanup, type DuplicateSessionItem } from '../lib/dedupSessions';
 import { exportStrengthCsv } from '../lib/exportCsv';
 import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
-import { nativeHealthSync, type NativeHealthPayload, type NativeHealthSource } from '../lib/nativeBridge';
+import {
+  isNativeAndroid,
+  nativeHealthSync,
+  type NativeHealthPayload,
+  type NativeHealthSource,
+  type NativeHealthStatus,
+} from '../lib/nativeBridge';
 import { importSamsungInWorker } from '../lib/samsung';
 import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
@@ -22,6 +28,61 @@ import { persistRecords, persistSettingsState, removeRecords } from './demoSafeS
 import { humanizeError } from './types';
 
 const MAX_SINGLE_FILE_BYTES = 50 * 1024 * 1024;
+export const AUTO_HEALTH_SYNC_STORAGE_KEY = 'rackmark_health_auto_sync_day';
+
+/** Convierte un timestamp en milisegundos a fecha local `YYYY-MM-DD`. */
+export function toLocalIsoDate(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Selecciona qué fuentes nativas de salud deben sincronizarse automáticamente hoy:
+ * solo las disponibles con permiso concedido que no se hayan sincronizado ni intentado hoy.
+ */
+export function selectSourcesForAutoSync(
+  status: NativeHealthStatus,
+  today: string,
+  attemptedBySource: Partial<Record<NativeHealthSource, string>>,
+): NativeHealthSource[] {
+  const sources: NativeHealthSource[] = [];
+  if (
+    status.healthConnectAvailable &&
+    status.grantedSources.includes('health_connect') &&
+    attemptedBySource.health_connect !== today &&
+    (status.lastHealthSyncAt == null || toLocalIsoDate(status.lastHealthSyncAt) !== today)
+  ) {
+    sources.push('health_connect');
+  }
+  if (
+    status.samsungSdkAvailable &&
+    status.grantedSources.includes('samsung_sdk') &&
+    attemptedBySource.samsung_sdk !== today &&
+    (status.lastSamsungSyncAt == null || toLocalIsoDate(status.lastSamsungSyncAt) !== today)
+  ) {
+    sources.push('samsung_sdk');
+  }
+  return sources;
+}
+
+function readAutoSyncAttempts(): Partial<Record<NativeHealthSource, string>> {
+  try {
+    const raw = localStorage.getItem(AUTO_HEALTH_SYNC_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<Record<NativeHealthSource, string>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeAutoSyncAttempts(map: Partial<Record<NativeHealthSource, string>>): void {
+  try {
+    localStorage.setItem(AUTO_HEALTH_SYNC_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Almacenamiento no disponible o lleno
+  }
+}
 
 function mergeMeasuresByDate(existing: Measure[], incoming: Measure[]): Measure[] {
   if (!incoming.length) return [];
@@ -268,6 +329,63 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
         );
       } catch (e) {
         deps.toast(`No se pudo sincronizar salud: ${humanizeError(e)}`);
+      } finally {
+        syncInFlight = false;
+      }
+    },
+
+    async autoSyncNativeHealth() {
+      if (!isNativeAndroid() || state().demoMode || syncInFlight) return;
+      let status: NativeHealthStatus;
+      try {
+        status = await nativeHealthSync.getStatus();
+      } catch {
+        return;
+      }
+      const today = todayIso();
+      const attempted = readAutoSyncAttempts();
+      const sources = selectSourcesForAutoSync(status, today, attempted);
+      if (!sources.length) return;
+
+      syncInFlight = true;
+      const S = state();
+      let addedStrength = 0;
+      let cardioCount = 0;
+      let deletedCardioCount = 0;
+      let wellbeingCount = 0;
+      let measuresCount = 0;
+      const syncedSources: NativeHealthSource[] = [];
+      try {
+        for (const source of sources) {
+          attempted[source] = today;
+          writeAutoSyncAttempts(attempted);
+          try {
+            const payload = await nativeHealthSync.sync(source, 30, false);
+            const stats = await mergeExternalHealthPayload(S, payload);
+            addedStrength += stats.addedStrength;
+            cardioCount += stats.cardioCount;
+            deletedCardioCount += stats.deletedCardioCount;
+            wellbeingCount += stats.wellbeingCount;
+            measuresCount += stats.measuresCount;
+            syncedSources.push(source);
+          } catch {
+            // Fallo silencioso en segundo plano al abrir la app
+          }
+        }
+        const totalChanged = addedStrength + cardioCount + deletedCardioCount + wellbeingCount + measuresCount;
+        if (totalChanged > 0) {
+          await deps.reload();
+          deps.render();
+          deps.queueSync();
+          trackEvent('health_sync', { source: syncedSources.join(','), auto: true });
+          const parts: string[] = [];
+          if (cardioCount > 0) parts.push(`${cardioCount} cardio`);
+          if (wellbeingCount > 0) parts.push(`${wellbeingCount} bienestar`);
+          if (measuresCount > 0) parts.push(`${measuresCount} medidas`);
+          if (addedStrength > 0) parts.push(`${addedStrength} fuerza`);
+          if (deletedCardioCount > 0) parts.push(`${deletedCardioCount} borrados`);
+          deps.toast(`Salud actualizada: ${parts.join(', ')}.`);
+        }
       } finally {
         syncInFlight = false;
       }

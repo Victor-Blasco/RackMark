@@ -2,6 +2,7 @@ import type { Session } from '../../lib/analysis';
 import type { DayName } from '../../types';
 import { fmtDate, routineColor, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { SwipeRevealRow } from '../common/SwipeRevealRow';
 
 interface LogRecentSessionsProps {
   /** Estado global con colores de rutina. */
@@ -40,49 +41,86 @@ export function LogRecentSessions({
           const exSummary = s.exercises.join(', ');
           const day = (s.day ?? 'Libre') as DayName | 'Libre';
           const tonnageLabel = `${Math.round(s.tonnageKg ?? 0).toLocaleString('es-ES')} kg`;
+          const dateLabel = fmtDate(s.date);
           return (
-            <div key={s.id} class="flex items-center justify-between gap-3 py-2.5 xl:border-t xl:border-white/10 text-sm">
-              {onInspectSession ? (
-                <button
-                  type="button"
-                  class="min-w-0 flex-1 min-h-[44px] rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                  aria-label={`Ver detalle de ${s.day ?? 'Otro'} del ${fmtDate(s.date)}`}
-                  onClick={() => onInspectSession(s.id)}
-                >
-                  <span class="flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
-                    <span class="inline-flex items-center gap-1.5 font-bold text-white">
-                      <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
-                      <span>{s.day ?? 'Otro'}</span>
-                    </span>
-                    <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
-                  </span>
-                  <span class="block text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</span>
-                </button>
-              ) : (
-                <div class="min-w-0 flex-1">
-                  <div class="flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="tabular-nums font-semibold text-white">{fmtDate(s.date)}</span>
-                    <span class="inline-flex items-center gap-1.5 font-bold text-white">
-                      <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
-                      <span>{s.day ?? 'Otro'}</span>
-                    </span>
-                    <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
+            <SwipeRevealRow
+              key={s.id}
+              enabled
+              mobileOnlyXl
+              panelLabel={`Acciones de sesión del ${dateLabel}`}
+              actions={[
+                {
+                  id: 'edit',
+                  label: 'Editar',
+                  ariaLabel: `Editar sesión del ${dateLabel}`,
+                  icon: 'edit',
+                  tone: 'accent',
+                  onAction: () => onEditSession(s.id, s.date, day),
+                },
+                {
+                  id: 'delete',
+                  label: 'Borrar',
+                  ariaLabel: `Borrar sesión del ${dateLabel}`,
+                  icon: 'trash',
+                  tone: 'danger',
+                  onAction: () => onDeleteSession(s.id, s.date),
+                },
+              ]}
+              contentClass="flex items-center justify-between gap-3 py-2.5 xl:border-t xl:border-white/10 text-sm"
+            >
+              {({ expanded, toggle }) => (
+                <>
+                  {onInspectSession ? (
+                    <button
+                      type="button"
+                      class="min-w-0 flex-1 min-h-[44px] rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                      aria-label={`Ver detalle de ${s.day ?? 'Otro'} del ${dateLabel}`}
+                      onClick={() => onInspectSession(s.id)}
+                    >
+                      <span class="flex flex-wrap items-baseline gap-x-1.5">
+                        <span class="tabular-nums font-semibold text-white">{dateLabel}</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                          <span>{s.day ?? 'Otro'}</span>
+                        </span>
+                        <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
+                      </span>
+                      <span class="block text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</span>
+                    </button>
+                  ) : (
+                    <div class="min-w-0 flex-1">
+                      <div class="flex flex-wrap items-baseline gap-x-1.5">
+                        <span class="tabular-nums font-semibold text-white">{dateLabel}</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                          <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
+                          <span>{s.day ?? 'Otro'}</span>
+                        </span>
+                        <span class="text-xs text-gray-400 tabular-nums">· {s.exercises.length} ej. · {s.sets} series · {tonnageLabel}</span>
+                      </div>
+                      <div class="text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    class="icon-btn shrink-0 text-gray-300 hover:bg-white/5 xl:hidden"
+                    aria-label={`Acciones de sesión del ${dateLabel}`}
+                    aria-expanded={expanded ? 'true' : 'false'}
+                    onClick={toggle}
+                  >
+                    <Icon name="dotsVertical" className="h-4 w-4" />
+                  </button>
+                  <div class="hidden shrink-0 items-center gap-1.5 xl:flex">
+                    <button type="button" class="btn min-h-[44px] px-3 py-2 text-xs" onClick={() => onEditSession(s.id, s.date, day)}>
+                      <Icon name="edit" className="h-3.5 w-3.5" />
+                      <span>Cargar / Editar</span>
+                    </button>
+                    <button type="button" class="btn btn-danger min-h-[44px] min-w-[44px] px-2.5 py-2 text-xs" aria-label={`Borrar sesión del ${dateLabel}`} title="Borrar sesión" onClick={() => onDeleteSession(s.id, s.date)}>
+                      <Icon name="trash" className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <div class="text-xs text-gray-400 truncate" title={exSummary}>{exSummary}</div>
-                </div>
+                </>
               )}
-              <div class="flex shrink-0 items-center gap-1.5">
-                <button type="button" class="btn min-h-[44px] px-3 py-2 text-xs" onClick={() => onEditSession(s.id, s.date, day)}>
-                  <Icon name="edit" className="h-3.5 w-3.5" />
-                  <span class="hidden sm:inline">Cargar / Editar</span>
-                  <span class="sm:hidden">Editar</span>
-                </button>
-                <button type="button" class="btn btn-danger min-h-[44px] min-w-[44px] px-2.5 py-2 text-xs" aria-label={`Borrar sesión del ${fmtDate(s.date)}`} title="Borrar sesión" onClick={() => onDeleteSession(s.id, s.date)}>
-                  <Icon name="trash" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
+            </SwipeRevealRow>
           );
         })}
       </div>

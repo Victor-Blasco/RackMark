@@ -377,7 +377,19 @@ export function ExerciseHistoryDrawer({
           })}
         </div>
 
-        <div class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 sheet-safe-pb space-y-4">
+        <div
+          class="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 sheet-safe-pb space-y-4"
+          onPointerDown={(e) => {
+            const el = e.currentTarget;
+            if (el.scrollTop <= 0 && el.scrollHeight <= el.clientHeight + 1) {
+              dragHandlers.onPointerDown(e);
+            }
+          }}
+          onPointerMove={dragHandlers.onPointerMove}
+          onPointerUp={dragHandlers.onPointerUp}
+          onPointerCancel={dragHandlers.onPointerCancel}
+          onLostPointerCapture={dragHandlers.onLostPointerCapture}
+        >
           {tab === 'resumen' && (
             <div id="ex-sheet-panel-resumen" role="tabpanel" aria-labelledby="ex-sheet-tab-resumen" class="space-y-4">
               {!hist || sessions.length === 0 ? (
@@ -505,7 +517,7 @@ export function ExerciseHistoryDrawer({
         </div>
 
         {actionLabel && onAction && (
-          <div class="border-t border-white/10 p-4 sm:px-5">
+          <div class="border-t border-white/10 p-4 sm:px-5 sheet-safe-pb">
             <button type="button" class="btn-primary min-h-[44px] w-full" onClick={onAction}>
               {actionLabel}
             </button>
