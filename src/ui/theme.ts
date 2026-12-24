@@ -1,7 +1,7 @@
 import { syncNativeSystemBars } from '../lib/nativeBridge';
 import type { ThemeMode } from '../types';
 
-import { CHART_COLORS, THEME_SURFACE_COLORS } from './palette';
+import { CHART_COLORS, PERIMETER_PALETTE, PERIMETER_PALETTE_LIGHT, THEME_SURFACE_COLORS } from './palette';
 
 export const THEME_STORAGE_KEY = 'gymapp_theme';
 
@@ -11,6 +11,22 @@ export function chartAccentColor(): string {
     return CHART_COLORS.accentLight;
   }
   return CHART_COLORS.accentDark;
+}
+
+/** Color ámbar para series secundarias (p. ej. % grasa) adaptado al tema efectivo. */
+export function chartAmberColor(): string {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light') {
+    return CHART_COLORS.amberLight;
+  }
+  return CHART_COLORS.amber;
+}
+
+/** Paleta de perímetros adaptada al contraste del tema efectivo. */
+export function chartPerimeterPalette(): readonly string[] {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light') {
+    return PERIMETER_PALETTE_LIGHT;
+  }
+  return PERIMETER_PALETTE;
 }
 
 /** Color atenuado del acento principal para series en segundo plano cuando el foco está en la tendencia. */

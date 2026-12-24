@@ -1,8 +1,8 @@
 import type { ChartConfiguration } from 'chart.js';
 import { MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
 import { inRange, linearTrendSeries, movingAverage7dFor, resolveRange, short, type State } from '../ui/shared';
-import { CHART_COLORS, PERIMETER_PALETTE } from '../ui/palette';
-import { chartAccentColor, chartAccentMutedColor, chartNeutralMutedColor } from '../ui/theme';
+import { CHART_COLORS } from '../ui/palette';
+import { chartAccentColor, chartAccentMutedColor, chartAmberColor, chartNeutralMutedColor, chartPerimeterPalette } from '../ui/theme';
 
 export const PERIM: Record<string, { label: string; keys: NumericMeasureKey[] }> = {
   arms: { label: 'Brazos', keys: ['armL', 'armR'] },
@@ -19,7 +19,6 @@ export const PERIM_GROUPS: { title: string; keys: NumericMeasureKey[] }[] = [
 
 export const PERIM_ALL_KEYS: NumericMeasureKey[] = PERIM_GROUPS.flatMap((g) => g.keys);
 const MEASURE_LABEL = new Map<NumericMeasureKey, string>(MEASURE_FIELDS.map((f) => [f.key, f.label]));
-const PAL = PERIMETER_PALETTE;
 
 /** Construye la configuración de Composición Corporal separando Peso y Masa muscular. */
 export function buildCompChartConfig(
@@ -115,7 +114,8 @@ export function buildCompChartConfig(
 
   if (showBf) {
     const bfAxis: 'y' | 'y1' = hasWeight || hasMuscle ? 'y1' : 'y';
-    const color = trendActive ? 'rgba(245, 158, 11, 0.22)' : CHART_COLORS.amber;
+    const bfBase = chartAmberColor();
+    const color = trendActive ? 'rgba(245, 158, 11, 0.22)' : bfBase;
     datasets.push({
       label: '% Grasa',
       data: comp.map((m) => m.bf ?? null),
@@ -127,7 +127,7 @@ export function buildCompChartConfig(
       tension: 0.25,
       spanGaps: true,
     });
-    if (bfTrend) trendDatasets.push(makeTrendDataset('Tendencia % grasa', bfTrend, CHART_COLORS.amber, bfAxis));
+    if (bfTrend) trendDatasets.push(makeTrendDataset('Tendencia % grasa', bfTrend, bfBase, bfAxis));
   }
   datasets.push(...trendDatasets);
 
@@ -160,12 +160,13 @@ export function buildPerimChartConfig(
   if (!perimRows.length) return null;
   const activeKeys = pk.keys.filter((k) => perimRows.some((m) => m[k] != null));
   const accent = chartAccentColor();
+  const palette = chartPerimeterPalette();
   return {
     type: 'line',
     data: {
       labels: perimRows.map((m) => short(m.date)),
       datasets: activeKeys.map((k, i) => {
-        const color = i === 0 ? accent : PAL[i % PAL.length];
+        const color = i === 0 ? accent : palette[i % palette.length];
         return {
           label: MEASURE_LABEL.get(k) ?? k,
           data: perimRows.map((m) => m[k] ?? null),

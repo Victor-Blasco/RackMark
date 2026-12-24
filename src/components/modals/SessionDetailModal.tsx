@@ -175,7 +175,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
                     </span>
                   </div>
                 </div>
-                {ex.note && <p class="text-[11px] text-emerald-300/90 truncate">Nota: {ex.note}</p>}
+                {ex.note && <p class="text-[11px] text-emerald-300 truncate">Nota: {ex.note}</p>}
               </div>
             ))}
           </div>

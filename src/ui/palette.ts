@@ -7,9 +7,12 @@ export const CHART_COLORS = {
   emerald: '#10B981',
   green: '#22C55E',
   amber: '#F59E0B',
+  amberLight: '#B45309',
   purple: '#A855F7',
   violet: '#A78BFA',
+  violetLight: '#6D28D9',
   sky: '#38BDF8',
+  skyLight: '#0369A1',
   cyan: '#06B6D4',
   blue: '#3B82F6',
   slate: '#64748B',
@@ -29,6 +32,15 @@ export const PERIMETER_PALETTE: readonly string[] = [
   CHART_COLORS.violet,
   CHART_COLORS.sky,
   CHART_COLORS.mineral,
+];
+
+export const PERIMETER_PALETTE_LIGHT: readonly string[] = [
+  CHART_COLORS.accentLight,
+  '#15803D',
+  CHART_COLORS.amberLight,
+  CHART_COLORS.violetLight,
+  CHART_COLORS.skyLight,
+  CHART_COLORS.mineralLight,
 ];
 
 export const PHASE_COLORS = {

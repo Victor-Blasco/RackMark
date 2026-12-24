@@ -60,7 +60,7 @@ export function MonthCalendarGrid({
       )}
 
       <div class="grid grid-cols-7 border-b border-white/10 pb-2 text-center text-[11px] font-bold text-gray-400">
-        {WEEKDAYS.map((d, i) => <span key={d} class={i === 6 ? 'text-blue-300/80' : ''}>{d}</span>)}
+        {WEEKDAYS.map((d, i) => <span key={d} class={i === 6 ? 'text-blue-300' : ''}>{d}</span>)}
       </div>
 
       <div class="grid grid-cols-7 gap-y-1">

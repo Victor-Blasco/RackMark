@@ -82,8 +82,8 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
       : undefined;
     const circleCls = phase && trained
       ? isSel
-        ? 'border-2 text-white font-extrabold'
-        : 'border text-white/90 font-bold'
+        ? 'border-2 text-gray-100 font-extrabold'
+        : 'border text-gray-100 font-bold'
       : phase
         ? isSel
           ? 'text-white font-semibold'

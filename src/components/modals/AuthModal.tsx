@@ -128,7 +128,7 @@ export function AuthModal({
               </div>
             )}
 
-            <p class="text-xs text-emerald-300/90 leading-relaxed">
+            <p class="text-xs text-emerald-300 leading-relaxed">
               Tus entrenos guardados en este dispositivo se subirán automáticamente a tu cuenta.
             </p>
 

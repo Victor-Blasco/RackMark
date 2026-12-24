@@ -40,7 +40,8 @@ interface MobileTrainPillProps {
 export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec, targetRestSec, menuOpen = false }: MobileTrainPillProps) {
   const { mode, remSec } = useRestTimer(restUntil, targetRestSec, restPausedRemSec);
   const showTimer = !inTrain && (mode === 'running' || mode === 'paused') && remSec > 0;
-  const bgCls = mode === 'paused' && showTimer ? 'bg-amberGold' : 'bg-electricBlue';
+  const isPausedTimer = mode === 'paused' && showTimer;
+  const bgCls = isPausedTimer ? 'bg-amberGold text-gray-950' : 'bg-electricBlue';
   const prevStateRef = useRef(`${showTimer}:${mode}`);
   const [pulseTick, setPulseTick] = useState(0);
 
@@ -56,7 +57,7 @@ export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec,
     <span
       key={pulseTick > 0 ? `p-${pulseTick}` : undefined}
       class={`relative inline-flex min-w-[44px] items-center justify-center rounded-full px-3 py-1 shadow-sm ${bgCls} ${inTrain ? 'ring-2 ring-blue-300/60' : ''} ${pulseTick > 0 ? 'bnav-pill-pulse' : ''}`}
-      style={{ color: 'rgb(var(--c-accent-fg))' }}
+      style={isPausedTimer ? undefined : { color: 'rgb(var(--c-accent-fg))' }}
     >
       {showTimer
         ? <span class="text-xs font-extrabold tabular-nums tracking-tight">{fmtMMSS(remSec)}</span>
