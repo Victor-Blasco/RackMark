@@ -10,3 +10,4 @@ firebase-debug.log
 .idea
 GEMINI.md
 android/app/libs/*.aar
+.stitch
