@@ -12,6 +12,7 @@ import { UserAvatar } from '../src/components/common/UserAvatar';
 import { ViewSkeleton } from '../src/components/common/ViewSkeleton';
 import { MobileChromeLayout } from '../src/components/layout/MobileChromeLayout';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
+import { MobileTrainPill } from '../src/components/layout/RestTimerPill';
 import { SyncStatusBadge } from '../src/components/layout/SyncStatusBadge';
 import { AddRoutineExerciseModal } from '../src/components/modals/AddRoutineExerciseModal';
 import { ConfirmModal } from '../src/components/modals/ConfirmModal';
@@ -1683,5 +1684,22 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     const selectNonZero = vi.spyOn(nonZeroInput, 'select');
     fireEvent.focusIn(nonZeroInput);
     expect(selectNonZero).not.toHaveBeenCalled();
+  });
+
+  it('MobileTrainPill diferencia el indicador de sesión En vivo (punto verde) del borrador Registrar hecho (lápiz)', () => {
+    const live = render(<MobileTrainPill inTrain={false} indicatorMode="live" />);
+    expect(live.container.querySelector('[data-indicator="live"]')).not.toBeNull();
+    expect(live.container.querySelector('[data-indicator="draft"]')).toBeNull();
+    cleanup();
+
+    const draft = render(<MobileTrainPill inTrain={false} indicatorMode="draft" />);
+    expect(draft.container.querySelector('[data-indicator="live"]')).toBeNull();
+    const draftBadge = draft.container.querySelector('[data-indicator="draft"]');
+    expect(draftBadge).not.toBeNull();
+    expect(draftBadge?.querySelector('svg')).not.toBeNull();
+    cleanup();
+
+    const none = render(<MobileTrainPill inTrain={false} indicatorMode="none" />);
+    expect(none.container.querySelector('[data-indicator]')).toBeNull();
   });
 });

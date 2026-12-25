@@ -1,5 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
-import { useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { WellbeingSummaryStats } from '../../lib/wellbeing';
 import { r1 } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
@@ -16,6 +16,8 @@ interface WellbeingSectionProps {
   sleepScheduleChartCfg: ChartConfiguration<'bar'> | null;
   /** Gráfica de barras de pasos diarios con media del periodo. */
   stepsChartCfg: ChartConfiguration | null;
+  /** Puntos diarios correspondientes a `stepsChartCfg` para el lector fijo interactivo. */
+  stepsPoints?: ReadonlyArray<{ date: string; label: string; steps: number }>;
   /** Abre el modal de registro o edición diaria de sueño y pasos. */
   onOpenWellbeingModal: (date?: string) => void;
 }
@@ -34,12 +36,51 @@ export function WellbeingSection({
   sleepChartCfg,
   sleepScheduleChartCfg,
   stepsChartCfg,
+  stepsPoints,
   onOpenWellbeingModal,
 }: WellbeingSectionProps) {
   const [sleepMode, setSleepMode] = useState<'duration' | 'schedule'>('duration');
+  const [activeStepIdx, setActiveStepIdx] = useState<number | null>(null);
   const activeSleepCfg = sleepMode === 'schedule' && sleepScheduleChartCfg ? sleepScheduleChartCfg : sleepChartCfg;
   const hasEnergy = wellStats.avgEnergyScore != null;
   const hasRhr = wellStats.avgRhr != null;
+
+  useEffect(() => {
+    setActiveStepIdx(null);
+  }, [rangeLabel, stepsPoints?.length]);
+
+  const interactiveStepsCfg = useMemo<ChartConfiguration | null>(() => {
+    if (!stepsChartCfg) return null;
+    const baseOpts = (stepsChartCfg.options ?? {}) as Record<string, unknown>;
+    const basePlugins = (baseOpts.plugins ?? {}) as Record<string, unknown>;
+    return {
+      ...stepsChartCfg,
+      options: {
+        ...stepsChartCfg.options,
+        interaction: { mode: 'index', intersect: false },
+        events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+        plugins: {
+          ...basePlugins,
+          tooltip: {
+            enabled: false,
+            external: ({ tooltip }) => {
+              if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+                setActiveStepIdx(null);
+                return;
+              }
+              const idx = tooltip.dataPoints[0].dataIndex;
+              setActiveStepIdx((prev) => (prev === idx ? prev : idx));
+            },
+          },
+        },
+      },
+    };
+  }, [stepsChartCfg]);
+
+  const activeStepPoint = activeStepIdx != null && stepsPoints?.[activeStepIdx] ? stepsPoints[activeStepIdx] : null;
+  const stepDelta = activeStepPoint && wellStats.avgSteps != null
+    ? Math.round(activeStepPoint.steps - wellStats.avgSteps)
+    : null;
 
   return (
     <section class="space-y-4 pb-5 border-b border-white/10">
@@ -149,14 +190,30 @@ export function WellbeingSection({
         <div class="min-w-0 space-y-2">
           <div>
             <h3 class="font-bold text-white">Pasos diarios ({rangeLabel})</h3>
-            <p class="text-xs text-gray-400 mt-0.5">
-              {wellStats.avgSteps != null
-                ? `Línea discontinua = media del periodo (${wellStats.avgSteps.toLocaleString('es-ES')} pasos/día).`
-                : 'Actividad diaria acumulada.'}
+            <p aria-live="polite" class="min-h-[20px] text-xs text-gray-400 mt-0.5 tabular-nums">
+              {activeStepPoint ? (
+                <>
+                  <span class="font-semibold text-white">{activeStepPoint.label}</span>
+                  {' · '}
+                  <span class="font-semibold text-white">{activeStepPoint.steps.toLocaleString('es-ES')}</span> pasos
+                  {stepDelta != null && (
+                    <>
+                      {' '}
+                      <span class={stepDelta >= 0 ? 'text-emeraldGreen font-semibold' : 'text-gray-400'}>
+                        ({stepDelta >= 0 ? '+' : ''}{stepDelta.toLocaleString('es-ES')} vs media)
+                      </span>
+                    </>
+                  )}
+                </>
+              ) : wellStats.avgSteps != null ? (
+                `Línea discontinua = media del periodo (${wellStats.avgSteps.toLocaleString('es-ES')} pasos/día).`
+              ) : (
+                'Actividad diaria acumulada.'
+              )}
             </p>
           </div>
-          {stepsChartCfg ? (
-            <div class="chart-box"><ChartCanvas id="c-well-steps" config={stepsChartCfg} /></div>
+          {interactiveStepsCfg ? (
+            <div class="chart-box"><ChartCanvas id="c-well-steps" config={interactiveStepsCfg} /></div>
           ) : (
             <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">Sin datos de pasos en {rangeLabel}</p>

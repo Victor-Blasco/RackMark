@@ -24,8 +24,8 @@ export function RestTimerBadge({ restUntil, restPausedRemSec, targetRestSec, cla
 interface MobileTrainPillProps {
   /** Indica si la pestaña activa ya es `En vivo` o `Registrar hecho`. */
   inTrain: boolean;
-  /** Indica si hay entreno/borrador activo para mostrar el indicador verde. */
-  showDot: boolean;
+  /** Indica si hay entreno en vivo (`live`), borrador en `Registrar hecho` (`draft`) o ninguno (`none`). */
+  indicatorMode?: 'live' | 'draft' | 'none';
   /** Marca temporal objetivo del descanso activo en milisegundos epoch. */
   restUntil?: number;
   /** Segundos restantes si el descanso está en pausa. */
@@ -37,7 +37,7 @@ interface MobileTrainPillProps {
 }
 
 /** Pill del botón `Entrenar` en móvil: muestra el reloj de descanso al salir de `En vivo`. */
-export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec, targetRestSec, menuOpen = false }: MobileTrainPillProps) {
+export function MobileTrainPill({ inTrain, indicatorMode = 'none', restUntil, restPausedRemSec, targetRestSec, menuOpen = false }: MobileTrainPillProps) {
   const { mode, remSec } = useRestTimer(restUntil, targetRestSec, restPausedRemSec);
   const showTimer = !inTrain && (mode === 'running' || mode === 'paused') && remSec > 0;
   const isPausedTimer = mode === 'paused' && showTimer;
@@ -62,8 +62,17 @@ export function MobileTrainPill({ inTrain, showDot, restUntil, restPausedRemSec,
       {showTimer
         ? <span class="text-xs font-extrabold tabular-nums tracking-tight">{fmtMMSS(remSec)}</span>
         : <Icon name="play" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transform-none ${menuOpen ? 'rotate-90' : ''}`} />}
-      {showDot && (
-        <span class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emeraldGreen ring-2 ring-navDark" />
+      {indicatorMode === 'live' && (
+        <span aria-hidden="true" data-indicator="live" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emeraldGreen ring-2 ring-navDark" />
+      )}
+      {indicatorMode === 'draft' && (
+        <span
+          aria-hidden="true"
+          data-indicator="draft"
+          class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-navDark text-gray-200 ring-1 ring-white/25"
+        >
+          <Icon name="edit" className="h-2.5 w-2.5" />
+        </span>
       )}
     </span>
   );

@@ -203,11 +203,19 @@ export function buildAdherenceViewModel(state: State) {
       }
     : null;
 
+  const stepsPoints = wellScope.map((w) => ({
+    date: w.date,
+    label: short(w.date),
+    steps: w.steps ?? 0,
+  }));
+
   const stepsDatasets: ChartConfiguration['data']['datasets'] = [
     {
       label: 'Pasos diarios',
-      data: wellScope.map((w) => w.steps ?? 0),
+      data: stepsPoints.map((p) => p.steps),
       backgroundColor: accent,
+      hoverBorderColor: CHART_COLORS.mineral,
+      hoverBorderWidth: 1.5,
     },
   ];
   if (wellStats.avgSteps != null && wellScope.length > 1) {
@@ -256,5 +264,6 @@ export function buildAdherenceViewModel(state: State) {
     sleepChartCfg,
     sleepScheduleChartCfg,
     stepsChartCfg,
+    stepsPoints,
   };
 }

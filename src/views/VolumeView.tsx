@@ -173,6 +173,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
             tabIndex={0}
             role="region"
             aria-label="Series efectivas por músculo y semana"
+            data-sticky-left="1"
             class="relative overflow-x-auto scroll-fade-auto pb-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded-lg"
           >
             <table class="w-full text-center text-xs sm:text-sm border-separate border-spacing-0">

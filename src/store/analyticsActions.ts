@@ -176,8 +176,14 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       else deps.render();
     },
 
+    consumeAdherenceScroll() {
+      state().adherenceScrollTs = undefined;
+    },
+
     clearAdherenceWeekFilter() {
-      state().adherenceWeekFilter = null;
+      const S = state();
+      S.adherenceWeekFilter = null;
+      S.adherenceScrollTs = undefined;
       deps.render();
     },
 

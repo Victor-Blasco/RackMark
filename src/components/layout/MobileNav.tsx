@@ -138,6 +138,8 @@ export function MobileBottomNav({
     `h-5 w-5 ${popState.group === group && popState.tick > 0 ? 'bnav-icon-pop' : ''}`;
 
   const canQuickStart = !state.liveWorkout && Boolean(onStartWorkout) && !inTrain;
+  const trainIndicator: 'live' | 'draft' | 'none' =
+    liveCount > 0 || state.liveWorkout != null ? 'live' : draftCount > 0 ? 'draft' : 'none';
   const dayItems = trainMenuOpen ? buildDayPickerItems(state) : [];
   const suggestedItem = dayItems.find((d) => d.isSuggested) ?? dayItems[0];
 
@@ -203,7 +205,7 @@ export function MobileBottomNav({
             <span class="bnav-icon-slot inline-flex">
               <MobileTrainPill
                 inTrain={inTrain}
-                showDot={liveCount > 0 || state.liveWorkout != null || draftCount > 0}
+                indicatorMode={trainIndicator}
                 restUntil={restUntil}
                 restPausedRemSec={restPausedRemSec}
                 targetRestSec={targetRestSec}

@@ -174,10 +174,18 @@ describe('paridad en Registrar hecho, defaults de carga, detalle de sesión y en
     analytics.openSessionsFromVolume('2026-11-23');
     expect(state.ranges?.adherence).toBe('3M');
     expect(state.adherenceWeekFilter).toBe('2026-11-23');
+    expect(state.adherenceScrollTs).toBeTypeOf('number');
     expect(navigateTab).toHaveBeenCalledWith('adherence');
+
+    analytics.consumeAdherenceScroll();
+    expect(state.adherenceScrollTs).toBeUndefined();
+
+    analytics.openSessionsFromVolume('2026-11-23');
+    expect(state.adherenceScrollTs).toBeTypeOf('number');
 
     analytics.clearAdherenceWeekFilter();
     expect(state.adherenceWeekFilter).toBeNull();
+    expect(state.adherenceScrollTs).toBeUndefined();
     expect(render).toHaveBeenCalled();
   });
 

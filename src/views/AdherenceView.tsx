@@ -48,6 +48,7 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
     const raf = requestAnimationFrame(() => {
       const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       document.getElementById('adherence-sessions')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      analytics.consumeAdherenceScroll();
     });
     return () => cancelAnimationFrame(raf);
   }, [state.adherenceScrollTs]);
@@ -150,6 +151,7 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
             sleepChartCfg={vm.sleepChartCfg}
             sleepScheduleChartCfg={vm.sleepScheduleChartCfg}
             stepsChartCfg={vm.stepsChartCfg}
+            stepsPoints={vm.stepsPoints}
             onOpenWellbeingModal={(date) => analytics.openWellbeingModal(date)}
           />
         </div>

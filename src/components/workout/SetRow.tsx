@@ -47,7 +47,7 @@ interface SetRowProps {
 }
 
 const STEP_BTN =
-  'flex min-h-[48px] sm:min-h-[44px] min-w-[44px] sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex min-h-[48px] sm:min-h-[44px] w-8 min-[390px]:w-9 sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const EXTRA_INP =
   'min-h-[44px] sm:min-h-0 rounded-lg border border-white/15 bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-sm font-semibold tabular-nums text-white focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
@@ -144,7 +144,7 @@ export function SetRow({
         <StepperInput
           label="Peso (kg)"
           labelClass="sr-only"
-          wrapClass="flex-[1.15] min-w-0"
+          wrapClass="flex-[1.4] min-w-0"
           name={`set-${n}-weight`}
           value={s.w}
           step="0.5"
@@ -154,7 +154,7 @@ export function SetRow({
           decAria={`Restar 2,5 kg serie ${n}`}
           incAria={`Sumar 2,5 kg serie ${n}`}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-0 px-0 sm:px-0.5"
+          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[54px] px-0.5"
           enterKeyHint="next"
           onEnterKey={() => repsInputRef.current?.focus()}
           onStep={onStepWeight}
@@ -165,7 +165,7 @@ export function SetRow({
         <StepperInput
           label="Reps"
           labelClass="sr-only"
-          wrapClass="flex-[0.95] min-w-0"
+          wrapClass="flex-[0.9] min-w-0"
           name={`set-${n}-reps`}
           value={s.r}
           step="1"
@@ -175,7 +175,7 @@ export function SetRow({
           decAria={`Restar 1 repetición serie ${n}`}
           incAria={`Sumar 1 repetición serie ${n}`}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-0 px-0 sm:px-0.5"
+          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[30px] sm:min-w-[36px] px-0 sm:px-0.5"
           inputRef={repsInputRef}
           enterKeyHint="done"
           onEnterKey={() => { if (!s.done) onToggleDone(); }}
