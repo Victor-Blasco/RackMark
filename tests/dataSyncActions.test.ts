@@ -5,6 +5,7 @@ import { getAll, loadSettings, putMany, saveSettings, wipeAll } from '../src/lib
 import { clearSyncMeta, loadSyncMeta } from '../src/lib/syncMeta';
 import { todayIso } from '../src/lib/seed';
 import { makePplSettings, makeTestState } from './helpers/makeState';
+import { stubLocalStorage } from './helpers/storage';
 
 const mockImportSamsungInWorker = vi.fn();
 const mockIsNativeAndroid = vi.fn(() => false);
@@ -13,7 +14,7 @@ const mockNativeRequestPermissions = vi.fn();
 const mockNativeSync = vi.fn();
 const mockTrackEvent = vi.fn();
 
-vi.mock('../src/lib/samsung', () => ({
+vi.mock('../src/lib/samsungWorkerClient', () => ({
   importSamsungInWorker: (...args: unknown[]) => mockImportSamsungInWorker(...args),
 }));
 
@@ -37,15 +38,6 @@ import {
   selectSourcesForAutoSync,
   toLocalIsoDate,
 } from '../src/store/dataSyncActions';
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
 
 function asFileList(files: File[]): FileList {
   return files as unknown as FileList;
@@ -214,10 +206,10 @@ describe('mergeExternalHealthPayload', () => {
 
     const meta = loadSyncMeta();
     expect(meta.dirtyKeys.strength_2026?.['str-ext-1']).toBeGreaterThan(0);
-    expect(meta.dirtyKeys.cardio_all?.['cardio-new']).toBeGreaterThan(0);
-    expect(meta.deleted.cardio_all?.['cardio-del']).toBeGreaterThan(0);
-    expect(meta.deleted.cardio_all?.['non-existent-id']).toBeUndefined();
-    expect(meta.dirtyKeys.measures_all?.['2026-10-12']).toBeGreaterThan(0);
+    expect(meta.dirtyKeys.cardio_2026?.['cardio-new']).toBeGreaterThan(0);
+    expect(meta.deleted.cardio_2026?.['cardio-del']).toBeGreaterThan(0);
+    expect(meta.deleted.cardio_2026?.['non-existent-id']).toBeUndefined();
+    expect(meta.dirtyKeys.measures_2026?.['2026-10-12']).toBeGreaterThan(0);
     expect(meta.dirtyKeys.wellbeing_2026?.['2026-10-12']).toBeGreaterThan(0);
     expect(meta.settingsDirtyAt).toBeGreaterThan(0);
   });
@@ -318,8 +310,8 @@ describe('createDataSyncActions', () => {
 
       const meta = loadSyncMeta();
       expect(meta.dirtyKeys.strength_2026?.s1).toBeGreaterThan(0);
-      expect(meta.dirtyKeys.cardio_all?.c1).toBeGreaterThan(0);
-      expect(meta.dirtyKeys.measures_all?.['2026-11-20']).toBeGreaterThan(0);
+      expect(meta.dirtyKeys.cardio_2026?.c1).toBeGreaterThan(0);
+      expect(meta.dirtyKeys.measures_2026?.['2026-11-20']).toBeGreaterThan(0);
       expect(meta.dirtyKeys.wellbeing_2026?.['2026-11-20']).toBeGreaterThan(0);
       expect(meta.settingsDirtyAt).toBeGreaterThan(0);
       expect(h.toasts.at(-1)).toBe('Copia restaurada.');
@@ -690,9 +682,9 @@ describe('createDataSyncActions', () => {
       expect(JSON.parse(demoH.downloads[0].data).strength.map((r: StrengthRow) => r.id)).toEqual(['mem-row']);
     });
 
-    it('exportStrengthCsvFile avisa si está vacío y descarga CSV cuando hay registros', () => {
+    it('exportStrengthCsvFile avisa si está vacío y descarga CSV cuando hay registros', async () => {
       const emptyH = makeActionsHarness(makeTestState({ strength: [] }));
-      emptyH.actions.exportStrengthCsvFile();
+      await emptyH.actions.exportStrengthCsvFile();
       expect(emptyH.downloads).toHaveLength(0);
       expect(emptyH.toasts.at(-1)).toBe('No hay entrenamientos para exportar.');
 
@@ -706,7 +698,7 @@ describe('createDataSyncActions', () => {
         day: 'Push',
       };
       const filledH = makeActionsHarness(makeTestState({ strength: [row] }));
-      filledH.actions.exportStrengthCsvFile();
+      await filledH.actions.exportStrengthCsvFile();
       expect(filledH.downloads).toHaveLength(1);
       expect(filledH.downloads[0].name).toBe(`rackmark-entrenos-${todayIso()}.csv`);
       expect(filledH.downloads[0].type).toBe('text/csv;charset=utf-8');

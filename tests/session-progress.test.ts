@@ -5,17 +5,9 @@ import { epley, type ExSession } from '../src/lib/analysis';
 import { clearSyncMeta, loadSyncMeta } from '../src/lib/syncMeta';
 import type { StrengthRow } from '../src/types';
 import { makeTestState } from './helpers/makeState';
+import { stubLocalStorage } from './helpers/storage';
 import { compareExerciseProgress, formatSessionDelta } from '../src/store/sessionProgress';
 import { persistCompletedSession } from '../src/store/sessionPersistence';
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
 
 function makePrevSession(date: string, sets: { w: number; r: number }[]): ExSession {
   const top = Math.max(...sets.map((s) => s.w));

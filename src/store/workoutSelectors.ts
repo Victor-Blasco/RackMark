@@ -9,7 +9,7 @@ import { r1, routineColor, routineNames, todayIso, type State } from '../ui/shar
 /** Sugiere la siguiente rutina en rotación respecto a la última sesión registrada. */
 export function suggestedNextRoutine(state: State, routines: DayName[]): DayName | undefined {
   if (!routines.length) return undefined;
-  const lastWithRoutine = [...state.analysis.sessions].reverse().find((s) => s.day && routines.includes(s.day));
+  const lastWithRoutine = state.analysis.sessions.findLast((s) => s.day && routines.includes(s.day));
   if (!lastWithRoutine?.day) return routines[0];
   const idx = routines.indexOf(lastWithRoutine.day);
   return routines[(idx + 1) % routines.length];

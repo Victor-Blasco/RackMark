@@ -17,8 +17,8 @@ function formatWeeklyProjection(projection: number): string {
  * @returns Presets, métricas de 1RM, factor recomendado, calorías y reparto de macros.
  */
 export function buildCalcViewModel(state: State) {
-  const latestW = [...state.measures].reverse().find((m) => m.weight != null)?.weight;
-  const latestBf = [...state.measures].reverse().find((m) => m.bf != null)?.bf;
+  const latestW = state.measures.findLast((m) => m.weight != null)?.weight;
+  const latestBf = state.measures.findLast((m) => m.bf != null)?.bf;
   const usingSampleMeasures = latestW == null || latestBf == null;
   const cBodyW = state.calcDraft?.bodyW;
   const cBodyBf = state.calcDraft?.bodyBf;

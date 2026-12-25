@@ -31,7 +31,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
       <div class="flex items-center justify-between gap-2 py-2.5 text-sm">
         <button
           type="button"
-          class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-3 rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-3 px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           aria-label={`Ver detalle de ${title} del ${fmtDate(item.date)}`}
           onClick={() => onInspectSession(item.id)}
         >
@@ -42,8 +42,8 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
               <span class="text-gray-400" aria-hidden="true">·</span>
               <span class="shrink-0 text-xs sm:text-sm text-gray-300 tabular-nums">{fmtDate(item.date)}</span>
             </span>
-            {exSummary && <span class="block pl-[18px] truncate text-xs text-gray-400" title={exSummary}>{exSummary}</span>}
-            {meta && <span class="block pl-[18px] text-[11px] text-gray-400 tabular-nums">{meta}</span>}
+            {exSummary && <span class="block pl-4 truncate text-xs text-gray-400" title={exSummary}>{exSummary}</span>}
+            {meta && <span class="block pl-4 text-[11px] text-gray-400 tabular-nums">{meta}</span>}
           </span>
 
           <span class="block shrink-0 text-right tabular-nums whitespace-nowrap">
@@ -76,7 +76,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
           <span class="shrink-0 text-xs sm:text-sm text-gray-300 tabular-nums">{fmtDate(item.date)}</span>
         </div>
         {meta && (
-          <p class="pl-[18px] text-xs text-gray-400 tabular-nums">{meta}</p>
+          <p class="pl-4 text-xs text-gray-400 tabular-nums">{meta}</p>
         )}
       </div>
 

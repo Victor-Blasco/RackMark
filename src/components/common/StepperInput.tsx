@@ -102,6 +102,7 @@ export function StepperInput(props: StepperInputProps) {
             props.onInputValue?.(raw);
           }}
           onKeyDown={(e) => {
+            if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter' && props.onEnterKey) {
               e.preventDefault();
               props.onEnterKey();

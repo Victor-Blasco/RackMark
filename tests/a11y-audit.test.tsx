@@ -35,7 +35,7 @@ async function expectNoA11yViolations(container: Element): Promise<void> {
   expect(summary).toEqual([]);
 }
 
-describe('Auditoría A11y con axe-core (happy-dom)', () => {
+describe('Accesibilidad automatizada con axe-core (happy-dom)', () => {
   it('HomeView no tiene violaciones ARIA/semánticas', async () => {
     const state = makeTestState();
     const { container } = render(

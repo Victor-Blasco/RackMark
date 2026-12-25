@@ -154,7 +154,7 @@ export function buildWorkoutSummary(
 
   const roundedTonnage = Math.round(tonnageKg);
   const prevRoutineSess = live.day !== 'Libre'
-    ? [...state.analysis.sessions].reverse().find((s) => s.day === live.day && s.id !== sessionId && s.date <= live.date)
+    ? state.analysis.sessions.findLast((s) => s.day === live.day && s.id !== sessionId && s.date <= live.date)
     : undefined;
   const prevSetsDelta = formatSessionDelta(sets, prevRoutineSess?.sets, 'sets');
   let prevVolumeDelta = roundedTonnage > 0

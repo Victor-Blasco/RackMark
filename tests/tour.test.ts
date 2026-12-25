@@ -21,24 +21,11 @@ import { HomeView } from '../src/views/HomeView';
 import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
 import { SettingsView } from '../src/views/SettingsView';
 import { makeTestState } from './helpers/makeState';
-
-function stubMemoryStorage(): Map<string, string> {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => {
-      store.set(k, String(v));
-    },
-    removeItem: (k: string) => {
-      store.delete(k);
-    },
-  });
-  return store;
-}
+import { stubLocalStorage } from './helpers/storage';
 
 describe('Tutorial guiado interactivo (tour)', () => {
   beforeEach(() => {
-    stubMemoryStorage();
+    stubLocalStorage();
   });
 
   afterEach(async () => {

@@ -1,4 +1,6 @@
+import { useState } from 'preact/hooks';
 import { r1 } from '../../ui/shared';
+import { ListboxSelect } from '../common/ListboxSelect';
 
 interface CalcPresetOption {
   n: string;
@@ -47,6 +49,16 @@ export function OneRmCalculator({
   onSelectPreset,
   onUpdateField,
 }: OneRmCalculatorProps) {
+  const [selectedPreset, setSelectedPreset] = useState('');
+  const presetOptions = presets.map((p) => ({
+    id: `${p.w}|${p.r}`,
+    label: `${p.n} (${p.w} kg × ${p.r})`,
+  }));
+  const activePreset =
+    selectedPreset && presetOptions.some((o) => o.id === selectedPreset)
+      ? selectedPreset
+      : (presetOptions[0]?.id ?? '');
+
   return (
     <div class="lg:border-l lg:border-white/10 lg:pl-6 space-y-3">
       <div>
@@ -59,17 +71,21 @@ export function OneRmCalculator({
         )}
       </div>
 
-      {!usingSampleStrength && (
-        <label class="block">
+      {!usingSampleStrength && presetOptions.length > 0 && (
+        <div>
           <span class="lbl">Cargar marca de tu última sesión</span>
-          <select id="calcPreset" class="inp" onChange={(e) => onSelectPreset(e.currentTarget.value)}>
-            {presets.map((p) => (
-              <option key={`${p.n}-${p.w}-${p.r}`} value={`${p.w}|${p.r}`}>
-                {p.n} ({p.w} kg × {p.r})
-              </option>
-            ))}
-          </select>
-        </label>
+          <ListboxSelect
+            id="calcPreset"
+            ariaLabel="Cargar marca de tu última sesión"
+            className="w-full"
+            value={activePreset}
+            options={presetOptions}
+            onChange={(raw) => {
+              setSelectedPreset(raw);
+              onSelectPreset(raw);
+            }}
+          />
+        </div>
       )}
 
       <div class="grid grid-cols-3 items-stretch gap-3">

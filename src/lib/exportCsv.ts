@@ -24,7 +24,7 @@ function csvCell(value: string | number | undefined): string {
  * @returns Contenido CSV con BOM UTF-8 y saltos de línea CRLF.
  */
 export function exportStrengthCsv(strength: StrengthRow[], settings: Settings): string {
-  const sorted = [...strength].sort(
+  const sorted = strength.toSorted(
     (a, b) => a.date.localeCompare(b.date) || a.ts - b.ts || a.id.localeCompare(b.id),
   );
   const lines: string[] = [CSV_HEADER];

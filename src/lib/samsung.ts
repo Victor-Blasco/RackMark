@@ -1,6 +1,8 @@
 import Papa from 'papaparse';
-import { unzipSync, strFromU8 } from 'fflate';
+import { Unzip, UnzipInflate, strFromU8 } from 'fflate';
 import type { CardioRow, DailyWellbeing, SetRec, StrengthRow } from '../types';
+import { sanitizeDataRecord } from './db';
+import { isValidIsoDate } from './seed';
 
 export interface SamsungImport {
   strength: StrengthRow[];
@@ -30,8 +32,14 @@ function offsetMin(off: string | undefined): number {
   return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
 }
 
-function localDate(ts: number, offMin: number): string {
-  return new Date(ts + offMin * 60000).toISOString().slice(0, 10);
+const MIN_EPOCH_MS = 0;
+const MAX_EPOCH_MS = 4_102_444_800_000; // 2100-01-01T00:00:00Z
+
+function localDate(ts: number, offMin: number): string | null {
+  const shifted = ts + offMin * 60000;
+  if (!Number.isFinite(shifted) || shifted < MIN_EPOCH_MS || shifted > MAX_EPOCH_MS) return null;
+  const iso = new Date(shifted).toISOString().slice(0, 10);
+  return isValidIsoDate(iso) ? iso : null;
 }
 
 export function parseExerciseCsv(text: string): { strength: StrengthRow[]; cardio: CardioRow[] } {
@@ -44,6 +52,7 @@ export function parseExerciseCsv(text: string): { strength: StrengthRow[]; cardi
     const ts = Date.parse(`${st.replace(' ', 'T')}Z`);
     if (Number.isNaN(ts)) continue;
     const date = localDate(ts, offsetMin(r['com.samsung.health.exercise.time_offset']));
+    if (!date) continue;
     const type = Number(r['com.samsung.health.exercise.exercise_type'] || 0);
 
     if (r.subset_data) {
@@ -107,6 +116,7 @@ export function parseSleepCsv(text: string): Map<string, DailyWellbeing> {
     if (Number.isNaN(endTs)) continue;
     const off = offsetMin(r['com.samsung.health.sleep.time_offset']);
     const date = localDate(endTs, off);
+    if (!date) continue;
     const wakeTime = localTimeHHMM(endTs, off);
     const bedTime = !Number.isNaN(startTs) ? localTimeHHMM(startTs, off) : undefined;
     const sleepMin = pos(r.sleep_duration) ?? (!Number.isNaN(startTs) ? pos((endTs - startTs) / 60000) : undefined);
@@ -136,8 +146,15 @@ export function parseSleepCsv(text: string): Map<string, DailyWellbeing> {
 
 const parseDayTime = (raw: string | undefined, offStr?: string): string | null => {
   const s = (raw ?? '').trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  if (/^\d{10,14}$/.test(s)) return localDate(Number(s), offsetMin(offStr));
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    const iso = s.slice(0, 10);
+    return isValidIsoDate(iso) ? iso : null;
+  }
+  if (/^\d{10,14}$/.test(s)) {
+    const num = Number(s);
+    const ms = s.length === 10 ? num * 1000 : num;
+    return localDate(ms, offsetMin(offStr));
+  }
   return null;
 };
 
@@ -191,8 +208,57 @@ const isVitality = (n: string) => /shealth\.vitality_score\.\d+\.csv$/i.test(n);
 
 const MAX_IMPORT_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_ZIP_UNCOMPRESSED_BYTES = 100 * 1024 * 1024;
+const MAX_ZIP_ENTRIES = 500;
 
 const MAX_WELLBEING_KEYS = ['steps', 'stepKm', 'activeMin', 'stepKcal', 'sleepMin'] as const;
+
+function extractMatchingZipEntries(buf: Uint8Array, isMatched: (name: string) => boolean): Array<[string, Uint8Array]> {
+  const entries: Array<[string, Uint8Array]> = [];
+  let entryCount = 0;
+  let totalUnpackedBytes = 0;
+  let fatalError: Error | null = null;
+
+  const unzip = new Unzip((file) => {
+    if (fatalError) return;
+    if (!isMatched(file.name)) return;
+    entryCount += 1;
+    if (entryCount > MAX_ZIP_ENTRIES) {
+      fatalError = new Error('Archivo ZIP demasiado grande al descomprimir.');
+      return;
+    }
+    const chunks: Uint8Array[] = [];
+    let fileBytes = 0;
+    file.ondata = (err, data, final) => {
+      if (fatalError) return;
+      if (err) {
+        fatalError = err instanceof Error ? err : new Error(String(err));
+        return;
+      }
+      totalUnpackedBytes += data.byteLength;
+      fileBytes += data.byteLength;
+      if (totalUnpackedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
+        fatalError = new Error('Archivo ZIP demasiado grande al descomprimir.');
+        chunks.length = 0;
+        return;
+      }
+      chunks.push(data);
+      if (final) {
+        const merged = new Uint8Array(fileBytes);
+        let offset = 0;
+        for (const chunk of chunks) {
+          merged.set(chunk, offset);
+          offset += chunk.byteLength;
+        }
+        entries.push([file.name, merged]);
+      }
+    };
+    file.start();
+  });
+  unzip.register(UnzipInflate);
+  unzip.push(buf, true);
+  if (fatalError) throw fatalError;
+  return entries;
+}
 
 /** Acepta archivos CSV sueltos y/o ZIP de la exportación de Samsung Health. */
 export async function importSamsungFiles(files: File[]): Promise<SamsungImport> {
@@ -226,65 +292,26 @@ export async function importSamsungFiles(files: File[]): Promise<SamsungImport> 
     }
     if (/\.zip$/i.test(f.name)) {
       const buf = new Uint8Array(await f.arrayBuffer());
-      let totalDeclaredBytes = 0;
-      const entries = unzipSync(buf, {
-        filter: (e) => {
-          const b = base(e.name);
-          const matched = isCustom(b) || isExercise(b) || isSleep(b) || isSteps(b) || isVitality(b);
-          if (!matched) return false;
-          totalDeclaredBytes += e.originalSize ?? e.size ?? 0;
-          if (totalDeclaredBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
-            throw new Error('Archivo ZIP demasiado grande al descomprimir.');
-          }
-          return true;
-        },
+      const entries = extractMatchingZipEntries(buf, (name) => {
+        const b = base(name);
+        return isCustom(b) || isExercise(b) || isSleep(b) || isSteps(b) || isVitality(b);
       });
-      let totalUnpackedBytes = 0;
-      for (const [name, data] of Object.entries(entries)) {
-        totalUnpackedBytes += data.byteLength;
-        if (totalUnpackedBytes > MAX_ZIP_UNCOMPRESSED_BYTES) {
-          throw new Error('Archivo ZIP demasiado grande al descomprimir.');
-        }
+      for (const [name, data] of entries) {
         handle(name, strFromU8(data));
       }
     } else if (/\.csv$/i.test(f.name)) {
       handle(f.name, await f.text());
     }
   }
-  res.wellbeing = [...wellMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+  res.strength = res.strength
+    .map((item) => sanitizeDataRecord('strength', item) as StrengthRow | null)
+    .filter((item): item is StrengthRow => Boolean(item));
+  res.cardio = res.cardio
+    .map((item) => sanitizeDataRecord('cardio', item) as CardioRow | null)
+    .filter((item): item is CardioRow => Boolean(item));
+  res.wellbeing = [...wellMap.values()]
+    .map((item) => sanitizeDataRecord('wellbeing', item) as DailyWellbeing | null)
+    .filter((item): item is DailyWellbeing => Boolean(item))
+    .sort((a, b) => a.date.localeCompare(b.date));
   return res;
-}
-
-/** Ejecuta el parseo de archivos o ZIP de Samsung Health en un Web Worker para no bloquear el hilo principal. */
-export function importSamsungInWorker(files: File[]): Promise<SamsungImport> {
-  if (typeof Worker === 'undefined') return importSamsungFiles(files);
-  return new Promise((resolve, reject) => {
-    let worker: Worker;
-    try {
-      worker = new Worker(new URL('./samsungWorker.ts', import.meta.url), { type: 'module' });
-    } catch {
-      importSamsungFiles(files).then(resolve, reject);
-      return;
-    }
-    const cleanup = () => worker.terminate();
-    worker.onmessage = (ev: MessageEvent<{ ok: true; res: SamsungImport } | { ok: false; error: string }>) => {
-      cleanup();
-      if (ev.data.ok) resolve(ev.data.res);
-      else reject(new Error(ev.data.error));
-    };
-    worker.onerror = (ev) => {
-      cleanup();
-      reject(new Error(ev.message || 'Error al procesar los archivos de Samsung Health'));
-    };
-    worker.onmessageerror = () => {
-      cleanup();
-      reject(new Error('No se pudieron leer los datos devueltos por el procesador.'));
-    };
-    try {
-      worker.postMessage(files);
-    } catch (err) {
-      cleanup();
-      reject(err instanceof Error ? err : new Error('No se pudieron enviar los archivos al procesador.'));
-    }
-  });
 }

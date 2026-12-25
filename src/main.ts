@@ -34,7 +34,7 @@ import { humanizeError, routineNames, type State } from './ui/shared';
 import { applyTheme, chartAccentColor, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
-import { createSyncController } from './app/syncController';
+import { createSyncController, hasStoredAuthSessionHint } from './app/syncController';
 
 let swUpdatePending = false;
 const updateSW = isNativeAndroid()
@@ -461,6 +461,7 @@ const analyticsActions = createAnalyticsActions({
 });
 
 const openAuthModal = (mode: 'login' | 'signup' = 'login') => {
+  if (!S.demoMode) void syncCtrl.initAuth();
   S.activeModal = { type: 'auth', mode };
   renderChrome();
 };
@@ -488,6 +489,9 @@ const dataSyncActions = createDataSyncActions({
 
 function navigateTab(tab: string) {
   setTab(tab);
+  if (S.tab === 'settings' && !S.demoMode) {
+    void syncCtrl.initAuth();
+  }
   if (S.tab === 'plan' && routineNames(S.settings).length === 0) {
     trackEvent('routines_empty_view');
   }
@@ -610,22 +614,15 @@ initSortableLists(root, async (scope, from, to) => {
 });
 
 function scheduleAuthInit(): void {
-  const hasPrevSession = Boolean(loadSyncMeta().uid) || /[?&](?:apiKey|code|state)=/.test(location.search);
-  const start = () => {
-    void syncCtrl.initAuth();
-  };
-  if (hasPrevSession) {
-    setTimeout(start, 50);
+  if (hasStoredAuthSessionHint()) {
+    setTimeout(() => {
+      void syncCtrl.initAuth();
+    }, 50);
     return;
   }
-  const win = window as Window & {
-    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-  };
-  if (typeof win.requestIdleCallback === 'function') {
-    win.requestIdleCallback(start, { timeout: 2500 });
-  } else {
-    setTimeout(start, 2000);
-  }
+  // Sin pista de sesión ni redirección OAuth: mostrar estado local sin cargar Firebase/reCAPTCHA al arrancar.
+  S.authReady = true;
+  renderChrome();
 }
 
 function scheduleAutoHealthSync(): void {

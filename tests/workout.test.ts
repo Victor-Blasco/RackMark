@@ -27,7 +27,7 @@ import {
 } from '../src/store/workoutSelectors';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
-import { moveItem } from '../src/ui/reorder';
+import { moveItem } from '../src/lib/array';
 import {
   findAiExercise,
   isAiFreshForEx,

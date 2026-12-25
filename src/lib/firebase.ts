@@ -19,7 +19,6 @@ import {
   updateProfile,
   type User,
 } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore/lite';
 import { isNativeAndroid, nativeGetAppCheckToken, nativeGoogleSignIn } from './nativeBridge';
 
 const authDomain =
@@ -40,12 +39,17 @@ const firebaseConfig = {
 
 export const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-export const fs = getFirestore(app);
 
 const recaptchaSiteKey = import.meta.env.VITE_RECAPTCHA_SITE_KEY?.trim() || '';
 const googleWebClientId = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID?.trim() || '';
 
-if (typeof window !== 'undefined') {
+export const AUTH_REDIRECT_KEY = 'rackmark_auth_redirect';
+let appCheckInitialized = false;
+
+/** Inicializa Firebase App Check de forma diferida e idempotente para no cargar reCAPTCHA al arrancar. */
+export function ensureAppCheck(): void {
+  if (appCheckInitialized || typeof window === 'undefined') return;
+  appCheckInitialized = true;
   if (isNativeAndroid()) {
     initializeAppCheck(app, {
       provider: new CustomProvider({
@@ -62,7 +66,22 @@ if (typeof window !== 'undefined') {
       provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey),
       isTokenAutoRefreshEnabled: true,
     });
+  } else if (import.meta.env.PROD) {
+    console.warn('[firebase] VITE_RECAPTCHA_SITE_KEY no configurada; App Check desactivado en web.');
   }
+}
+
+/** Indica si hay una redirección OAuth pendiente que requiera consultar `getRedirectResult`. */
+export function hasPendingAuthRedirect(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(AUTH_REDIRECT_KEY) === '1') {
+      return true;
+    }
+  } catch {
+    // sessionStorage no disponible
+  }
+  return /[?&](?:apiKey|code|state)=/.test(window.location.search);
 }
 
 export type CloudUser = Pick<User, 'uid' | 'email' | 'displayName' | 'photoURL' | 'emailVerified'>;
@@ -74,6 +93,7 @@ function toCloudUser(u: User | null): CloudUser | null {
 }
 
 export async function signInGoogle(): Promise<User | null> {
+  ensureAppCheck();
   if (isNativeAndroid()) {
     if (!googleWebClientId) {
       throw new Error('Configura VITE_GOOGLE_WEB_CLIENT_ID y la app Android en Firebase para usar Google en la APK.');
@@ -91,6 +111,11 @@ export async function signInGoogle(): Promise<User | null> {
   } catch (err) {
     const code = (err as { code?: string })?.code;
     if (code === 'auth/popup-blocked') {
+      try {
+        if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(AUTH_REDIRECT_KEY, '1');
+      } catch {
+        // sessionStorage no disponible
+      }
       await signInWithRedirect(auth, provider);
       return null;
     }
@@ -99,11 +124,13 @@ export async function signInGoogle(): Promise<User | null> {
 }
 
 export async function signInEmail(email: string, password: string): Promise<User> {
+  ensureAppCheck();
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
   return cred.user;
 }
 
 export async function signUpEmail(email: string, password: string, displayName = ''): Promise<User> {
+  ensureAppCheck();
   const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
   const cleanName = displayName.trim().slice(0, 60);
   if (cleanName) {
@@ -122,10 +149,12 @@ export async function signUpEmail(email: string, password: string, displayName =
 }
 
 export async function resetPasswordEmail(email: string): Promise<void> {
+  ensureAppCheck();
   await sendPasswordResetEmail(auth, email.trim());
 }
 
 export async function resendVerificationEmail(): Promise<void> {
+  ensureAppCheck();
   if (auth.currentUser && !auth.currentUser.emailVerified) {
     await sendEmailVerification(auth.currentUser);
   }
@@ -149,6 +178,7 @@ export function isGoogleAuthUser(): boolean {
 }
 
 export async function reauthenticateGoogle(): Promise<void> {
+  ensureAppCheck();
   if (!auth.currentUser) return;
   if (isNativeAndroid()) {
     if (!googleWebClientId) {
@@ -167,10 +197,16 @@ export async function reauthenticateGoogle(): Promise<void> {
 }
 
 export async function deleteCurrentUser(): Promise<void> {
+  ensureAppCheck();
   if (auth.currentUser) await deleteUser(auth.currentUser);
 }
 
 export async function consumeRedirectAuth(): Promise<{ user: User | null; error?: string }> {
+  try {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(AUTH_REDIRECT_KEY);
+  } catch {
+    // sessionStorage no disponible
+  }
   try {
     const cred = await getRedirectResult(auth);
     return { user: cred?.user ?? null };

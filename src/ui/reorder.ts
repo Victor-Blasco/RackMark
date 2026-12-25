@@ -3,17 +3,9 @@
  * compatible con pantallas táctiles (móvil) y ratón (escritorio).
  */
 
-/** Mueve un elemento dentro de un array si ambos índices son válidos y distintos. */
-export function moveItem<T>(arr: T[], from: number, to: number): boolean {
-  if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return false;
-  const [item] = arr.splice(from, 1);
-  arr.splice(to, 0, item);
-  return true;
-}
-
 const FLIP_TRANSITION = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)';
 const DRAG_ACTIVE_CLASSES = ['relative', 'z-30', 'shadow-2xl', 'ring-2', 'ring-electricBlue/80', 'is-dragging'];
-const FLIP_HIGHLIGHT_CLASSES = ['relative', 'z-20', 'ring-1', 'ring-electricBlue/60', 'rounded-xl'];
+const FLIP_HIGHLIGHT_CLASSES = ['relative', 'z-20', 'ring-1', 'ring-electricBlue/60'];
 
 function getSortItems(list: HTMLElement): HTMLElement[] {
   return Array.from(list.children).filter(
@@ -293,4 +285,6 @@ export function initSortableLists(
 
   root.addEventListener('pointerup', finish);
   root.addEventListener('pointercancel', finish);
+  root.addEventListener('lostpointercapture', finish);
+  if (typeof window !== 'undefined') window.addEventListener('blur', cleanup);
 }

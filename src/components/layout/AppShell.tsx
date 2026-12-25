@@ -3,12 +3,13 @@ import { useAppStore } from '../../store/appStore';
 import { activeTabTitle, buildShellCounters, isRoutineTab } from '../../store/navigation';
 import type { State } from '../../ui/shared';
 import { HomeView } from '../../views/HomeView';
-import { LiveWorkoutView } from '../../views/LiveWorkoutView';
 import { SwUpdateBanner, ToastBanner } from '../common/ToastBanner';
 import { ViewSkeleton } from '../common/ViewSkeleton';
 import { MobileChromeLayout } from './MobileChromeLayout';
 import { RestTimerWatcher } from './RestTimerPill';
 import { Sidebar } from './Sidebar';
+
+const LiveWorkoutView = lazy(() => import('../../views/LiveWorkoutView').then((m) => ({ default: m.LiveWorkoutView })));
 
 const AdherenceView = lazy(() => import('../../views/AdherenceView').then((m) => ({ default: m.AdherenceView })));
 const BodyView = lazy(() => import('../../views/BodyView').then((m) => ({ default: m.BodyView })));

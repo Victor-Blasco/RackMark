@@ -210,7 +210,7 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
     .sort((a, b) => b.directSets - a.directSets || b.effectiveSets - a.effectiveSets || b.tonnageKg - a.tonnageKg);
 
   const prevRoutineSess = routineKey !== 'Libre'
-    ? [...state.analysis.sessions].reverse().find((s) => s.id !== sessionId && s.day === routineKey && s.date < sessionDate)
+    ? state.analysis.sessions.findLast((s) => s.id !== sessionId && s.day === routineKey && s.date < sessionDate)
     : undefined;
   const prevSetsDelta = formatSessionDelta(totalSets, prevRoutineSess?.sets, 'sets');
   let prevTonnageDelta = totalTonnageKg > 0

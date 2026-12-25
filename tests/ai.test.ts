@@ -31,6 +31,7 @@ vi.mock('firebase/ai', () => ({
 
 vi.mock('../src/lib/firebase', () => ({
   app: {},
+  ensureAppCheck: vi.fn(),
 }));
 
 import { AI_MODEL_TIMEOUT_MS, generateAnalysisFromPayload } from '../src/lib/ai';
@@ -55,9 +56,11 @@ function validPayloadJson(overrides: Record<string, unknown> = {}): string {
 describe('generateAnalysisFromPayload', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
 

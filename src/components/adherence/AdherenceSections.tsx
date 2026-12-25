@@ -63,7 +63,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
                 key={`${s.id}-${idx}`}
                 type="button"
                 aria-label={`Ver detalle de ${s.day} del ${formatDayHeading(selectedIso)}`}
-                class="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-lg px-1.5 -mx-1.5 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="flex w-full min-h-[44px] items-center justify-between gap-3 px-1.5 -mx-1.5 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onInspectSession(s.id)}
               >
                 {content}
@@ -100,7 +100,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
         wbParts.length > 0 ? (
           <button
             type="button"
-            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-lg border-t border-white/10 py-2.5 px-1.5 -mx-1.5 text-left text-xs transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex w-full min-h-[44px] items-center justify-between gap-2 border-t border-white/10 py-2.5 px-1.5 -mx-1.5 text-left text-xs transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             aria-label={`Editar sueño y pasos del ${formatDayHeading(selectedIso)}`}
             onClick={() => onOpenWellbeing(selectedIso)}
           >

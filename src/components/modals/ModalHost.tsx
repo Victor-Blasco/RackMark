@@ -1,22 +1,24 @@
+import { lazy, Suspense } from 'preact/compat';
 import { useAppStore } from '../../store/appStore';
 import { buildBodyViewModel } from '../../store/bodySelectors';
 import { buildSessionDetail } from '../../store/sessionDetailSelectors';
 import { buildVolumeDetail } from '../../store/volumeDetailSelectors';
 import { resolveActiveModal } from '../../store/types';
 import { routineNames, type State } from '../../ui/shared';
-import { AuthModal } from './AuthModal';
-import { ConfirmModal } from './ConfirmModal';
-import { ExerciseModal } from './ExerciseModal';
-import { ExercisePickerModals } from './ExercisePickerModals';
-import { MeasureModal } from './MeasureModal';
-import { NoteModal } from './NoteModal';
-import { RoutineExerciseModal } from './RoutineExerciseModal';
-import { RoutineModal } from './RoutineModal';
-import { SessionDetailModal } from './SessionDetailModal';
-import { VolumeMuscleModal } from './VolumeMuscleModal';
-import { WellbeingModal } from './WellbeingModal';
-import { WizardModal } from './WizardModal';
-import { WorkoutSummaryModal } from './WorkoutSummaryModal';
+
+const AuthModal = lazy(() => import('./AuthModal').then((m) => ({ default: m.AuthModal })));
+const ConfirmModal = lazy(() => import('./ConfirmModal').then((m) => ({ default: m.ConfirmModal })));
+const ExerciseModal = lazy(() => import('./ExerciseModal').then((m) => ({ default: m.ExerciseModal })));
+const ExercisePickerModals = lazy(() => import('./ExercisePickerModals').then((m) => ({ default: m.ExercisePickerModals })));
+const MeasureModal = lazy(() => import('./MeasureModal').then((m) => ({ default: m.MeasureModal })));
+const NoteModal = lazy(() => import('./NoteModal').then((m) => ({ default: m.NoteModal })));
+const RoutineExerciseModal = lazy(() => import('./RoutineExerciseModal').then((m) => ({ default: m.RoutineExerciseModal })));
+const RoutineModal = lazy(() => import('./RoutineModal').then((m) => ({ default: m.RoutineModal })));
+const SessionDetailModal = lazy(() => import('./SessionDetailModal').then((m) => ({ default: m.SessionDetailModal })));
+const VolumeMuscleModal = lazy(() => import('./VolumeMuscleModal').then((m) => ({ default: m.VolumeMuscleModal })));
+const WellbeingModal = lazy(() => import('./WellbeingModal').then((m) => ({ default: m.WellbeingModal })));
+const WizardModal = lazy(() => import('./WizardModal').then((m) => ({ default: m.WizardModal })));
+const WorkoutSummaryModal = lazy(() => import('./WorkoutSummaryModal').then((m) => ({ default: m.WorkoutSummaryModal })));
 
 interface ModalHostProps {
   /** Estado explícito opcional (útil en `renderToString` durante tests). */
@@ -32,9 +34,10 @@ export function ModalHost({ state: propState }: ModalHostProps) {
   const modal = resolveActiveModal(state);
   if (!modal) return null;
 
+  let content = null;
   switch (modal.type) {
     case 'auth':
-      return (
+      content = (
         <AuthModal
           initialMode={modal.mode}
           demoMode={state.demoMode}
@@ -47,8 +50,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'confirm':
-      return (
+      content = (
         <ConfirmModal
           title={modal.title}
           message={modal.message}
@@ -60,8 +64,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onCancel={() => store.resolveConfirm(false)}
         />
       );
+      break;
     case 'note':
-      return (
+      content = (
         <NoteModal
           exName={modal.exName}
           value={modal.value}
@@ -69,9 +74,10 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'measure': {
       const measureState = modal.date && !state.measureDate ? { ...state, measureDate: modal.date } : state;
-      return (
+      content = (
         <MeasureModal
           vm={buildBodyViewModel(measureState)}
           onChangeDate={store.analytics.setMeasureDate}
@@ -82,9 +88,10 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     }
     case 'wellbeing':
-      return (
+      content = (
         <WellbeingModal
           initialDate={modal.date}
           wellbeing={state.wellbeing}
@@ -93,16 +100,18 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'sessionDetail':
-      return (
+      content = (
         <SessionDetailModal
           detail={buildSessionDetail(state, modal.sessionId)}
           onEditSession={(id, date, day) => void store.log.editHistorySession(id, date, day)}
           onClose={store.closeModal}
         />
       );
+      break;
     case 'volumeDetail':
-      return (
+      content = (
         <VolumeMuscleModal
           detail={buildVolumeDetail(state, modal.muscle, modal.weekStart)}
           onInspectSession={store.openSessionDetail}
@@ -110,8 +119,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'workoutSummary':
-      return (
+      content = (
         <WorkoutSummaryModal
           summary={modal.summary}
           routineExNames={modal.summary.day !== 'Libre' ? (state.settings.routines[modal.summary.day] ?? []).map((r) => r.name) : []}
@@ -120,8 +130,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeWorkoutSummary}
         />
       );
+      break;
     case 'wizard':
-      return (
+      content = (
         <WizardModal
           draft={modal.draft}
           onboardingCompleted={state.settings.onboardingCompleted}
@@ -132,8 +143,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onSkip={store.wizard.skip}
         />
       );
+      break;
     case 'routine':
-      return (
+      content = (
         <RoutineModal
           mode={modal.mode}
           initialName={modal.name}
@@ -143,8 +155,9 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'exercise':
-      return (
+      content = (
         <ExerciseModal
           routines={routineNames(state.settings)}
           defaultRoutine={modal.routine ?? ''}
@@ -154,11 +167,12 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     case 'routineExercise': {
       const list = state.settings.routines[modal.day] ?? [];
       const row = list[modal.rowIdx];
       if (!row) return null;
-      return (
+      content = (
         <RoutineExerciseModal
           day={modal.day}
           rowIdx={modal.rowIdx}
@@ -170,8 +184,12 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           onClose={store.closeModal}
         />
       );
+      break;
     }
     default:
-      return <ExercisePickerModals state={state} modal={modal} store={store} />;
+      content = <ExercisePickerModals state={state} modal={modal} store={store} />;
+      break;
   }
+
+  return <Suspense fallback={null}>{content}</Suspense>;
 }

@@ -12,7 +12,7 @@ vi.mock('firebase/firestore/lite', () => ({
   serverTimestamp: () => mockServerTimestamp(),
 }));
 
-vi.mock('../src/lib/firebase', () => ({
+vi.mock('../src/lib/firestore', () => ({
   fs: { __mock: true },
 }));
 

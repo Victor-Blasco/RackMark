@@ -85,6 +85,12 @@ export function ExerciseHistoryDrawer({
 }: ExerciseHistoryDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const prevTriggerRef = useRef<HTMLElement | null>(null);
+  const tabRefs = useRef<Record<DrawerTab, HTMLButtonElement | null>>({
+    resumen: null,
+    historial: null,
+    notas: null,
+  });
   const downInsideSheetRef = useRef(false);
   const onCloseRef = useRef(onClose);
   const openRef = useRef(open);
@@ -134,6 +140,13 @@ export function ExerciseHistoryDrawer({
     const el = dialogRef.current;
     if (!el) return;
     if (!el.open) {
+      if (
+        document.activeElement instanceof HTMLElement &&
+        document.activeElement !== document.body &&
+        !el.contains(document.activeElement)
+      ) {
+        prevTriggerRef.current = document.activeElement;
+      }
       if (typeof el.showModal === 'function') el.showModal();
       else el.setAttribute('open', '');
       el.scrollTop = 0;
@@ -158,6 +171,11 @@ export function ExerciseHistoryDrawer({
       if (el.open) {
         if (typeof el.close === 'function') el.close();
         else el.removeAttribute('open');
+      }
+      const prev = prevTriggerRef.current;
+      prevTriggerRef.current = null;
+      if (prev?.isConnected && (document.activeElement === document.body || document.activeElement === null)) {
+        prev.focus({ preventScroll: true });
       }
     };
   }, [rendered]);
@@ -353,7 +371,25 @@ export function ExerciseHistoryDrawer({
           </div>
         </div>
 
-        <div role="tablist" aria-label="Secciones de la ficha" class="grid grid-cols-3 border-b border-white/10 px-4 sm:px-5">
+        <div
+          role="tablist"
+          aria-label="Secciones de la ficha"
+          class="grid grid-cols-3 border-b border-white/10 px-4 sm:px-5"
+          onKeyDown={(e) => {
+            const keys: DrawerTab[] = ['resumen', 'historial', 'notas'];
+            const idx = keys.indexOf(tab);
+            let nextIdx = -1;
+            if (e.key === 'ArrowRight') nextIdx = (idx + 1) % keys.length;
+            else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + keys.length) % keys.length;
+            else if (e.key === 'Home') nextIdx = 0;
+            else if (e.key === 'End') nextIdx = keys.length - 1;
+            if (nextIdx < 0) return;
+            e.preventDefault();
+            const nextKey = keys[nextIdx];
+            setTab(nextKey);
+            tabRefs.current[nextKey]?.focus();
+          }}
+        >
           {([
             ['resumen', 'Resumen'],
             ['historial', 'Historial'],
@@ -363,9 +399,11 @@ export function ExerciseHistoryDrawer({
             return (
               <button
                 key={key}
+                ref={(node) => { tabRefs.current[key] = node; }}
                 id={`ex-sheet-tab-${key}`}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active ? 'true' : 'false'}
                 aria-controls={`ex-sheet-panel-${key}`}
                 class={`min-h-[44px] sm:min-h-[38px] border-b-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue text-blue-300' : 'border-transparent text-gray-400 hover:text-white'}`}

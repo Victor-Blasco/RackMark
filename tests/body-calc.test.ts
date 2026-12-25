@@ -51,15 +51,7 @@ import {
 } from '../src/ui/shared';
 import { chartAccentColor } from '../src/ui/theme';
 import { makePplSettings } from './helpers/makeState';
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
+import { stubLocalStorage } from './helpers/storage';
 
 describe('ai tone & chart axis offset', () => {
   it('adapta el prompt de IA según el tono simple o técnico manteniendo la estructura JSON', () => {
@@ -725,7 +717,7 @@ describe('cuerpo, calculadoras, adherencia y analítica', () => {
     expect(buildBodyViewModel(waistOnlyState).hasAnyPerimChart).toBe(true);
   });
 
-  it('lote 2 DRY y tipos: effectiveMuscleCredits, parseDecimal, diffIsoDays, cleanIso estricto y findAnalyzedExercise', () => {
+  it('normaliza créditos musculares, parseo decimal, diferencia de fechas y búsqueda de ejercicios', () => {
     expect(effectiveMuscleCredits({ p: 'Pecho', s: ['Tríceps', 'Pecho', 'Tríceps', 'Hombros'] })).toEqual([
       ['Pecho', 1],
       ['Tríceps', 0.5],
@@ -920,7 +912,7 @@ describe('analyticsActions persistencia IDB, SyncMeta y demoMode', () => {
     h.setConfirm(true);
     await h.actions.deleteMeasure('2026-11-22');
     expect(await getAll<Measure>('measures')).toEqual([]);
-    expect(loadSyncMeta().deleted.measures_all?.['2026-11-22']).toBeTypeOf('number');
+    expect(loadSyncMeta().deleted.measures_2026?.['2026-11-22']).toBeTypeOf('number');
     expect(h.getQueued()).toBe(1);
   });
 

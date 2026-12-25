@@ -5,8 +5,9 @@ const fakeRemoteDocs = new Map<string, unknown>();
 let onRemoteReadHook: (() => void) | null = null;
 let batchCommitCount = 0;
 let batchOpSizes: number[] = [];
+let batchCommitError: Error | null = null;
 
-vi.mock('../src/lib/firebase', () => ({ fs: {} }));
+vi.mock('../src/lib/firestore', () => ({ fs: {} }));
 vi.mock('firebase/firestore/lite', () => ({
   doc: (_fs: unknown, ...segs: string[]) => segs.join('/'),
   collection: (_fs: unknown, ...segs: string[]) => segs.join('/'),
@@ -34,6 +35,7 @@ vi.mock('firebase/firestore/lite', () => ({
       set: (ref: string, data: unknown) => { ops.push(() => fakeRemoteDocs.set(ref, structuredClone(data))); },
       delete: (ref: string) => { ops.push(() => fakeRemoteDocs.delete(ref)); },
       commit: async () => {
+        if (batchCommitError) throw batchCommitError;
         batchCommitCount++;
         batchOpSizes.push(ops.length);
         ops.forEach((op) => op());
@@ -63,6 +65,7 @@ import {
   type RemoteBucket,
 } from '../src/lib/sync';
 import type { DailyWellbeing, Settings, StrengthRow } from '../src/types';
+import { stubLocalStorage } from './helpers/storage';
 
 const row = (id: string, date: string, note?: string): StrengthRow => ({
   id,
@@ -76,15 +79,11 @@ const row = (id: string, date: string, note?: string): StrengthRow => ({
 
 describe('cloud sync helpers', () => {
   beforeEach(async () => {
-    const store = new Map<string, string>();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => { store.set(k, String(v)); },
-      removeItem: (k: string) => { store.delete(k); },
-    });
+    stubLocalStorage();
     fakeRemoteDocs.clear();
     batchCommitCount = 0;
     batchOpSizes = [];
+    batchCommitError = null;
     onRemoteReadHook = null;
     clearSyncMeta();
     await wipeAll();
@@ -149,12 +148,52 @@ describe('cloud sync helpers', () => {
     });
   });
 
-  it('genera IDs de bucket compatibles con reglas Firestore', () => {
+  it('genera IDs de bucket anuales compatibles con reglas Firestore', () => {
     expect(bucketIdFor('strength', '2026-11-11')).toBe('strength_2026');
     expect(bucketIdFor('wellbeing', '2025-05-01')).toBe('wellbeing_2025');
     expect(bucketIdFor('strength', 'bad-date')).toBe('strength_legacy');
-    expect(bucketIdFor('cardio', '2026-11-11')).toBe('cardio_all');
-    expect(bucketIdFor('measures', '2026-11-11')).toBe('measures_all');
+    expect(bucketIdFor('cardio', '2026-11-11')).toBe('cardio_2026');
+    expect(bucketIdFor('measures', '2025-11-11')).toBe('measures_2025');
+    expect(bucketIdFor('measures', 'bad-date')).toBe('measures_legacy');
+  });
+
+  it('migra buckets legados cardio_all y measures_all a buckets anuales y los elimina del remoto', async () => {
+    fakeRemoteDocs.set('users/u1/buckets/cardio_all', {
+      kind: 'cardio',
+      items: {
+        c25: { id: 'c25', ts: 1, date: '2025-06-10', type: 1001, durMin: 30, distKm: 5, avgHr: 140, kcal: 300 },
+        c26: { id: 'c26', ts: 2, date: '2026-02-10', type: 1001, durMin: 25, distKm: 4, avgHr: 145, kcal: 250 },
+      },
+      deleted: {},
+      updatedAt: 1000,
+    });
+    fakeRemoteDocs.set('users/u1/buckets/measures_all', {
+      kind: 'measures',
+      items: { '2025-05-01': { date: '2025-05-01', weight: 78 } },
+      deleted: { '2026-01-15': 2000 },
+      updatedAt: 2000,
+    });
+
+    await syncWithCloud('u1');
+
+    expect(fakeRemoteDocs.has('users/u1/buckets/cardio_all')).toBe(false);
+    expect(fakeRemoteDocs.has('users/u1/buckets/measures_all')).toBe(false);
+    expect(fakeRemoteDocs.has('users/u1/buckets/cardio_2025')).toBe(true);
+    expect(fakeRemoteDocs.has('users/u1/buckets/cardio_2026')).toBe(true);
+    expect(fakeRemoteDocs.has('users/u1/buckets/measures_2025')).toBe(true);
+    expect((await getAll<{ id: string }>('cardio')).map((c) => c.id).sort()).toEqual(['c25', 'c26']);
+    expect((await getAll<{ date: string }>('measures')).map((m) => m.date)).toEqual(['2025-05-01']);
+  });
+
+  it('no limpia dirtyKeys ni deleted si batch.commit falla', async () => {
+    const r = row('r1', '2026-05-01');
+    await putMany('strength', [r]);
+    markBucketUpserts('strength', [r], 1000);
+    batchCommitError = new Error('Quota exceeded');
+
+    await expect(syncWithCloud('u1')).rejects.toThrow('Quota exceeded');
+
+    expect(loadSyncMeta().dirtyKeys.strength_2026?.r1).toBe(1000);
   });
 
   it('agrupa registros por bucket limpiando undefined', () => {
@@ -398,7 +437,7 @@ describe('cloud sync helpers', () => {
 
     await syncWithCloud('u1');
     expect(hasUnsyncedChanges()).toBe(false);
-    expect(fakeRemoteDocs.has('users/u1/buckets/measures_all')).toBe(false);
+    expect(fakeRemoteDocs.has('users/u1/buckets/measures_2026')).toBe(false);
   });
 
   it('syncWithCloud conserva cambios concurrentes registrados durante el vuelo remoto', async () => {
@@ -613,6 +652,6 @@ describe('cloud sync helpers', () => {
     expect(fakeRemoteDocs.has('users/u1/sync/settings')).toBe(false);
     expect([...fakeRemoteDocs.keys()].filter((k) => k.startsWith('users/u1/buckets/'))).toHaveLength(0);
     expect(batchCommitCount).toBe(2);
-    expect(batchOpSizes).toEqual([450, 5]);
+    expect(batchOpSizes).toEqual([450, 6]);
   });
 });

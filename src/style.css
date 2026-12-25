@@ -75,7 +75,7 @@ html[data-theme='light'] {
   --c-accent-50: 240 253 250;
   --c-accent-100: 19 78 74;
   --c-accent-200: 17 94 89;
-  --c-accent-300: 15 118 110;
+  --c-accent-300: 17 94 89;
   --c-accent-400: 13 148 136;
   --c-accent-500: 13 148 136;
   --c-accent-600: 15 118 110;
@@ -354,7 +354,7 @@ html[data-theme='light'] .text-emeraldGreen,
 html[data-theme='light'] .text-emerald-200,
 html[data-theme='light'] .text-emerald-300,
 html[data-theme='light'] .text-emerald-400 {
-  color: rgb(15 118 56);
+  color: rgb(10 92 46);
 }
 html[data-theme='light'] .text-amberGold,
 html[data-theme='light'] .text-amber-200,
@@ -372,7 +372,7 @@ html[data-theme='light'] .text-cyan-300 {
   color: rgb(14 116 144);
 }
 html[data-theme='light'] .text-blue-100 {
-  color: rgb(15 118 110);
+  color: rgb(var(--c-accent-200));
 }
 
 @keyframes wizardModalIn {

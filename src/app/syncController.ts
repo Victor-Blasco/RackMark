@@ -20,6 +20,34 @@ const loadSync = () => (syncModPromise ??= import('../lib/sync'));
 const SYNC_JOB_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SYNC_RETRY_BASE_MS = 2_000;
 const SYNC_RETRY_MAX_MS = 5 * 60 * 1000;
+export const AUTH_HINT_KEY = 'rackmark_auth_hint';
+const AUTH_REDIRECT_KEY = 'rackmark_auth_redirect';
+
+function setAuthHint(present: boolean): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (present) localStorage.setItem(AUTH_HINT_KEY, '1');
+    else localStorage.removeItem(AUTH_HINT_KEY);
+  } catch {
+    // Almacenamiento local no disponible
+  }
+}
+
+/** Indica si existen pistas locales de sesión previa o redirección OAuth pendiente. */
+export function hasStoredAuthSessionHint(): boolean {
+  if (loadSyncMeta().uid) return true;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(AUTH_HINT_KEY) === '1') return true;
+  } catch {
+    // Almacenamiento local no disponible
+  }
+  try {
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(AUTH_REDIRECT_KEY) === '1') return true;
+  } catch {
+    // sessionStorage no disponible
+  }
+  return typeof location !== 'undefined' && /[?&](?:apiKey|code|state)=/.test(location.search);
+}
 
 const isOnline = (): boolean => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
 const isVerifiedUser = (u: AppContext['state']['user']): boolean => Boolean(u?.emailVerified);
@@ -141,6 +169,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
             const fb = await loadFirebase();
             await fb.signOutGoogle();
             S.user = null;
+            ctx.render();
             return;
           }
           if (!S.user) return;
@@ -157,13 +186,13 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
           attempts: (previousJob?.attempts ?? 0) + 1,
           error: undefined,
         };
-        S.syncJob = runningJob;
         try {
           await saveSyncJob(runningJob);
         } catch (e) {
           if (showToast) ctx.toast(`No se pudo guardar el estado de sincronización: ${humanizeError(e)}`);
           return;
         }
+        S.syncJob = runningJob;
         const { syncWithCloud } = await loadSync();
         const res = await syncWithCloud(activeUid);
         await clearSyncJob();
@@ -290,14 +319,19 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     if (authInitPromise) return authInitPromise;
     authInitPromise = (async () => {
       const fb = await loadFirebase();
-      const redir = await fb.consumeRedirectAuth();
-      if (redir.error) ctx.toast(`No se pudo completar el acceso con Google: ${redir.error}`);
+      const shouldConsumeRedirect =
+        typeof fb.hasPendingAuthRedirect !== 'function' || fb.hasPendingAuthRedirect();
+      if (shouldConsumeRedirect) {
+        const redir = await fb.consumeRedirectAuth();
+        if (redir.error) ctx.toast(`No se pudo completar el acceso con Google: ${redir.error}`);
+      }
       return fb.subscribeAuth((user) => {
         const S = ctx.state;
         if (S.demoMode) return;
         const wasReady = Boolean(S.authReady);
         const changed = user?.uid !== S.user?.uid || user?.emailVerified !== S.user?.emailVerified;
         const verified = isVerifiedUser(user);
+        setAuthHint(Boolean(user));
         S.authReady = true;
         S.user = user;
         if (changed || !wasReady) ctx.render();
@@ -325,6 +359,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     if (syncJobWrite) await syncJobWrite;
     await wipeAll();
     clearSyncMeta();
+    setAuthHint(false);
     hooks?.onSessionReset?.();
     syncResumeAttempted = false;
     ctx.clearActiveWorkouts();
@@ -343,13 +378,14 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     try {
       const fb = await loadFirebase();
       await initAuth();
+      setAuthHint(true);
       await fb.signInGoogle();
       closeAuthModalIfOpen();
       trackEvent('cloud_login', { method: 'google' });
     } catch (e) {
       const code = (e as { code?: string })?.code;
       if (code !== 'auth/popup-closed-by-user') {
-        console.error('[auth] cloudLogin failed', e);
+        if (import.meta.env.DEV) console.error('[auth] cloudLogin failed', e);
         ctx.toast(`Error al iniciar sesión: ${humanizeError(e)}`);
       }
     }
@@ -363,6 +399,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     try {
       const fb = await loadFirebase();
       await initAuth();
+      setAuthHint(true);
       await fb.signInEmail(email, password);
       closeAuthModalIfOpen();
       trackEvent('cloud_login', { method: 'email' });
@@ -381,6 +418,7 @@ export function createSyncController(ctx: AppContext, hooks?: SyncControllerHook
     try {
       const fb = await loadFirebase();
       await initAuth();
+      setAuthHint(true);
       await fb.signUpEmail(email, password, displayName);
       const cleanName = displayName.trim().slice(0, 60);
       if (ctx.state.user && cleanName && !ctx.state.user.displayName) {

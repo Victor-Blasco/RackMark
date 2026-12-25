@@ -60,7 +60,7 @@ export function buildBodyViewModel(state: State) {
   const bounds = resolveRange(state, 'body', 'Todo');
   const hasFilter = Boolean(bounds.from || bounds.to);
   const msInRange = hasFilter ? ms.filter((m) => inRange(m.date, bounds)) : ms;
-  const measuresDesc = [...msInRange].reverse();
+  const measuresDesc = msInRange.toReversed();
   const today = todayIso();
   const activeDate = state.measureDate ?? today;
   const currentEntry = ms.find((m) => m.date === activeDate);

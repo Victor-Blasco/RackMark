@@ -213,7 +213,10 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
         </div>
 
         <div class="h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
-          <div class="h-full rounded-full bg-electricBlue transition-all duration-200 motion-reduce:transition-none" style={{ width: `${progressPct}%` }} />
+          <div
+            class="h-full w-full origin-left rounded-full bg-electricBlue transition-transform duration-200 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${progressPct / 100})` }}
+          />
         </div>
 
         <div class="space-y-1.5">

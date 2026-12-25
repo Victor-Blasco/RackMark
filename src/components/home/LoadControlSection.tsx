@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks';
-import { formatWorkSetsText, STATUS_LEGEND, type ExStats } from '../../lib/analysis';
+import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
+import { STATUS_LEGEND } from '../../ui/statusLegend';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -124,7 +125,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
               <button
                 key={`${d}|${e.name}`}
                 type="button"
-                class="w-full text-left py-3 space-y-1.5 rounded-xl px-1 -mx-1 hover:bg-white/[0.03] active:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="w-full text-left py-3 space-y-1.5 px-1 -mx-1 hover:bg-white/[0.03] active:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onOpenDetail(d, e.name)}
               >
                 <div class="flex items-center justify-between gap-2">

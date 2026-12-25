@@ -55,7 +55,6 @@ export function hasUnsyncedChanges(meta: SyncMeta = loadSyncMeta()): boolean {
 }
 
 export function bucketIdFor(kind: DataKind, date: string): string {
-  if (kind === 'cardio' || kind === 'measures') return `${kind}_all`;
   const year = /^\d{4}/.test(date) ? date.slice(0, 4) : 'legacy';
   return `${kind}_${year}`;
 }

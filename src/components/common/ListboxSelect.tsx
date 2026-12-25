@@ -8,10 +8,14 @@ interface ListboxOption<T extends string> {
 }
 
 interface ListboxSelectProps<T extends string> {
+  /** ID DOM opcional para el botón disparador. */
+  id?: string;
   /** Opciones visibles en el popover (4–7 recomendado). */
   options: ReadonlyArray<ListboxOption<T>>;
   /** Identificador de la opción activa. */
   value: T;
+  /** Texto de respaldo cuando no hay ninguna opción coincidente. */
+  placeholder?: string;
   /** Etiqueta accesible del disparador y del listbox. */
   ariaLabel: string;
   /** Callback al elegir una opción. */
@@ -30,11 +34,13 @@ const EXIT_MS = 110;
 
 /**
  * Selector desplegable accesible con popover *top-layer* (`popover="auto"`), sustituto
- * del `<select>` nativo: opciones de 44 px, animación entrada/salida y foco devuelto.
+ * del `<select>` nativo: opciones de 44 px, animación entrada/salida, teclado ARIA y foco devuelto.
  */
 export function ListboxSelect<T extends string>({
+  id,
   options,
   value,
+  placeholder,
   ariaLabel,
   onChange,
   triggerLabel,
@@ -77,12 +83,49 @@ export function ListboxSelect<T extends string>({
     onClose: finishClose,
     align,
   });
-  const activeLabel = triggerLabel ?? options.find((o) => o.id === value)?.label ?? value;
 
-  const choose = (id: T) => {
-    onChange(id);
+  useEffect(() => {
+    if (!open || closing) return;
+    const raf = requestAnimationFrame(() => {
+      const box = popoverRef.current;
+      if (!box) return;
+      const target =
+        box.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ??
+        box.querySelector<HTMLElement>('[role="option"]');
+      target?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [open, closing, popoverRef]);
+
+  const activeLabel = triggerLabel ?? options.find((o) => o.id === value)?.label ?? placeholder ?? value;
+
+  const choose = (idValue: T) => {
+    onChange(idValue);
     beginClose();
     triggerRef.current?.focus();
+  };
+
+  const onListboxKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      beginClose();
+      triggerRef.current?.focus();
+      return;
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+    const items = [...(popoverRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+    if (!items.length) return;
+    e.preventDefault();
+    const cur = document.activeElement as HTMLElement | null;
+    const idx = cur ? items.indexOf(cur) : -1;
+    let next = 0;
+    if (e.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
+    else if (e.key === 'ArrowUp') next = idx <= 0 ? items.length - 1 : idx - 1;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    items[next]?.focus({ preventScroll: true });
+    items[next]?.scrollIntoView?.({ block: 'nearest' });
   };
 
   const toggle = () => {
@@ -100,9 +143,10 @@ export function ListboxSelect<T extends string>({
   return (
     <>
       <button
+        id={id}
         ref={triggerRef}
         type="button"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel.toLowerCase().includes(activeLabel.toLowerCase()) ? ariaLabel : `${ariaLabel}: ${activeLabel}`}
         aria-haspopup="listbox"
         aria-expanded={open && !closing ? 'true' : 'false'}
         class={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-gray-900/70 px-3 py-1.5 text-xs font-bold text-gray-100 transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${className}`}
@@ -118,9 +162,11 @@ export function ListboxSelect<T extends string>({
           ref={popoverRef}
           popover="auto"
           role="listbox"
+          data-manual-nav="true"
           aria-label={ariaLabel}
           style={popoverStyle}
-          class={`popover-floating ${align === 'end' ? 'origin-top-right' : 'origin-top-left'} ${closing ? 'popover-out' : 'popover-in'} z-50 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/15 bg-cardDark p-1.5 shadow-2xl`}
+          onKeyDown={onListboxKeyDown}
+          class={`popover-floating ${align === 'end' ? 'origin-top-right' : 'origin-top-left'} ${closing ? 'popover-out' : 'popover-in'} z-50 w-64 max-w-[calc(100vw-2rem)] ${options.length > 7 ? 'max-h-72 overflow-y-auto' : ''} rounded-2xl border border-white/15 bg-cardDark p-1.5 shadow-2xl`}
         >
           {options.map((o) => {
             const selected = o.id === value;

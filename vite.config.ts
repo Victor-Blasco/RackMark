@@ -43,26 +43,30 @@ export default defineConfig({
   },
   plugins: [
     appCleanUrlPlugin(),
-    VitePWA({
-      registerType: 'prompt',
-      manifest: {
-        name: 'RackMark', short_name: 'RackMark', lang: 'es',
-        description: 'Entrenamientos de fuerza, rutinas y progreso físico',
-        theme_color: '#0A0D0E', background_color: '#0A0D0E', display: 'standalone',
-        start_url: '/app', scope: '/',
-        icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
-        ]
-      },
-      workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
-        globIgnores: ['screenshots/**'],
-        navigateFallback: '/app.html',
-        navigateFallbackDenylist: [/^\/(?:\?.*)?$/, /^\/index\.html(?:\?.*)?$/, /^\/__\//, /^\/privacidad/, /^\/robots\.txt$/, /^\/llms\.txt$/, /^\/\.well-known\//]
-      }
-    })
+    ...(process.env.VITEST
+      ? []
+      : [
+          VitePWA({
+            registerType: 'prompt',
+            manifest: {
+              name: 'RackMark', short_name: 'RackMark', lang: 'es',
+              description: 'Entrenamientos de fuerza, rutinas y progreso físico',
+              theme_color: '#0A0D0E', background_color: '#0A0D0E', display: 'standalone',
+              start_url: '/app', scope: '/',
+              icons: [
+                { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+                { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+              ]
+            },
+            workbox: {
+              globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+              globIgnores: ['screenshots/**'],
+              navigateFallback: '/app.html',
+              navigateFallbackDenylist: [/^\/(?:\?.*)?$/, /^\/index\.html(?:\?.*)?$/, /^\/__\//, /^\/privacidad/, /^\/robots\.txt$/, /^\/llms\.txt$/, /^\/\.well-known\//]
+            }
+          }),
+        ]),
   ],
   build: {
     rolldownOptions: {
@@ -73,6 +77,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'firebase-core', test: /node_modules[\\/]@firebase[\\/](app|util|component|logger)/, priority: 40 },
             { name: 'firebase-firestore', test: /node_modules[\\/]@?firebase[\\/]firestore/, priority: 30 },
             { name: 'firebase-auth', test: /node_modules[\\/]@?firebase[\\/](auth|app-check|app)/, priority: 20 },
             { name: 'charts', test: /node_modules[\\/](chart\.js|@kurkle)/, priority: 20 },

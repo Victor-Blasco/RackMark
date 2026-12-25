@@ -23,7 +23,7 @@ function weekdayShort(iso: string): string {
 
 function totalToneClass(detail: VolumeDetailViewModel): string {
   if (detail.totalEffectiveSets < detail.range.min) {
-    return detail.isCurrentWeek || detail.range.isAccessory ? 'text-gray-300' : 'text-coralRed/80';
+    return detail.isCurrentWeek || detail.range.isAccessory ? 'text-gray-300' : 'text-rose-300';
   }
   return detail.totalEffectiveSets <= detail.range.max ? 'text-emeraldGreen' : 'text-amberGold';
 }
@@ -109,7 +109,7 @@ export function VolumeMuscleModal({
                   <button
                     type="button"
                     aria-label={`Ver detalle de la sesión ${s.day} del ${fmtDate(s.date)}`}
-                    class="flex w-full min-h-[44px] sm:min-h-[36px] items-center justify-between gap-2 rounded-lg px-1.5 -mx-1.5 py-1 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="flex w-full min-h-[44px] sm:min-h-[36px] items-center justify-between gap-2 px-1.5 -mx-1.5 py-1 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={() => onInspectSession(s.sessionId)}
                   >
                     <span class="flex min-w-0 items-center gap-2">

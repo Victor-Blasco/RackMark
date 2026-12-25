@@ -27,7 +27,7 @@ export function filterSelectionOptions(options: SelectionOption[], query: string
 }
 
 export function sortRecentSelectionOptions(options: SelectionOption[], limit?: number): SelectionOption[] {
-  const sorted = [...options].sort((a, b) => {
+  const sorted = options.toSorted((a, b) => {
     const recentDiff = (b.lastUsedAt ?? 0) - (a.lastUsedAt ?? 0);
     return recentDiff || a.label.localeCompare(b.label, 'es');
   });

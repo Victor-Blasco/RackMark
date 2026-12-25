@@ -127,7 +127,7 @@ export function HomeHeroStrip({
           {onOpenWellbeing ? (
             <button
               type="button"
-              aria-label="Registrar sueño y pasos"
+              title="Registrar sueño y pasos"
               onClick={onOpenWellbeing}
               class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
@@ -139,6 +139,7 @@ export function HomeHeroStrip({
                 <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
                 {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
               </div>
+              <span class="sr-only"> · Registrar sueño y pasos</span>
             </button>
           ) : (
             <div class="min-w-0">

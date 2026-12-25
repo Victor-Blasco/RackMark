@@ -28,7 +28,7 @@ export function createTourActions(deps: TourActionDeps) {
       : 'home';
     const targetTab = completed && rawReturn === 'home' && !hadLive ? 'workout' : rawReturn;
     S.liveWorkout = S.tour?.savedLiveWorkout;
-    if (S.tour?.savedRoutines) S.settings.routines = S.tour.savedRoutines;
+    if (S.tour?.savedRoutines) S.settings = { ...S.settings, routines: S.tour.savedRoutines };
     markTourSeen();
     S.tour = undefined;
     deps.setTab(targetTab);
@@ -53,7 +53,10 @@ export function createTourActions(deps: TourActionDeps) {
     };
     S.liveWorkout = step.demoLive ? buildTourDemoLiveWorkout(S) : undefined;
     const hasUserRoutines = Object.values(savedRoutines).some((rows) => rows.length > 0);
-    S.settings.routines = step.demoRoutine && !hasUserRoutines ? buildTourDemoRoutines() : savedRoutines;
+    S.settings = {
+      ...S.settings,
+      routines: step.demoRoutine && !hasUserRoutines ? buildTourDemoRoutines() : savedRoutines,
+    };
     deps.setTab(step.resolveTab(S));
   };
 

@@ -43,7 +43,8 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
     if (!state.adherenceScrollTs) return;
     setSection('workouts');
     const raf = requestAnimationFrame(() => {
-      document.getElementById('adherence-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('adherence-sessions')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     });
     return () => cancelAnimationFrame(raf);
   }, [state.adherenceScrollTs]);

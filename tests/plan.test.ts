@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, weeklyVolume } from '../src/lib/analysis';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
-import { importSamsungInWorker } from '../src/lib/samsung';
+import { importSamsungInWorker } from '../src/lib/samsungWorkerClient';
 import {
   CATALOG_EXERCISES,
   DEFAULT_MUSCLES,
@@ -533,7 +533,7 @@ describe('onboarding wizard & athlete profile', () => {
   });
 });
 
-describe('Bloque Usuario Final: Día 1, copy deportista y persistencia calc', () => {
+describe('Onboarding inicial, copy de deportista y persistencia en calculadoras', () => {
   it('abre selector en rutina vacía, muestra ejercicios planificados y grafica ejercicios libres en Home', () => {
     const pplBase = makePplSettings();
     const settings = makePplSettings({
@@ -710,7 +710,7 @@ describe('planificación, catálogo, rutinas y fusiones', () => {
     expect(state.activeModal).toEqual({ type: 'exercise', routine: 'Pull', initialName: 'Remo Gironda' });
   });
 
-  it('bloque 1: preserva RIR, evita duplicados, valida modales inline y avisa en borrado activo', async () => {
+  it('preserva RIR, evita duplicados, valida modales inline y avisa en borrado activo', async () => {
     const settings = makePplSettings();
     const dupSettings = makePplSettings({
       routines: {

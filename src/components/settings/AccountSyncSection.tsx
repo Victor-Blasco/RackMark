@@ -5,7 +5,7 @@ import {
   compressAvatarFile,
   readCustomAvatar,
   saveCustomAvatar,
-} from '../../lib/avatarStorage';
+} from '../../ui/avatarStorage';
 import { humanizeError, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { UserAvatar } from '../common/UserAvatar';

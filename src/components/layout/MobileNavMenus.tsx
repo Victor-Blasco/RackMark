@@ -1,9 +1,25 @@
 import type { RefObject } from 'preact';
+import { useEffect } from 'preact/hooks';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
 import { ANALYTICS_TABS } from '../../store/navigation';
 import type { DayPickerRoutineItem } from '../../store/workoutSelectors';
 import { routineColor, routineNames, type PlanTab, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+
+function handleMenuKeyDown(e: KeyboardEvent, menuEl: HTMLElement | null): void {
+  if (!menuEl || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+  const items = [...menuEl.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  if (!items.length) return;
+  e.preventDefault();
+  const cur = document.activeElement as HTMLElement | null;
+  const idx = cur ? items.indexOf(cur) : -1;
+  let next = 0;
+  if (e.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;
+  else if (e.key === 'ArrowUp') next = idx <= 0 ? items.length - 1 : idx - 1;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = items.length - 1;
+  items[next]?.focus({ preventScroll: true });
+}
 
 interface MobileTrainQuickMenuProps {
   /** Si el menú rápido está abierto. */
@@ -49,6 +65,14 @@ export function MobileTrainQuickMenu({
     bottomSafePx: 88,
   });
 
+  useEffect(() => {
+    if (!open) return;
+    const raf = requestAnimationFrame(() => {
+      popoverRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [open, popoverRef]);
+
   if (!open) return null;
 
   return (
@@ -58,6 +82,7 @@ export function MobileTrainQuickMenu({
       role="menu"
       aria-label="Opciones para entrenar"
       style={popoverStyle}
+      onKeyDown={(e) => handleMenuKeyDown(e, popoverRef.current)}
       class="popover-floating bnav-grow-in pointer-events-auto z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-electricBlue/35 bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1.5"
     >
       {suggestedItem && (
@@ -185,6 +210,14 @@ export function MobileTabShortcutMenu({
     bottomSafePx: 88,
   });
 
+  useEffect(() => {
+    if (!kind) return;
+    const raf = requestAnimationFrame(() => {
+      popoverRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [kind, popoverRef]);
+
   if (!kind) return null;
 
   const rNames = kind === 'routines' ? routineNames(state.settings) : [];
@@ -196,6 +229,7 @@ export function MobileTabShortcutMenu({
       role="menu"
       aria-label={kind === 'routines' ? 'Atajos de rutinas' : 'Atajos de análisis'}
       style={popoverStyle}
+      onKeyDown={(e) => handleMenuKeyDown(e, popoverRef.current)}
       class="popover-floating bnav-grow-in pointer-events-auto z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-white/15 bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1"
     >
       <p class="px-2.5 pb-1 text-xs font-bold uppercase tracking-wide text-gray-400">

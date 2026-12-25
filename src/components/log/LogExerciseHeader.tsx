@@ -166,7 +166,8 @@ export function LogExerciseHeader({
           aria-label={`Ir al ejercicio enlazado en superserie: ${supersetPartner.name}`}
           onClick={() => {
             const target = document.getElementById(`log-ex-${supersetPartner.idx}`);
-            target?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+            target?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
             target?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
           }}
         >

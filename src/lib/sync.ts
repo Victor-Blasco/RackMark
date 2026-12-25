@@ -1,7 +1,7 @@
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore/lite';
 import type { DataKind, DataRecord, Settings } from '../types';
 import { deleteKey, getAll, loadSettings, putMany, sanitizeDataRecord, sanitizeSettings, saveSettings, wipeAll } from './db';
-import { fs } from './firebase';
+import { fs } from './firestore';
 import { DEFAULT_SETTINGS, DRAFT_STORAGE_KEY, LIVE_WORKOUT_STORAGE_KEY, UNSAFE_KEYS } from './seed';
 import {
   bucketIdFor,
@@ -359,6 +359,59 @@ async function syncSettingsDoc(
   return { direction: 'none', conflict: false };
 }
 
+const LEGACY_ALL_BUCKETS: ReadonlyArray<{ id: string; kind: DataKind }> = [
+  { id: 'cardio_all', kind: 'cardio' },
+  { id: 'measures_all', kind: 'measures' },
+];
+
+function expandLegacyBuckets(
+  remoteMap: Record<string, RemoteBucket>,
+  localBucketById: Map<string, { kind: DataKind; id: string; items: Record<string, DataRecord> }>,
+): { legacyIdsToDelete: string[]; migratedTargetIds: Set<string> } {
+  const legacyIdsToDelete: string[] = [];
+  const migratedTargetIds = new Set<string>();
+  for (const { id: legacyId, kind } of LEGACY_ALL_BUCKETS) {
+    const legacy = remoteMap[legacyId];
+    if (!legacy) continue;
+    delete remoteMap[legacyId];
+    legacyIdsToDelete.push(legacyId);
+
+    for (const [k, raw] of Object.entries(legacy.items ?? {})) {
+      if (UNSAFE_KEYS.has(k) || !raw || typeof raw !== 'object') continue;
+      const date = typeof (raw as { date?: unknown }).date === 'string' ? (raw as { date: string }).date : '';
+      const targetId = bucketIdFor(kind, date);
+      const target = (remoteMap[targetId] ??= { kind, items: {}, deleted: {}, updatedAt: 0 });
+      if (!(k in target.items)) target.items[k] = raw;
+      target.updatedAt = Math.max(target.updatedAt, legacy.updatedAt);
+      migratedTargetIds.add(targetId);
+    }
+
+    if (legacy.deleted) {
+      for (const [k, ts] of Object.entries(legacy.deleted)) {
+        if (UNSAFE_KEYS.has(k) || typeof ts !== 'number') continue;
+        if (kind === 'measures') {
+          const targetId = bucketIdFor(kind, k);
+          const target = (remoteMap[targetId] ??= { kind, items: {}, deleted: {}, updatedAt: 0 });
+          (target.deleted ??= {})[k] = Math.max(target.deleted?.[k] ?? 0, ts);
+          target.updatedAt = Math.max(target.updatedAt, legacy.updatedAt);
+          migratedTargetIds.add(targetId);
+        } else {
+          for (const bId of new Set([...Object.keys(remoteMap), ...localBucketById.keys()])) {
+            if (!bId.startsWith(`${kind}_`)) continue;
+            const target = (remoteMap[bId] ??= { kind, items: {}, deleted: {}, updatedAt: 0 });
+            if (k in target.items || (localBucketById.get(bId)?.items && k in localBucketById.get(bId)!.items)) {
+              (target.deleted ??= {})[k] = Math.max(target.deleted?.[k] ?? 0, ts);
+              target.updatedAt = Math.max(target.updatedAt, legacy.updatedAt);
+              migratedTargetIds.add(bId);
+            }
+          }
+        }
+      }
+    }
+  }
+  return { legacyIdsToDelete, migratedTargetIds };
+}
+
 async function syncDataBuckets(
   uid: string,
   meta: SyncMeta,
@@ -373,17 +426,22 @@ async function syncDataBuckets(
     }
   }
   const localBucketById = new Map(allLocalBuckets.map((b) => [b.id, b]));
+  const { legacyIdsToDelete, migratedTargetIds } = expandLegacyBuckets(remoteMap, localBucketById);
   const allBucketIds = new Set([
     ...localBucketById.keys(),
     ...Object.keys(remoteMap),
     ...Object.keys(meta.dirtyKeys),
     ...Object.keys(meta.deleted),
   ]);
+  for (const legacyId of legacyIdsToDelete) allBucketIds.delete(legacyId);
 
   let pushedBuckets = 0;
   let pulledItems = 0;
   let deletedItems = 0;
   const toWriteRemote: { id: string; doc: RemoteBucket }[] = [];
+  const toDeleteRemote: string[] = [...legacyIdsToDelete];
+  const pendingMetaRemote: Record<string, number> = {};
+  const pendingMetaClearIds: string[] = [...legacyIdsToDelete];
 
   for (const bId of allBucketIds) {
     const localEntry = localBucketById.get(bId);
@@ -411,12 +469,12 @@ async function syncDataBuckets(
       deletedItems++;
     }
 
-    if (res.pushRemote) {
+    if (res.pushRemote || migratedTargetIds.has(bId)) {
       const hasMergedItems = Object.keys(res.merged).length > 0;
       const hasMergedDeletes = Object.keys(res.deleted).length > 0;
       if (!hasMergedItems && (!remoteEntry || !hasMergedDeletes)) {
         if (remoteEntry) {
-          await deleteDoc(doc(fs, 'users', uid, 'buckets', bId));
+          toDeleteRemote.push(bId);
           pushedBuckets++;
         }
       } else {
@@ -424,24 +482,43 @@ async function syncDataBuckets(
           id: bId,
           doc: { kind, items: res.merged, deleted: res.deleted, updatedAt: now },
         });
-        meta.remoteUpdated[bId] = now;
+        pendingMetaRemote[bId] = now;
         pushedBuckets++;
       }
     } else if (remoteEntry) {
-      meta.remoteUpdated[bId] = remoteEntry.updatedAt;
+      pendingMetaRemote[bId] = remoteEntry.updatedAt;
     }
 
-    delete meta.dirtyKeys[bId];
-    delete meta.deleted[bId];
+    pendingMetaClearIds.push(bId);
   }
 
-  for (let i = 0; i < toWriteRemote.length; i += MAX_BATCH_OPS) {
+  const batchOps: Array<
+    | { kind: 'set'; id: string; doc: RemoteBucket }
+    | { kind: 'delete'; id: string }
+  > = [
+    ...toWriteRemote.map((entry) => ({ kind: 'set' as const, id: entry.id, doc: entry.doc })),
+    ...toDeleteRemote.map((id) => ({ kind: 'delete' as const, id })),
+  ];
+
+  for (let i = 0; i < batchOps.length; i += MAX_BATCH_OPS) {
     const batch = writeBatch(fs);
-    for (const { id, doc: body } of toWriteRemote.slice(i, i + MAX_BATCH_OPS)) {
-      batch.set(doc(fs, 'users', uid, 'buckets', id), body);
+    for (const op of batchOps.slice(i, i + MAX_BATCH_OPS)) {
+      const ref = doc(fs, 'users', uid, 'buckets', op.id);
+      if (op.kind === 'set') batch.set(ref, op.doc);
+      else batch.delete(ref);
     }
     await batch.commit();
   }
+
+  Object.assign(meta.remoteUpdated, pendingMetaRemote);
+  for (const bId of pendingMetaClearIds) {
+    delete meta.dirtyKeys[bId];
+    delete meta.deleted[bId];
+  }
+  for (const legacyId of legacyIdsToDelete) {
+    delete meta.remoteUpdated[legacyId];
+  }
+
   return { pushedBuckets, pulledItems, deletedItems };
 }
 
@@ -513,15 +590,19 @@ export async function syncWithCloud(uid: string): Promise<SyncReport> {
   };
 }
 
-/** Elimina permanentemente los datos sincronizados del usuario en Cloud Firestore (`settings` y `buckets`). */
+/**
+ * Elimina de forma atómica (en lotes `writeBatch`) los datos sincronizados del usuario en
+ * Cloud Firestore (`settings` y `buckets`). El documento `usage/ai` no es borrable desde
+ * cliente según `firestore.rules` para impedir el reinicio de la cuota diaria de IA.
+ */
 export async function deleteCloudUserData(uid: string): Promise<void> {
   const settingsRef = doc(fs, 'users', uid, 'sync', 'settings');
   const bucketsSnap = await getDocs(collection(fs, 'users', uid, 'buckets'));
-  await deleteDoc(settingsRef);
-  for (let i = 0; i < bucketsSnap.docs.length; i += MAX_BATCH_OPS) {
+  const refs = [settingsRef, ...bucketsSnap.docs.map((d) => d.ref)];
+  for (let i = 0; i < refs.length; i += MAX_BATCH_OPS) {
     const batch = writeBatch(fs);
-    for (const d of bucketsSnap.docs.slice(i, i + MAX_BATCH_OPS)) {
-      batch.delete(d.ref);
+    for (const ref of refs.slice(i, i + MAX_BATCH_OPS)) {
+      batch.delete(ref);
     }
     await batch.commit();
   }

@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project demo-rackmark \"npx vitest run --config vitest.rules.config.ts\"",
+    "test:rules": "npx -y firebase-tools@16.0.1 emulators:exec --only firestore --project demo-rackmark \"npx vitest run --config vitest.rules.config.ts\"",
     "android:sync": "npm run build && npx cap sync android"
   },
   "devDependencies": {
@@ -24,7 +24,6 @@
     "fake-indexeddb": "^6.2.8",
     "happy-dom": "^21.0.4",
     "postcss": "^8.5.32",
-    "preact-render-to-string": "^6.8.3",
     "tailwindcss": "^3.4.19",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",

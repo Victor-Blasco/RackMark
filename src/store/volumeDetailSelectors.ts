@@ -123,7 +123,7 @@ export function buildVolumeDetail(
   let directSets = 0;
   let supportSets = 0;
 
-  for (const row of [...state.strength].sort((a, b) => a.ts - b.ts)) {
+  for (const row of state.strength.toSorted((a, b) => a.ts - b.ts)) {
     if (!row || !isValidIsoDate(row.date) || !Array.isArray(row.sets)) continue;
     if (bounds.from && row.date < bounds.from) continue;
     if (bounds.to && row.date > bounds.to) continue;

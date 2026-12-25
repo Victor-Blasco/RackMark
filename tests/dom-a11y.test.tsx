@@ -33,7 +33,7 @@ import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerShe
 import { SetRow } from '../src/components/workout/SetRow';
 import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
 import { analyze, type ExStats } from '../src/lib/analysis';
-import { clearCustomAvatar, saveCustomAvatar } from '../src/lib/avatarStorage';
+import { clearCustomAvatar, saveCustomAvatar } from '../src/ui/avatarStorage';
 import { sanitizeSettings } from '../src/lib/db';
 import { AppStoreProvider, type AppStoreValue } from '../src/store/appStore';
 import type { SyncStatus } from '../src/store/navigation';
@@ -882,7 +882,8 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     }
 
     const { getByRole, queryByRole } = render(<RangeHarness />);
-    const trigger = getByRole('button', { name: 'Filtro temporal' });
+    const trigger = getByRole('button', { name: /Filtro temporal/i });
+    expect(trigger.getAttribute('aria-label')).toContain('1M');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.textContent).toContain('1M');
 
@@ -894,6 +895,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     await waitFor(() => {
       expect(queryByRole('listbox', { name: 'Filtro temporal' })).toBeNull();
       expect(trigger.textContent).toContain('3M');
+      expect(trigger.getAttribute('aria-label')).toContain('3M');
       expect(document.activeElement).toBe(trigger);
     });
 
@@ -1192,7 +1194,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
 
     // Escribir hex corto #f80 y perder foco expande a #FF8800 y sincroniza el picker
     fireEvent.input(hexInput, { target: { value: '#f80' } });
-    fireEvent.blur(hexInput);
+    fireEvent.focusOut(hexInput);
     expect(hexInput.value).toBe('#FF8800');
     expect(picker.value).toBe('#ff8800');
 
@@ -1541,10 +1543,10 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       );
     }
 
-    const { getByRole, queryByRole } = render(<HomePickerHarness />);
+    const { getByRole, findByRole, queryByRole } = render(<HomePickerHarness />);
     fireEvent.click(getByRole('button', { name: 'Seleccionar ejercicio para gráfica: Press de banca' }));
 
-    expect(getByRole('dialog', { name: 'Elegir ejercicio para gráfica' })).not.toBeNull();
+    expect(await findByRole('dialog', { name: 'Elegir ejercicio para gráfica' })).not.toBeNull();
     fireEvent.click(getByRole('button', { name: 'Elegir' }));
 
     await waitFor(() => {
@@ -1661,7 +1663,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
     const zeroInput = zero.getByLabelText('Peso cero') as HTMLInputElement;
     const selectZero = vi.spyOn(zeroInput, 'select');
-    fireEvent.focus(zeroInput);
+    fireEvent.focusIn(zeroInput);
     expect(selectZero).toHaveBeenCalledTimes(1);
     cleanup();
 
@@ -1679,7 +1681,7 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
     const nonZeroInput = nonZero.getByLabelText('Peso ochenta') as HTMLInputElement;
     const selectNonZero = vi.spyOn(nonZeroInput, 'select');
-    fireEvent.focus(nonZeroInput);
+    fireEvent.focusIn(nonZeroInput);
     expect(selectNonZero).not.toHaveBeenCalled();
   });
 });

@@ -1,13 +1,14 @@
 import { AIError, getAI, getGenerativeModel, GoogleAIBackend, Schema, ThinkingLevel, type AI } from 'firebase/ai';
 import type { AiResult, AiTone, CardioRow, DailyWellbeing, Measure, Settings } from '../types';
 import { currentPhase, effectiveMuscleCredits, musclesOf, type Analysis, type ExStats } from './analysis';
-import { app } from './firebase';
+import { app, ensureAppCheck } from './firebase';
 import { daysAgoIso, todayIso } from './seed';
 import { formatRoutineTargetBadge } from './routineTarget';
 import { fromNocturnalMinutes, HHMM_RE, toNocturnalMinutes } from './wellbeing';
 
 let aiInstance: AI | undefined;
 function getAiBackend(): AI {
+  ensureAppCheck();
   return (aiInstance ??= getAI(app, { backend: new GoogleAIBackend() }));
 }
 
@@ -92,7 +93,7 @@ function summarizeWellbeingWindow(rows: DailyWellbeing[]) {
 
 /** Resume tendencias reales de composición corporal (7d vs 28d) para evitar sesgo por pesadas diarias. */
 function buildBodySummary(ms: Measure[], since7: string, since28: string) {
-  const sorted = [...ms].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = ms.toSorted((a, b) => a.date.localeCompare(b.date));
   const lastOf = (key: 'weight' | 'bf' | 'muscle' | 'waist') => {
     for (let i = sorted.length - 1; i >= 0; i--) {
       const v = sorted[i][key];
@@ -233,8 +234,8 @@ export function buildPayload(
 
   const cardio56 = cardio.filter((c) => c.date >= since56);
   const cardioAvgHr = avgOf(cardio56.map((c) => c.avgHr || undefined), 0);
-  const lastVo2 = [...cardio].reverse().find((c) => c.vo2 && c.vo2 > 0)?.vo2;
-  const wellSorted = [...wellbeing].sort((x, y) => x.date.localeCompare(y.date));
+  const lastVo2 = cardio.findLast((c) => c.vo2 && c.vo2 > 0)?.vo2;
+  const wellSorted = wellbeing.toSorted((x, y) => x.date.localeCompare(y.date));
   const weeklyVolume = buildWeeklyVolume(a, s, since28);
 
   return {

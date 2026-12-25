@@ -7,13 +7,14 @@ import {
   clearCustomAvatar,
   readCustomAvatar,
   saveCustomAvatar,
-} from '../src/lib/avatarStorage';
+} from '../src/ui/avatarStorage';
 import { parseBackup, sanitizeSettings } from '../src/lib/db';
 import { parseEsDate, parseMeasuresCsv } from '../src/lib/measures';
-import { importSamsungFiles } from '../src/lib/samsung';
+import { importSamsungFiles, parseStepsCsv, parseVitalityCsv } from '../src/lib/samsung';
 import { isValidIsoDate } from '../src/lib/seed';
 import { stripUndefined } from '../src/lib/sync';
 import { fmtDate, short } from '../src/ui/shared';
+import { stubLocalStorage } from './helpers/storage';
 
 describe('security hardening', () => {
   it('elimina claves peligrosas de prototipo, undefined anidados y valores no finitos en stripUndefined', () => {
@@ -103,6 +104,27 @@ describe('security hardening', () => {
     await expect(
       importSamsungFiles([new File([new Uint8Array(zipped)], 'bomb.zip', { type: 'application/zip' })]),
     ).rejects.toThrow(/demasiado grande al descomprimir/i);
+  });
+
+  it('descarta fechas fuera de rango e imposibles en parseStepsCsv y parseVitalityCsv', () => {
+    const stepsCsv = [
+      'com.samsung.shealth.tracker.pedometer_day_summary,1,1',
+      'day_time,step_count,time_offset',
+      '99999999999999,8000,UTC+0000',
+      '2026-02-31,7000,UTC+0000',
+      '1763942400,9000,UTC+0000',
+    ].join('\n');
+    const vitalityCsv = [
+      'com.samsung.shealth.vitality_score,1,1',
+      'day_time,total_score,shr_value,time_offset',
+      '99999999999999,80,52,UTC+0000',
+      '2026-13-01,80,52,UTC+0000',
+      '2026-11-24,82,50,UTC+0000',
+    ].join('\n');
+    const steps = parseStepsCsv(stepsCsv);
+    const vitality = parseVitalityCsv(vitalityCsv);
+    expect([...steps.keys()]).toEqual(['2025-11-24']);
+    expect([...vitality.keys()]).toEqual(['2026-11-24']);
   });
 
   it('rechaza fechas imposibles en isValidIsoDate y parseEsDate', () => {
@@ -244,13 +266,8 @@ describe('avatarStorage security', () => {
   let dispatchSpy: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
-    store = new Map();
+    store = stubLocalStorage();
     dispatchSpy = vi.fn();
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null,
-      setItem: (k: string, v: string) => { store.set(k, String(v)); },
-      removeItem: (k: string) => { store.delete(k); },
-    });
     vi.stubGlobal('window', { dispatchEvent: dispatchSpy });
   });
 

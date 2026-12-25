@@ -44,7 +44,7 @@ export function findDuplicateSessionGroups(
   return [...groups.entries()]
     .filter(([, list]) => list.length >= 2)
     .map(([key, sessions]) => {
-      const sorted = [...sessions].sort((a, b) => (b.sets - a.sets) || ((b.durMin ?? 0) - (a.durMin ?? 0)));
+      const sorted = sessions.toSorted((a, b) => (b.sets - a.sets) || ((b.durMin ?? 0) - (a.durMin ?? 0)));
       return { key, date: sorted[0].date, day: sorted[0].day, sessions: sorted };
     })
     .sort((a, b) => b.date.localeCompare(a.date));

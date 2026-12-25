@@ -4,17 +4,9 @@ import { getAll, loadSettings, wipeAll } from '../src/lib/db';
 import { clearSyncMeta, loadSyncMeta } from '../src/lib/syncMeta';
 import type { CardioRow, DailyWellbeing, LiveWorkout, Measure, StrengthRow } from '../src/types';
 import { makePplSettings, makeTestState } from './helpers/makeState';
+import { stubLocalStorage } from './helpers/storage';
 import { persistRecords, persistSettingsState, removeRecords } from '../src/store/demoSafeStorage';
 import { createWorkoutSetInputs } from '../src/store/workoutSetInputs';
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
 
 function makeLive(overrides: Partial<LiveWorkout> = {}): LiveWorkout {
   return {

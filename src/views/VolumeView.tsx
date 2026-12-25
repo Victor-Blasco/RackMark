@@ -21,7 +21,7 @@ const MUSCLE_BTN_BASE =
 const VOLUME_STATUS_CLASS = {
   empty: 'text-gray-400',
   neutral: 'text-gray-300',
-  low: 'text-coralRed/80',
+  low: 'text-rose-300',
   optimal: 'text-emeraldGreen',
   high: 'text-amberGold',
 } as const;
@@ -114,7 +114,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              <span class="text-coralRed/80">&lt;{vm.range.min} bajo</span> ·{' '}
+              <span class="text-rose-300">&lt;{vm.range.min} bajo</span> ·{' '}
               <span class="text-emeraldGreen">{vm.range.min}–{vm.range.max} óptimo</span> ·{' '}
               <span class="text-amberGold">&gt;{vm.range.max} alto</span>
               {vm.range.isLightPlan && ' (plan ligero)'}
@@ -183,12 +183,13 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                     <th key={w} scope="col" class="align-top min-w-[3.5rem] sm:min-w-[3.75rem] px-1.5 py-1 tabular-nums font-medium whitespace-nowrap">
                       <button
                         type="button"
-                        aria-label={`${short(w)}${w === vm.curWeek ? ' (en curso)' : ''} · Ver sesiones de esta semana`}
+                        aria-label={`${short(w)}${w === vm.curWeek ? ' En curso' : ''} · Ver sesiones de esta semana`}
                         title={`Ver sesiones de la semana del ${short(w)}`}
                         class="flex w-full min-h-[44px] sm:min-h-[34px] flex-col items-center justify-start rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                         onClick={() => analytics.openSessionsFromVolume(w)}
                       >
                         <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
+                        {' '}
                         {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">En curso</span>}
                       </button>
                     </th>

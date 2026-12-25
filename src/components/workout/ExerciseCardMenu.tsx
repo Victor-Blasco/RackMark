@@ -113,11 +113,22 @@ export function ExerciseCardMenu({
   if (!open) return null;
 
   const onMenuKeyDown = (e: KeyboardEvent) => {
+    const cur = document.activeElement as HTMLElement | null;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && cur?.getAttribute('role') === 'menuitemradio') {
+      const group = cur.closest('[role="group"]');
+      const radios = [...(group?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? [])];
+      if (radios.length > 1) {
+        e.preventDefault();
+        const rIdx = radios.indexOf(cur);
+        const step = e.key === 'ArrowRight' ? 1 : -1;
+        radios[(rIdx + step + radios.length) % radios.length]?.focus();
+        return;
+      }
+    }
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
     const items = [...(popoverRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? [])];
     if (!items.length) return;
     e.preventDefault();
-    const cur = document.activeElement as HTMLElement | null;
     const idx = cur ? items.indexOf(cur) : -1;
     let next = 0;
     if (e.key === 'ArrowDown') next = idx < 0 ? 0 : (idx + 1) % items.length;

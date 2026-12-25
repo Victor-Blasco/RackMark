@@ -61,7 +61,7 @@ const prevIsoDay = (iso: string): string => {
  */
 export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAnalyticsModel {
   const today = todayIso();
-  const sortedPhases = [...state.settings.phases].sort((a, b) => a.start.localeCompare(b.start));
+  const sortedPhases = state.settings.phases.toSorted((a, b) => a.start.localeCompare(b.start));
   const realBlocks: PhaseBlock[] = sortedPhases.map((p, i) => {
     const nextStart = sortedPhases[i + 1]?.start;
     const end = nextStart ? prevIsoDay(nextStart) : today;
@@ -84,7 +84,7 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
   };
 
   const blocks = [...realBlocks, freeBlock];
-  const currentActive = [...realBlocks].reverse().find((b) => b.start <= today) ?? freeBlock;
+  const currentActive = realBlocks.findLast((b) => b.start <= today) ?? freeBlock;
   const active = blocks.find((b) => b.id === selectedId) ?? currentActive;
   const rangeLabel = `${short(active.start)} – ${active.end === today ? 'Hoy' : short(active.end)}`;
 
@@ -159,7 +159,7 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
   const upCount = liftDeltas.filter((x) => x.deltaPct > 1).length;
   const downCount = liftDeltas.filter((x) => x.deltaPct < -1).length;
   const stableCount = liftDeltas.length - upCount - downCount;
-  const lifts = [...liftDeltas].sort((a, b) => Math.abs(b.deltaPct) - Math.abs(a.deltaPct)).slice(0, 4);
+  const lifts = liftDeltas.toSorted((a, b) => Math.abs(b.deltaPct) - Math.abs(a.deltaPct)).slice(0, 4);
 
   // Meses para el calendario
   const allDates = [

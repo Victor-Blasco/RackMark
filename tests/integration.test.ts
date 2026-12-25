@@ -34,7 +34,7 @@ function makeTestState(): State {
   };
 }
 
-describe('Integración Bloque D: db.ts, ai.ts, selectores y acciones de store', () => {
+describe('Integración de persistencia, IA, selectores y acciones de store', () => {
   it('valida sanitizeDataRecord en las 4 colecciones y descarta entradas inválidas', () => {
     expect(
       sanitizeDataRecord('strength', {

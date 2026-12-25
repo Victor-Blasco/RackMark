@@ -1,6 +1,6 @@
 import { isCountedSet } from '../lib/analysis';
 import type { LogDraft, SetKind } from '../types';
-import { moveItem } from '../ui/reorder';
+import { moveItem } from '../lib/array';
 import { clearSupersetLinks } from './draftSetHelpers';
 import { mapDraftEx, mapDraftSet } from './logInputActions';
 import type { ToastAction } from './types';

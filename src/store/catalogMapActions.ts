@@ -428,7 +428,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
 
     async deletePhase(sortedIdx: number) {
       const S = state();
-      const sortedBefore = [...S.settings.phases].sort((a, b) => a.start.localeCompare(b.start));
+      const sortedBefore = S.settings.phases.toSorted((a, b) => a.start.localeCompare(b.start));
       const target = sortedBefore[sortedIdx];
       if (!target) return;
       const confirmed = await deps.askConfirm({
@@ -438,7 +438,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
         danger: true,
       });
       if (!confirmed) return;
-      const sortedAfter = [...state().settings.phases].sort((a, b) => a.start.localeCompare(b.start));
+      const sortedAfter = state().settings.phases.toSorted((a, b) => a.start.localeCompare(b.start));
       let delIdx = sortedAfter.indexOf(target);
       if (delIdx < 0) delIdx = sortedAfter.findIndex((p) => p.name === target.name && p.start === target.start);
       if (delIdx < 0) return;

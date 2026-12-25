@@ -30,6 +30,8 @@ interface ModalShellProps {
   children: ComponentChildren;
 }
 
+let lastPageTrigger: HTMLElement | null = null;
+
 function isCoarsePointer(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -52,7 +54,7 @@ export function ModalShell({
   closeOnBackdrop = true,
   panelClass = 'max-w-md border-white/10 p-5 space-y-4',
   scrollInside = true,
-  avoidInputAutoFocusOnTouch = false,
+  avoidInputAutoFocusOnTouch = true,
   dialogRef: externalRef,
   onClose,
   children,
@@ -73,12 +75,14 @@ export function ModalShell({
     if (!el) return;
     unmountingRef.current = false;
 
-    const prevTrigger =
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement !== document.body &&
-      !el.contains(document.activeElement)
-        ? document.activeElement
-        : null;
+    const activeEl = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+    if (activeEl && !activeEl.closest('dialog')) {
+      lastPageTrigger = activeEl;
+    }
+
+    const prevTrigger = activeEl && !el.contains(activeEl) ? activeEl : null;
 
     if (!el.open) {
       if (typeof el.showModal === 'function') el.showModal();
@@ -117,8 +121,16 @@ export function ModalShell({
         if (typeof el.close === 'function') el.close();
         else el.removeAttribute('open');
       }
-      if (prevTrigger?.isConnected && document.activeElement === document.body) {
-        prevTrigger.focus({ preventScroll: true });
+      if (document.activeElement === document.body || document.activeElement === null) {
+        if (prevTrigger?.isConnected) {
+          prevTrigger.focus({ preventScroll: true });
+        } else if (!document.querySelector('dialog[open]')) {
+          if (lastPageTrigger?.isConnected) {
+            lastPageTrigger.focus({ preventScroll: true });
+          } else {
+            document.getElementById('main-content')?.focus({ preventScroll: true });
+          }
+        }
       }
     };
   }, [resolvedRef, avoidInputAutoFocusOnTouch]);

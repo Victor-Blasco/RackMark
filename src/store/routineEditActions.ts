@@ -3,7 +3,7 @@ import { trackEvent } from '../lib/analytics';
 import { normalizeRoutineEx } from '../lib/routineTarget';
 import { ROUTINE_TEMPLATES, norm } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
-import { moveItem } from '../ui/reorder';
+import { moveItem } from '../lib/array';
 import { humanizeError, routineNames, type State } from '../ui/shared';
 import type { ConfirmModalOpts, ToastAction } from './types';
 import { distributeWeeklyFreqs, routineFreq } from './planSelectors';

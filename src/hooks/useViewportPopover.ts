@@ -2,7 +2,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 
 type PopoverElement = HTMLDivElement & {
-  showPopover?: () => void;
+  showPopover?: (options?: { source?: HTMLElement }) => void;
   hidePopover?: () => void;
 };
 
@@ -60,7 +60,13 @@ export function useViewportPopover({
     const supportsPopover = typeof el.showPopover === 'function';
     if (supportsPopover) {
       try {
-        if (!el.matches(':popover-open')) el.showPopover?.();
+        if (!el.matches(':popover-open')) {
+          try {
+            el.showPopover?.({ source: trigger });
+          } catch {
+            el.showPopover?.();
+          }
+        }
       } catch {
         // Ignora errores si el nodo no está conectado en entornos de prueba
       }
@@ -107,11 +113,17 @@ export function useViewportPopover({
     };
 
     updatePosition();
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => schedulePosition())
+        : null;
+    ro?.observe(el);
     window.addEventListener('resize', schedulePosition, { passive: true });
     window.addEventListener('scroll', schedulePosition, { capture: true, passive: true });
 
     return () => {
       if (raf) window.cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener('resize', schedulePosition);
       window.removeEventListener('scroll', schedulePosition, true);
       if (supportsPopover) {
@@ -152,7 +164,16 @@ export function useViewportPopover({
       };
       const onToggle = (ev: Event) => {
         const state = (ev as Event & { newState?: string }).newState;
-        if (state === 'closed') onCloseRef.current();
+        if (state === 'closed') {
+          const active = document.activeElement;
+          onCloseRef.current();
+          if (
+            trigger?.isConnected &&
+            (!active || active === document.body || el.contains(active))
+          ) {
+            trigger.focus({ preventScroll: true });
+          }
+        }
       };
 
       el.addEventListener('toggle', onToggle);

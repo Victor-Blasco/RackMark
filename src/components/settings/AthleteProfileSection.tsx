@@ -1,5 +1,6 @@
 import { WIZARD_DAYS_OPTIONS, WIZARD_EXPERIENCES } from '../../store/wizardSelectors';
 import type { AthleteProfile, ExperienceLevel } from '../../types';
+import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl, type SegmentedOption } from '../common/SegmentedControl';
 
 interface AthleteProfileSectionProps {
@@ -105,16 +106,23 @@ export function AthleteProfileSection({
             onChange={(e) => onChangeHeight(e.currentTarget.value)}
           />
         </label>
-        <label class="block">
+        <div>
           <span class="lbl">Objetivo</span>
-          <select class="inp" value={profile.goal ?? ''} onChange={(e) => onChangeGoal(e.currentTarget.value)}>
-            <option value="" selected={!profile.goal}>Sin definir</option>
-            <option value="bulk" selected={profile.goal === 'bulk'}>Ganar músculo</option>
-            <option value="cut" selected={profile.goal === 'cut'}>Definición</option>
-            <option value="recomp" selected={profile.goal === 'recomp'}>Perder grasa y ganar músculo</option>
-            <option value="strength" selected={profile.goal === 'strength'}>Fuerza máxima</option>
-          </select>
-        </label>
+          <ListboxSelect
+            ariaLabel="Objetivo"
+            className="w-full"
+            value={(profile.goal ?? '') as '' | 'bulk' | 'cut' | 'recomp' | 'strength'}
+            placeholder="Sin definir"
+            options={[
+              { id: '', label: 'Sin definir' },
+              { id: 'bulk', label: 'Ganar músculo' },
+              { id: 'cut', label: 'Definición' },
+              { id: 'recomp', label: 'Perder grasa y ganar músculo' },
+              { id: 'strength', label: 'Fuerza máxima' },
+            ]}
+            onChange={onChangeGoal}
+          />
+        </div>
       </div>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -6,13 +6,13 @@ import { sanitizeDataRecord } from '../src/lib/db';
 import { MEASURES_CSV_TEMPLATE, parseEsDate, parseMeasuresCsv } from '../src/lib/measures';
 import {
   importSamsungFiles,
-  importSamsungInWorker,
   parseCustomExerciseCsv,
   parseExerciseCsv,
   parseSleepCsv,
   parseStepsCsv,
   parseVitalityCsv,
 } from '../src/lib/samsung';
+import { importSamsungInWorker } from '../src/lib/samsungWorkerClient';
 import { DEFAULT_SETTINGS, todayIso } from '../src/lib/seed';
 import { diffSleepMinutes, summarizeWellbeingStats } from '../src/lib/wellbeing';
 import type { CardioRow, DailyWellbeing, StrengthRow } from '../src/types';

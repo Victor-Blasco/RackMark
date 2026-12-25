@@ -52,7 +52,7 @@ export function SyncStatusBadge({ status }: SyncStatusBadgeProps) {
         type="button"
         title={status.text}
         onClick={() => setAnnounce((n) => n + 1)}
-        class="relative inline-flex h-8 items-center gap-1.5 rounded-full px-1 text-xs font-medium leading-tight before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+        class="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-1 text-xs font-medium leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
       >
       <span class="sr-only">{status.text}</span>
       {status.kind === 'verify' ? (

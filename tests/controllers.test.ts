@@ -5,6 +5,7 @@ import { clearAiJob, clearSyncJob, loadAiJob, loadSyncJob, saveSyncJob, wipeAll 
 import { clearSyncMeta, loadSyncMeta, saveSyncMeta } from '../src/lib/syncMeta';
 import type { AiResult, SyncJob } from '../src/types';
 import { makeTestState } from './helpers/makeState';
+import { stubLocalStorage } from './helpers/storage';
 
 const mockConsumeAiQuota = vi.fn();
 const mockFetchAiQuota = vi.fn();
@@ -15,7 +16,8 @@ const mockSyncWithCloud = vi.fn();
 const mockDeleteCloudUserData = vi.fn();
 
 let authListener: ((user: CloudUser | null) => void) | null = null;
-const mockConsumeRedirectAuth = vi.fn();
+const mockConsumeRedirectAuth = vi.fn(async () => ({ user: null }));
+const mockHasPendingAuthRedirect = vi.fn(() => false);
 const mockSignOutGoogle = vi.fn();
 const mockIsRecentSignIn = vi.fn(() => true);
 const mockIsGoogleAuthUser = vi.fn(() => true);
@@ -41,6 +43,7 @@ vi.mock('../src/lib/sync', () => ({
 vi.mock('../src/lib/firebase', () => ({
   fs: {},
   consumeRedirectAuth: () => mockConsumeRedirectAuth(),
+  hasPendingAuthRedirect: () => mockHasPendingAuthRedirect(),
   subscribeAuth: (cb: (user: CloudUser | null) => void) => {
     authListener = cb;
     return () => { authListener = null; };
@@ -59,7 +62,7 @@ vi.mock('../src/lib/firebase', () => ({
 }));
 
 import { createAiController } from '../src/app/aiController';
-import { createSyncController } from '../src/app/syncController';
+import { AUTH_HINT_KEY, createSyncController, hasStoredAuthSessionHint } from '../src/app/syncController';
 
 const verifiedUser: CloudUser = {
   uid: 'user-1',
@@ -75,15 +78,6 @@ const sampleAiResult: AiResult = {
   summary: 'Progresión constante en empuje.',
   byExercise: {},
 };
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
 
 function makeDeferred<T>() {
   let resolve!: (v: T) => void;
@@ -136,7 +130,10 @@ describe('aiController', () => {
       expect(mockGenerateAnalysis).toHaveBeenCalledTimes(1);
     });
     expect(mockFetchAiQuota).toHaveBeenCalledTimes(1);
-    expect(mockConsumeAiQuota).not.toHaveBeenCalled();
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(1);
+    expect(mockConsumeAiQuota.mock.invocationCallOrder[0]).toBeLessThan(
+      mockGenerateAnalysis.mock.invocationCallOrder[0],
+    );
 
     deferred.resolve(sampleAiResult);
     await Promise.all([p1, p2]);
@@ -145,6 +142,63 @@ describe('aiController', () => {
     expect(state.settings.ai?.summary).toBe('Progresión constante en empuje.');
     expect(state.busy).toBeUndefined();
     expect(toasts).toContain('Análisis generado.');
+  });
+
+  it('no llama al modelo si consumeAiQuota deniega o falla al reservar cupo', async () => {
+    const deniedState = makeTestState({ user: verifiedUser });
+    const deniedToasts: string[] = [];
+    const deniedCtrl = createAiController({
+      state: deniedState,
+      render: () => {},
+      toast: (m) => { deniedToasts.push(m); },
+      queueSync: () => {},
+    });
+
+    mockConsumeAiQuota.mockResolvedValueOnce({
+      allowed: false,
+      quota: { used: 3, limit: 3, remaining: 0, dayUtc: '2026-11-25' },
+    });
+    await deniedCtrl.runAi();
+    expect(mockGenerateAnalysis).not.toHaveBeenCalled();
+    expect(deniedState.aiJob).toBeUndefined();
+    expect(deniedToasts.some((t) => /límite de 3/.test(t))).toBe(true);
+
+    const errState = makeTestState({ user: verifiedUser });
+    const errCtrl = createAiController({
+      state: errState,
+      render: () => {},
+      toast: () => {},
+      queueSync: () => {},
+    });
+
+    mockConsumeAiQuota.mockRejectedValueOnce(new Error('Sin conexión'));
+    await errCtrl.runAi();
+    expect(mockGenerateAnalysis).not.toHaveBeenCalled();
+    expect(errState.busy).toBeUndefined();
+  });
+
+  it('limpia aiJob si el usuario cambia mientras el modelo está respondiendo', async () => {
+    const deferred = makeDeferred<AiResult>();
+    mockGenerateAnalysis.mockReturnValueOnce(deferred.promise);
+    const state = makeTestState({ user: verifiedUser });
+    const ctrl = createAiController({
+      state,
+      render: () => {},
+      toast: () => {},
+      queueSync: () => {},
+    });
+
+    const p = ctrl.runAi();
+    await vi.waitFor(() => {
+      expect(mockGenerateAnalysis).toHaveBeenCalledTimes(1);
+    });
+    state.user = { ...verifiedUser, uid: 'uid-otro' };
+    deferred.resolve(sampleAiResult);
+    await p;
+
+    expect(state.aiJob).toBeUndefined();
+    expect(await loadAiJob()).toBeUndefined();
+    expect(state.settings.ai).toBeUndefined();
   });
 
   it('no consume cuota si falla la creación del job o la carga del módulo ai', async () => {
@@ -167,19 +221,14 @@ describe('aiController', () => {
     expect(state.busy).toBeUndefined();
     expect(toasts.some((t) => t.includes('No se pudo iniciar el informe IA'))).toBe(true);
 
-    // También verifica fallo directo en import('../lib/ai') con módulo aislado
-    vi.resetModules();
-    vi.doMock('../src/lib/ai', () => {
-      throw new Error('Chunk IA no disponible');
-    });
-    const { createAiController: createFreshAiController } = await import('../src/app/aiController');
     const freshToasts: string[] = [];
     const freshState = makeTestState({ user: verifiedUser });
-    const freshCtrl = createFreshAiController({
+    const freshCtrl = createAiController({
       state: freshState,
       render: () => {},
       toast: (m) => { freshToasts.push(m); },
       queueSync: () => {},
+      loadAi: () => Promise.reject(new Error('Chunk IA no disponible')),
     });
 
     await freshCtrl.runAi();
@@ -187,12 +236,6 @@ describe('aiController', () => {
     expect(mockConsumeAiQuota).not.toHaveBeenCalled();
     expect(freshState.busy).toBeUndefined();
     expect(freshToasts.some((t) => t.includes('No se pudo iniciar el informe IA'))).toBe(true);
-
-    vi.doMock('../src/lib/ai', () => ({
-      buildPayload: (...args: unknown[]) => mockBuildPayload(...args),
-      generateAnalysisFromPayload: (...args: unknown[]) => mockGenerateAnalysis(...args),
-    }));
-    vi.resetModules();
   });
 
   it('aplica cooldown de 15 s, soporta retryAi y bloquea llamadas en demoMode', async () => {
@@ -219,13 +262,13 @@ describe('aiController', () => {
     vi.advanceTimersByTime(11_000);
     mockGenerateAnalysis.mockRejectedValueOnce(new Error('Fallo temporal de red'));
     await ctrl.runAi();
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(1);
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
     expect(state.aiJob?.status).toBe('error');
     expect((await loadAiJob())?.status).toBe('error');
 
     mockGenerateAnalysis.mockResolvedValueOnce({ ...sampleAiResult, summary: 'Reintento exitoso' });
     await ctrl.retryAi();
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(3);
     expect(state.settings.ai?.summary).toBe('Reintento exitoso');
     expect(await loadAiJob()).toBeUndefined();
 
@@ -244,7 +287,7 @@ describe('aiController', () => {
     await demoCtrl.refreshQuota();
     await demoCtrl.resumeAiJob();
 
-    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(2);
+    expect(mockConsumeAiQuota).toHaveBeenCalledTimes(3);
     expect(mockFetchAiQuota).toHaveBeenCalledTimes(3);
     expect(await loadAiJob()).toBeUndefined();
     expect(demoToasts[0]).toContain('modo demo');
@@ -632,5 +675,46 @@ describe('syncController', () => {
     expect(await loadSyncJob()).toBeUndefined();
     expect(mockSyncWithCloud).not.toHaveBeenCalled();
     expect(staleToasts).toEqual([]);
+  });
+
+  it('initAuth omite consumeRedirectAuth sin redirección pendiente y sincroniza hasStoredAuthSessionHint', async () => {
+    mockConsumeRedirectAuth.mockClear();
+    mockHasPendingAuthRedirect.mockReturnValue(false);
+    localStorage.removeItem(AUTH_HINT_KEY);
+    clearSyncMeta();
+
+    expect(hasStoredAuthSessionHint()).toBe(false);
+
+    const state = makeTestState({ user: null });
+    const ctrl = createSyncController({
+      state,
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+
+    await ctrl.initAuth();
+    expect(mockConsumeRedirectAuth).not.toHaveBeenCalled();
+
+    authListener?.(verifiedUser);
+    expect(hasStoredAuthSessionHint()).toBe(true);
+
+    authListener?.(null);
+    expect(hasStoredAuthSessionHint()).toBe(false);
+
+    mockHasPendingAuthRedirect.mockReturnValue(true);
+    const redirCtrl = createSyncController({
+      state: makeTestState({ user: null }),
+      render: () => {},
+      reload: async () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      clearActiveWorkouts: () => {},
+    });
+    await redirCtrl.initAuth();
+    expect(mockConsumeRedirectAuth).toHaveBeenCalledTimes(1);
+    mockHasPendingAuthRedirect.mockReturnValue(false);
   });
 });

@@ -3,6 +3,7 @@ import { MUSCLES } from '../../lib/seed';
 import type { SaveExercisePayload } from '../../store/planActions';
 import { suggestPrimaryMuscle } from '../../store/planSelectors';
 import { Icon } from '../common/Icon';
+import { ListboxSelect } from '../common/ListboxSelect';
 import { ModalShell } from '../common/ModalShell';
 
 interface ExerciseModalProps {
@@ -38,7 +39,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
     setSecondary((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]));
 
   return (
-    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-white/10 max-h-[90dvh] overflow-y-auto" onClose={onClose}>
+    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-white/10 overflow-y-auto" onClose={onClose}>
       <form
         id="f-new-ex"
         class="p-5 space-y-4"
@@ -81,22 +82,22 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
         </label>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label class="block sm:col-span-1">
+          <div class="sm:col-span-1">
             <span class="lbl">Músculo principal</span>
-            <select
-              class="inp" name="primary" value={primary} required
-              onChange={(e) => {
-                const next = e.currentTarget.value;
+            <ListboxSelect
+              ariaLabel="Músculo principal"
+              className="w-full"
+              value={primary}
+              placeholder="Selecciona músculo…"
+              options={MUSCLES.map((m) => ({ id: m, label: m }))}
+              onChange={(next) => {
                 setPrimary(next);
                 setPrimaryTouched(true);
                 setError(null);
                 setSecondary((prev) => prev.filter((x) => x !== next));
               }}
-            >
-              <option value="">Selecciona músculo…</option>
-              {MUSCLES.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-          </label>
+            />
+          </div>
           <label class="block">
             <span class="lbl">Series objetivo</span>
             <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="next" name="sets" min="1" max="20" value={sets} required onInput={(e) => setSets(Math.max(1, +e.currentTarget.value || 1))} />
@@ -123,13 +124,20 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
         </fieldset>
 
         {!fromLog && (
-          <label class="block">
+          <div>
             <span class="lbl">Asignar a rutina</span>
-            <select class="inp" name="routine" value={routine} onChange={(e) => setRoutine(e.currentTarget.value)}>
-              <option value="">Solo guardar en catálogo</option>
-              {routines.map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-          </label>
+            <ListboxSelect
+              ariaLabel="Asignar a rutina"
+              className="w-full"
+              value={routine}
+              placeholder="Solo guardar en catálogo"
+              options={[
+                { id: '', label: 'Solo guardar en catálogo' },
+                ...routines.map((r) => ({ id: r, label: r })),
+              ]}
+              onChange={setRoutine}
+            />
+          </div>
         )}
 
         <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">

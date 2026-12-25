@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { AVATAR_CHANGE_EVENT, readCustomAvatar } from '../../lib/avatarStorage';
+import { AVATAR_CHANGE_EVENT, readCustomAvatar } from '../../ui/avatarStorage';
 
 export interface UserAvatarProps {
   /** Identificador del usuario para resolver su avatar local personalizado. */

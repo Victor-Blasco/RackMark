@@ -78,8 +78,11 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
           })}
         </div>
       ) : (
-        <div class="card text-center text-sm text-gray-400">
-          No hay ejercicios en esta sesión. Elige una rutina arriba o añade ejercicios abajo.
+        <div class="card text-center text-sm text-gray-400 space-y-3">
+          <p>No hay ejercicios en esta sesión. Elige una rutina arriba o añade uno directamente.</p>
+          <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openExercisePicker()}>
+            <Icon name="plus" className="h-4 w-4" /> Añadir ejercicio
+          </button>
         </div>
       )}
 

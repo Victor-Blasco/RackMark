@@ -188,16 +188,6 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
     prescription: `Mantén ${last.top} kg buscando ${nSets}×${maxReps} (faltan ${missing} reps) antes de subir a ${last.top + inc} kg.` };
 }
 
-/** Leyenda resumida de los estados automáticos de progresión en fuerza. */
-export const STATUS_LEGEND: ReadonlyArray<{ label: string; dot: string; desc: string }> = [
-  { label: 'Subir carga', dot: 'bg-emeraldGreen', desc: 'Completaste todas las series×reps objetivo: toca subir +2,5 kg (menos de 80 kg) o +5 kg (desde 80 kg).' },
-  { label: 'Progresando', dot: 'bg-emeraldGreen', desc: 'Subiste peso o repeticiones respecto a la sesión comparable anterior.' },
-  { label: 'Récord personal', dot: 'bg-electricBlue', desc: 'Mejor marca histórica comparable de fuerza estimada o repeticiones.' },
-  { label: 'Consolidando', dot: 'bg-amberGold', desc: 'Aún faltan repeticiones para completar el objetivo con este peso, sin estancamiento.' },
-  { label: 'Cambio de carga', dot: 'bg-amberGold', desc: 'Peso fuera del rango 60%–160% previo (p. ej., cambio de máquina o unidad).' },
-  { label: 'Estancado / Ajustar', dot: 'bg-coralRed', desc: '4 sesiones seguidas al mismo peso sin subir reps, o media >3 reps bajo objetivo.' },
-];
-
 /** Explica en lenguaje claro la regla que originó el estado actual del ejercicio. */
 export function describeStatus(e: ExStats, aiStatus?: string): string {
   const nSets = targetMainSetsCount(e.target);
@@ -271,7 +261,7 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
     }
   }
 
-  for (const row of [...rows].sort((a, b) => a.ts - b.ts)) {
+  for (const row of rows.toSorted((a, b) => a.ts - b.ts)) {
     const validSets = row.sets.filter((x) => Number.isFinite(x.w) && x.w >= 0 && Number.isFinite(x.r) && x.r > 0);
     if (!validSets.length || !isValidIsoDate(row.date)) continue;
     const rawName = resolveName(row.ref, s);
@@ -412,7 +402,7 @@ export function weeklyVolume(
 ): Map<string, Map<string, number>> {
   const out = new Map<string, Map<string, number>>();
   const seenDaySigs = new Set<string>();
-  for (const row of [...rows].sort((a, b) => a.ts - b.ts)) {
+  for (const row of rows.toSorted((a, b) => a.ts - b.ts)) {
     if (!row || !isValidIsoDate(row.date) || !Array.isArray(row.sets)) continue;
     if (from && row.date < from) continue;
     if (to && row.date > to) continue;
@@ -438,6 +428,6 @@ export function weeklyVolume(
 }
 
 export function currentPhase(s: Settings, today = todayIso()) {
-  const p = [...s.phases].sort((a, b) => a.start.localeCompare(b.start)).filter((x) => x.start <= today);
+  const p = s.phases.toSorted((a, b) => a.start.localeCompare(b.start)).filter((x) => x.start <= today);
   return p[p.length - 1];
 }

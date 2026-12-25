@@ -9,9 +9,8 @@ import {
   sanitizeSettings,
   saveSettings,
 } from '../lib/db';
-import { buildSessionKeepCleanup, type DuplicateSessionItem } from '../lib/dedupSessions';
-import { exportStrengthCsv } from '../lib/exportCsv';
-import { MEASURES_CSV_TEMPLATE, parseMeasuresCsv } from '../lib/measures';
+import type { DuplicateSessionItem } from '../lib/dedupSessions';
+import { MEASURES_CSV_TEMPLATE } from '../lib/measuresTemplate';
 import {
   isNativeAndroid,
   nativeHealthSync,
@@ -19,8 +18,7 @@ import {
   type NativeHealthSource,
   type NativeHealthStatus,
 } from '../lib/nativeBridge';
-import { importSamsungInWorker } from '../lib/samsung';
-import { mergeSamsungStrengthWithManual } from '../lib/samsungMerge';
+import { importSamsungInWorker } from '../lib/samsungWorkerClient';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
 import type { AiTone, CardioRow, DailyWellbeing, Measure, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
@@ -166,6 +164,7 @@ export async function mergeExternalHealthPayload(
       customNames: { ...S.settings.customNames, ...customNames },
     });
   }
+  const { mergeSamsungStrengthWithManual } = await import('../lib/samsungMerge');
   const mergeRes = mergeSamsungStrengthWithManual(S.strength, imp.strength, S.settings);
   const measures = imp.measures ?? [];
   const mergedMeasures = mergeMeasuresByDate(S.measures, measures);
@@ -277,12 +276,13 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       deps.downloadFile?.(`rackmark-backup-${todayIso()}.json`, JSON.stringify(backup), 'application/json');
     },
 
-    exportStrengthCsvFile() {
+    async exportStrengthCsvFile() {
       const S = state();
       if (!S.strength.length) {
         deps.toast('No hay entrenamientos para exportar.');
         return;
       }
+      const { exportStrengthCsv } = await import('../lib/exportCsv');
       const csv = exportStrengthCsv(S.strength, S.settings);
       deps.downloadFile?.(`rackmark-entrenos-${todayIso()}.csv`, csv, 'text/csv;charset=utf-8');
     },
@@ -357,11 +357,11 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       const syncedSources: NativeHealthSource[] = [];
       try {
         for (const source of sources) {
-          attempted[source] = today;
-          writeAutoSyncAttempts(attempted);
           try {
             const payload = await nativeHealthSync.sync(source, 30, false);
             const stats = await mergeExternalHealthPayload(S, payload);
+            attempted[source] = today;
+            writeAutoSyncAttempts(attempted);
             addedStrength += stats.addedStrength;
             cardioCount += stats.cardioCount;
             deletedCardioCount += stats.deletedCardioCount;
@@ -434,6 +434,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           );
         } else if (kind === 'measures') {
           if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
+          const { parseMeasuresCsv } = await import('../lib/measures');
           const m = parseMeasuresCsv(await files[0].text());
           const sanitized = m.measures
             .map((item) => sanitizeDataRecord('measures', item) as Measure | null)
@@ -486,6 +487,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
 
     async resolveDuplicateSession(groupSessions: DuplicateSessionItem[], keepSessionId: string) {
       const S = state();
+      const { buildSessionKeepCleanup } = await import('../lib/dedupSessions');
       const { toUpsert, toDeleteIds, toDeleteEntries } = buildSessionKeepCleanup(S.strength, groupSessions, keepSessionId);
       if (!toDeleteIds.length) return;
       if (toUpsert.length) {

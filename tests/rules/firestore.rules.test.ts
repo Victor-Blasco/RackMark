@@ -156,6 +156,77 @@ describe('firestore.rules (emulator)', () => {
       );
       await assertFails(
         setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { profile: { daysPerWeek: 3.5 } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { profile: { daysPerWeek: 0 } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { profile: { daysPerWeek: 8 } },
+        })),
+      );
+      await assertSucceeds(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { profile: { daysPerWeek: 1 } },
+        })),
+      );
+      await assertSucceeds(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { profile: { daysPerWeek: 7 } },
+        })),
+      );
+      await assertSucceeds(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { ai: { date: '2026-12-25', byExercise: {} } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { ai: { date: '2026-12-25' } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { ai: { byExercise: {} } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { ai: { date: '25/12/2026', byExercise: {} } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { ai: { date: '2026-12-25', byExercise: [] } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: {
+            routines: Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`R${i}`, []])),
+          },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: {
+            phases: Array.from({ length: 101 }, (_, i) => ({ name: `F${i}`, start: '2026-01-01' })),
+          },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: {
+            customNames: Object.fromEntries(Array.from({ length: 501 }, (_, i) => [`k${i}`, 'v'])),
+          },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
           data: { profile: { goal: 'invalid-goal' } },
         })),
       );
@@ -209,6 +280,12 @@ describe('firestore.rules (emulator)', () => {
       const ref = doc(db, 'users/alice/buckets/strength_2026');
       await assertSucceeds(setDoc(ref, validBucketDoc('strength')));
       await assertFails(updateDoc(ref, { kind: 'cardio', updatedAt: Date.now() }));
+      await assertFails(updateDoc(ref, { deleted: [], updatedAt: Date.now() }));
+
+      await assertSucceeds(setDoc(doc(db, 'users/alice/buckets/cardio_all'), validBucketDoc('cardio')));
+      await assertSucceeds(setDoc(doc(db, 'users/alice/buckets/cardio_2026'), validBucketDoc('cardio')));
+      await assertSucceeds(setDoc(doc(db, 'users/alice/buckets/measures_all'), validBucketDoc('measures')));
+      await assertSucceeds(setDoc(doc(db, 'users/alice/buckets/measures_2026'), validBucketDoc('measures')));
     });
   });
 

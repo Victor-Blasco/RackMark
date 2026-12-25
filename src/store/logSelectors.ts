@@ -32,7 +32,7 @@ export function initLogDraft(
         return rowDay === day && (r.sessionId === legacySid || !r.id.startsWith('manual-'));
       });
 
-  const sortedOnDate = [...onDate].sort((a, b) => a.ts - b.ts);
+  const sortedOnDate = onDate.toSorted((a, b) => a.ts - b.ts);
   const savedByNorm = new Map<string, { name: string; sets: SetRec[]; notes: string[]; meta?: LogExMeta }>();
   for (const r of sortedOnDate) {
     const name = resolveName(r.ref, state.settings);
@@ -126,7 +126,7 @@ export function buildLogViewModel(state: State) {
   const validSetsCount = draft.exercises.reduce((acc, e) => acc + e.sets.filter((s) => s.r > 0).length, 0);
   const totalSetsCount = draft.exercises.reduce((acc, e) => acc + e.sets.length, 0);
   const allSetsDone = validSetsCount > 0 && doneSetsCount === validSetsCount;
-  const recentSessions = [...state.analysis.sessions].reverse().slice(0, 10);
+  const recentSessions = state.analysis.sessions.toReversed().slice(0, 10);
   const isSavedSession = Boolean(
     draft.sessionId && state.strength.some((r) => r.sessionId === draft.sessionId),
   );

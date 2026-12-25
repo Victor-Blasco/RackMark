@@ -70,6 +70,7 @@ export function ExercisePickerSheet({
   }, [activeOptionId]);
 
   const onSearchKeyDown = (e: KeyboardEvent) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown' && options.length) {
       e.preventDefault();
       setActiveIdx((i) => Math.min(options.length - 1, i + 1));

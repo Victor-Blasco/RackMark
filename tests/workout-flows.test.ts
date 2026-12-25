@@ -31,15 +31,7 @@ import type { LiveWorkout, LogDraft, StrengthRow } from '../src/types';
 import type { ToastAction } from '../src/store/types';
 import type { WorkoutSummary } from '../src/ui/shared';
 import { makePplSettings, makeTestState } from './helpers/makeState';
-
-function stubLocalStorage(): void {
-  const store = new Map<string, string>();
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store.get(k) ?? null,
-    setItem: (k: string, v: string) => { store.set(k, String(v)); },
-    removeItem: (k: string) => { store.delete(k); },
-  });
-}
+import { stubLocalStorage } from './helpers/storage';
 
 describe('wellbeing circular math & dedupSessions', () => {
   it('maneja fronteras circulares 17:59 vs 18:00, wraparound negativo y bedTime sin wakeTime', () => {

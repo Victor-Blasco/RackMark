@@ -1,6 +1,8 @@
 import Papa from 'papaparse';
 import type { Measure, NumericMeasureKey } from '../types';
 import { isValidIsoDate } from './seed';
+import { MEASURES_CSV_TEMPLATE } from './measuresTemplate';
+export { MEASURES_CSV_TEMPLATE };
 
 const nk = (h: string) => h.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
 
@@ -25,10 +27,6 @@ const num = (v: string | undefined): number | undefined => {
   const n = Number(s);
   return Number.isFinite(n) ? n : undefined;
 };
-
-/** Plantilla CSV descargable con cabecera y ejemplo compatible. */
-export const MEASURES_CSV_TEMPLATE =
-  'Fecha,Peso,% Grasa,Masa muscular,Cintura\n24/11/2026,75.0,15.5,35.2,80.0\n';
 
 /** `d/m/yyyy` o `yyyy-mm-dd` -> `yyyy-mm-dd` */
 export function parseEsDate(s: string): string | null {

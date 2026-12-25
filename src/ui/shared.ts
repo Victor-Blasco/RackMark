@@ -96,7 +96,7 @@ export function movingAverage7dFor(
   fullHistory?: { date: string; weight?: number }[],
 ): (number | null)[] {
   if (!fullHistory || fullHistory.length <= items.length) return movingAverage7d(items);
-  const sorted = [...fullHistory].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = fullHistory.toSorted((a, b) => a.date.localeCompare(b.date));
   const avgs = movingAverage7d(sorted);
   const byDate = new Map<string, number | null>();
   sorted.forEach((m, i) => byDate.set(m.date, avgs[i]));
