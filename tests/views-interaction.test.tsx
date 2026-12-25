@@ -10,10 +10,13 @@ import type { AnalyticsActions } from '../src/store/analyticsActions';
 import type { DataSyncActions } from '../src/store/dataSyncActions';
 import type { PlanActions } from '../src/store/planActions';
 import type { LiveWorkout, LogDraft } from '../src/types';
+import { AdherenceView } from '../src/views/AdherenceView';
 import { BodyView } from '../src/views/BodyView';
 import { DataView } from '../src/views/DataView';
+import { HomeView } from '../src/views/HomeView';
 import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
 import { LogWorkoutView } from '../src/views/LogWorkoutView';
+import { VolumeView } from '../src/views/VolumeView';
 import { makeTestState } from './helpers/makeState';
 import { makeTestStore } from './helpers/makeStore';
 
@@ -287,5 +290,97 @@ describe('Views interaction tests (happy-dom)', () => {
 
     fireEvent.click(getByRole('button', { name: /Borrar todos los datos/i }));
     expect(wipeAllData).toHaveBeenCalledTimes(1);
+  });
+
+  it('AdherenceView actualiza el filtro temporal al mutar state.ranges sobre la misma referencia', () => {
+    const state = makeTestState({ ranges: { adherence: '1M' } });
+    const store = makeTestStore(state);
+    const { getByRole, getByText, rerender } = render(
+      <AppStoreProvider value={store}>
+        <AdherenceView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('false');
+    expect(getByText(/sueño y actividad diaria \(1M\)/i)).toBeTruthy();
+
+    state.ranges = { ...state.ranges, adherence: '3M' };
+    rerender(
+      <AppStoreProvider value={store}>
+        <AdherenceView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('false');
+    expect(getByText(/sueño y actividad diaria \(3M\)/i)).toBeTruthy();
+  });
+
+  it('VolumeView actualiza el filtro temporal y el músculo seleccionado sobre la misma referencia de state', () => {
+    const state = makeTestState({ ranges: { volume: '3M' }, muscleSel: 'Pecho' });
+    const store = makeTestStore(state);
+    const { getByRole, getByText, rerender } = render(
+      <AppStoreProvider value={store}>
+        <VolumeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('false');
+    expect(getByText(/\(3M\)\./)).toBeTruthy();
+
+    state.ranges = { ...state.ranges, volume: '1M' };
+    state.muscleSel = 'Espalda';
+    rerender(
+      <AppStoreProvider value={store}>
+        <VolumeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('false');
+    expect(getByText(/\(1M\)\./)).toBeTruthy();
+    expect(getByRole('button', { name: 'Espalda' }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('HomeView actualiza el filtro temporal al mutar state.ranges sobre la misma referencia', () => {
+    const settings = makeTestState().settings;
+    const strength = [
+      {
+        id: 's1',
+        sessionId: 'sess-1',
+        ts: Date.parse('2026-12-10T10:00:00Z'),
+        date: '2026-12-10',
+        day: 'Push',
+        ref: 'name:Press de banca',
+        sets: [{ w: 80, r: 8 }],
+      },
+    ];
+    const state = makeTestState({
+      strength,
+      settings,
+      analysis: analyze(strength, settings),
+      ranges: { home: '1M' },
+    });
+    const store = makeTestStore(state);
+    const { getByRole, rerender } = render(
+      <AppStoreProvider value={store}>
+        <HomeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('false');
+
+    state.ranges = { ...state.ranges, home: '3M' };
+    rerender(
+      <AppStoreProvider value={store}>
+        <HomeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('true');
+    expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('false');
   });
 });

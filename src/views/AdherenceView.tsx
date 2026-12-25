@@ -36,7 +36,10 @@ const ADHERENCE_SECTIONS: ReadonlyArray<SegmentedOption<'workouts' | 'wellbeing'
 export function AdherenceView({ state: propState, initialSection = 'workouts' }: AdherenceViewProps) {
   const { state: storeState, plan, log, analytics, setTab, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
-  const vm = useMemo(() => buildAdherenceViewModel(state), [state]);
+  const vm = useMemo(
+    () => buildAdherenceViewModel(state),
+    [state.strength, state.cardio, state.wellbeing, state.settings, state.analysis, state.ranges, state.customRanges],
+  );
   const [section, setSection] = useState<'workouts' | 'wellbeing'>(initialSection);
 
   useEffect(() => {

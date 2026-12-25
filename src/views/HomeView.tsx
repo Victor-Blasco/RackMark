@@ -22,7 +22,10 @@ export function HomeView({ state: propState }: HomeViewProps) {
   const state = propState ?? storeState;
   const [showExTrend, setShowExTrend] = useState(false);
   const [showBodyTrend, setShowBodyTrend] = useState(false);
-  const vm = useMemo(() => buildHomeViewModel(state), [state]);
+  const vm = useMemo(
+    () => buildHomeViewModel(state),
+    [state.strength, state.cardio, state.measures, state.wellbeing, state.settings, state.analysis, state.sel, state.ranges, state.customRanges],
+  );
   const canShowExTrend = useMemo(() => {
     const found = vm.cur ? state.analysis.exercises.get(vm.cur) : undefined;
     const sessions = found ? filterExByRange(found, vm.bounds).sessions : [];
@@ -37,7 +40,7 @@ export function HomeView({ state: propState }: HomeViewProps) {
   );
   const exChartCfg = useMemo(
     () => (showExTrend && canShowExTrend ? buildHomeExChartConfig(state, { showTrend: true }) : vm.homeExCfg),
-    [state, showExTrend, canShowExTrend, vm.homeExCfg],
+    [state.analysis, state.sel, state.ranges, state.customRanges, showExTrend, canShowExTrend, vm.homeExCfg],
   );
   const bodyChartCfg = useMemo(
     () => (showBodyTrend && canShowBodyTrend ? buildBodyHomeChartConfig(vm.ms, state.measures, { showTrend: true }) : vm.bodyHomeCfg),

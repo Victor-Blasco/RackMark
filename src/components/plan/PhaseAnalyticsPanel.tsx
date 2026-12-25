@@ -22,7 +22,10 @@ const EMPTY_BOUNDS: DateBounds = { key: 'Todo', from: null, to: null, label: 'To
  */
 export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanelProps) {
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
-  const vm = useMemo(() => buildPhaseAnalytics(state, selectedId), [state, selectedId]);
+  const vm = useMemo(
+    () => buildPhaseAnalytics(state, selectedId),
+    [state.settings, state.measures, state.strength, state.cardio, state.analysis, selectedId],
+  );
   const [monthIdx, setMonthIdx] = useState(vm.defaultMonthIdx);
   const tablistRef = useRef<HTMLDivElement>(null);
 

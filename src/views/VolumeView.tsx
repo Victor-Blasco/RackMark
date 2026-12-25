@@ -36,7 +36,10 @@ function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number, 
 export function VolumeView({ state: propState }: VolumeViewProps) {
   const { state: storeState, plan, analytics, setTab } = useAppStore();
   const state = propState ?? storeState;
-  const vm = useMemo(() => buildVolumeViewModel(state), [state]);
+  const vm = useMemo(
+    () => buildVolumeViewModel(state),
+    [state.strength, state.settings, state.ranges, state.customRanges, state.muscleSel],
+  );
   const [showAllWeeks, setShowAllWeeks] = useState(false);
   const [showAllMuscles, setShowAllMuscles] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
