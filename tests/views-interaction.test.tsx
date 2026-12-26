@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MobileBottomNav } from '../src/components/layout/MobileNav';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { analyze } from '../src/lib/analysis';
 import { AppStoreProvider } from '../src/store/appStore';
@@ -382,5 +383,115 @@ describe('Views interaction tests (happy-dom)', () => {
 
     expect(getByRole('button', { name: '3M' }).getAttribute('aria-pressed')).toBe('true');
     expect(getByRole('button', { name: '1M' }).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('LiveWorkoutView cicla el incremento de peso desde la cabecera y abre el popover de descanso', () => {
+    localStorage.removeItem('gymapp_weight_steps');
+    const setExerciseRestSec = vi.fn();
+    const startRest = vi.fn();
+    const saveExerciseRestToRoutine = vi.fn();
+    const addWarmupSets = vi.fn();
+    const removeExercise = vi.fn();
+    const liveWorkout = makeLiveWorkout();
+    const state = makeTestState({ liveWorkout });
+    const store = makeTestStore(state, {
+      live: {
+        setExerciseRestSec,
+        startRest,
+        saveExerciseRestToRoutine,
+        addWarmupSets,
+        removeExercise,
+        openPicker: vi.fn(),
+        toggleMenu: vi.fn(),
+      } as unknown as LiveWorkoutActions,
+    });
+
+    const { getByRole, getByText } = render(
+      <AppStoreProvider value={store}>
+        <LiveWorkoutView state={state} />
+      </AppStoreProvider>,
+    );
+
+    const stepHeaderBtn = getByRole('button', { name: /Incremento de peso ±2,5 kg/i });
+    fireEvent.click(stepHeaderBtn);
+    expect(getByRole('button', { name: /Incremento de peso ±5 kg/i })).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /Descanso objetivo 1:30/i }));
+    expect(getByRole('dialog', { name: 'Descanso objetivo' })).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: '2:00' }));
+    expect(setExerciseRestSec).toHaveBeenCalledWith(0, 120);
+    fireEvent.click(getByRole('button', { name: /Iniciar ahora/i }));
+    expect(startRest).toHaveBeenCalledWith(90);
+
+    fireEvent.click(getByRole('button', { name: /Opciones de Press de banca/i }));
+    expect(getByText('Añadir calentamiento')).toBeTruthy();
+    expect(getByText('Quitar de la sesión')).toBeTruthy();
+  });
+
+  it('HomeView permite pulsar Último entreno y KPIs corporales de forma sutil', () => {
+    const settings = makeTestState().settings;
+    const strength = [
+      {
+        id: 's1',
+        sessionId: 'sess-1',
+        ts: Date.parse('2026-12-10T10:00:00Z'),
+        date: '2026-12-10',
+        day: 'Push',
+        ref: 'name:Press de banca',
+        sets: [{ w: 80, r: 8 }],
+      },
+    ];
+    const measures = [{ date: '2026-12-10', weight: 78.5, bf: 15.2, muscle: 37.4, waist: 81 }];
+    const state = makeTestState({
+      strength,
+      measures,
+      settings,
+      analysis: analyze(strength, settings, measures),
+    });
+    const openSessionDetail = vi.fn();
+    const setBodyMetric = vi.fn();
+    const setTab = vi.fn();
+    const store = makeTestStore(state, {
+      openSessionDetail,
+      setTab,
+      analytics: { setBodyMetric, openWellbeingModal: vi.fn() } as unknown as AnalyticsActions,
+    });
+
+    const { getByRole } = render(
+      <AppStoreProvider value={store}>
+        <HomeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    fireEvent.click(getByRole('button', { name: /Ver resumen de la última sesión/i }));
+    expect(openSessionDetail).toHaveBeenCalledWith('sess-1');
+
+    fireEvent.click(getByRole('button', { name: /Abrir evolución corporal \(Peso\)/i }));
+    expect(setBodyMetric).toHaveBeenCalledWith('weight');
+    expect(setTab).toHaveBeenCalledWith('body');
+
+    fireEvent.click(getByRole('button', { name: /Abrir evolución corporal \(Músculo \/ Cintura\)/i }));
+    expect(setBodyMetric).toHaveBeenCalledWith('muscle');
+  });
+
+  it('MobileBottomNav marca data-pressing durante la pulsación larga en Rutinas y Análisis', () => {
+    const state = makeTestState();
+    const { getByRole } = render(
+      <MobileBottomNav
+        state={state}
+        liveCount={0}
+        draftCount={0}
+        lastRoutine="Push"
+        lastAnalytics="body"
+        onSelectTab={vi.fn()}
+      />,
+    );
+
+    const routinesBtn = getByRole('button', { name: /Rutinas/i });
+
+    fireEvent.pointerDown(routinesBtn, { button: 0, pointerType: 'touch', clientX: 10, clientY: 10 });
+    expect(routinesBtn.getAttribute('data-pressing')).toBe('true');
+    fireEvent.pointerUp(routinesBtn);
+    expect(routinesBtn.getAttribute('data-pressing')).toBeNull();
   });
 });

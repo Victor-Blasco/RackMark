@@ -71,6 +71,7 @@ export function MobileBottomNav({
 
   const [trainMenuOpen, setTrainMenuOpen] = useState(false);
   const [shortcutKind, setShortcutKind] = useState<'routines' | 'analytics' | null>(null);
+  const [pressingKind, setPressingKind] = useState<'routines' | 'analytics' | null>(null);
   const [popState, setPopState] = useState<{ group: NavGroup | null; tick: number }>({ group: null, tick: 0 });
 
   const lastGroupRef = useRef<NavGroup>(activeGroup);
@@ -103,6 +104,7 @@ export function MobileBottomNav({
       lpTimerRef.current = undefined;
     }
     lpStartRef.current = null;
+    setPressingKind(null);
   };
 
   const makeLongPressHandlers = (kind: 'routines' | 'analytics') => ({
@@ -110,8 +112,15 @@ export function MobileBottomNav({
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       suppressClickRef.current = false;
       lpStartRef.current = { x: e.clientX, y: e.clientY };
+      setPressingKind(kind);
       lpTimerRef.current = window.setTimeout(() => {
         suppressClickRef.current = true;
+        setPressingKind(null);
+        try {
+          navigator.vibrate?.(15);
+        } catch {
+          /* vibración opcional según dispositivo */
+        }
         setTrainMenuOpen(false);
         setShortcutKind(kind);
       }, LONG_PRESS_MS);
@@ -171,6 +180,7 @@ export function MobileBottomNav({
             aria-current={inRoutine ? 'page' : undefined}
             aria-haspopup="menu"
             aria-expanded={shortcutKind === 'routines' ? 'true' : undefined}
+            data-pressing={pressingKind === 'routines' ? 'true' : undefined}
             class={`bnav-item min-h-[44px] rounded-xl ${inRoutine ? 'bnav-item-on' : ''}`}
             {...makeLongPressHandlers('routines')}
             onClick={() => {
@@ -222,6 +232,7 @@ export function MobileBottomNav({
             aria-current={inAnalytics ? 'page' : undefined}
             aria-haspopup="menu"
             aria-expanded={shortcutKind === 'analytics' ? 'true' : undefined}
+            data-pressing={pressingKind === 'analytics' ? 'true' : undefined}
             class={`bnav-item min-h-[44px] rounded-xl ${inAnalytics ? 'bnav-item-on' : ''}`}
             {...makeLongPressHandlers('analytics')}
             onClick={() => {

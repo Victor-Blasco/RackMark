@@ -134,5 +134,15 @@ export function createWorkoutRestActions(
         targetRestSec: Math.max(15, sec || 90),
       });
     },
+
+    setExerciseRestSec(ei: number, sec: number) {
+      const live = getLive();
+      if (!live?.exercises[ei]) return;
+      const clamped = Math.min(600, Math.max(15, Math.round(sec || 90)));
+      commit({
+        ...live,
+        exercises: live.exercises.map((ex, idx) => (idx === ei ? { ...ex, restSec: clamped } : ex)),
+      });
+    },
   };
 }

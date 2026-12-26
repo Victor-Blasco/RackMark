@@ -25,6 +25,7 @@ export interface WorkoutActionDeps {
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
+  saveRoutineRestSec?: (day: DayName, exName: string, restSec: number) => void;
   showSummary: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
 }
@@ -118,7 +119,9 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
   const getExRestSec = (live: LiveWorkout, ei: number) => {
     const ex = live.exercises[ei];
-    if (!ex || live.day === 'Libre') return undefined;
+    if (!ex) return undefined;
+    if (ex.restSec != null) return ex.restSec;
+    if (live.day === 'Libre') return undefined;
     const rows = deps.getState().settings.routines[live.day] ?? [];
     return rows.find((r) => norm(r.name) === norm(ex.name))?.restSec;
   };
@@ -229,5 +232,18 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
     openFixedNote: (exName: string) => deps.openNoteModal(exName),
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
+    saveExerciseRestToRoutine: (ei: number, sec: number) => {
+      const live = getLive();
+      const ex = live?.exercises[ei];
+      if (!live || !ex) return;
+      const clamped = Math.min(600, Math.max(15, Math.round(sec || 90)));
+      commitActivity({
+        ...live,
+        exercises: live.exercises.map((item, idx) => (idx === ei ? { ...item, restSec: clamped } : item)),
+      });
+      if (live.day !== 'Libre') {
+        deps.saveRoutineRestSec?.(live.day, ex.name, clamped);
+      }
+    },
   };
 }

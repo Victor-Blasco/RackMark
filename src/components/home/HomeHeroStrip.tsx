@@ -17,6 +17,10 @@ interface HomeHeroStripProps {
   onStartWorkout: () => void;
   /** Navega a `Registrar hecho`. */
   onGoLog: () => void;
+  /** Abre el detalle de la última sesión registrada. */
+  onInspectLastSession?: () => void;
+  /** Navega a `Cuerpo` enfocando la métrica elegida (`weight` o `muscle`). */
+  onOpenBodyMetric?: (metric: 'weight' | 'muscle') => void;
   /** Abre el modal rápido para registrar sueño y pasos. */
   onOpenWellbeing?: () => void;
   /** Cambia el periodo de análisis. */
@@ -36,6 +40,8 @@ export function HomeHeroStrip({
   hasActiveWorkout = false,
   onStartWorkout,
   onGoLog,
+  onInspectLastSession,
+  onOpenBodyMetric,
   onOpenWellbeing,
   onSelectRange,
   onChangeFrom,
@@ -69,30 +75,62 @@ export function HomeHeroStrip({
       />
 
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex min-w-0 items-center gap-3">
-          <div
-            class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
-            style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
+        {lastS && onInspectLastSession ? (
+          <button
+            type="button"
+            aria-label={t('home.inspectLastSessionAria', { day: lastS.day ? tDayName(lastS.day) : t('home.sessionFallback'), date: fmtDate(lastS.date) })}
+            onClick={onInspectLastSession}
+            class="flex min-w-0 min-h-[44px] -m-1.5 items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           >
-            <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
-            {lastBadge}
-          </div>
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
-              <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
-              <span>· {lastS ? fmtDate(lastS.date) : hasFilter ? t('home.noSessionsRange', { range: bounds.label }) : t('home.noSessions')}</span>
-              {nextDayLabel && (
-                <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
-              )}
+            <div
+              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
+              style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
+            >
+              <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
+              {lastBadge}
             </div>
-            <div class="text-lg sm:text-xl font-extrabold text-white">
-              {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
+                <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
+                <span>· {fmtDate(lastS.date)}</span>
+                {nextDayLabel && (
+                  <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
+                )}
+              </div>
+              <div class="text-lg sm:text-xl font-extrabold text-white">
+                {lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')}
+              </div>
+              <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
+                {activitySummary}{phase ? ` · ${phase.name}` : ''}
+              </p>
             </div>
-            <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-              {activitySummary}{phase ? ` · ${phase.name}` : ''}
-            </p>
+          </button>
+        ) : (
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
+              style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
+            >
+              <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
+              {lastBadge}
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
+                <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
+                <span>· {lastS ? fmtDate(lastS.date) : hasFilter ? t('home.noSessionsRange', { range: bounds.label }) : t('home.noSessions')}</span>
+                {nextDayLabel && (
+                  <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
+                )}
+              </div>
+              <div class="text-lg sm:text-xl font-extrabold text-white">
+                {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}
+              </div>
+              <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
+                {activitySummary}{phase ? ` · ${phase.name}` : ''}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm" onClick={onStartWorkout}>
             <Icon name="play" className="h-3.5 w-3.5" /> {startLabel}
@@ -105,27 +143,72 @@ export function HomeHeroStrip({
 
       <div class="pt-3 border-t border-white/10 space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs">
-          <div class="min-w-0">
-            <span class="text-gray-400 block">{t('measure.weight')}</span>
-            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-              <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
-              {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
+          {onOpenBodyMetric ? (
+            <button
+              type="button"
+              aria-label={t('home.openBodyMetricAria', { metric: t('measure.weight') })}
+              onClick={() => onOpenBodyMetric('weight')}
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+            >
+              <span class="text-gray-400 block">{t('measure.weight')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
+                {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
+              </div>
+            </button>
+          ) : (
+            <div class="min-w-0">
+              <span class="text-gray-400 block">{t('measure.weight')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
+                {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
+              </div>
             </div>
-          </div>
-          <div class="min-w-0">
-            <span class="text-gray-400 block">{t('measure.bf')}</span>
-            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-              <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
-              {bfDelta ? <span class={`whitespace-nowrap tabular-nums text-gray-400`}>{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
+          )}
+          {onOpenBodyMetric ? (
+            <button
+              type="button"
+              aria-label={t('home.openBodyMetricAria', { metric: t('measure.bf') })}
+              onClick={() => onOpenBodyMetric('weight')}
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+            >
+              <span class="text-gray-400 block">{t('measure.bf')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
+                {bfDelta ? <span class="whitespace-nowrap tabular-nums text-gray-400">{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
+              </div>
+            </button>
+          ) : (
+            <div class="min-w-0">
+              <span class="text-gray-400 block">{t('measure.bf')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
+                {bfDelta ? <span class="whitespace-nowrap tabular-nums text-gray-400">{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
+              </div>
             </div>
-          </div>
-          <div class="min-w-0">
-            <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
-            <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-              <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
-              <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
+          )}
+          {onOpenBodyMetric ? (
+            <button
+              type="button"
+              aria-label={t('home.openBodyMetricAria', { metric: t('home.muscleWaist') })}
+              onClick={() => onOpenBodyMetric('muscle')}
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+            >
+              <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
+              </div>
+            </button>
+          ) : (
+            <div class="min-w-0">
+              <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
+              <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
+              </div>
             </div>
-          </div>
+          )}
           {onOpenWellbeing ? (
             <button
               type="button"
@@ -133,10 +216,7 @@ export function HomeHeroStrip({
               onClick={onOpenWellbeing}
               class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
-              <span class="flex items-center justify-between gap-2 text-gray-400">
-                <span class="truncate">{fourthMetric.lbl}</span>
-                <span class="shrink-0 text-xs font-semibold text-blue-300">{t('home.addSleep')}</span>
-              </span>
+              <span class="text-gray-400 block truncate">{fourthMetric.lbl}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
                 <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
                 {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}

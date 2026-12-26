@@ -337,6 +337,26 @@ const setExerciseLoadType = (exName: string, loadType: LoadType) => {
   void persist();
 };
 
+const saveRoutineExerciseRestSec = (day: DayName, exName: string, restSec: number) => {
+  const rows = S.settings.routines[day];
+  if (!rows) return;
+  const clamped = Math.min(600, Math.max(15, Math.round(restSec || 90)));
+  const nk = norm(exName);
+  let found = false;
+  const nextRows = rows.map((row) => {
+    if (norm(row.name) !== nk) return row;
+    found = true;
+    return { ...row, restSec: clamped };
+  });
+  if (!found) return;
+  S.settings = {
+    ...S.settings,
+    routines: { ...S.settings.routines, [day]: nextRows },
+  };
+  toast(t('workout.restSavedRoutineToast', { name: exName, time: `${Math.floor(clamped / 60)}:${String(clamped % 60).padStart(2, '0')}`, day }));
+  void persist();
+};
+
 const liveActions = createLiveWorkoutActions({
   getState: () => S,
   saveLiveOnly: (live) => {
@@ -361,6 +381,7 @@ const liveActions = createLiveWorkoutActions({
   askConfirm,
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
+  saveRoutineRestSec: saveRoutineExerciseRestSec,
   showSummary: (summary) => {
     S.activeModal = { type: 'workoutSummary', summary };
     render();

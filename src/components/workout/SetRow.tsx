@@ -23,6 +23,8 @@ interface SetRowProps {
   prevSet?: SetRec;
   /** Descanso objetivo del ejercicio en segundos. */
   targetRestSec: number;
+  /** Incremento en kg aplicado por los botones `−` y `+` de peso (`2.5` por defecto). */
+  weightStep?: number;
   /** Muestra los campos secundarios de RIR y descanso real. */
   showDetails: boolean;
   /** Ajusta el peso sumando o restando un delta. */
@@ -64,6 +66,7 @@ export function SetRow({
   set: s,
   prevSet,
   targetRestSec,
+  weightStep = 2.5,
   showDetails,
   onStepWeight,
   onWeightChange,
@@ -151,9 +154,9 @@ export function SetRow({
           step="0.5"
           inputMode="decimal"
           inputAria={t('workout.weightKgAria', { n })}
-          delta={2.5}
-          decAria={t('workout.decWeightAria', { n })}
-          incAria={t('workout.incWeightAria', { n })}
+          delta={weightStep}
+          decAria={t('workout.decWeightAria', { n, step: r1(weightStep) })}
+          incAria={t('workout.incWeightAria', { n, step: r1(weightStep) })}
           btnClass={STEP_BTN}
           inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[54px] px-0.5"
           enterKeyHint="next"

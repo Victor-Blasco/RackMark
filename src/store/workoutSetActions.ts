@@ -1,7 +1,7 @@
 import { t } from '../i18n';
-import { isCountedSet } from '../lib/analysis';
+import { isCountedSet, isWorkSet } from '../lib/analysis';
 import type { LiveWorkout, SetKind } from '../types';
-import { isCompletedSet } from './draftSetHelpers';
+import { buildWarmupSets, isCompletedSet } from './draftSetHelpers';
 import type { ToastAction } from './types';
 import { createWorkoutSetInputs, mapExercise } from './workoutSetInputs';
 import { applyToggleLiveSet } from './workoutSetToggle';
@@ -134,6 +134,48 @@ export function createWorkoutSetActions(
         return { ...item, sets, done: sets.some(isCompletedSet) };
       });
       commit(nextLive);
+    },
+
+    addWarmupSets(ei: number, weightStep = 2.5) {
+      const live = getLive();
+      const ex = live?.exercises[ei];
+      if (!live || !ex || ex.sets.some((s) => s.kind === 'W')) return;
+      const workWeight = ex.sets.find((s) => isWorkSet(s) && s.w > 0)?.w ?? 0;
+      const warmups = buildWarmupSets(workWeight, weightStep);
+      if (!warmups.length) return;
+      const nextRestRef = live.restRef?.ei === ei
+        ? { ...live.restRef, si: live.restRef.si + warmups.length }
+        : live.restRef;
+      const nextLive = mapExercise({ ...live, restRef: nextRestRef }, ei, (item) => ({
+        ...item,
+        sets: [...warmups, ...item.sets],
+      }));
+      commit(nextLive);
+      const exName = ex.name;
+      const startedAt = live.startedAt;
+      const addedCount = warmups.length;
+      toast(t('workout.warmupAddedToast', { n: addedCount }), {
+        label: t('workout.undo'),
+        onAction: () => {
+          const cur = getLive();
+          if (!cur || cur.startedAt !== startedAt) return;
+          const targetEi = cur.exercises[ei]?.name === exName ? ei : cur.exercises.findIndex((x) => x.name === exName);
+          if (targetEi < 0) return;
+          const targetEx = cur.exercises[targetEi];
+          let leadingWarmups = 0;
+          while (leadingWarmups < addedCount && targetEx.sets[leadingWarmups]?.kind === 'W') leadingWarmups++;
+          if (!leadingWarmups) return;
+          let restoredRestRef = cur.restRef;
+          if (restoredRestRef?.ei === targetEi) {
+            if (restoredRestRef.si < leadingWarmups) restoredRestRef = undefined;
+            else restoredRestRef = { ...restoredRestRef, si: restoredRestRef.si - leadingWarmups };
+          }
+          commit(mapExercise({ ...cur, restRef: restoredRestRef }, targetEi, (item) => {
+            const sets = item.sets.slice(leadingWarmups);
+            return { ...item, sets, done: sets.some(isCompletedSet) };
+          }));
+        },
+      });
     },
   };
 }

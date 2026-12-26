@@ -38,6 +38,7 @@ export interface LogExDraft {
   note: string;
   meta?: LogExMeta;
   supersetId?: string;
+  restSec?: number;
 }
 
 export interface LogDraft {

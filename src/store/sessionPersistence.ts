@@ -109,7 +109,9 @@ export function buildWorkoutSummary(
   sessionId?: string,
   endedAt = Date.now(),
 ): WorkoutSummary {
-  const validEx = live.exercises.filter((e) => e.sets.some(isCompletedSet));
+  const validEx = live.exercises
+    .filter((e) => e.sets.some(isCompletedSet))
+    .sort((a, b) => (a.meta?.ts ?? Number.MAX_SAFE_INTEGER) - (b.meta?.ts ?? Number.MAX_SAFE_INTEGER));
   const durationMin = Math.max(1, Math.round((endedAt - live.startedAt) / 60000));
   const bw = latestBodyWeight(state.measures);
   let sets = 0;

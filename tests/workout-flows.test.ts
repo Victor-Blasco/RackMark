@@ -12,10 +12,13 @@ import {
   toNocturnalMinutes,
 } from '../src/lib/wellbeing';
 import { createCatalogMapActions } from '../src/store/catalogMapActions';
+import { buildWarmupSets } from '../src/store/draftSetHelpers';
 import { quickExSuggestions } from '../src/store/exerciseCatalog';
 import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { initLogDraft } from '../src/store/logSelectors';
 import { createLogSetActions } from '../src/store/logSetActions';
+import { buildWorkoutSummary } from '../src/store/sessionPersistence';
+import { cycleExerciseWeightStep, getExerciseWeightStep } from '../src/store/weightStepStorage';
 import { createLiveWorkoutActions } from '../src/store/workoutActions';
 import {
   createLiveInactivityMonitor,
@@ -846,5 +849,178 @@ describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
     await actions.pickExercise('Press inclinado con mancuernas');
     expect(confirmTitles).toEqual(['Cambiar ejercicio con series marcadas']);
     expect(live.exercises[0].name).toBe('Press de banca');
+  });
+
+  it('cicla y recuerda el incremento de peso por ejercicio en localStorage', () => {
+    stubLocalStorage();
+    try {
+      expect(getExerciseWeightStep('Curl mancuernas')).toBe(2.5);
+      expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(5);
+      expect(getExerciseWeightStep('curl mancuernas')).toBe(5);
+      expect(getExerciseWeightStep('Press de banca')).toBe(2.5);
+      expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(1);
+      expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(2);
+      expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(2.5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('genera series de calentamiento escaladas, redondeadas al paso y deduplicadas', () => {
+    expect(buildWarmupSets(0, 2.5)).toEqual([]);
+    expect(buildWarmupSets(80, 2.5)).toEqual([
+      { w: 40, r: 8, done: false, kind: 'W' },
+      { w: 55, r: 5, done: false, kind: 'W' },
+      { w: 67.5, r: 2, done: false, kind: 'W' },
+    ]);
+    expect(buildWarmupSets(20, 2)).toEqual([
+      { w: 12, r: 8, done: false, kind: 'W' },
+      { w: 16, r: 4, done: false, kind: 'W' },
+    ]);
+    expect(buildWarmupSets(10, 5)).toEqual([
+      { w: 5, r: 8, done: false, kind: 'W' },
+    ]);
+  });
+
+  it('addWarmupSets inserta series W arriba, desplaza restRef.si, bloquea duplicados y permite deshacer', () => {
+    const state = makeTestState();
+    let live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      exercises: [
+        { name: 'Press de banca', note: '', done: false, sets: [{ w: 80, r: 8, done: false }] },
+      ],
+      restRef: { ei: 0, si: 0 },
+    };
+    let lastAction: ToastAction | undefined;
+    const actions = createWorkoutSetActions(
+      () => live,
+      (next) => { if (next) live = next; },
+      (next) => { if (next) live = next; },
+      (_msg, action) => { lastAction = action; },
+    );
+
+    actions.addWarmupSets(0, 2.5);
+    expect(live.exercises[0].sets.map((s) => `${s.kind ?? 'S'}:${s.w}x${s.r}`)).toEqual([
+      'W:40x8',
+      'W:55x5',
+      'W:67.5x2',
+      'S:80x8',
+    ]);
+    expect(live.restRef).toEqual({ ei: 0, si: 3 });
+
+    // No inserta duplicados si ya existen series W
+    actions.addWarmupSets(0, 2.5);
+    expect(live.exercises[0].sets).toHaveLength(4);
+
+    // Deshacer restaura las series y el índice de restRef
+    lastAction?.onAction();
+    expect(live.exercises[0].sets).toHaveLength(1);
+    expect(live.exercises[0].sets[0].w).toBe(80);
+    expect(live.restRef).toEqual({ ei: 0, si: 0 });
+  });
+
+  it('prioriza descanso del ejercicio en vivo sobre rutina y permite guardar en rutina', () => {
+    const settings = makePplSettings();
+    settings.routines.Push[0] = { ...settings.routines.Push[0], restSec: 120 };
+    const state = makeTestState({ settings });
+    let live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      targetRestSec: 90,
+    };
+    const savedRoutineRests: Array<{ day: string; name: string; restSec: number }> = [];
+    const actions = createLiveWorkoutActions({
+      getState: () => ({ ...state, liveWorkout: live }),
+      saveLiveOnly: (next) => { if (next) live = next; },
+      commitLive: (next) => { if (next) live = next; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: () => {},
+      askConfirm: async () => true,
+      openNoteModal: () => {},
+      saveRoutineRestSec: (day, name, restSec) => { savedRoutineRests.push({ day, name, restSec }); },
+      showSummary: () => {},
+    });
+
+    actions.setExerciseRestSec(0, 180);
+    expect(live.exercises[0].restSec).toBe(180);
+
+    // Al completar serie usa 180s en lugar de los 120s de rutina o 90s globales
+    const before = Date.now();
+    actions.toggleSet(0, 0);
+    const diffSec = Math.round(((live.restUntil ?? before) - before) / 1000);
+    expect(diffSec).toBeGreaterThanOrEqual(178);
+    expect(diffSec).toBeLessThanOrEqual(182);
+
+    actions.saveExerciseRestToRoutine(0, 150);
+    expect(live.exercises[0].restSec).toBe(150);
+    expect(savedRoutineRests).toEqual([{ day: 'Push', name: settings.routines.Push[0].name, restSec: 150 }]);
+  });
+
+  it('removeExercise en vivo limpia superseries, ajusta curIdx/restRef, pide confirmar si hay hechas y permite deshacer si no', async () => {
+    const state = makeTestState();
+    let live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      curIdx: 1,
+      exercises: [
+        { name: 'Press de banca', note: '', done: false, supersetId: 'ss-1', sets: [{ w: 80, r: 8, done: false }] },
+        { name: 'Aperturas', note: '', done: false, supersetId: 'ss-1', sets: [{ w: 14, r: 12, done: false }] },
+        { name: 'Fondos', note: '', done: false, sets: [{ w: 0, r: 10, done: true }] },
+      ],
+      restRef: { ei: 2, si: 0 },
+    };
+    let lastAction: ToastAction | undefined;
+    const confirmCalls: string[] = [];
+    let allowConfirm = false;
+    const actions = createLiveWorkoutActions({
+      getState: () => ({ ...state, liveWorkout: live }),
+      saveLiveOnly: (next) => { if (next) live = next; },
+      commitLive: (next) => { if (next) live = next; },
+      reload: async () => {},
+      setTab: () => {},
+      queueSync: () => {},
+      toast: (_msg, action) => { lastAction = action; },
+      askConfirm: async (opts) => { confirmCalls.push(opts.title); return allowConfirm; },
+      openNoteModal: () => {},
+      showSummary: () => {},
+    });
+
+    // Ejercicio con series hechas pide confirmación y no se borra si cancela
+    await actions.removeExercise(2);
+    expect(confirmCalls).toEqual(['¿Quitar ejercicio?']);
+    expect(live.exercises).toHaveLength(3);
+
+    // Ejercicio sin series hechas se quita sin confirmar, limpia la superserie de la pareja y reajusta restRef
+    await actions.removeExercise(1);
+    expect(live.exercises.map((e) => e.name)).toEqual(['Press de banca', 'Fondos']);
+    expect(live.exercises[0].supersetId).toBeUndefined();
+    expect(live.restRef).toEqual({ ei: 1, si: 0 });
+    expect(lastAction?.label).toBe('Deshacer');
+
+    // Deshacer restaura ejercicio y vínculo de superserie
+    lastAction?.onAction();
+    expect(live.exercises.map((e) => e.name)).toEqual(['Press de banca', 'Aperturas', 'Fondos']);
+    expect(live.exercises[0].supersetId).toBe('ss-1');
+    expect(live.exercises[1].supersetId).toBe('ss-1');
+    expect(live.restRef).toEqual({ ei: 2, si: 0 });
+
+    // Confirmando sí elimina el ejercicio con series hechas
+    allowConfirm = true;
+    await actions.removeExercise(2);
+    expect(live.exercises.map((e) => e.name)).toEqual(['Press de banca', 'Aperturas']);
+  });
+
+  it('buildWorkoutSummary respeta el orden real de ejecución (meta.ts)', () => {
+    const state = makeTestState();
+    const live: LiveWorkout = {
+      ...initLiveWorkout(state, 'Push'),
+      exercises: [
+        { name: 'Press de banca', note: '', done: true, meta: { ts: 3000 }, sets: [{ w: 80, r: 8, done: true }] },
+        { name: 'Fondos', note: '', done: true, meta: { ts: 1000 }, sets: [{ w: 0, r: 10, done: true }] },
+        { name: 'Aperturas', note: '', done: true, meta: { ts: 2000 }, sets: [{ w: 14, r: 12, done: true }] },
+      ],
+    };
+    const summary = buildWorkoutSummary(state, live, 3, 'sess-order', Date.now());
+    expect(summary.exerciseItems?.map((i) => i.name)).toEqual(['Fondos', 'Aperturas', 'Press de banca']);
   });
 });

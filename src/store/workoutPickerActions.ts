@@ -9,7 +9,7 @@ import {
   unlinkExerciseSuperset,
 } from './draftSetHelpers';
 import { allExerciseNames, defaultSetsForEx } from './exerciseCatalog';
-import type { ConfirmModalOpts } from './types';
+import type { ConfirmModalOpts, ToastAction } from './types';
 
 /**
  * Crea las acciones inmutables del menú hamburguesa y selector de ejercicios en `En vivo`.
@@ -17,15 +17,15 @@ import type { ConfirmModalOpts } from './types';
  * @param getState - Lee el estado global actual.
  * @param getLive - Obtiene la sesión en vivo activa.
  * @param commitLive - Persiste en `localStorage` y notifica a Preact.
- * @param toast - Muestra avisos breves al añadir o cambiar de ejercicio.
- * @param askConfirm - Diálogo opcional para confirmar sustitución con series ya marcadas.
+ * @param toast - Muestra avisos breves al añadir, cambiar o quitar ejercicios.
+ * @param askConfirm - Diálogo opcional para confirmar sustitución o borrado con series hechas.
  * @returns Manejadores de apertura, búsqueda y selección de ejercicios en vivo.
  */
 export function createWorkoutPickerActions(
   getState: () => State,
   getLive: () => LiveWorkout | undefined,
   commitLive: (live?: LiveWorkout) => void,
-  toast: (msg: string) => void,
+  toast: (msg: string, action?: ToastAction) => void,
   askConfirm?: (opts: ConfirmModalOpts) => Promise<boolean>,
 ) {
   return {
@@ -193,6 +193,113 @@ export function createWorkoutPickerActions(
         ...live,
         lastCompletedExIdx: undefined,
       });
+    },
+
+    async removeExercise(ei: number) {
+      const live = getLive();
+      const target = live?.exercises[ei];
+      if (!live || !target) return;
+
+      const doneCount = target.sets.filter((s) => s.done && s.r > 0).length;
+      if (doneCount > 0 && askConfirm) {
+        const ok = await askConfirm({
+          title: t('workout.removeExTitle'),
+          message: tPlural('workout.removeExMessage', doneCount, { name: target.name }),
+          confirmLabel: t('workout.removeExConfirm'),
+          danger: true,
+        });
+        if (!ok) return;
+      }
+
+      const latestLive = getLive();
+      if (!latestLive || latestLive.startedAt !== live.startedAt) return;
+      const idx = latestLive.exercises[ei]?.name === target.name
+        ? ei
+        : latestLive.exercises.findIndex((ex) => ex.name === target.name);
+      if (idx < 0) return;
+
+      const removedEx = latestLive.exercises[idx];
+      const partnerId = removedEx.supersetId;
+      const partnerName = partnerId
+        ? latestLive.exercises.find((ex, i) => i !== idx && ex.supersetId === partnerId)?.name
+        : undefined;
+      const cleaned = clearSupersetLinks(latestLive.exercises, [idx]);
+      const nextExercises = cleaned.filter((_, i) => i !== idx);
+
+      let nextCurIdx = idx < latestLive.curIdx ? latestLive.curIdx - 1 : latestLive.curIdx;
+      nextCurIdx = Math.min(Math.max(0, nextCurIdx), Math.max(0, nextExercises.length - 1));
+
+      let nextRestRef = latestLive.restRef;
+      let clearTimer = false;
+      if (nextRestRef) {
+        if (nextRestRef.ei === idx) {
+          nextRestRef = undefined;
+          clearTimer = true;
+        } else if (nextRestRef.ei > idx) {
+          nextRestRef = { ...nextRestRef, ei: nextRestRef.ei - 1 };
+        }
+      }
+
+      let nextLastCompleted = latestLive.lastCompletedExIdx;
+      if (nextLastCompleted != null) {
+        if (nextLastCompleted === idx) nextLastCompleted = undefined;
+        else if (nextLastCompleted > idx) nextLastCompleted -= 1;
+      }
+
+      const baseLive = clearTimer
+        ? (() => {
+            const { restStartedAt: _s, restUntil: _u, restPausedRemSec: _p, restRef: _r, ...rest } = latestLive;
+            return rest;
+          })()
+        : latestLive;
+
+      commitLive({
+        ...baseLive,
+        lastActivityAt: Date.now(),
+        exercises: nextExercises,
+        curIdx: nextCurIdx,
+        restRef: nextRestRef,
+        lastCompletedExIdx: nextLastCompleted,
+        exMenuOpen: undefined,
+      });
+
+      const startedAt = latestLive.startedAt;
+      if (doneCount === 0) {
+        toast(t('workout.removedFromSessionToast', { name: removedEx.name }), {
+          label: t('workout.undo'),
+          onAction: () => {
+            const cur = getLive();
+            if (!cur || cur.startedAt !== startedAt) return;
+            const insertIdx = Math.min(idx, cur.exercises.length);
+            const restoredExercises = [
+              ...cur.exercises.slice(0, insertIdx),
+              removedEx,
+              ...cur.exercises.slice(insertIdx),
+            ].map((ex, i) => {
+              if (partnerId && partnerName && i !== insertIdx && ex.name === partnerName && !ex.supersetId) {
+                return { ...ex, supersetId: partnerId };
+              }
+              return ex;
+            });
+            const restoredRestRef = cur.restRef && cur.restRef.ei >= insertIdx
+              ? { ...cur.restRef, ei: cur.restRef.ei + 1 }
+              : cur.restRef;
+            const restoredLastCompleted = cur.lastCompletedExIdx != null && cur.lastCompletedExIdx >= insertIdx
+              ? cur.lastCompletedExIdx + 1
+              : cur.lastCompletedExIdx;
+            commitLive({
+              ...cur,
+              lastActivityAt: Date.now(),
+              exercises: restoredExercises,
+              curIdx: insertIdx,
+              restRef: restoredRestRef,
+              lastCompletedExIdx: restoredLastCompleted,
+            });
+          },
+        });
+      } else {
+        toast(t('workout.removedFromSessionToast', { name: removedEx.name }));
+      }
     },
   };
 }

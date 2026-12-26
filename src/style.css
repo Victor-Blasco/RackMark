@@ -556,6 +556,12 @@ html[data-theme='light'] .text-blue-100 {
 [data-compact='true'] .bnav-icon-slot {
   transform: translateY(7px);
 }
+.bnav-item[data-pressing='true'] .bnav-icon-slot {
+  transform: scale(0.9);
+}
+[data-compact='true'] .bnav-item[data-pressing='true'] .bnav-icon-slot {
+  transform: translateY(7px) scale(0.9);
+}
 .bnav-label {
   opacity: 1;
   transform: translateY(0);
@@ -742,6 +748,12 @@ dialog.modal-shell-dialog[open]::backdrop {
   #app-shell-content[data-drawer-depth='1'] {
     transform: none;
     will-change: auto;
+  }
+  .bnav-item[data-pressing='true'] .bnav-icon-slot {
+    transform: none;
+  }
+  [data-compact='true'] .bnav-item[data-pressing='true'] .bnav-icon-slot {
+    transform: translateY(7px);
   }
 }
 

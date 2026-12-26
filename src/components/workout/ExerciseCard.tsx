@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t, tPlural } from '../../i18n';
-import { effectiveLoadKg } from '../../lib/analysis';
+import { effectiveLoadKg, isWorkSet } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { exerciseContext } from '../../store/exerciseCatalog';
+import { getExerciseWeightStep } from '../../store/weightStepStorage';
 import type { LiveWorkoutActions } from '../../store/workoutActions';
 import type { LogExDraft, Settings } from '../../types';
+import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { Icon } from '../common/Icon';
 import { ExerciseCardMenu } from './ExerciseCardMenu';
 import { ExerciseHistoryDrawer } from './ExerciseHistoryDrawer';
+import { RestTimePopover } from './RestTimePopover';
 import { WorkoutSetsSection } from './WorkoutSetsSection';
 
 interface ExerciseCardProps {
@@ -44,12 +47,15 @@ export function ExerciseCard({
 }: ExerciseCardProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [restOpen, setRestOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const restBtnRef = useRef<HTMLButtonElement>(null);
   const historyBtnRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     setHistoryOpen(false);
     setMenuOpen(false);
+    setRestOpen(false);
   }, [ex.name]);
 
   const act = (fn: () => void) => { setMenuOpen(false); fn(); };
@@ -59,6 +65,7 @@ export function ExerciseCard({
   };
   const firstW = ex.sets[0]?.w ?? 0;
   const cleanPrescription = ctx.prescription.replace(/\s*\(últimas?:[^)]+\)/gi, '').replace(/\s{2,}/g, ' ').trim();
+  const canAddWarmup = !ex.sets.some((s) => s.kind === 'W') && ex.sets.some((s) => isWorkSet(s) && s.w > 0);
 
   return (
     <section aria-label={t('workout.currentExAria', { name: ex.name })} class="space-y-2.5 pt-1">
@@ -80,6 +87,39 @@ export function ExerciseCard({
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{tPlural('common.sets', ex.sets.length)}
             </span>
+            <button
+              ref={restBtnRef}
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={restOpen ? 'true' : 'false'}
+              aria-label={t('workout.restChipAria', { time: fmtMMSS(targetRestSec) })}
+              title={t('workout.restPopoverTitle')}
+              style={{ touchAction: 'manipulation' }}
+              class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2 text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${restOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white'}`}
+              onClick={() => {
+                setMenuOpen(false);
+                setRestOpen((o) => !o);
+              }}
+            >
+              <Icon name="timer" className="h-3.5 w-3.5" />
+              <span>{fmtMMSS(targetRestSec)}</span>
+            </button>
+            {restOpen && (
+              <RestTimePopover
+                open={restOpen}
+                triggerRef={restBtnRef}
+                restSec={targetRestSec}
+                routineRestSec={ctx.tgt?.restSec}
+                canSaveToRoutine={Boolean(ctx.tgt)}
+                onChangeRest={(sec) => actions.setExerciseRestSec(curIdx, sec)}
+                onStartRest={(sec) => {
+                  actions.setExerciseRestSec(curIdx, sec);
+                  actions.startRest(sec);
+                }}
+                onSaveToRoutine={(sec) => actions.saveExerciseRestToRoutine(curIdx, sec)}
+                onClose={() => setRestOpen(false)}
+              />
+            )}
             {ctx.hist && ctx.hist.n > 0 && (
               <button
                 ref={historyBtnRef}
@@ -115,11 +155,13 @@ export function ExerciseCard({
                 supersetPartner={supersetPartner}
                 supersetCandidates={supersetCandidates}
                 onStartRest={() => act(() => actions.startRest(targetRestSec))}
+                onAddWarmup={canAddWarmup ? () => act(() => actions.addWarmupSets(curIdx, getExerciseWeightStep(ex.name))) : undefined}
                 onOpenPicker={(mode) => act(() => actions.openPicker(mode))}
                 onLinkSuperset={(partnerIdx) => act(() => actions.linkSuperset(curIdx, partnerIdx))}
                 onUnlinkSuperset={() => act(() => actions.unlinkSuperset(curIdx))}
                 onOpenFixedNote={() => act(() => actions.openFixedNote(ex.name))}
                 onSetLoadType={(lt) => act(() => actions.setLoadType(ex.name, lt))}
+                onRemoveExercise={() => act(() => void actions.removeExercise(curIdx))}
               />
             )}
           </div>

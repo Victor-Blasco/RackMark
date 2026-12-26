@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
+import { cycleExerciseWeightStep, getExerciseWeightStep } from '../../store/weightStepStorage';
 import type { LoadType, SetKind, SetRec } from '../../types';
+import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { SetRow } from './SetRow';
@@ -76,6 +78,7 @@ export function WorkoutSetsSection({
 }: WorkoutSetsSectionProps) {
   const [showDetails, setShowDetails] = useState(false);
   const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
+  const [weightStep, setWeightStep] = useState(() => getExerciseWeightStep(exName));
   const [savedNote, setSavedNote] = useState(note);
   const [draftNote, setDraftNote] = useState(note);
   const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
@@ -86,6 +89,10 @@ export function WorkoutSetsSection({
     setSavedNote(note);
     setDraftNote(note);
   }, [exName, note]);
+
+  useEffect(() => {
+    setWeightStep(getExerciseWeightStep(exName));
+  }, [exName]);
 
   useEffect(() => {
     if (!resetOnExerciseChange) return;
@@ -127,7 +134,19 @@ export function WorkoutSetsSection({
       <div>
         <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
           <span class="w-11 shrink-0 text-center">{t('workout.colType')}</span>
-          <span class="flex-[1.15] text-center">{colWeightLabel}</span>
+          <div class="flex-[1.15] flex justify-center">
+            <button
+              type="button"
+              aria-label={t('workout.weightStepAria', { step: r1(weightStep) })}
+              title={t('workout.weightStepTitle')}
+              style={{ touchAction: 'manipulation' }}
+              class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-white/5 hover:text-white active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              onClick={() => setWeightStep(cycleExerciseWeightStep(exName))}
+            >
+              <span>{colWeightLabel}</span>
+              <span class="text-blue-300 font-bold normal-case">±{r1(weightStep)}</span>
+            </button>
+          </div>
           <span class="flex-[0.95] text-center">{t('workout.repsLabel')}</span>
           <span class="w-12 sm:w-20 shrink-0 text-center">{t('workout.colOk')}</span>
         </div>
@@ -148,6 +167,7 @@ export function WorkoutSetsSection({
                 set={s}
                 prevSet={prevSets?.[si]}
                 targetRestSec={targetRestSec}
+                weightStep={weightStep}
                 showDetails={showDetails}
                 onStepWeight={(d) => onStepWeight(si, d)}
                 onWeightChange={(raw, fin) => onWeightChange(si, raw, fin)}

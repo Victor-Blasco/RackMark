@@ -209,7 +209,7 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
     prevSummary: prevBannerEx ? buildExerciseCompletionSummary(state, prevBannerEx) : undefined,
     dayColor: rIdx >= 0 ? routineColor(live.day, state.settings, rIdx) : CHART_COLORS.neutralGray,
     activeCtx,
-    activeRestSec: activeCtx?.tgt?.restSec ?? live.targetRestSec,
+    activeRestSec: currentEx?.restSec ?? activeCtx?.tgt?.restSec ?? live.targetRestSec,
     elapsedLabel: fmtElapsed(live.startedAt),
     menuItems: live.exercises.map((item, idx) => ({ item, idx, ...liveExQuickInfo(state, live.day, item) })),
   };

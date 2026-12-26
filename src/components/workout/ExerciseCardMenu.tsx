@@ -29,6 +29,8 @@ interface ExerciseCardMenuProps {
   onOpenHistory?: () => void;
   /** Inicia manualmente el temporizador de descanso. */
   onStartRest?: () => void;
+  /** Inserta series automáticas de calentamiento al principio del ejercicio. */
+  onAddWarmup?: () => void;
   /** Abre el selector para cambiar, añadir o añadir en superserie. */
   onOpenPicker?: (mode: 'swap' | 'add' | 'superset') => void;
   /** Atajo opcional para añadir un nuevo ejercicio directamente en superserie. */
@@ -71,6 +73,7 @@ export function ExerciseCardMenu({
   supersetCandidates = [],
   onOpenHistory,
   onStartRest,
+  onAddWarmup,
   onOpenPicker,
   onAddSupersetExercise,
   onLinkSuperset,
@@ -157,6 +160,11 @@ export function ExerciseCardMenu({
       {onStartRest && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onStartRest}>
           <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.startRest', { time: fmtMMSS(targetRestSec) })}
+        </button>
+      )}
+      {onAddWarmup && (
+        <button type="button" role="menuitem" class={MENU_ITEM} onClick={onAddWarmup}>
+          <Icon name="plus" className="h-3.5 w-3.5 text-amberGold" /> {t('workout.addWarmup')}
         </button>
       )}
       {supersetPartner ? (

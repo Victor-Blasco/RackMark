@@ -7,6 +7,39 @@ import type { ConfirmModalOpts } from './types';
 /** Comprueba si una serie tiene check marcado y al menos 1 repetición válida. */
 export const isCompletedSet = (s: SetRec): boolean => Boolean(s.done && s.r > 0);
 
+/**
+ * Calcula series de calentamiento (`W`) escaladas al peso de trabajo y redondeadas
+ * al incremento activo del ejercicio, sin duplicar pesos ni alcanzar la carga efectiva.
+ *
+ * @param workWeight - Peso de la primera serie de trabajo en kg.
+ * @param weightStep - Incremento de carga en kg (`2.5` por defecto).
+ * @returns Lista ordenada de series `W` listas para insertar arriba.
+ */
+export function buildWarmupSets(workWeight: number, weightStep = 2.5): SetRec[] {
+  if (!Number.isFinite(workWeight) || workWeight <= 0) return [];
+  const step = weightStep > 0 ? weightStep : 2.5;
+  const ramp = workWeight >= 40
+    ? [
+        { pct: 0.5, r: 8 },
+        { pct: 0.7, r: 5 },
+        { pct: 0.85, r: 2 },
+      ]
+    : [
+        { pct: 0.6, r: 8 },
+        { pct: 0.8, r: 4 },
+      ];
+  const out: SetRec[] = [];
+  const seen = new Set<number>();
+  for (const item of ramp) {
+    const raw = Math.round((workWeight * item.pct) / step) * step;
+    const rounded = Math.round(raw * 100) / 100;
+    if (rounded < step || rounded >= workWeight || seen.has(rounded)) continue;
+    seen.add(rounded);
+    out.push({ w: rounded, r: item.r, done: false, kind: 'W' });
+  }
+  return out;
+}
+
 /** Propaga el peso confirmado de una serie de trabajo a las siguientes series de trabajo pendientes a 0 kg. */
 export function fillZeroPendingWorkSets(sets: SetRec[], fromIdx: number, weight: number): SetRec[] {
   const src = sets[fromIdx];

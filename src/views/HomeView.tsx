@@ -18,7 +18,7 @@ interface HomeViewProps {
  * Vista principal `Resumen`: muestra bienvenida en el Día 1 o KPIs, Coach IA, gráficas y control de cargas.
  */
 export function HomeView({ state: propState }: HomeViewProps) {
-  const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab } = useAppStore();
+  const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab, openSessionDetail } = useAppStore();
   const state = propState ?? storeState;
   const [showExTrend, setShowExTrend] = useState(false);
   const [showBodyTrend, setShowBodyTrend] = useState(false);
@@ -71,6 +71,11 @@ export function HomeView({ state: propState }: HomeViewProps) {
         hasActiveWorkout={Boolean(state.liveWorkout)}
         onStartWorkout={() => plan.startWorkout(state.liveWorkout ? undefined : vm.nextRoutine)}
         onGoLog={() => plan.openLog()}
+        onInspectLastSession={vm.lastS ? () => openSessionDetail(vm.lastS!.id) : undefined}
+        onOpenBodyMetric={(metric) => {
+          analytics.setBodyMetric(metric);
+          setTab('body');
+        }}
         onOpenWellbeing={() => analytics.openWellbeingModal()}
         onSelectRange={(key) => plan.setRange('home', key)}
         onChangeFrom={(val) => plan.setCustomRangeDate('home', 'from', val)}
