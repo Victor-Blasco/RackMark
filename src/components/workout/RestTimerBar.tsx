@@ -1,4 +1,5 @@
 import { useRestTimer } from '../../hooks/useRestTimer';
+import { t } from '../../i18n';
 import { fmtMMSS } from '../../ui/restAudio';
 
 interface RestTimerBarProps {
@@ -55,7 +56,7 @@ export function RestTimerBar({
                 key={mode}
                 class={`state-swap-in text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}
               >
-                {isPaused ? 'En pausa' : 'Descanso'}
+                {isPaused ? t('workout.restPaused') : t('workout.restActive')}
               </span>
             </div>
             <button
@@ -63,17 +64,17 @@ export function RestTimerBar({
               class="btn min-h-[44px] sm:min-h-[36px] px-3 text-xs font-bold"
               onClick={() => onStop?.()}
             >
-              Omitir
+              {t('workout.restSkip')}
             </button>
           </div>
           <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Restar 15 segundos" onClick={() => onAdjust?.(-15)}>−15s</button>
+            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restSub15Aria')} onClick={() => onAdjust?.(-15)}>−15s</button>
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 border-electricBlue/50 text-blue-200 hover:border-electricBlue" onClick={() => onTogglePause?.()}>
               <span key={isPaused ? 'resume' : 'pause'} class="state-swap-in">
-                {isPaused ? 'Reanudar' : 'Pausar'}
+                {isPaused ? t('workout.restResume') : t('workout.restPause')}
               </span>
             </button>
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label="Sumar 15 segundos" onClick={() => onAdjust?.(15)}>+15s</button>
+            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restAdd15Aria')} onClick={() => onAdjust?.(15)}>+15s</button>
           </div>
         </div>
       </div>
@@ -86,11 +87,11 @@ export function RestTimerBar({
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-full bg-emeraldGreen" aria-hidden="true" />
-            <span class="text-sm font-bold text-emerald-300">¡Descanso listo!</span>
+            <span class="text-sm font-bold text-emerald-300">{t('workout.restDone')}</span>
           </div>
           <div class="flex items-center gap-1.5">
-            <button type="button" class="btn min-h-[44px] px-3 text-xs tabular-nums" onClick={() => onStart?.(restSec)}>Repetir {fmtMMSS(restSec)}</button>
-            <button type="button" class="btn min-h-[44px] px-3 text-xs" onClick={() => onStop?.()}>Cerrar</button>
+            <button type="button" class="btn min-h-[44px] px-3 text-xs tabular-nums" onClick={() => onStart?.(restSec)}>{t('workout.restRepeat', { time: fmtMMSS(restSec) })}</button>
+            <button type="button" class="btn min-h-[44px] px-3 text-xs" onClick={() => onStop?.()}>{t('common.close')}</button>
           </div>
         </div>
       </div>

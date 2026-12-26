@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { getLocale, t, tMuscle } from '../../i18n';
 import { musclesOf } from '../../lib/analysis';
 import { norm } from '../../lib/seed';
 import type { Settings } from '../../types';
@@ -36,30 +37,36 @@ export function ExercisePickerSheet({
   const [muscleFilter, setMuscleFilter] = useState('Todos');
   const trimmed = query.trim();
 
+  const locale = getLocale();
   const baseOptions = useMemo(
     () => available.map((name) => {
       const m = settings ? musclesOf(name, settings) : null;
-      return { id: name, label: name, subtitle: m?.p, aliases: m ? [m.p, ...m.s] : undefined };
+      return {
+        id: name,
+        label: name,
+        subtitle: m?.p,
+        aliases: m ? [m.p, tMuscle(m.p), ...m.s, ...m.s.map(tMuscle)] : undefined,
+      };
     }),
-    [available, settings],
+    [available, settings, locale],
   );
   const muscleChips = useMemo(() => {
     const set = new Set<string>();
     for (const opt of baseOptions) if (opt.subtitle) set.add(opt.subtitle);
-    return [...set].sort((a, b) => a.localeCompare(b, 'es'));
-  }, [baseOptions]);
+    return [...set].sort((a, b) => tMuscle(a).localeCompare(tMuscle(b), locale));
+  }, [baseOptions, locale]);
   const options = useMemo(() => {
     const searched = filterSelectionOptions(baseOptions, query);
     return muscleFilter === 'Todos' ? searched : searched.filter((opt) => opt.subtitle === muscleFilter);
   }, [baseOptions, query, muscleFilter]);
   const canCreate = useMemo(() => Boolean(trimmed) && !available.some((n) => norm(n) === norm(trimmed)), [available, trimmed]);
   const title = mode === 'swap' && currentExName
-    ? `Cambiar "${currentExName}" por otro`
+    ? t('workout.pickSwapTitle', { name: currentExName })
     : mode === 'superset' && currentExName
-      ? `Añadir en superserie con "${currentExName}"`
+      ? t('workout.pickSupersetWithTitle', { name: currentExName })
       : mode === 'superset'
-        ? 'Añadir ejercicio en superserie'
-        : 'Añadir ejercicio a este entreno';
+        ? t('workout.pickSupersetTitle')
+        : t('workout.pickAddTitle');
   const activeOptionId = options[activeIdx] ? `live-pick-opt-${activeIdx}` : undefined;
 
   useEffect(() => { setActiveIdx(0); }, [query, mode, muscleFilter]);
@@ -96,18 +103,18 @@ export function ExercisePickerSheet({
         <div class="min-w-0">
           <h2 id="livePickerTitle" class="text-base font-extrabold text-white truncate">{title}</h2>
           {mode === 'swap' && (
-            <p class="text-xs text-gray-400 mt-0.5">Solo para hoy (no modifica tu rutina base).</p>
+            <p class="text-xs text-gray-400 mt-0.5">{t('workout.pickSwapSub')}</p>
           )}
           {mode === 'superset' && (
-            <p class="text-xs text-gray-400 mt-0.5">Se insertará a continuación y se enlazará con el ejercicio actual.</p>
+            <p class="text-xs text-gray-400 mt-0.5">{t('workout.pickSupersetSub')}</p>
           )}
           {mode === 'add' && (
             <p class="text-xs text-gray-400 mt-0.5 tabular-nums">
-              {trimmed || muscleFilter !== 'Todos' ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}
+              {trimmed || muscleFilter !== 'Todos' ? t('workout.pickResultsCount', { n: options.length }) : t('workout.pickAllCount', { n: available.length })}
             </p>
           )}
         </div>
-        <button type="button" aria-label="Cerrar selector" class="icon-btn shrink-0" onClick={onClose}>
+        <button type="button" aria-label={t('workout.closePickerAria')} class="icon-btn shrink-0" onClick={onClose}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
@@ -118,8 +125,8 @@ export function ExercisePickerSheet({
             id="livePickerSearch"
             inputRef={searchRef}
             value={query}
-            placeholder="Buscar ejercicio o músculo…"
-            ariaLabel="Buscar o crear ejercicio"
+            placeholder={t('workout.searchPlaceholder')}
+            ariaLabel={t('workout.searchAria')}
             inputClass="inp w-full min-h-[44px] pr-10"
             comboboxProps={{ role: 'combobox', ariaControls: 'livePickerList', ariaActiveDescendant: activeOptionId }}
             onInput={onQueryChange}
@@ -128,7 +135,7 @@ export function ExercisePickerSheet({
           />
 
           {muscleChips.length > 1 && (
-            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto pb-0.5 whitespace-nowrap" role="group" aria-label="Filtrar por músculo">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto pb-0.5 whitespace-nowrap" role="group" aria-label={t('workout.filterMuscleAria')}>
               {['Todos', ...muscleChips].map((m) => {
                 const active = muscleFilter === m;
                 return (
@@ -139,7 +146,7 @@ export function ExercisePickerSheet({
                     class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
                     onClick={() => setMuscleFilter(m)}
                   >
-                    {m}
+                    {m === 'Todos' ? t('workout.filterAll') : tMuscle(m)}
                   </button>
                 );
               })}
@@ -150,7 +157,7 @@ export function ExercisePickerSheet({
         <div class="flex-1 min-h-0 overflow-y-auto px-4 py-2.5 sm:px-5 space-y-3">
           {!trimmed && muscleFilter === 'Todos' && quickSuggestions.length > 0 && (
             <div class="space-y-1.5">
-              <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Sugeridos</p>
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('workout.suggested')}</p>
               <div class="flex flex-wrap gap-1.5">
                 {quickSuggestions.map((n) => (
                   <button key={n} type="button" class="btn-sm rounded-full font-medium text-gray-100" onClick={() => onPick(n)}>{n}</button>
@@ -163,13 +170,13 @@ export function ExercisePickerSheet({
             {mode !== 'add' && (
               <div class="flex items-center justify-between gap-2 text-[11px] text-gray-400">
                 <span aria-live="polite" class="tabular-nums">
-                  {trimmed || muscleFilter !== 'Todos' ? `Resultados (${options.length})` : `Todos los ejercicios (${available.length})`}
+                  {trimmed || muscleFilter !== 'Todos' ? t('workout.pickResultsCount', { n: options.length }) : t('workout.pickAllCount', { n: available.length })}
                 </span>
-                {options.length > 0 && <span class="hidden sm:inline">Toca un ejercicio para seleccionarlo</span>}
+                {options.length > 0 && <span class="hidden sm:inline">{t('workout.tapToSelect')}</span>}
               </div>
             )}
 
-            <div id="livePickerList" role="grid" data-manual-nav="true" aria-label="Ejercicios disponibles" class="divide-y divide-white/[0.06] border-y border-white/10">
+            <div id="livePickerList" role="grid" data-manual-nav="true" aria-label={t('workout.availableListAria')} class="divide-y divide-white/[0.06] border-y border-white/10">
               {options.length > 0 ? options.map((opt, idx) => (
                 <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-white/[0.06]'}`}>
                   <button
@@ -181,7 +188,7 @@ export function ExercisePickerSheet({
                   >
                     <span class="min-w-0 truncate">
                       <span class="font-medium">{opt.label}</span>
-                      {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {opt.subtitle}</span>}
+                      {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {tMuscle(opt.subtitle)}</span>}
                     </span>
                     <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
                   </button>
@@ -189,7 +196,7 @@ export function ExercisePickerSheet({
                     <button
                       type="button"
                       role="gridcell"
-                      aria-label={`Ver ficha de ${opt.label}`}
+                      aria-label={t('workout.inspectAria', { name: opt.label })}
                       class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-white/[0.06] text-gray-400 hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                       onClick={() => onInspect(opt.id)}
                     >
@@ -198,7 +205,7 @@ export function ExercisePickerSheet({
                   )}
                 </div>
               )) : (
-                <p class="px-3 py-3 text-xs text-gray-400">{trimmed ? `Sin ejercicios que coincidan con «${trimmed}».` : 'Sin ejercicios disponibles.'}</p>
+                <p class="px-3 py-3 text-xs text-gray-400">{trimmed ? t('workout.noMatches', { q: trimmed }) : t('workout.noAvailable')}</p>
               )}
             </div>
           </div>
@@ -208,10 +215,10 @@ export function ExercisePickerSheet({
       <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-5">
         {canCreate && (
           <button id="livePickerCreate" type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px]" onClick={() => onPick(trimmed)}>
-            <Icon name="plus" className="h-4 w-4" /> Crear y usar «{trimmed}»
+            <Icon name="plus" className="h-4 w-4" /> {t('workout.createAndUse', { name: trimmed })}
           </button>
         )}
-        <button type="button" class="btn-sm ml-auto shrink-0" onClick={onClose}>Cancelar</button>
+        <button type="button" class="btn-sm ml-auto shrink-0" onClick={onClose}>{t('common.cancel')}</button>
       </div>
     </ModalShell>
   );

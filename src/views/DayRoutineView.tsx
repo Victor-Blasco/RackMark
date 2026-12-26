@@ -4,7 +4,8 @@ import { Icon } from '../components/common/Icon';
 import { DayMasterList } from '../components/day/DayMasterList';
 import { DayRoutineHeader } from '../components/day/DayRoutineHeader';
 import { PlanSidebarWidgets } from '../components/plan/PlanSidebarWidgets';
-import { ROUTINE_TEMPLATES } from '../lib/seed';
+import { getLocale, t } from '../i18n';
+import { getRoutineTemplates } from '../lib/seed';
 import { buildDayRoutineViewModel } from '../store/daySelectors';
 import { useAppStore } from '../store/appStore';
 import type { DayName } from '../types';
@@ -36,13 +37,13 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
     <Collapsible open={tplOpen}>
       <div class="rounded-2xl border border-white/10 bg-cardDark p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-white">Aplicar plantilla base</span>
-          <button type="button" aria-label="Cerrar plantillas" class="icon-btn" onClick={() => setTplOpen(false)}>
+          <span class="text-xs font-bold text-white">{t('day.applyTemplateTitle')}</span>
+          <button type="button" aria-label={t('day.closeTemplatesAria')} class="icon-btn" onClick={() => setTplOpen(false)}>
             <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {Object.entries(ROUTINE_TEMPLATES).map(([key, tpl]) => (
+          {Object.entries(getRoutineTemplates(getLocale())).map(([key, tpl]) => (
             <button
               key={key}
               type="button"
@@ -103,10 +104,10 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
       <div class="space-y-4">
         {header}
         <div class="card flex flex-wrap items-center justify-between gap-3 text-sm text-gray-300">
-          <p>Esta rutina aún no tiene ejercicios asignados.</p>
+          <p>{t('day.emptyRoutine')}</p>
           <div class="flex flex-wrap gap-2">
-            <button type="button" class="btn-primary-sm" onClick={() => plan.openRoutineExercisePicker(day)}>+ Añadir ejercicio</button>
-            <button type="button" class="btn-sm" onClick={() => setTplOpen((v) => !v)}>{tplOpen ? 'Ocultar plantillas' : 'Plantillas'}</button>
+            <button type="button" class="btn-primary-sm" onClick={() => plan.openRoutineExercisePicker(day)}>+ {t('workout.addEx')}</button>
+            <button type="button" class="btn-sm" onClick={() => setTplOpen((v) => !v)}>{tplOpen ? t('day.hideTemplates') : t('day.templates')}</button>
           </div>
         </div>
         {templatesPanel}

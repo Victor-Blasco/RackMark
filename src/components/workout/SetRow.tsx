@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { SetKind, SetRec } from '../../types';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -93,12 +94,12 @@ export function SetRow({
   return (
     <SwipeRevealRow
       enabled={canDelete && !open}
-      panelLabel={`Acciones de serie ${n}`}
+      panelLabel={t('workout.setActionsAria', { n })}
       actions={[
         {
           id: 'delete',
-          label: 'Eliminar',
-          ariaLabel: `Eliminar serie ${n}`,
+          label: t('common.delete'),
+          ariaLabel: t('workout.deleteSetAria', { n }),
           icon: 'trash',
           tone: 'danger',
           onAction: onRemoveDrop,
@@ -109,7 +110,7 @@ export function SetRow({
       {prevSet && prevSet.r > 0 && (
         <div class="mb-1 flex items-center justify-between px-0.5 text-[11px] text-gray-400 tabular-nums">
           <span>
-            Ant. {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
+            {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
             {r1(prevSet.w)}×{prevSet.r}
           </span>
         </div>
@@ -121,7 +122,7 @@ export function SetRow({
             type="button"
             aria-haspopup="menu"
             aria-expanded={open ? 'true' : 'false'}
-            aria-label={`Serie ${n} (${tagLabel})${s.done ? ' · Hecha' : ''} · Cambiar tipo`}
+            aria-label={t('workout.setTagAria', { n, tag: tagLabel, done: s.done ? t('workout.doneSuffix') : '' })}
             class={`flex min-h-[48px] sm:min-h-[44px] min-w-[44px] w-11 px-1 items-center justify-center rounded-lg border text-[11px] font-extrabold tabular-nums transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${tagCls}`}
             onClick={() => setOpen((v) => !v)}
           >
@@ -142,17 +143,17 @@ export function SetRow({
         </div>
 
         <StepperInput
-          label="Peso (kg)"
+          label={t('workout.weightKgLabel')}
           labelClass="sr-only"
           wrapClass="flex-[1.4] min-w-0"
           name={`set-${n}-weight`}
           value={s.w}
           step="0.5"
           inputMode="decimal"
-          inputAria={`Peso kg serie ${n}`}
+          inputAria={t('workout.weightKgAria', { n })}
           delta={2.5}
-          decAria={`Restar 2,5 kg serie ${n}`}
-          incAria={`Sumar 2,5 kg serie ${n}`}
+          decAria={t('workout.decWeightAria', { n })}
+          incAria={t('workout.incWeightAria', { n })}
           btnClass={STEP_BTN}
           inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[54px] px-0.5"
           enterKeyHint="next"
@@ -163,17 +164,17 @@ export function SetRow({
         />
 
         <StepperInput
-          label="Reps"
+          label={t('workout.repsLabel')}
           labelClass="sr-only"
           wrapClass="flex-[0.9] min-w-0"
           name={`set-${n}-reps`}
           value={s.r}
           step="1"
           inputMode="numeric"
-          inputAria={`Repeticiones serie ${n}`}
+          inputAria={t('workout.repsAria', { n })}
           delta={1}
-          decAria={`Restar 1 repetición serie ${n}`}
-          incAria={`Sumar 1 repetición serie ${n}`}
+          decAria={t('workout.decRepsAria', { n })}
+          incAria={t('workout.incRepsAria', { n })}
           btnClass={STEP_BTN}
           inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[30px] sm:min-w-[36px] px-0 sm:px-0.5"
           inputRef={repsInputRef}
@@ -187,14 +188,14 @@ export function SetRow({
         <button
           type="button"
           aria-pressed={s.done ? 'true' : 'false'}
-          aria-label={`${s.done ? 'Desmarcar' : 'Marcar'} serie ${n}`}
+          aria-label={s.done ? t('workout.unmarkSetAria', { n }) : t('workout.markSetAria', { n })}
           class={`flex min-h-[48px] min-w-[44px] min-[410px]:min-w-[48px] sm:min-h-[44px] sm:min-w-[80px] sm:px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${s.done ? 'set-confirm-pulse border-emeraldGreen bg-emeraldGreen text-gray-950' : 'border-white/15 bg-white/5 text-gray-200 hover:border-emeraldGreen/60'}`}
           style={{ touchAction: 'manipulation' }}
           onClick={onToggleDone}
         >
           <span key={s.done ? 'done' : 'todo'} class="state-swap-in inline-flex items-center gap-1">
             <Icon name="check" className="h-4 w-4" />
-            <span class="hidden sm:inline">{s.done ? 'Hecha' : 'Listo'}</span>
+            <span class="hidden sm:inline">{s.done ? t('workout.setDone') : t('workout.setReady')}</span>
           </span>
         </button>
       </div>
@@ -202,7 +203,7 @@ export function SetRow({
       <Collapsible open={showDetails} keepMounted>
         <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-0.5 text-xs text-gray-400">
           <label class="inline-flex items-center gap-1.5">
-            <span title="Repeticiones en reserva">RIR</span>
+            <span title={t('workout.rirTitle')}>RIR</span>
             <input
               name={`set-${n}-rir`}
               autoComplete="off"
@@ -215,12 +216,12 @@ export function SetRow({
               enterKeyHint="done"
               value={s.rir ?? ''}
               placeholder="—"
-              aria-label={`RIR de serie ${n}`}
+              aria-label={t('workout.rirAria', { n })}
               onInput={(e) => onRirChange(e.currentTarget.value)}
             />
           </label>
           <label class="inline-flex items-center gap-1.5">
-            <span title="Descanso real en esta serie (se rellena solo al usar el reloj)">Desc. real</span>
+            <span title={t('workout.restRealTitle')}>{t('workout.restRealLabel')}</span>
             <input
               name={`set-${n}-rest`}
               autoComplete="off"
@@ -233,7 +234,7 @@ export function SetRow({
               enterKeyHint="done"
               value={s.restSec ?? ''}
               placeholder={String(targetRestSec)}
-              aria-label={`Descanso en segundos serie ${n}`}
+              aria-label={t('workout.restSecAria', { n })}
               onInput={(e) => onRestChange(e.currentTarget.value)}
             />
             <span>s</span>

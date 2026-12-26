@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LoadType, LogDraft, LogExDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
@@ -58,7 +59,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
     async changeDate(rawDate: string) {
       const state = deps.getState();
       if (!isValidIsoDate(rawDate)) {
-        deps.toast('Introduce una fecha válida.');
+        deps.toast(t('log.invalidDate'));
         deps.commitDraft(state.logDraft);
         return;
       }
@@ -78,9 +79,9 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
 
     async resetDraft() {
       const confirmed = await deps.askConfirm({
-        title: 'Restaurar rutina',
-        message: 'Se restaurarán los ejercicios y series por defecto de la rutina actual.',
-        confirmLabel: 'Restaurar',
+        title: t('log.resetTitle'),
+        message: t('log.resetMessage'),
+        confirmLabel: t('log.resetConfirm'),
         danger: true,
       });
       if (!confirmed) return;
@@ -92,9 +93,9 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const cur = deps.getState().logDraft;
       if (cur?.dirty) {
         const confirmed = await deps.askConfirm({
-          title: 'Salir sin guardar',
-          message: 'Se perderán los cambios que aún no has guardado en esta sesión.',
-          confirmLabel: 'Salir sin guardar',
+          title: t('log.exitUnsavedTitle'),
+          message: t('log.exitUnsavedMessage'),
+          confirmLabel: t('log.exitUnsavedTitle'),
           danger: true,
         });
         if (!confirmed) return;
@@ -102,7 +103,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const prev = deps.getState().prevTab;
       deps.commitDraft(undefined);
       deps.setTab(prev && prev !== 'log' ? prev : 'home');
-      if (cur) deps.toast('Cambios sin guardar descartados.');
+      if (cur) deps.toast(t('log.discardedToast'));
     },
 
     addExerciseByName(rawName: string, fallbackSets?: number, fallbackReps?: number) {
@@ -111,7 +112,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const state = deps.getState();
       const draft = ensureDraft();
       if (draft.exercises.some((e) => norm(e.name) === norm(clean))) {
-        deps.toast(`${clean} ya está en esta sesión.`);
+        deps.toast(t('log.alreadyInSession', { name: clean }));
         return;
       }
       const nextEx: LogExDraft = {
@@ -149,7 +150,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       if (!linked) return;
       const partner = linked[partnerIdx];
       deps.commitDraft({ ...draft, dirty: true, exercises: linked });
-      deps.toast(`Superserie enlazada: ${source.name} ⇄ ${partner.name}.`);
+      deps.toast(t('workout.supersetLinked', { a: source.name, b: partner.name }));
     },
 
     linkSuperset(ei: number, partnerIdx: number) {
@@ -159,7 +160,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const nextExercises = linkExercisesSuperset(draft.exercises, ei, partnerIdx);
       if (!a || !b || !nextExercises) return;
       deps.commitDraft({ ...draft, dirty: true, exercises: nextExercises });
-      deps.toast(`Superserie enlazada: ${a.name} ⇄ ${b.name}.`);
+      deps.toast(t('workout.supersetLinked', { a: a.name, b: b.name }));
     },
 
     unlinkSuperset(ei: number) {
@@ -167,7 +168,7 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
       const nextExercises = unlinkExerciseSuperset(draft.exercises, ei);
       if (!nextExercises) return;
       deps.commitDraft({ ...draft, dirty: true, exercises: nextExercises });
-      deps.toast('Superserie desvinculada.');
+      deps.toast(t('workout.supersetUnlinked'));
     },
 
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),

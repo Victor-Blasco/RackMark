@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t, tPlural } from '../../i18n';
 import { effectiveLoadKg } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { exerciseContext } from '../../store/exerciseCatalog';
@@ -60,31 +61,31 @@ export function ExerciseCard({
   const cleanPrescription = ctx.prescription.replace(/\s*\(últimas?:[^)]+\)/gi, '').replace(/\s{2,}/g, ' ').trim();
 
   return (
-    <section aria-label={`Ejercicio actual: ${ex.name}`} class="space-y-2.5 pt-1">
+    <section aria-label={t('workout.currentExAria', { name: ex.name })} class="space-y-2.5 pt-1">
       <div class="space-y-1.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <h2 class="text-xl font-extrabold text-white leading-tight">{ex.name}</h2>
             <p class="mt-0.5 text-xs text-gray-300 tabular-nums">
-              {ctx.tgt && <><span class="text-gray-400">Objetivo {formatRoutineTargetBadge(ctx.tgt)}</span> · </>}
+              {ctx.tgt && <><span class="text-gray-400">{t('workout.targetLabel', { target: formatRoutineTargetBadge(ctx.tgt) })}</span> · </>}
               {ctx.lastRef}
             </p>
             {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (
               <p class="mt-0.5 text-[11px] text-blue-300 tabular-nums">
-                Carga real S1: {r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg))} kg (BW {r1(ctx.bodyWeightKg)} kg)
+                {t('workout.realLoad', { load: r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg)), bw: r1(ctx.bodyWeightKg) })}
               </p>
             )}
           </div>
           <div class="relative flex shrink-0 items-center gap-1">
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
-              {ctx.doneInEx}/{ex.sets.length} {ex.sets.length === 1 ? 'serie' : 'series'}
+              {ctx.doneInEx}/{tPlural('common.sets', ex.sets.length)}
             </span>
             {ctx.hist && ctx.hist.n > 0 && (
               <button
                 ref={historyBtnRef}
                 type="button"
-                aria-label={`Historial y PRs de ${ex.name} (${ctx.hist.n})`}
-                title={`Historial y PRs (${ctx.hist.n})`}
+                aria-label={t('workout.historyPrsAria', { name: ex.name, n: ctx.hist.n })}
+                title={t('workout.historyPrsTitle', { n: ctx.hist.n })}
                 class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-blue-300 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => setHistoryOpen(true)}
               >
@@ -96,7 +97,7 @@ export function ExerciseCard({
               type="button"
               aria-haspopup="menu"
               aria-expanded={menuOpen ? 'true' : 'false'}
-              aria-label={`Opciones de ${ex.name}`}
+              aria-label={t('workout.optionsAria', { name: ex.name })}
               class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => setMenuOpen((o) => !o)}
             >
@@ -132,12 +133,12 @@ export function ExerciseCard({
           >
             <span class="flex min-w-0 items-center gap-2 text-xs">
               <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-              <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">Superserie</span>
+              <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">{t('workout.superset')}</span>
               <span class="truncate font-semibold text-white">{supersetPartner.name}</span>
             </span>
             <span class="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-blue-200">
               <span>{supersetPartner.doneInEx}/{supersetPartner.totalSets}</span>
-              <span>Cambiar</span>
+              <span>{t('workout.switch')}</span>
               <Icon name="caretRight" className="h-3.5 w-3.5" />
             </span>
           </button>

@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { t } from '../../i18n';
 import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import { norm } from '../../lib/seed';
@@ -44,8 +45,8 @@ export function DayMobileAccordion({
         const summary = x.last
           ? `${short(x.last.date)} · ${formatWorkSetsText(x.last.sets)}`
           : x.n === 0 && x.target
-            ? `Objetivo ${formatRoutineTargetBadge(x.target)} · Sin estrenar`
-            : `Sin registros en ${rangeLabel}`;
+            ? t('day.summaryPending', { target: formatRoutineTargetBadge(x.target) })
+            : t('day.summaryEmptyRange', { range: rangeLabel });
         return (
           <div key={x.name} class={`collapsible-inner rounded-2xl border ${open ? 'border-electricBlue/60' : 'border-white/10'} bg-cardDark overflow-hidden`}>
             <div class="p-3.5 flex items-center justify-between gap-1.5">
@@ -73,8 +74,8 @@ export function DayMobileAccordion({
                     {onEditRoutineEx && (
                       <button
                         type="button"
-                        aria-label={`Editar ${x.name} en la rutina`}
-                        title="Editar series, reps y descanso"
+                        aria-label={t('day.editInRoutineAria', { name: x.name })}
+                        title={t('day.editInRoutineTitle')}
                         class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -88,18 +89,18 @@ export function DayMobileAccordion({
                 ) : onAddToRoutine ? (
                   <button
                     type="button"
-                    aria-label={`Añadir ${x.name} a la rutina`}
+                    aria-label={t('day.addToRoutineAria', { name: x.name })}
                     class="inline-flex min-h-[44px] items-center rounded-xl border border-electricBlue/40 bg-electricBlue/10 px-2.5 text-xs font-semibold text-electricBlue hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={() => onAddToRoutine(x.name)}
                   >
-                    + Añadir
+                    {t('day.addShort')}
                   </button>
                 ) : null}
                 <button
                   type="button"
                   aria-expanded={open ? 'true' : 'false'}
                   aria-controls={`day-mob-panel-${idx}`}
-                  aria-label={`${open ? 'Contraer' : 'Expandir'} ${x.name}`}
+                  aria-label={open ? t('day.collapseAria', { name: x.name }) : t('day.expandAria', { name: x.name })}
                   class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => onSelectEx(open ? '__closed__' : x.name)}
                 >

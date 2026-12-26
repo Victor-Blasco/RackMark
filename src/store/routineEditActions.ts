@@ -1,7 +1,8 @@
+import { getLocale, t } from '../i18n';
 import { findAnalyzedExercise } from '../lib/analysis';
 import { trackEvent } from '../lib/analytics';
 import { normalizeRoutineEx } from '../lib/routineTarget';
-import { ROUTINE_TEMPLATES, norm } from '../lib/seed';
+import { getRoutineTemplates, norm } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
 import { moveItem } from '../lib/array';
 import { humanizeError, routineNames, type State } from '../ui/shared';
@@ -113,31 +114,31 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       }
       deps.syncWorkoutRoutineNames();
       await deps.persist();
-      deps.toast(`Rutina "${name}" eliminada.`);
+      deps.toast(t('day.routineDeleted', { name }));
     },
 
     async applyTemplate(key: string) {
-      const tpl = ROUTINE_TEMPLATES[key];
+      const tpl = getRoutineTemplates(getLocale())[key];
       const confirmOpts = tpl ? confirmTemplateOpts(state(), key) : null;
       if (!tpl || !confirmOpts || !(await deps.askConfirm(confirmOpts))) return;
       applyRoutineTemplateToState(state(), key, deps.getLastRoutine, deps.setLastRoutine, deps.syncWorkoutRoutineNames, undefined, deps.setTab);
       await deps.persist();
       trackEvent('routine_created', { source: 'template' });
-      deps.toast(`Plantilla "${tpl.label}" aplicada.`);
+      deps.toast(t('day.templateApplied', { label: tpl.label }));
     },
 
     async quickAddToRoutine(day: string, name: string, customSets?: number, customReps?: number) {
       if (!day || !name) return;
       const S = state();
       if ((S.settings.routines[day] ?? []).some((x) => norm(x.name) === norm(name))) {
-        deps.toast(`«${name}» ya está en ${day}.`);
+        deps.toast(t('day.alreadyInDay', { name, day }));
         return;
       }
       const last = findAnalyzedExercise(S.analysis, name)?.last;
       const sets = Math.max(1, Math.min(20, Math.round(customSets ?? (last ? last.sets.length : 3))));
       const reps = Math.max(1, Math.min(100, Math.round(customReps ?? (last?.sets[0]?.r || 10))));
       await updateRoutineRows(day, (list) => [...list, { name, sets, reps }]);
-      deps.toast(`Añadido «${name}» (${sets}×${reps}) a ${day}`);
+      deps.toast(t('day.addedToDay', { name, sets, reps, day }));
     },
 
     async removeRoutineExByName(day: string, name: string) {
@@ -146,7 +147,7 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       const list = state().settings.routines[day] ?? [];
       if (!list.some((x) => norm(x.name) === k)) return;
       await updateRoutineRows(day, (rows) => rows.filter((x) => norm(x.name) !== k));
-      deps.toast(`Quitado «${name}» de ${day}.`);
+      deps.toast(t('day.removedFromDay', { name, day }));
     },
 
     async deleteRoutineRow(day: string, idx: number) {
@@ -158,14 +159,14 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
         else if (S.activeModal.rowIdx > idx) S.activeModal = { ...S.activeModal, rowIdx: S.activeModal.rowIdx - 1 };
       }
       await updateRoutineRows(day, (list) => list.filter((_, i) => i !== idx));
-      deps.toast(`Eliminado «${removed.name || 'fila vacía'}» de ${day}.`, {
-        label: 'Deshacer',
+      deps.toast(t('day.deletedFromDay', { name: removed.name || t('day.emptyRow'), day }), {
+        label: t('workout.undo'),
         onAction: () => {
           const cur = state().settings.routines[day];
           if (!cur) return;
           const pos = Math.min(idx, cur.length);
           void updateRoutineRows(day, (list) => [...list.slice(0, pos), removed, ...list.slice(pos)]).catch((e) =>
-            deps.toast(`No se pudo deshacer: ${humanizeError(e)}`),
+            deps.toast(t('day.undoError', { error: humanizeError(e) })),
           );
         },
       });
@@ -184,7 +185,7 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       const rows = S.settings.routines[day];
       if (!rows?.[idx]) return;
       if (val && rows.some((item, i) => i !== idx && norm(item.name) === norm(val))) {
-        deps.toast(`«${val}» ya está en ${day}.`);
+        deps.toast(t('day.alreadyInDay', { name: val, day }));
         deps.render();
         return;
       }
@@ -219,7 +220,7 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       const normalized = normalizeRoutineEx({ ...nextEx, name: existing.name });
       if (S.activeModal?.type === 'routineExercise') S.activeModal = null;
       await updateRoutineRows(day, (list) => list.map((item, i) => (i === idx ? normalized : item)));
-      deps.toast(`Guardado «${normalized.name}».`);
+      deps.toast(t('day.savedEx', { name: normalized.name }));
     },
 
     async changeRoutineFreq(day: string, nextFreq: number) {
@@ -262,7 +263,7 @@ export function createRoutineEditActions(deps: RoutineEditDeps) {
       const val = Math.max(1, Math.min(7, Math.round(days)));
       S.settings = { ...S.settings, profile: { ...S.settings.profile, daysPerWeek: val } };
       await deps.persist();
-      deps.toast(`Días de entreno del perfil actualizados a ${val} d/sem.`);
+      deps.toast(t('day.profileDaysUpdated', { n: val }));
     },
   };
 }

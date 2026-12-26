@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t, tPlural } from '../../i18n';
 import type { ExerciseCompletionSummary } from '../../store/workoutSelectors';
 import { Icon } from '../common/Icon';
 
@@ -51,14 +52,14 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
             <Icon name="check" className="h-4 w-4" />
           </span>
           <div class="min-w-0">
-            <p class="truncate text-sm font-extrabold text-white">{prevName} completado</p>
-            <p class="text-[11px] text-gray-400">Resumen automático · se oculta en 5 s</p>
+            <p class="truncate text-sm font-extrabold text-white">{t('workout.completedBannerTitle', { name: prevName })}</p>
+            <p class="text-[11px] text-gray-400">{t('workout.autoHide5s')}</p>
           </div>
         </div>
         <button
           type="button"
           class="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          aria-label="Cerrar resumen"
+          aria-label={t('workout.closeSummaryAria')}
           onClick={onDismiss}
         >
           <Icon name="close" className="h-4 w-4" />
@@ -68,7 +69,12 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
       {summary && (
         <div class="space-y-0.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs">
           <p class="text-gray-200 num-col">
-            {summary.setsCount} {summary.setsCount === 1 ? 'serie' : 'series'} · máx {summary.topWeight} kg · {summary.totalReps} reps · {summary.totalVolume} kg vol.
+            {t('workout.summaryLine', {
+              sets: tPlural('common.sets', summary.setsCount),
+              max: summary.topWeight,
+              reps: summary.totalReps,
+              vol: summary.totalVolume,
+            })}
           </p>
           <p class={`font-bold num-col ${TONE_CLS[summary.tone]}`}>{summary.comparisonText}</p>
         </div>
@@ -76,14 +82,14 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
 
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="btn min-h-[44px] sm:min-h-[36px] px-3 text-xs font-semibold" onClick={onGoBack}>
-          Volver
+          {t('common.back')}
         </button>
         <button
           type="button"
           class="min-h-[44px] sm:min-h-[36px] flex-1 rounded-xl border border-emeraldGreen/40 px-3 text-xs font-bold text-emerald-200 hover:bg-emeraldGreen/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onAddExtraSet}
         >
-          + Serie extra
+          {t('workout.addExtraSet')}
         </button>
       </div>
     </div>
@@ -108,17 +114,17 @@ export function AllDoneBanner({ doneExCount, doneSetsCount, elapsedLabel, onSave
   return (
     <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-3 rounded-r-xl space-y-2.5">
       <div>
-        <h2 class="text-sm font-extrabold text-emerald-200">¡Todos los ejercicios completados!</h2>
+        <h2 class="text-sm font-extrabold text-emerald-200">{t('workout.allDoneTitle')}</h2>
         <p class="text-xs text-gray-300 tabular-nums">
-          {doneExCount} {doneExCount === 1 ? 'ejercicio' : 'ejercicios'} · {doneSetsCount} {doneSetsCount === 1 ? 'serie' : 'series'} · {elapsedLabel}
+          {tPlural('workout.exercises', doneExCount)} · {tPlural('common.sets', doneSetsCount)} · {elapsedLabel}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
         <button type="button" class="btn-primary min-h-[44px] flex-1 sm:flex-initial" onClick={onSave}>
-          <Icon name="save" className="h-4 w-4" /> Guardar entrenamiento
+          <Icon name="save" className="h-4 w-4" /> {t('workout.saveWorkout')}
         </button>
         <button type="button" class="btn min-h-[44px]" onClick={onAddExercise}>
-          + Añadir ejercicio
+          + {t('workout.addEx')}
         </button>
       </div>
     </div>

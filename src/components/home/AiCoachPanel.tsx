@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { t } from '../../i18n';
 import { buildAiReportViewModel } from '../../store/homeSelectors';
 import type { AiTone } from '../../types';
 import { fmtDate, type State } from '../../ui/shared';
@@ -71,12 +72,12 @@ export function AiCoachPanel({
 
   if (!vm) {
     return (
-      <section id="ai-report" aria-label="Informe de IA" class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-3.5">
+      <section id="ai-report" aria-label={t('home.aiAria')} class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-white">Informe IA</h2>
+            <h2 class="text-base font-extrabold text-white">{t('home.aiTitle')}</h2>
             <p class="text-xs text-gray-400">
-              Resumen personalizado de tus cargas y recuperación.{quota ? ` · Hoy: ${quota.used}/${quota.limit}` : ''}
+              {t('home.aiSubtitle')}{quota ? ` · ${t('home.aiQuotaToday', { used: quota.used, limit: quota.limit })}` : ''}
             </p>
           </div>
           <AiToneToggle tone={tone} onChange={onToneChange} />
@@ -98,17 +99,17 @@ export function AiCoachPanel({
         )}
         {!state.user ? (
           <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={state.syncing} onClick={onCloudLogin}>
-            <Icon name="login" className="h-3.5 w-3.5" /> Inicia sesión para generar análisis IA
+            <Icon name="login" className="h-3.5 w-3.5" /> {t('home.aiSignInCta')}
           </button>
         ) : (
           <>
             <button type="button" class="btn btn-accent w-full text-xs sm:text-sm" disabled={isGenerating || quotaExhausted} onClick={handleFirstGenerate}>
               <Icon name="chart" className="h-3.5 w-3.5" />{' '}
-              {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Generar análisis IA'}
+              {quotaExhausted ? t('home.aiQuotaLimit', { used: quota!.used, limit: quota!.limit }) : isGenerating ? t('home.aiAnalyzing') : t('home.aiGenerateCta')}
             </button>
             {showDisclaimer && !isGenerating && (
               <p class="text-[11px] text-gray-400 text-center leading-relaxed">
-                Aviso: el análisis es orientativo y no sustituye criterio médico o profesional.
+                {t('home.aiDisclaimer')}
               </p>
             )}
           </>
@@ -123,7 +124,7 @@ export function AiCoachPanel({
   const allGood = sections.length > 0 && sections.every((s) => s.verdict === 'good');
   const statusToneCls = hasWarning ? 'text-amber-200' : allGood ? 'text-emerald-300' : 'text-white';
   const detailsOpen = expanded || isGenerating;
-  const headline = ai.overview?.overallStatus || ai.summary || 'Resumen listo';
+  const headline = ai.overview?.overallStatus || ai.summary || t('home.aiSummaryReady');
   const tabPanelAttrs = steps.length > 1
     ? { id: 'ai-tabpanel', role: 'tabpanel', 'aria-labelledby': `ai-tab-${activeIdx}` }
     : undefined;
@@ -142,18 +143,18 @@ export function AiCoachPanel({
   };
 
   return (
-    <section id="ai-report" aria-label="Informe de IA" class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-4">
+    <section id="ai-report" aria-label={t('home.aiAria')} class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base sm:text-lg font-extrabold text-white">Informe IA</h2>
+          <h2 class="text-base sm:text-lg font-extrabold text-white">{t('home.aiTitle')}</h2>
           <p class="text-xs text-gray-400">
-            Actualizado el {fmtDate(ai.date)} · modo {reportTone === 'simple' ? 'Sencillo' : 'Técnico'}
-            {toneChanged && <span class="text-amberGold"> · modo cambiado, pulsa Actualizar</span>}
+            {t('home.aiUpdated', { date: fmtDate(ai.date), mode: reportTone === 'simple' ? t('home.aiModeSimple') : t('home.aiModeTechnical') })}
+            {toneChanged && <span class="text-amberGold">{t('home.aiModeChanged')}</span>}
           </p>
           <p class="mt-0.5 text-[11px] text-gray-400 tabular-nums">
-            {coverage.join(' · ')}{quota ? ` · Hoy: ${quota.used}/${quota.limit}` : ''}
+            {coverage.join(' · ')}{quota ? ` · ${t('home.aiQuotaToday', { used: quota.used, limit: quota.limit })}` : ''}
           </p>
-          {limitedData && <p class="mt-1 text-xs text-amber-200">Confianza limitada: añade más registros para tendencias más fiables.</p>}
+          {limitedData && <p class="mt-1 text-xs text-amber-200">{t('home.aiLimited')}</p>}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <AiToneToggle tone={activeTone} onChange={onToneChange} />
@@ -164,7 +165,7 @@ export function AiCoachPanel({
             onClick={onGenerate}
           >
             <Icon name="refresh" className="h-3.5 w-3.5" />{' '}
-            {quotaExhausted ? `Límite diario (${quota!.used}/${quota!.limit})` : isGenerating ? 'Analizando…' : 'Actualizar'}
+            {quotaExhausted ? t('home.aiQuotaLimit', { used: quota!.used, limit: quota!.limit }) : isGenerating ? t('home.aiAnalyzing') : t('home.aiUpdate')}
           </button>
         </div>
       </div>
@@ -175,7 +176,7 @@ export function AiCoachPanel({
         {!detailsOpen ? (
           <p class={`min-w-0 flex-1 text-sm font-semibold ${statusToneCls}`}>{headline}</p>
         ) : (
-          <span class="text-xs font-semibold text-gray-400">Análisis detallado</span>
+          <span class="text-xs font-semibold text-gray-400">{t('home.aiDetailsLabel')}</span>
         )}
         <button
           type="button"
@@ -184,7 +185,7 @@ export function AiCoachPanel({
           class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0"
           onClick={() => setExpanded((v) => !v)}
         >
-          <span>{detailsOpen ? 'Ocultar análisis' : 'Ver análisis completo'}</span>
+          <span>{detailsOpen ? t('home.aiHideDetails') : t('home.aiShowDetails')}</span>
           <Icon name={detailsOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -192,7 +193,7 @@ export function AiCoachPanel({
       <Collapsible open={detailsOpen} keepMounted>
         <div id="ai-report-details" class="space-y-4 pt-1">
           {steps.length > 1 && (
-            <div ref={tabsRef} role="tablist" aria-label="Secciones del informe IA" class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-auto gap-1.5 pb-0.5">
+            <div ref={tabsRef} role="tablist" aria-label={t('home.aiTabsAria')} class="flex flex-nowrap sm:flex-wrap overflow-x-auto no-scrollbar scroll-fade-auto gap-1.5 pb-0.5">
               {steps.map((st, idx) => (
                 <button
                   key={`${idx}-${st.label}`}

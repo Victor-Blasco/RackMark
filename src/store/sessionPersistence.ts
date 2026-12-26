@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { effectiveLoadKg, findAnalyzedExercise, isWorkSet, latestBodyWeight, loadTypeOf } from '../lib/analysis';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
@@ -31,7 +32,7 @@ export async function persistCompletedSession(
   onToast: (msg: string) => void,
 ): Promise<number> {
   if (!isValidIsoDate(opts.date)) {
-    onToast('Selecciona una fecha válida antes de guardar.');
+    onToast(t('workout.invalidDate'));
     return 0;
   }
   const rows: StrengthRow[] = [];
@@ -75,7 +76,7 @@ export async function persistCompletedSession(
     });
   }
   if (!rows.length) {
-    onToast('Marca con ✓ al menos una serie completada (con repeticiones > 0) antes de guardar.');
+    onToast(t('workout.needOneSet'));
     return 0;
   }
   if (opts.replaceExisting) {

@@ -1,3 +1,4 @@
+import { getIntlLocale, t } from '../i18n';
 import { epley, isWorkSet, type ExSession } from '../lib/analysis';
 import type { LoadType, SetRec } from '../types';
 import { r1 } from '../ui/shared';
@@ -48,7 +49,7 @@ export function compareExerciseProgress(
   const perfMeta = bwOnly ? { maxReps } : { e1rm: bestE1rm };
 
   if (!prevSessions.length) {
-    return { deltaLabel: 'Nuevo', tone: 'new', isPr: false, ...perfMeta };
+    return { deltaLabel: t('workout.deltaNew'), tone: 'new', isPr: false, ...perfMeta };
   }
 
   const prevMaxW = Math.max(...prevSessions.map((s) => s.top));
@@ -75,13 +76,13 @@ export function compareExerciseProgress(
   }
   if (dV !== 0) {
     return {
-      deltaLabel: `${dV > 0 ? '+' : '−'}${Math.abs(dV).toLocaleString('es-ES')} kg vol.`,
+      deltaLabel: `${dV > 0 ? '+' : '−'}${Math.abs(dV).toLocaleString(getIntlLocale())} kg vol.`,
       tone: dV > 0 ? 'up' : 'down',
       isPr,
       ...perfMeta,
     };
   }
-  return { deltaLabel: '= igual', tone: 'flat', isPr, ...perfMeta };
+  return { deltaLabel: t('workout.deltaSame'), tone: 'flat', isPr, ...perfMeta };
 }
 
 /** Formatea la variación global de una métrica frente a la sesión previa de la misma rutina. */
@@ -93,21 +94,21 @@ export function formatSessionDelta(
 ): MetricDelta | undefined {
   if (prev == null || (prev <= 0 && cur <= 0)) return undefined;
   const diff = Math.round(cur - prev);
-  if (diff === 0) return { label: '= vs ant.', tone: 'flat' };
+  if (diff === 0) return { label: t('workout.deltaSamePrev'), tone: 'flat' };
   const tone: 'up' | 'down' = diff > 0 ? 'up' : 'down';
   const sign = diff > 0 ? '+' : '−';
   const abs = Math.abs(diff);
 
-  if (kind === 'sets') return { label: `${sign}${abs} vs ant.`, tone };
+  if (kind === 'sets') return { label: t('workout.deltaVsPrev', { sign, val: abs }), tone };
   const unit = kind === 'reps' ? 'reps' : 'kg';
 
   if (includePct && prev > 0) {
     const pct = Math.round((abs / prev) * 1000) / 10;
-    return { label: `${sign}${abs.toLocaleString('es-ES')} ${unit} (${sign}${r1(pct)}%)`, tone };
+    return { label: `${sign}${abs.toLocaleString(getIntlLocale())} ${unit} (${sign}${r1(pct)}%)`, tone };
   }
   if (!includePct && kind === 'kg' && prev > 0) {
     const pct = Math.round((abs / prev) * 1000) / 10;
-    return { label: `${sign}${r1(pct)}% vs ant.`, tone };
+    return { label: t('workout.deltaVsPrev', { sign, val: `${r1(pct)}%` }), tone };
   }
-  return { label: `${sign}${abs.toLocaleString('es-ES')} ${unit} vs ant.`, tone };
+  return { label: t('workout.deltaUnitVsPrev', { sign, val: abs.toLocaleString(getIntlLocale()), unit }), tone };
 }

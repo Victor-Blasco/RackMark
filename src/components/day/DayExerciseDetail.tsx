@@ -1,5 +1,6 @@
 import type { ChartConfiguration } from 'chart.js';
 import { useEffect, useState } from 'preact/hooks';
+import { getIntlLocale, t, tPlural } from '../../i18n';
 import { describeStatus, formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { AiEntry } from '../../types';
@@ -58,12 +59,12 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const aiBiomech = aiAdvice?.biomech?.trim() ?? '';
   const recent = [...e.sessions].reverse().slice(0, historyLimit);
   const hasAnyTelemetry = recent.some((x) => x.avgHr != null || x.durMin != null);
-  const prescLabel = aiAdvice?.prescription && aiDate ? `Próxima sesión · IA (${short(aiDate)})` : 'Próxima sesión';
+  const prescLabel = aiAdvice?.prescription && aiDate ? t('day.prescNextAi', { date: short(aiDate) }) : t('day.prescNext');
   const maxVol = e.n ? Math.round(Math.max(...e.sessions.map((s) => s.volume))) : 0;
   const kpis = [
-    { lbl: 'Peso máx', val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-white' },
-    { lbl: 'Máximo total en un día', val: e.n ? `${maxVol.toLocaleString('es-ES')} kg` : '—', cls: 'text-white' },
-    { lbl: 'Pulso medio', val: e.avgHr ? `${e.avgHr} lpm` : '—', cls: 'text-cyan-300' },
+    { lbl: t('day.kpiMaxWeight'), val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-white' },
+    { lbl: t('day.kpiMaxVolDay'), val: e.n ? `${maxVol.toLocaleString(getIntlLocale())} kg` : '—', cls: 'text-white' },
+    { lbl: t('day.kpiAvgHr'), val: e.avgHr ? `${e.avgHr} ${t('common.bpm')}` : '—', cls: 'text-cyan-300' },
   ];
 
   return (
@@ -77,19 +78,19 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
               type="button"
               aria-expanded={infoOpen ? 'true' : 'false'}
               aria-controls={`status-info-${canvasId}`}
-              aria-label="Ver cómo se calcula este estado"
-              title="Ver cómo se calcula este estado"
+              aria-label={t('day.statusInfoAria')}
+              title={t('day.statusInfoAria')}
               class={`inline-flex h-11 w-11 sm:h-7 sm:w-7 -my-2 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${infoOpen ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
               onClick={() => setInfoOpen((v) => !v)}
             >
               <Icon name="info" className="h-4 w-4" />
             </button>
-            <span class="text-xs text-gray-400 tabular-nums">Objetivo {e.target ? formatRoutineTargetBadge(e.target) : '—'} · {e.n} {e.n === 1 ? 'sesión' : 'sesiones'}</span>
+            <span class="text-xs text-gray-400 tabular-nums">{t('workout.targetLabel', { target: e.target ? formatRoutineTargetBadge(e.target) : '—' })} · {tPlural('day.sessions', e.n)}</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" class="btn-sm btn-accent" onClick={onStartWorkout}>Entrenar hoy</button>
-          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="note" className="h-3.5 w-3.5" /> Mis notas</button>
+          <button type="button" class="btn-sm btn-accent" onClick={onStartWorkout}>{t('day.trainToday')}</button>
+          <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="note" className="h-3.5 w-3.5" /> {t('day.myNotes')}</button>
         </div>
       </div>
 
@@ -115,36 +116,36 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
 
       <div class="space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs font-semibold text-gray-400">Progresión · toca un punto para ver las series</p>
+          <p class="text-xs font-semibold text-gray-400">{t('day.progressionHint')}</p>
           {canShowTrend && onToggleTrend && (
             <TrendToggleButton
               active={showTrend}
               onToggle={onToggleTrend}
-              ariaLabel={`Destacar tendencia en ${e.name}`}
+              ariaLabel={t('day.trendAria', { name: e.name })}
             />
           )}
         </div>
         {chartConfig
           ? <div class="chart-box">{chartReady && <ChartCanvas id={canvasId} config={chartConfig} />}</div>
-          : <p class="py-8 text-center text-sm text-gray-400">Sin registros para este ejercicio en {rangeLabel}.</p>}
+          : <p class="py-8 text-center text-sm text-gray-400">{t('day.noRecordsRange', { range: rangeLabel })}</p>}
       </div>
 
       {e.last?.note && (
         <p class="flex items-start gap-2 text-xs sm:text-sm text-amberGold">
           <Icon name="note" className="h-4 w-4 mt-0.5" />
-          <span>Nota de la última sesión: {e.last.note}</span>
+          <span>{t('day.lastSessionNote', { note: e.last.note })}</span>
         </p>
       )}
       {userNote && (
-        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-white">Mis notas:</span> {userNote}</p>
+        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-white">{t('day.myNotes')}:</span> {userNote}</p>
       )}
       {aiBiomech && aiBiomech !== userNote && (
-        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed"><span class="font-semibold text-gray-200">Consejo de técnica:</span> {aiBiomech}</p>
+        <p class="text-xs sm:text-sm text-gray-300 leading-relaxed"><span class="font-semibold text-gray-200">{t('day.techTip')}</span> {aiBiomech}</p>
       )}
 
       {recent.length > 0 && (
         <div class="space-y-2 pt-2 border-t border-white/10">
-          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Últimas sesiones</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">{t('day.recentSessions')}</p>
           <div class="divide-y divide-white/10">
             {recent.map((x) => {
               const hasTel = x.avgHr != null || x.durMin != null;
@@ -157,7 +158,7 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
                   <span class="font-semibold text-gray-100 tabular-nums">{formatWorkSetsText(x.sets)}</span>
                   {hasAnyTelemetry && (
                     <span class={`col-span-2 sm:col-span-1 text-[13px] text-gray-400 tabular-nums sm:text-right ${hasTel ? '' : 'hidden sm:block'}`}>
-                      {x.avgHr ? <span class="text-cyan-300">{Math.round(x.avgHr)}{x.maxHr ? `/${Math.round(x.maxHr)}` : ''} lpm</span> : null}
+                      {x.avgHr ? <span class="text-cyan-300">{Math.round(x.avgHr)}{x.maxHr ? `/${Math.round(x.maxHr)}` : ''} {t('common.bpm')}</span> : null}
                       {x.avgHr && x.durMin ? ' · ' : ''}
                       {x.durMin ? `${Math.round(x.durMin)}m` : ''}
                       {!hasTel && <span class="text-gray-400/60" aria-hidden="true">—</span>}

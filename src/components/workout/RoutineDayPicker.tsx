@@ -1,3 +1,4 @@
+import { t, tDayName, tPlural } from '../../i18n';
 import type { DayPickerRoutineItem } from '../../store/workoutSelectors';
 import { fmtDate } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -22,8 +23,8 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
   return (
     <div class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
-        <h1 class="text-xl font-extrabold text-white">Iniciar entrenamiento</h1>
-        <p class="text-sm text-gray-400">Elige qué toca hoy. Verás un ejercicio cada vez con peso, reps y descanso.</p>
+        <h1 class="text-xl font-extrabold text-white">{t('workout.pickerTitle')}</h1>
+        <p class="text-sm text-gray-400">{t('workout.pickerSubtitle')}</p>
       </div>
 
       <div data-tour="train-picker-list" class="divide-y divide-white/10 border-y border-white/10">
@@ -34,8 +35,8 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
             onClick={onOpenWizard}
           >
             <div class="space-y-0.5">
-              <p class="text-sm font-extrabold text-white">Configurar mi plan (1 min)</p>
-              <p class="text-xs text-gray-400">Elige una plantilla recomendada lista para entrenar.</p>
+              <p class="text-sm font-extrabold text-white">{t('workout.setupPlan1Min')}</p>
+              <p class="text-xs text-gray-400">{t('workout.setupPlanSub')}</p>
             </div>
             <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
           </button>
@@ -51,16 +52,16 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
-                <span class="text-base font-extrabold text-white">{item.day}</span>
+                <span class="text-base font-extrabold text-white">{tDayName(item.day)}</span>
                 {item.sub && <span class="text-xs text-gray-400">· {item.sub}</span>}
                 {item.isSuggested && (
                   <span class="rounded-full bg-electricBlue px-2 py-0.5 text-[10px] font-bold" style={{ color: 'rgb(var(--c-accent-fg))' }}>
-                    Toca hoy
+                    {t('workout.upToday')}
                   </span>
                 )}
               </div>
               <p class="text-xs text-gray-400 tabular-nums">
-                {item.exerciseCount} {item.exerciseCount === 1 ? 'ejercicio' : 'ejercicios'} · {item.totalSets} {item.totalSets === 1 ? 'serie' : 'series'}{item.lastDate ? ` · Última ${fmtDate(item.lastDate)}` : ''}
+                {tPlural('workout.exercises', item.exerciseCount)} · {tPlural('common.sets', item.totalSets)}{item.lastDate ? ` · ${t('workout.lastDate', { date: fmtDate(item.lastDate) })}` : ''}
               </p>
             </div>
             <Icon name="play" className={`h-4 w-4 shrink-0 ${item.isSuggested ? 'text-blue-300' : 'text-gray-400'}`} />
@@ -73,8 +74,8 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
           onClick={() => onStartWorkout('Libre')}
         >
           <div class="space-y-0.5">
-            <p class="text-sm font-bold text-white">Entreno libre</p>
-            <p class="text-xs text-gray-400">Empieza vacío y añade ejercicios sobre la marcha.</p>
+            <p class="text-sm font-bold text-white">{t('nav.freeWorkoutTitle')}</p>
+            <p class="text-xs text-gray-400">{t('workout.freeSub')}</p>
           </div>
           <Icon name="plus" className="h-5 w-5 shrink-0 text-blue-300" />
         </button>
@@ -86,8 +87,8 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
             onClick={onCreateRoutine}
           >
             <div class="space-y-0.5">
-              <p class="text-sm font-bold text-blue-300">Crear mi primera rutina</p>
-              <p class="text-xs text-gray-400">Organiza tus días y ejercicios objetivo antes de entrenar.</p>
+              <p class="text-sm font-bold text-blue-300">{t('workout.createFirstRoutine')}</p>
+              <p class="text-xs text-gray-400">{t('workout.createFirstRoutineSub')}</p>
             </div>
             <Icon name="edit" className="h-4 w-4 shrink-0 text-blue-300" />
           </button>
@@ -100,7 +101,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
           class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onGoToLog}
         >
-          <Icon name="edit" className="h-3.5 w-3.5" /> ¿Ya terminaste? Registrar un entreno ya hecho
+          <Icon name="edit" className="h-3.5 w-3.5" /> {t('workout.alreadyFinishedCta')}
         </button>
       </div>
     </div>

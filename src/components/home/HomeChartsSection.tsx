@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { t } from '../../i18n';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { Icon } from '../common/Icon';
 import { TrendToggleButton } from '../common/TrendToggleButton';
@@ -55,16 +56,16 @@ export function HomeChartsSection({
       <div class="min-w-0 space-y-2 pb-4 border-b border-white/10 lg:pb-0 lg:border-b-0">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-white">Evolución de cargas</h2>
-            <p class="text-xs text-gray-400">Toca un punto para ver las series · pulsa la leyenda para mostrar u ocultar</p>
+            <h2 class="text-base font-bold text-white">{t('home.chartsLoadTitle')}</h2>
+            <p class="text-xs text-gray-400">{t('home.chartsLoadSub')}</p>
           </div>
           <button
             type="button"
             class="inp inline-flex w-full sm:w-auto max-w-full sm:max-w-[260px] items-center justify-between gap-2 text-left"
-            aria-label={`Seleccionar ejercicio para gráfica: ${selectedEx ?? 'Elegir ejercicio'}`}
+            aria-label={t('home.selectExAria', { name: selectedEx ?? t('home.pickExEllipsis') })}
             onClick={onOpenPicker}
           >
-            <span class="truncate font-semibold text-white">{selectedEx ?? 'Elegir ejercicio…'}</span>
+            <span class="truncate font-semibold text-white">{selectedEx ?? t('home.pickExPlaceholder')}</span>
             <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
           </button>
         </div>
@@ -75,7 +76,7 @@ export function HomeChartsSection({
               <TrendToggleButton
                 active={showExTrend}
                 onToggle={onToggleExTrend}
-                ariaLabel="Destacar tendencia en evolución de cargas"
+                ariaLabel={t('home.trendLoadAria')}
               />
             )}
           </div>
@@ -83,14 +84,14 @@ export function HomeChartsSection({
         {exChartCfg ? (
           <div class="chart-box"><ChartCanvas id="c-home-ex" config={exChartCfg} /></div>
         ) : (
-          <p class="py-12 text-center text-sm text-gray-400">Sin sesiones para este ejercicio en {rangeLabel}.</p>
+          <p class="py-12 text-center text-sm text-gray-400">{t('home.noExSessionsRange', { range: rangeLabel })}</p>
         )}
       </div>
 
       <div class="min-w-0 space-y-2">
         <div>
-          <h2 class="text-base font-bold text-white">Peso y % de grasa</h2>
-          <p class="text-xs text-gray-400">Tendencia media 7 días + registros ({rangeLabel})</p>
+          <h2 class="text-base font-bold text-white">{t('home.chartsBodyTitle')}</h2>
+          <p class="text-xs text-gray-400">{t('home.chartsBodySub', { range: rangeLabel })}</p>
         </div>
         {(bodyVerdict || (canShowBodyTrend && onToggleBodyTrend)) && (
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -99,7 +100,7 @@ export function HomeChartsSection({
               <TrendToggleButton
                 active={showBodyTrend}
                 onToggle={onToggleBodyTrend}
-                ariaLabel="Destacar tendencia en peso y porcentaje de grasa"
+                ariaLabel={t('home.trendBodyAria')}
               />
             )}
           </div>
@@ -107,7 +108,7 @@ export function HomeChartsSection({
         {bodyChartCfg ? (
           <div class="chart-box"><ChartCanvas id="c-home-body" config={bodyChartCfg} /></div>
         ) : (
-          <p class="py-12 text-center text-sm text-gray-400">Sin mediciones de peso en {rangeLabel}.</p>
+          <p class="py-12 text-center text-sm text-gray-400">{t('home.noBodyRange', { range: rangeLabel })}</p>
         )}
       </div>
     </section>

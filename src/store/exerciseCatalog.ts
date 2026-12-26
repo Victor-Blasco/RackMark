@@ -1,5 +1,6 @@
+import { getLocale, t } from '../i18n';
 import { findAnalyzedExercise, formatWorkSetsText, isCountedSet, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
-import { CATALOG_EXERCISES, MUSCLE_DAY, norm } from '../lib/seed';
+import { getCatalogExercises, MUSCLE_DAY, norm } from '../lib/seed';
 import type { DayName, LogExDraft, RoutineEx, SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
 
@@ -21,13 +22,13 @@ export function allExerciseNames(state: State): string[] {
     if (!byNorm.has(k)) byNorm.set(k, t);
   };
   routineNames(state.settings).forEach((d) => (state.settings.routines[d] ?? []).forEach((r) => add(r.name)));
-  CATALOG_EXERCISES.forEach((n) => {
+  getCatalogExercises(getLocale()).forEach((n) => {
     if (!hidden.has(norm(n))) add(n);
   });
   Object.values(state.settings.customNames).forEach(add);
   Object.values(state.settings.refNames).forEach(add);
   [...state.analysis.exercises.keys()].forEach(add);
-  return [...byNorm.values()].sort((a, b) => a.localeCompare(b, 'es'));
+  return [...byNorm.values()].sort((a, b) => a.localeCompare(b, getLocale()));
 }
 
 /**
@@ -103,7 +104,7 @@ export function defaultSetsForEx(
  * @returns Peso numérico objetivo en kg o `null` si no aparece.
  */
 export function extractTargetWeight(text: string): number | null {
-  const actMatch = text.match(/(?:^|[.\s])(?:sube a|baja a|mant[eé]n|usa|objetivo:?)\s+(\d+(?:[.,]\d+)?)\s*kg/i);
+  const actMatch = text.match(/(?:^|[.\s])(?:sube a|baja a|mant[eé]n|usa|objetivo:?|increase to|bump to|drop to|lower to|keep|maintain|use|target:?)\s+(\d+(?:[.,]\d+)?)\s*kg/i);
   const raw = actMatch?.[1];
   if (!raw) return null;
   const val = parseFloat(raw.replace(',', '.'));
@@ -123,8 +124,8 @@ export function exerciseContext(state: State, day: DayName | 'Libre', ex: LogExD
   const hist = findAnalyzedExercise(state.analysis, ex.name);
   const tgt = day !== 'Libre' ? (state.settings.routines[day] ?? []).find((r) => norm(r.name) === k) : hist?.target;
   const lastRef = hist?.last
-    ? `Última (${short(hist.last.date)}): ${formatWorkSetsText(hist.last.sets)}`
-    : 'Sin historial previo';
+    ? t('workout.lastRef', { date: short(hist.last.date), sets: formatWorkSetsText(hist.last.sets) })
+    : t('workout.noHistory');
   const freshAi = isAiFreshForEx(state, hist) ? findAiExercise(state.settings.ai, ex.name) : undefined;
   const prescription = freshAi?.prescription ?? hist?.prescription ?? '';
   const targetW = prescription ? extractTargetWeight(prescription) : null;
@@ -175,7 +176,7 @@ export function quickExSuggestions(state: State, day: DayName | 'Libre', current
       const sa = score(a);
       const sb = score(b);
       for (let i = 0; i < sa.length; i++) if (sb[i] !== sa[i]) return sb[i] - sa[i];
-      return a.localeCompare(b, 'es');
+      return a.localeCompare(b, getLocale());
     })
     .slice(0, limit);
   return { avail, quick };

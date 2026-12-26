@@ -1,3 +1,4 @@
+import { t, tDayName, tPlural } from '../../i18n';
 import type { DayName } from '../../types';
 import { routineColor, type State } from '../../ui/shared';
 import { DateInput } from '../common/DateInput';
@@ -53,31 +54,31 @@ export function LogSessionHeader({
   return (
     <div class="space-y-3 pb-4 border-b border-white/10">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label="Volver atrás y salir sin guardar" onClick={onDiscard}>
-          <Icon name="caretLeft" className="h-4 w-4" /> Volver
+        <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label={t('log.backAria')} onClick={onDiscard}>
+          <Icon name="caretLeft" className="h-4 w-4" /> {t('common.back')}
         </button>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-[200px] flex-1">
-          <h1 class="text-lg font-extrabold text-white">Registrar entreno ya hecho</h1>
-          <p class="text-xs text-gray-400 mt-0.5">Elige fecha y rutina, ajusta pesos y marca ✓ las series que hiciste.</p>
+          <h1 class="text-lg font-extrabold text-white">{t('log.title')}</h1>
+          <p class="text-xs text-gray-400 mt-0.5">{t('log.subtitle')}</p>
           <p id="logCountSummary" class="mt-0.5 text-xs sm:text-sm text-gray-300 tabular-nums">
-            {doneExCount}/{exerciseCount} {exerciseCount === 1 ? 'ejercicio' : 'ejercicios'} ·{' '}
-            <span class="whitespace-nowrap">{doneSetsCount}/{totalSetsCount} {totalSetsCount === 1 ? 'serie marcada' : 'series marcadas'} ✓</span>
+            {doneExCount}/{tPlural('workout.exercises', exerciseCount)} ·{' '}
+            <span class="whitespace-nowrap">{tPlural('log.markedSets', totalSetsCount, { done: doneSetsCount })}</span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn btn-accent hidden lg:inline-flex text-sm" onClick={onOpenLive}>
-            <Icon name="play" className="h-3.5 w-3.5" /> Iniciar entreno en vivo
+            <Icon name="play" className="h-3.5 w-3.5" /> {t('log.startLive')}
           </button>
           {totalSetsCount > 0 && (
             <button type="button" aria-pressed={allDone ? 'true' : 'false'} class="btn hidden sm:inline-flex py-1.5 text-sm shrink-0" onClick={onToggleAll}>
-              {allDone ? 'Desmarcar todo' : 'Marcar todo ✓'}
+              {allDone ? t('log.unmarkAll') : t('log.markAll')}
             </button>
           )}
           <button type="button" class="btn-primary min-h-[44px] py-1.5 tabular-nums shrink-0" onClick={onSave}>
-            <Icon name="save" className="h-4 w-4" /> Guardar ({doneSetsCount})
+            <Icon name="save" className="h-4 w-4" /> {t('log.saveCount', { n: doneSetsCount })}
           </button>
         </div>
       </div>
@@ -85,8 +86,8 @@ export function LogSessionHeader({
       <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <div class="flex items-center justify-between gap-2">
           <label class="flex items-center gap-2 text-xs text-gray-400 shrink-0">
-            <span>Fecha</span>
-            <DateInput value={date} ariaLabel="Fecha de la sesión" className="w-auto" inputClassName="min-h-[44px]" onChange={onChangeDate} />
+            <span>{t('log.dateLabel')}</span>
+            <DateInput value={date} ariaLabel={t('log.dateAria')} className="w-auto" inputClassName="min-h-[44px]" onChange={onChangeDate} />
           </label>
           {totalSetsCount > 0 && (
             <button
@@ -95,11 +96,11 @@ export function LogSessionHeader({
               class="btn sm:hidden min-h-[44px] py-1.5 text-xs shrink-0"
               onClick={onToggleAll}
             >
-              {allDone ? 'Desmarcar todo' : 'Marcar todo ✓'}
+              {allDone ? t('log.unmarkAll') : t('log.markAll')}
             </button>
           )}
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 pb-0.5" role="group" aria-label="Rutina de la sesión">
+        <div class="flex flex-wrap items-center gap-1.5 pb-0.5" role="group" aria-label={t('log.routineGroupAria')}>
           {[...routines, 'Libre'].map((d, idx) => {
             const on = selectedDay === d;
             const col = d === 'Libre' ? 'rgb(var(--c-gray-400))' : routineColor(d, state.settings, idx);
@@ -113,7 +114,7 @@ export function LogSessionHeader({
                 onClick={() => onSelectDay(d)}
               >
                 <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
-                <span>{d}</span>
+                <span>{tDayName(d)}</span>
               </button>
             );
           })}

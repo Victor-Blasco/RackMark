@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ExStats } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import { STATUS_STYLE } from '../../store/homeSelectors';
@@ -76,8 +77,8 @@ export function DayDesktopOption({
             {onEditRoutineEx && (
               <button
                 type="button"
-                aria-label={`Editar ${x.name} en la rutina`}
-                title="Editar series, reps y descanso"
+                aria-label={t('day.editInRoutineAria', { name: x.name })}
+                title={t('day.editInRoutineTitle')}
                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 opacity-75 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -90,15 +91,15 @@ export function DayDesktopOption({
           </>
         ) : (
           <div class="flex items-center gap-1.5">
-            <span class="text-xs text-gray-400 tabular-nums">{x.n} ses.</span>
+            <span class="text-xs text-gray-400 tabular-nums">{t('day.sessionsShort', { n: x.n })}</span>
             {onAddToRoutine && (
               <button
                 type="button"
-                aria-label={`Añadir ${x.name} a la rutina`}
+                aria-label={t('day.addToRoutineAria', { name: x.name })}
                 class="min-h-[44px] sm:min-h-[30px] rounded-lg border border-electricBlue/40 bg-electricBlue/10 px-2.5 py-1 text-xs font-semibold text-electricBlue hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onAddToRoutine(x.name)}
               >
-                + Añadir
+                {t('day.addShort')}
               </button>
             )}
           </div>

@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { getIntlLocale, t } from '../i18n';
 import { formatWorkSetsText, judge, type ExSession, type ExStats } from '../lib/analysis';
 import type { Measure, NumericMeasureKey } from '../types';
 import {
@@ -25,10 +26,10 @@ export const STATUS_STYLE: Record<ExStats['statusColor'], { dot: string; text: s
 
 /** Reduce el título largo de una sección del informe IA a una etiqueta corta de pestaña. */
 export function aiStepLabel(title: string): string {
-  if (/composici|cuerpo|antropo|peso|forma\s+f[ií]sica/i.test(title)) return 'Cuerpo';
-  if (/rendimiento|fuerza|sobrecarga|ppl|progreso/i.test(title)) return 'Fuerza';
-  if (/recuperaci|sueñ|suen|neat|card|descanso|pasos|energ[ií]a/i.test(title)) return 'Sueño y FC';
-  if (/estrategia|mesociclo|próxim|proxim|plan/i.test(title)) return 'Plan';
+  if (/composici|cuerpo|antropo|peso|forma\s+f[ií]sica|body|comp|weight/i.test(title)) return t('home.aiStepBody');
+  if (/rendimiento|fuerza|sobrecarga|ppl|progreso|strength|force|load|progress/i.test(title)) return t('home.aiStepStrength');
+  if (/recuperaci|sueñ|suen|neat|card|descanso|pasos|energ[ií]a|recover|sleep|hr|cardio|rest|steps|energy/i.test(title)) return t('home.aiStepSleep');
+  if (/estrategia|mesociclo|próxim|proxim|plan|strategy|mesocycle|next/i.test(title)) return t('home.aiStepPlan');
   return title.split(/\s+/).slice(0, 2).join(' ');
 }
 
@@ -39,7 +40,9 @@ export function filterExByRange(e: ExStats, bounds: DateBounds): ExStats {
   if (sessions.length === e.sessions.length) return e;
   const hrs = sessions.map((s) => s.avgHr).filter((h): h is number => h != null);
   const maxHrs = sessions.map((s) => s.maxHr).filter((h): h is number => h != null);
-  const verdict = sessions.length ? judge(sessions, e.target) : { status: 'Sin datos', statusColor: 'gray' as const, prescription: 'Sin registros en este periodo.' };
+  const verdict = sessions.length
+    ? judge(sessions, e.target)
+    : { status: t('home.noDataStatus'), statusColor: 'gray' as const, prescription: t('home.noRecordsPeriod') };
   return {
     ...e,
     sessions,
@@ -80,7 +83,7 @@ export function exerciseChartConfig(
   const mutedSecondary = chartNeutralMutedColor();
   const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
     {
-      label: allBw ? 'Reps máx' : 'Peso máx (kg)',
+      label: allBw ? t('home.chartRepsMax') : t('home.chartWeightMax'),
       data: primaryValues,
       borderColor: trend ? mutedPrimary : color,
       backgroundColor: trend ? mutedPrimary : color,
@@ -90,7 +93,7 @@ export function exerciseChartConfig(
       yAxisID: 'y',
     },
     {
-      label: allBw ? 'Reps totales' : 'Kilos totales (kg)',
+      label: allBw ? t('home.chartRepsTotal') : t('home.chartVolumeTotal'),
       data: sessions.map((x) => (allBw ? x.sets.reduce((a, s) => a + s.r, 0) : Math.round(x.volume))),
       borderColor: trend ? mutedSecondary : CHART_COLORS.mineral,
       backgroundColor: trend ? mutedSecondary : CHART_COLORS.mineral,
@@ -103,7 +106,7 @@ export function exerciseChartConfig(
   ];
   if (trend) {
     datasets.push({
-      label: 'Tendencia',
+      label: t('home.chartTrend'),
       data: trend,
       borderColor: color,
       backgroundColor: color,
@@ -138,7 +141,7 @@ export function exerciseChartConfig(
           display: 'auto',
           grid: { drawOnChartArea: false },
           ticks: {
-            callback: (v) => Math.round(Number(v)).toLocaleString('es-ES'),
+            callback: (v) => Math.round(Number(v)).toLocaleString(getIntlLocale()),
           },
         },
       },
@@ -151,18 +154,24 @@ export function exerciseChartConfig(
               return s ? fmtDate(s.date) : '';
             },
             label: (ctx) => {
-              if (ctx.dataset?.label === 'Tendencia') {
+              if (ctx.dataset?.label === t('home.chartTrend')) {
                 const val = Number(ctx.parsed.y);
-                return allBw ? `Tendencia: ${r1(val)} reps` : `Tendencia: ${r1(val)} kg`;
+                return allBw ? t('home.tooltipTrendReps', { v: r1(val) }) : t('home.tooltipTrendKg', { v: r1(val) });
               }
               const s = sessions[ctx.dataIndex];
               if (!s) return '';
-              if (allBw) return ctx.datasetIndex === 0 ? `Reps máx: ${s.repsAtTop}` : `Reps totales: ${s.sets.reduce((a, x) => a + x.r, 0)}`;
-              return ctx.datasetIndex === 0 ? `Peso máx: ${r1(s.top)} kg` : `Kilos totales: ${Math.round(s.volume)} kg`;
+              if (allBw) {
+                return ctx.datasetIndex === 0
+                  ? t('home.tooltipRepsMax', { v: s.repsAtTop })
+                  : t('home.tooltipRepsTotal', { v: s.sets.reduce((a, x) => a + x.r, 0) });
+              }
+              return ctx.datasetIndex === 0
+                ? t('home.tooltipWeightMax', { v: r1(s.top) })
+                : t('home.tooltipVolumeTotal', { v: Math.round(s.volume) });
             },
             afterBody: (items) => {
               const s = items[0] ? sessions[items[0].dataIndex] : undefined;
-              return s ? [`Series: ${formatWorkSetsText(s.sets, r1)}`] : [];
+              return s ? [t('home.tooltipSets', { sets: formatWorkSetsText(s.sets, r1) })] : [];
             },
           },
         },

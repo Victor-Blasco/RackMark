@@ -4,6 +4,7 @@ import { LogAddExerciseSection } from '../components/log/LogAddExerciseSection';
 import { LogExerciseCard } from '../components/log/LogExerciseCard';
 import { LogRecentSessions } from '../components/log/LogRecentSessions';
 import { LogSessionHeader } from '../components/log/LogSessionHeader';
+import { t, tPlural } from '../i18n';
 import { useAppStore } from '../store/appStore';
 import { resolveSupersetMeta } from '../store/draftSetHelpers';
 import { exerciseContext } from '../store/exerciseCatalog';
@@ -79,9 +80,9 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
         </div>
       ) : (
         <div class="card text-center text-sm text-gray-400 space-y-3">
-          <p>No hay ejercicios en esta sesión. Elige una rutina arriba o añade uno directamente.</p>
+          <p>{t('log.emptySession')}</p>
           <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openExercisePicker()}>
-            <Icon name="plus" className="h-4 w-4" /> Añadir ejercicio
+            <Icon name="plus" className="h-4 w-4" /> {t('workout.addEx')}
           </button>
         </div>
       )}
@@ -89,7 +90,7 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" class="btn min-h-[44px]" onClick={() => void actions.resetDraft()}>
-            <Icon name="reset" className="h-4 w-4" /> Restaurar rutina
+            <Icon name="reset" className="h-4 w-4" /> {t('log.resetTitle')}
           </button>
           {vm.isSavedSession && (
             <button
@@ -97,12 +98,12 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
               class="btn btn-danger min-h-[44px]"
               onClick={() => void actions.deleteHistorySession(vm.draft.sessionId ?? '', vm.draft.date)}
             >
-              <Icon name="trash" className="h-4 w-4" /> Eliminar sesión
+              <Icon name="trash" className="h-4 w-4" /> {t('log.deleteSessionTitle')}
             </button>
           )}
         </div>
         <button type="button" class="btn-primary min-h-[44px] px-5 py-2.5 tabular-nums" onClick={() => void actions.saveSession()}>
-          <Icon name="save" className="h-4 w-4" /> Guardar sesión ({vm.doneSetsCount} {vm.doneSetsCount === 1 ? 'serie' : 'series'})
+          <Icon name="save" className="h-4 w-4" /> {t('log.saveSessionSets', { sets: tPlural('common.sets', vm.doneSetsCount) })}
         </button>
       </div>
 

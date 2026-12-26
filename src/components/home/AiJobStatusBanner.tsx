@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { AiJob } from '../../types';
 import { Icon } from '../common/Icon';
 
@@ -18,24 +19,24 @@ export function AiJobStatusBanner({ job, hasExistingReport = false, onRetry, onD
   if (job.status === 'error') {
     return (
       <div role="alert" class="space-y-2 rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2.5 text-sm">
-        <p class="font-semibold text-rose-200">No se pudo generar el informe.</p>
-        <p class="text-gray-300">{job.error ?? 'Se produjo un error inesperado.'}</p>
+        <p class="font-semibold text-rose-200">{t('home.aiJobErrTitle')}</p>
+        <p class="text-gray-300">{job.error ?? t('home.aiJobErrFallback')}</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn-sm min-h-[44px] sm:min-h-[36px]" onClick={onRetry}>
-            <Icon name="refresh" className="h-3.5 w-3.5" /> Reintentar
+            <Icon name="refresh" className="h-3.5 w-3.5" /> {t('home.aiRetry')}
           </button>
           <button type="button" class="btn-sm min-h-[44px] sm:min-h-[36px]" onClick={onDismiss}>
-            Descartar aviso
+            {t('home.aiDismiss')}
           </button>
         </div>
       </div>
     );
   }
   const statusText = hasExistingReport
-    ? 'Actualizando informe… Puedes seguir leyendo el informe anterior mientras termina.'
+    ? t('home.aiJobUpdating')
     : job.attempts > 1
-      ? 'Reintentando generación tras recuperar la sesión…'
-      : 'Generando informe…';
+      ? t('home.aiJobRetrying')
+      : t('home.aiJobRunning');
   return (
     <div role="status" aria-live="polite" class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 px-3 py-2.5 text-sm text-blue-100">
       <p>{statusText}</p>

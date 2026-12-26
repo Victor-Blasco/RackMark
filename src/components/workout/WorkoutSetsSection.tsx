@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { LoadType, SetKind, SetRec } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -104,7 +105,7 @@ export function WorkoutSetsSection({
     setDraftNote(trimmed);
     onUpdateNote(trimmed, true);
     setNoteOpen(false);
-    setNoteFeedback(trimmed ? 'Nota guardada' : 'Nota borrada');
+    setNoteFeedback(trimmed ? t('workout.noteSavedInline') : t('workout.noteClearedInline'));
     if (feedbackTimerRef.current != null) window.clearTimeout(feedbackTimerRef.current);
     feedbackTimerRef.current = window.setTimeout(() => {
       setNoteFeedback(null);
@@ -115,16 +116,20 @@ export function WorkoutSetsSection({
   const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
   const hasNote = Boolean(savedNote.trim());
   const hasNoteChange = draftNote.trim() !== savedNote.trim();
-  const colWeightLabel = loadType === 'weighted' ? 'Lastre (+kg)' : loadType === 'assisted' ? 'Asistencia (−kg)' : 'Peso (kg)';
+  const colWeightLabel = loadType === 'weighted'
+    ? t('workout.colWeightWeighted')
+    : loadType === 'assisted'
+      ? t('workout.colWeightAssisted')
+      : t('workout.colWeightExt');
 
   return (
     <>
       <div>
         <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
-          <span class="w-11 shrink-0 text-center">Tipo</span>
+          <span class="w-11 shrink-0 text-center">{t('workout.colType')}</span>
           <span class="flex-[1.15] text-center">{colWeightLabel}</span>
-          <span class="flex-[0.95] text-center">Reps</span>
-          <span class="w-12 sm:w-20 shrink-0 text-center">OK</span>
+          <span class="flex-[0.95] text-center">{t('workout.repsLabel')}</span>
+          <span class="w-12 sm:w-20 shrink-0 text-center">{t('workout.colOk')}</span>
         </div>
         <div class="divide-y divide-white/10 border-y border-white/10">
           {sets.map((s, si) => {
@@ -159,7 +164,7 @@ export function WorkoutSetsSection({
           })}
         </div>
         <Collapsible open={showDetails} keepMounted>
-          <p class="px-1 pt-1.5 text-[11px] text-gray-400">RIR: reps en reserva (0 = al fallo · 2 = te guardas 2)</p>
+          <p class="px-1 pt-1.5 text-[11px] text-gray-400">{t('workout.rirHint')}</p>
         </Collapsible>
       </div>
 
@@ -171,16 +176,16 @@ export function WorkoutSetsSection({
               class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onAddSet}
             >
-              <Icon name="plus" className="h-3.5 w-3.5" /> Añadir serie
+              <Icon name="plus" className="h-3.5 w-3.5" /> {t('workout.addSet')}
             </button>
             {sets.length > 1 && (
               <button
                 type="button"
-                aria-label={`Quitar última serie de ${exName}`}
+                aria-label={t('workout.removeLastSetAria', { name: exName })}
                 class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-coralRed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onRemoveSet(sets.length - 1)}
               >
-                − Quitar serie
+                {t('workout.removeLastSet')}
               </button>
             )}
           </div>
@@ -188,11 +193,11 @@ export function WorkoutSetsSection({
             <button
               type="button"
               aria-expanded={showDetails ? 'true' : 'false'}
-              title="Reps que te guardaste sin llegar al fallo (0 = al fallo) y descanso entre series"
+              title={t('workout.effortAndRestTitle')}
               class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
               onClick={() => setShowDetails((v) => !v)}
             >
-              Esfuerzo y desc.{detailsCount > 0 ? ` · ${detailsCount}` : ''}
+              {t('workout.effortAndRest')}{detailsCount > 0 ? ` · ${detailsCount}` : ''}
             </button>
             <button
               type="button"
@@ -201,7 +206,7 @@ export function WorkoutSetsSection({
               onClick={() => setNoteOpen((v) => !v)}
             >
               {hasNote && <Icon name="check" className="h-3 w-3 text-emerald-300" />}
-              <span>{hasNote ? 'Nota de hoy' : '+ Nota de hoy'}</span>
+              <span>{hasNote ? t('workout.todayNote') : t('workout.addTodayNote')}</span>
             </button>
           </div>
         </div>
@@ -221,8 +226,8 @@ export function WorkoutSetsSection({
                 class="inp placeholder-gray-400"
                 enterKeyHint="done"
                 value={draftNote}
-                placeholder="Nota de hoy (sensaciones, ajustes)…"
-                aria-label={`Nota para ${exName}`}
+                placeholder={t('workout.todayNotePlaceholder')}
+                aria-label={t('workout.noteForAria', { name: exName })}
                 onInput={(e) => {
                   const val = e.currentTarget.value;
                   setDraftNote(val);
@@ -244,7 +249,7 @@ export function WorkoutSetsSection({
                 onClick={confirmNote}
               >
                 <Icon name="check" className="h-3.5 w-3.5" />
-                Guardar
+                {t('common.save')}
               </button>
             )}
           </div>

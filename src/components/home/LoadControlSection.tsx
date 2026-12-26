@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
+import { t, tDayName } from '../../i18n';
 import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
-import { STATUS_LEGEND } from '../../ui/statusLegend';
+import { getStatusLegend } from '../../ui/statusLegend';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -43,13 +44,14 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
   const hasToday = todayRows.length > 0 && todayRows.length < rows.length;
   const [legendOpen, setLegendOpen] = useState(false);
   const [filter, setFilter] = useState<LoadFilter>(hasToday ? 'today' : 'all');
+  const statusLegend = getStatusLegend();
 
   const actionCount = rows.filter(isActionRow).length;
   const hasAction = actionCount > 0 && actionCount < rows.length;
   const filterOpts: ReadonlyArray<{ id: LoadFilter; label: string }> = [
-    ...(hasToday ? [{ id: 'today' as const, label: `Hoy · ${suggestedDay} (${todayRows.length})` }] : []),
-    ...(hasAction ? [{ id: 'action' as const, label: `Subir o ajustar (${actionCount})` }] : []),
-    { id: 'all', label: `Todos (${rows.length})` },
+    ...(hasToday ? [{ id: 'today' as const, label: t('home.filterToday', { day: tDayName(suggestedDay!), n: todayRows.length }) }] : []),
+    ...(hasAction ? [{ id: 'action' as const, label: t('home.filterAction', { n: actionCount }) }] : []),
+    { id: 'all', label: t('home.filterAll', { n: rows.length }) },
   ];
   const showFilter = rows.length > 0 && filterOpts.length > 1;
   const activeFilter: LoadFilter =
@@ -69,13 +71,13 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
     <section class="space-y-3 cv-below-fold">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1.5">
-          <h2 class="text-base font-bold text-white">Tu progreso por ejercicio</h2>
+          <h2 class="text-base font-bold text-white">{t('home.progressTitle')}</h2>
           <button
             type="button"
             aria-expanded={legendOpen ? 'true' : 'false'}
             aria-controls="load-status-legend"
-            aria-label="Qué significa cada estado"
-            title="Qué significa cada estado"
+            aria-label={t('home.legendAria')}
+            title={t('home.legendAria')}
             class={`inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${legendOpen ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
             onClick={() => setLegendOpen((v) => !v)}
           >
@@ -87,7 +89,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
             <SegmentedControl
               options={filterOpts}
               value={activeFilter}
-              ariaLabel="Filtrar ejercicios por estado"
+              ariaLabel={t('home.filterAria')}
               variant="subtle"
               className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"
               buttonClassName="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 tabular-nums"
@@ -95,14 +97,14 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
             />
           )}
           {rows.length === 0 && (
-            <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>+ Registrar entreno</button>
+            <button type="button" class="btn-sm btn-accent sm:text-sm" onClick={onGoLog}>{t('home.logWorkoutCta')}</button>
           )}
         </div>
       </div>
 
       <Collapsible open={legendOpen} keepMounted>
         <div id="load-status-legend" class="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs sm:grid-cols-2">
-          {STATUS_LEGEND.map((item) => (
+          {statusLegend.map((item) => (
             <div key={item.label} class="flex items-start gap-2">
               <span class={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
               <p class="text-gray-300 leading-relaxed">
@@ -115,8 +117,8 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
 
       {rows.length === 0 ? (
         <div class="border-t border-white/10 py-6 text-center space-y-2">
-          <p class="text-sm text-gray-400">Todavía no hay ejercicios en el bloque actual para seguir su progresión.</p>
-          <button type="button" class="btn-sm btn-accent" onClick={onGoLog}>+ Registrar primer entreno</button>
+          <p class="text-sm text-gray-400">{t('home.emptyProgress')}</p>
+          <button type="button" class="btn-sm btn-accent" onClick={onGoLog}>{t('home.logFirstWorkoutCta')}</button>
         </div>
       ) : (
         <>
@@ -132,7 +134,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
                   <div class="flex min-w-0 items-center gap-2">
                     <span class="inline-flex min-w-[3rem] max-w-[6.5rem] shrink-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-white">
                       <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
-                      <span class="truncate">{d}</span>
+                      <span class="truncate">{tDayName(d)}</span>
                     </span>
                     <span class="truncate text-[15px] font-semibold text-white" title={e.name}>{e.name}</span>
                   </div>
@@ -141,7 +143,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
                   </span>
                 </div>
                 <div class="pl-1 tabular-nums text-sm font-medium text-gray-200 truncate">
-                  {e.last ? `${short(e.last.date)} · ${formatWorkSetsText(e.last.sets)}` : 'Sin registros'}
+                  {e.last ? `${short(e.last.date)} · ${formatWorkSetsText(e.last.sets)}` : t('home.noRecords')}
                 </div>
                 <div class="pl-1 pt-0.5 truncate"><StatusInline stats={e} aiStatus={aiStatus} /></div>
               </button>
@@ -150,12 +152,12 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
 
           <div class="hidden md:block overflow-x-auto">
             <table class="table-fixed w-full text-left text-sm">
-              <caption class="sr-only">Progreso por ejercicio</caption>
+              <caption class="sr-only">{t('home.tableCaption')}</caption>
               <thead class="text-xs uppercase text-gray-400 border-b border-white/15">
                 <tr>
-                  <th scope="col" class="w-[40%] py-2.5 pr-3">Ejercicio</th>
-                  <th scope="col" class="w-[34%] pr-3">Última sesión</th>
-                  <th scope="col" class="w-[26%]">Estado</th>
+                  <th scope="col" class="w-[40%] py-2.5 pr-3">{t('home.colExercise')}</th>
+                  <th scope="col" class="w-[34%] pr-3">{t('home.colLastSession')}</th>
+                  <th scope="col" class="w-[26%]">{t('home.colStatus')}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/10">
@@ -177,13 +179,13 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
                         </button>
                         <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-gray-400 tabular-nums">
                           <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
-                          <span class="font-bold text-white">{d}</span>
-                          {e.target ? <span>· Obj. {e.target.sets}×{e.target.reps}</span> : null}
+                          <span class="font-bold text-white">{tDayName(d)}</span>
+                          {e.target ? <span>· {t('home.objShort', { target: `${e.target.sets}×${e.target.reps}` })}</span> : null}
                         </div>
                       </td>
                       <td class="py-3 pr-3">
                         <div class="truncate tabular-nums text-sm font-medium text-gray-100" title={setsTxt}>
-                          {setsTxt || 'Sin registros'}
+                          {setsTxt || t('home.noRecords')}
                         </div>
                         {e.last && (
                           <div class="mt-0.5 tabular-nums text-xs text-gray-400">{short(e.last.date)}</div>

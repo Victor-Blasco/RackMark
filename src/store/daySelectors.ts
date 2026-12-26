@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { ExStats } from '../lib/analysis';
 import { formatRepsTarget } from '../lib/routineTarget';
 import { norm } from '../lib/seed';
@@ -41,9 +42,9 @@ export function buildDayRoutineViewModel(state: State, day: DayName, opts?: { sh
         n: 0,
         maxWeight: 0,
         maxE1rm: 0,
-        status: 'Pendiente de estrenar',
+        status: t('day.pendingStatus'),
         statusColor: 'electricBlue' as const,
-        prescription: `Estrena este ejercicio hoy: objetivo ${r.sets} series de ${formatRepsTarget(r.reps, r.repsMax)} repeticiones con un peso que controles dejando 1–2 repeticiones en reserva.`,
+        prescription: t('day.pendingPrescription', { sets: r.sets, reps: formatRepsTarget(r.reps, r.repsMax) }),
       });
     }
   }

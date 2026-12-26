@@ -1,4 +1,5 @@
 import { consumeIsFirstWorkout, setsCountBucket, trackEvent } from '../lib/analytics';
+import { t, tPlural } from '../i18n';
 import { norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LoadType } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
@@ -92,12 +93,12 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
     trackEvent('workout_completed', { mode, is_first: isFirst, demo, auto_closed: true });
     const afterState = deps.getState();
-    const msg = 'Entreno guardado automáticamente tras 1 h de inactividad.';
+    const msg = t('workout.autoClosedSaved');
     if (afterState.tab === 'workout' && !afterState.activeModal) {
       deps.showSummary(summary);
       deps.toast(msg);
     } else {
-      deps.toast(msg, { label: 'Ver resumen', onAction: () => deps.showSummary(summary) });
+      deps.toast(msg, { label: t('workout.viewSummary'), onAction: () => deps.showSummary(summary) });
     }
     return true;
   };
@@ -140,9 +141,9 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       const hasDone = live.exercises.some((e) => e.sets.some(isCompletedSet));
       if (hasDone) {
         const confirmed = await deps.askConfirm({
-          title: 'Descartar entrenamiento',
-          message: '¿Descartar el entrenamiento en curso? Se perderán las series marcadas.',
-          confirmLabel: 'Descartar',
+          title: t('workout.discardTitle'),
+          message: t('workout.discardMessage'),
+          confirmLabel: t('workout.discardConfirm'),
           danger: true,
         });
         if (!confirmed) return;
@@ -150,7 +151,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       const doneCount = live.exercises.reduce((acc, e) => acc + e.sets.filter(isCompletedSet).length, 0);
       deps.commitLive(undefined);
       trackEvent('live_abandoned', { sets_bucket: setsCountBucket(doneCount) });
-      deps.toast('Entreno descartado.');
+      deps.toast(t('workout.discardedToast'));
     },
 
     async save() {
@@ -167,9 +168,9 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
         let confirmed = false;
         try {
           confirmed = await deps.askConfirm({
-            title: 'Terminar entrenamiento',
-            message: `Has completado ${doneSets} de ${totalSets} series (${pending === 1 ? 'queda 1 sin marcar' : `quedan ${pending} sin marcar`}). ¿Guardar el entreno igualmente?`,
-            confirmLabel: 'Guardar entreno',
+            title: t('workout.finishTitle'),
+            message: tPlural('workout.finishMessage', pending, { done: doneSets, total: totalSets }),
+            confirmLabel: t('workout.finishConfirm'),
           });
         } finally {
           manualSaveConfirmOpen = false;
@@ -198,7 +199,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
       if (doneSets === 0) {
         deps.commitLive(undefined);
         trackEvent('live_abandoned', { sets_bucket: setsCountBucket(0), reason: 'inactivity' });
-        deps.toast('Entreno sin series cerrado tras 1 h de inactividad.');
+        deps.toast(t('workout.autoClosedEmpty'));
         return 'discarded';
       }
 

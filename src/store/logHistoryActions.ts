@@ -1,3 +1,4 @@
+import { t, tPlural } from '../i18n';
 import { consumeIsFirstWorkout, trackEvent } from '../lib/analytics';
 import type { DayName, LogDraft } from '../types';
 import type { State } from '../ui/shared';
@@ -43,9 +44,9 @@ export function createLogHistoryActions(
       if (hasAnyDone && unmarkedWithNotes.length > 0) {
         const names = unmarkedWithNotes.map((e) => e.name).join(', ');
         const confirmed = await deps.askConfirm({
-          title: 'Ejercicios con nota sin marcar',
-          message: `Estos ejercicios tienen nota escrita pero ninguna serie marcada con ✓ y no se guardarán: ${names}. ¿Guardar igualmente?`,
-          confirmLabel: 'Guardar sin ellos',
+          title: t('log.unmarkedWithNotesTitle'),
+          message: t('log.unmarkedWithNotesMsg', { names }),
+          confirmLabel: t('log.saveWithoutThem'),
           danger: true,
         });
         if (!confirmed) return;
@@ -74,7 +75,7 @@ export function createLogHistoryActions(
         demo: Boolean(state.demoMode),
         is_edit: isEdit,
       });
-      deps.toast(`Sesión guardada: ${saved} ${saved === 1 ? 'ejercicio' : 'ejercicios'}.`);
+      deps.toast(tPlural('log.savedToast', saved));
     },
 
     async editHistorySession(sessionId: string, date: string, day: DayName | 'Libre') {
@@ -92,9 +93,9 @@ export function createLogHistoryActions(
         : state.strength.filter((r) => r.date === date);
       if (!toDel.length) return;
       const confirmed = await deps.askConfirm({
-        title: `Borrar sesión del ${date}`,
-        message: `Se eliminarán ${toDel.length} ${toDel.length === 1 ? 'ejercicio' : 'ejercicios'} de esta sesión. Esta acción no se puede deshacer.`,
-        confirmLabel: 'Borrar sesión',
+        title: t('log.deleteTitle', { date }),
+        message: tPlural('log.deleteMsg', toDel.length),
+        confirmLabel: t('log.deleteConfirm'),
         danger: true,
       });
       if (!confirmed) return;
@@ -110,7 +111,7 @@ export function createLogHistoryActions(
       deps.commitDraft(editingDeleted ? undefined : curDraft);
       if (editingDeleted) deps.setTab('home');
       deps.queueSync();
-      deps.toast('Sesión borrada.');
+      deps.toast(t('log.deletedToast'));
     },
   };
 }

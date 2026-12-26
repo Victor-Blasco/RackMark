@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
+import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 
 interface DayRoutineOptionsMenuProps {
@@ -78,13 +79,13 @@ export function DayRoutineOptionsMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={open ? 'true' : 'false'}
-        aria-label={`Opciones de rutina ${day}`}
-        title="Opciones de rutina"
+        aria-label={t('day.optionsAria', { day })}
+        title={t('day.optionsTitle')}
         class={`btn-sm min-h-[44px] sm:min-h-[34px] px-2.5 ${open ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : ''}`}
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name="dotsVertical" className="h-4 w-4" />
-        <span class="sr-only sm:not-sr-only">Opciones</span>
+        <span class="sr-only sm:not-sr-only">{t('day.optionsShort')}</span>
       </button>
 
       {open && (
@@ -92,34 +93,34 @@ export function DayRoutineOptionsMenu({
           ref={popoverRef}
           popover="auto"
           role="menu"
-          aria-label={`Opciones de ${day}`}
+          aria-label={t('day.optionsMenuAria', { day })}
           style={popoverStyle}
           class="popover-floating origin-top-right popover-in w-56 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
           onKeyDown={onMenuKeyDown}
         >
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onAddExercise)}>
             <Icon name="plus" className="h-3.5 w-3.5 text-electricBlue" />
-            <span>Añadir ejercicio</span>
+            <span>{t('workout.addEx')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onToggleTemplates)}>
             <Icon name="barbell" className="h-3.5 w-3.5 text-gray-400" />
-            <span>{tplOpen ? 'Ocultar plantillas' : 'Aplicar plantilla…'}</span>
+            <span>{tplOpen ? t('day.hideTemplates') : t('day.applyTemplateMenu')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onNewRoutine)}>
             <Icon name="plus" className="h-3.5 w-3.5 text-gray-400" />
-            <span>Nueva rutina</span>
+            <span>{t('nav.newRoutine')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onEditRoutine)}>
             <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" />
-            <span>Renombrar / color</span>
+            <span>{t('day.renameColor')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onToggleSim)}>
             <Icon name="chart" className="h-3.5 w-3.5 text-gray-400" />
-            <span>{simOpen ? 'Ocultar volumen' : 'Ver volumen semanal'}</span>
+            <span>{simOpen ? t('day.hideVolume') : t('day.showVolume')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onOpenCatalog)}>
             <Icon name="gear" className="h-3.5 w-3.5 text-gray-400" />
-            <span>Catálogo de ejercicios →</span>
+            <span>{t('day.catalogArrow')}</span>
           </button>
           <div class="my-1 border-t border-white/10" role="separator" />
           <button
@@ -129,7 +130,7 @@ export function DayRoutineOptionsMenu({
             onClick={() => act(onDeleteRoutine)}
           >
             <Icon name="trash" className="h-3.5 w-3.5" />
-            <span>Borrar {day}</span>
+            <span>{t('day.deleteDay', { day })}</span>
           </button>
         </div>
       )}

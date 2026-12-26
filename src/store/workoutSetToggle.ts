@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { LiveWorkout } from '../types';
 import { fillZeroPendingWorkSets, isCompletedSet } from './draftSetHelpers';
 import { finalizePendingRest } from './workoutRestActions';
@@ -44,7 +45,7 @@ export function applyToggleLiveSet(
   }
 
   if (!s.done && !(s.r > 0)) {
-    toast('Indica al menos 1 repetición antes de marcar la serie.');
+    toast(t('workout.minOneRep'));
     return { nextLive: live, changed: false, advanced: false };
   }
 
@@ -108,11 +109,11 @@ export function applyToggleLiveSet(
         lastCompletedExIdx: exDone ? ei : undefined,
       };
       advanced = true;
-      toast(`Superserie → pasa a ${partnerEx.name}.`);
+      toast(t('workout.supersetJump', { name: partnerEx.name }));
     } else {
       if (hasPendingDrop) {
         workingLive = clearRestFields(workingLive);
-        toast('Sin descanso → pasa directa a la Drop.');
+        toast(t('workout.dropNoRest'));
       } else if (hasMore) {
         const restStartedAt = Date.now();
         const restDur = Math.max(15, exerciseRestSec ?? workingLive.targetRestSec);
@@ -147,7 +148,7 @@ export function applyToggleLiveSet(
           pickerMode: undefined,
           lastCompletedExIdx: undefined,
         };
-        toast(`Ronda completada · vuelve a ${partnerEx.name}.`);
+        toast(t('workout.roundDoneReturn', { name: partnerEx.name }));
       } else {
         workingLive = {
           ...workingLive,
@@ -169,7 +170,7 @@ export function applyToggleLiveSet(
 
   if (!wasAllDone && isAllDone(workingLive)) {
     const mins = Math.max(1, Math.round((Date.now() - workingLive.startedAt) / 60000));
-    toast(`Entreno completo · ${countDoneSets(workingLive)} series · ${mins} min.`);
+    toast(t('workout.allDoneToast', { sets: countDoneSets(workingLive), mins }));
   }
 
   return { nextLive: workingLive, changed: true, advanced };

@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { t } from '../../i18n';
 import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import { norm } from '../../lib/seed';
@@ -34,8 +35,8 @@ interface DayMasterListProps {
 
 const lastSummary = (x: ExStats, rangeLabel: string) => {
   if (x.last) return `${short(x.last.date)} · ${formatWorkSetsText(x.last.sets)}`;
-  if (x.n === 0 && x.target) return `Objetivo ${formatRoutineTargetBadge(x.target)} · Sin estrenar`;
-  return `Sin registros en ${rangeLabel}`;
+  if (x.n === 0 && x.target) return t('day.summaryPending', { target: formatRoutineTargetBadge(x.target) });
+  return t('day.summaryEmptyRange', { range: rangeLabel });
 };
 
 /**
@@ -80,7 +81,7 @@ export function DayMasterList(props: DayMasterListProps) {
           class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 rounded-2xl border border-white/10 bg-cardDark divide-y divide-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           role="listbox"
           aria-orientation="vertical"
-          aria-label={`Ejercicios de ${day}`}
+          aria-label={t('day.listAria', { day })}
           onKeyDown={(ev) => {
             const curIdx = Math.max(0, exercises.findIndex((x) => x.name === desktopCur));
             onOptionKeyDown(ev, curIdx, exercises[curIdx]?.name ?? '');

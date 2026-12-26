@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../i18n';
 import { Icon } from '../components/common/Icon';
 import { ExerciseCard } from '../components/workout/ExerciseCard';
 import { ExerciseHistoryDrawer } from '../components/workout/ExerciseHistoryDrawer';
@@ -101,9 +102,9 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
 
       {!vm.currentEx && (
         <div class="rounded-2xl border border-white/10 bg-cardDark p-5 text-center space-y-3">
-          <p class="text-sm text-gray-300">Esta rutina todavía no tiene ejercicios añadidos.</p>
+          <p class="text-sm text-gray-300">{t('workout.emptyRoutine')}</p>
           <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openPicker('add')}>
-            <Icon name="plus" className="h-4 w-4" /> Añadir primer ejercicio al entreno
+            <Icon name="plus" className="h-4 w-4" /> {t('workout.addFirstEx')}
           </button>
         </div>
       )}
@@ -126,10 +127,10 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       {vm.total > 1 && (
         <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
           <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx === 0} onClick={actions.prevExercise}>
-            <Icon name="caretLeft" className="h-4 w-4" /> Anterior
+            <Icon name="caretLeft" className="h-4 w-4" /> {t('workout.prevEx')}
           </button>
           <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx >= vm.total - 1} onClick={actions.nextExercise}>
-            Siguiente <Icon name="caretRight" className="h-4 w-4" />
+            {t('workout.nextEx')} <Icon name="caretRight" className="h-4 w-4" />
           </button>
         </div>
       )}
@@ -155,7 +156,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         hist={inspectEx ? findAnalyzedExercise(state.analysis, inspectEx) : undefined}
         settings={state.settings}
         fixedNote={inspectEx ? state.settings.notes[inspectEx]?.trim() : undefined}
-        actionLabel={inspectEx ? (pickerMode === 'swap' ? `Cambiar por ${inspectEx}` : `Añadir ${inspectEx}`) : undefined}
+        actionLabel={inspectEx ? (pickerMode === 'swap' ? t('workout.changeFor', { name: inspectEx }) : t('workout.addName', { name: inspectEx })) : undefined}
         onAction={inspectEx ? () => {
           const picked = inspectEx;
           setInspectEx(null);

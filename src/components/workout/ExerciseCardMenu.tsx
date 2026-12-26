@@ -1,5 +1,6 @@
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
 import type { LoadType } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
@@ -54,12 +55,6 @@ interface ExerciseCardMenuProps {
 
 const MENU_ITEM =
   'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
-
-const LOAD_OPTS: ReadonlyArray<{ id: LoadType; label: string }> = [
-  { id: 'external', label: 'Peso externo' },
-  { id: 'weighted', label: 'Tu peso + lastre' },
-  { id: 'assisted', label: 'Con ayuda' },
-];
 
 const noop = () => {};
 
@@ -138,33 +133,39 @@ export function ExerciseCardMenu({
     items[next]?.focus();
   };
 
+  const loadOpts: ReadonlyArray<{ id: LoadType; label: string }> = [
+    { id: 'external', label: t('workout.loadExternal') },
+    { id: 'weighted', label: t('workout.loadWeighted') },
+    { id: 'assisted', label: t('workout.loadAssisted') },
+  ];
+
   return (
     <div
       ref={popoverRef}
       popover="auto"
       role="menu"
-      aria-label={`Acciones de ${exName}`}
+      aria-label={t('workout.actionsAria', { name: exName })}
       style={popoverStyle}
       onKeyDown={onMenuKeyDown}
       class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       {onOpenHistory && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
-          <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> Historial ({historyCount})
+          <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> {t('workout.historyCount', { n: historyCount })}
         </button>
       )}
       {onStartRest && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onStartRest}>
-          <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> Iniciar descanso ({fmtMMSS(targetRestSec)})
+          <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.startRest', { time: fmtMMSS(targetRestSec) })}
         </button>
       )}
       {supersetPartner ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onUnlinkSuperset}>
-          <Icon name="close" className="h-3.5 w-3.5 text-rose-300" /> Quitar superserie
+          <Icon name="close" className="h-3.5 w-3.5 text-rose-300" /> {t('workout.unlinkSuperset')}
         </button>
       ) : supersetCandidates.length === 0 && openSupersetPicker ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={openSupersetPicker}>
-          <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Enlazar en superserie
+          <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.linkSuperset')}
         </button>
       ) : supersetCandidates.length > 0 ? (
         <div>
@@ -176,7 +177,7 @@ export function ExerciseCardMenu({
             onClick={() => setSsOpen((o) => !o)}
           >
             <span class="flex items-center gap-2">
-              <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Enlazar en superserie
+              <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.linkSuperset')}
             </span>
             <Icon name={ssOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5 text-gray-400" />
           </button>
@@ -201,7 +202,7 @@ export function ExerciseCardMenu({
                   class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={openSupersetPicker}
                 >
-                  <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> Añadir nuevo en superserie
+                  <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> {t('workout.addNewSuperset')}
                 </button>
               )}
             </div>
@@ -211,20 +212,20 @@ export function ExerciseCardMenu({
       {onOpenPicker && (
         <>
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('swap')}>
-            <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> Cambiar ejercicio
+            <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.swapEx')}
           </button>
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('add')}>
-            <Icon name="plus" className="h-3.5 w-3.5 text-blue-300" /> Añadir ejercicio
+            <Icon name="plus" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.addEx')}
           </button>
         </>
       )}
       <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenFixedNote}>
-        <Icon name="note" className="h-3.5 w-3.5 text-gray-400" /> Mis notas (siempre)
+        <Icon name="note" className="h-3.5 w-3.5 text-gray-400" /> {t('workout.myNotesAlways')}
       </button>
       <div class="border-t border-white/10 pt-1.5 mt-1 px-1.5 pb-1">
-        <span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Tipo de carga</span>
-        <div class="grid grid-cols-3 gap-1" role="group" aria-label={`Tipo de carga de ${exName}`}>
-          {LOAD_OPTS.map((opt) => (
+        <span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">{t('workout.loadType')}</span>
+        <div class="grid grid-cols-3 gap-1" role="group" aria-label={t('workout.loadTypeAria', { name: exName })}>
+          {loadOpts.map((opt) => (
             <button
               key={opt.id}
               type="button"
@@ -245,11 +246,11 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitem"
               disabled={!canMoveUp}
-              aria-label={`Subir ${exName}`}
+              aria-label={t('workout.moveUpAria', { name: exName })}
               class={`${MENU_ITEM} disabled:opacity-35 disabled:pointer-events-none`}
               onClick={onMoveUp}
             >
-              <Icon name="caretUp" className="h-3.5 w-3.5 text-gray-400" /> Subir ejercicio
+              <Icon name="caretUp" className="h-3.5 w-3.5 text-gray-400" /> {t('workout.moveUp')}
             </button>
           )}
           {onMoveDown && (
@@ -257,22 +258,22 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitem"
               disabled={!canMoveDown}
-              aria-label={`Bajar ${exName}`}
+              aria-label={t('workout.moveDownAria', { name: exName })}
               class={`${MENU_ITEM} disabled:opacity-35 disabled:pointer-events-none`}
               onClick={onMoveDown}
             >
-              <Icon name="caretDown" className="h-3.5 w-3.5 text-gray-400" /> Bajar ejercicio
+              <Icon name="caretDown" className="h-3.5 w-3.5 text-gray-400" /> {t('workout.moveDown')}
             </button>
           )}
           {onRemoveExercise && (
             <button
               type="button"
               role="menuitem"
-              aria-label={`Quitar ${exName}`}
+              aria-label={t('workout.removeAria', { name: exName })}
               class={`${MENU_ITEM} text-rose-300 hover:bg-coralRed/10`}
               onClick={onRemoveExercise}
             >
-              <Icon name="trash" className="h-3.5 w-3.5 text-rose-300" /> Quitar de la sesión
+              <Icon name="trash" className="h-3.5 w-3.5 text-rose-300" /> {t('workout.removeFromSession')}
             </button>
           )}
         </div>

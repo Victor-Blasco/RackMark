@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
 import type { LiveWorkout, SetKind } from '../types';
 import { isCompletedSet } from './draftSetHelpers';
@@ -53,8 +54,8 @@ export function createWorkoutSetActions(
       commit({ ...live, exercises: nextExercises, restRef: nextRestRef });
       const exName = ex.name;
       const startedAt = live.startedAt;
-      toast(`Serie ${si + 1} eliminada.`, {
-        label: 'Deshacer',
+      toast(t('workout.setDeleted', { n: si + 1 }), {
+        label: t('workout.undo'),
         onAction: () => {
           const cur = getLive();
           if (!cur || cur.startedAt !== startedAt) return;

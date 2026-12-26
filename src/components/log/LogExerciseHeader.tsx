@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { effectiveLoadKg } from '../../lib/analysis';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LoadType, LogExDraft } from '../../types';
@@ -82,7 +83,7 @@ export function LogExerciseHeader({
           <button
             type="button"
             aria-pressed={ctx.allDoneInEx ? 'true' : 'false'}
-            aria-label={ctx.allDoneInEx ? `Desmarcar todas las series de ${ex.name}` : `Marcar todas las series de ${ex.name}`}
+            aria-label={ctx.allDoneInEx ? t('log.uncheckAllAria', { name: ex.name }) : t('log.toggleAllCheckAria', { name: ex.name })}
             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onToggleExercise}
           >
@@ -109,7 +110,10 @@ export function LogExerciseHeader({
               <span class="block tabular-nums text-xs sm:text-[13px] text-gray-400">{ctx.lastRef}</span>
               {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (
                 <span class="mt-0.5 block text-[11px] text-blue-300 tabular-nums">
-                  Carga real S1: {r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg))} kg (peso corporal {r1(ctx.bodyWeightKg)} kg)
+                  {t('workout.realLoadLong', {
+                    load: r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg)),
+                    bw: r1(ctx.bodyWeightKg),
+                  })}
                 </span>
               )}
             </span>
@@ -118,7 +122,7 @@ export function LogExerciseHeader({
         </div>
 
         <div class="relative flex shrink-0 items-center gap-0.5">
-          <button type="button" data-sort-handle class="hidden sm:flex h-9 w-9 shrink-0 touch-none cursor-grab active:cursor-grabbing select-none items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" aria-label={`Arrastrar para reordenar ${ex.name}`} title="Arrastrar para reordenar">
+          <button type="button" data-sort-handle class="hidden sm:flex h-9 w-9 shrink-0 touch-none cursor-grab active:cursor-grabbing select-none items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" aria-label={t('log.dragAria', { name: ex.name })} title={t('log.dragTitle')}>
             <Icon name="grip" className="h-4 w-4" />
           </button>
           <button
@@ -126,7 +130,7 @@ export function LogExerciseHeader({
             type="button"
             aria-haspopup="menu"
             aria-expanded={menuOpen ? 'true' : 'false'}
-            aria-label={`Opciones de ${ex.name}`}
+            aria-label={t('workout.optionsAria', { name: ex.name })}
             class={HEADER_ICON_BTN}
             onClick={() => setMenuOpen((o) => !o)}
           >
@@ -163,7 +167,7 @@ export function LogExerciseHeader({
         <button
           type="button"
           class="flex w-full min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-1 text-left transition-colors hover:bg-electricBlue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          aria-label={`Ir al ejercicio enlazado en superserie: ${supersetPartner.name}`}
+          aria-label={t('log.goPartnerAria', { name: supersetPartner.name })}
           onClick={() => {
             const target = document.getElementById(`log-ex-${supersetPartner.idx}`);
             const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -173,11 +177,11 @@ export function LogExerciseHeader({
         >
           <span class="flex min-w-0 items-center gap-2 text-xs">
             <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-            <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">Superserie</span>
+            <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">{t('workout.superset')}</span>
             <span class="truncate font-semibold text-white">{supersetPartner.name}</span>
           </span>
           <span class="shrink-0 text-xs font-bold tabular-nums text-blue-200">
-            {supersetPartner.doneInEx}/{supersetPartner.totalSets} Ir →
+            {supersetPartner.doneInEx}/{supersetPartner.totalSets} {t('log.goShort')}
           </span>
         </button>
       )}

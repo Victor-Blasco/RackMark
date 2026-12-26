@@ -1,3 +1,4 @@
+import { t, tDayName } from '../../i18n';
 import type { buildHomeViewModel } from '../../store/homeSelectors';
 import type { RangeKey } from '../../store/types';
 import { fmtDate, r1, short } from '../../ui/shared';
@@ -41,14 +42,15 @@ export function HomeHeroStrip({
   onChangeTo,
 }: HomeHeroStripProps) {
   const { lastS, hasFilter, bounds, nextRoutine, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
-  const activitySummary = `Esta semana: ${sessionsThisWeek}/${targetDaysPerWeek} días`;
-  const startLabel = hasActiveWorkout ? 'Continuar entreno' : nextRoutine ? `Iniciar ${nextRoutine}` : 'Iniciar entreno';
+  const activitySummary = t('home.thisWeek', { done: sessionsThisWeek, target: targetDaysPerWeek });
+  const nextDayLabel = nextRoutine ? tDayName(nextRoutine) : undefined;
+  const startLabel = hasActiveWorkout ? t('home.continueWorkout') : nextDayLabel ? t('home.startNamed', { day: nextDayLabel }) : t('nav.workoutShort');
 
   return (
     <section data-tour="home-main" class="pb-5 border-b border-white/10 space-y-4">
       <ViewHeader
-        title="Resumen"
-        subtitle={hasFilter ? `Evolución y métricas (${bounds.label}).` : 'Evolución y métricas recientes.'}
+        title={t('nav.home')}
+        subtitle={hasFilter ? t('home.subtitleRange', { range: bounds.label }) : t('home.subtitle')}
         collapsibleMobileTitle
         mobileLeft={
           <span class="text-xs font-medium text-gray-400 tabular-nums">
@@ -77,14 +79,14 @@ export function HomeHeroStrip({
           </div>
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
-              <span class="font-semibold uppercase tracking-wider">Último entreno</span>
-              <span>· {lastS ? fmtDate(lastS.date) : `Sin sesiones${hasFilter ? ` (${bounds.label})` : ''}`}</span>
-              {nextRoutine && (
-                <span class="font-semibold text-emerald-300">· Hoy te toca: {nextRoutine}</span>
+              <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
+              <span>· {lastS ? fmtDate(lastS.date) : hasFilter ? t('home.noSessionsRange', { range: bounds.label }) : t('home.noSessions')}</span>
+              {nextDayLabel && (
+                <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
               )}
             </div>
             <div class="text-lg sm:text-xl font-extrabold text-white">
-              {lastS ? (lastS.day ?? 'Sesión') : '—'}
+              {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}
             </div>
             <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
               {activitySummary}{phase ? ` · ${phase.name}` : ''}
@@ -96,7 +98,7 @@ export function HomeHeroStrip({
             <Icon name="play" className="h-3.5 w-3.5" /> {startLabel}
           </button>
           <button type="button" class="btn min-h-[44px] px-3 py-2 text-xs sm:text-sm" onClick={onGoLog}>
-            <Icon name="edit" className="h-3.5 w-3.5" /> Registrar hecho
+            <Icon name="edit" className="h-3.5 w-3.5" /> {t('nav.log')}
           </button>
         </div>
       </div>
@@ -104,21 +106,21 @@ export function HomeHeroStrip({
       <div class="pt-3 border-t border-white/10 space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs">
           <div class="min-w-0">
-            <span class="text-gray-400 block">Peso</span>
+            <span class="text-gray-400 block">{t('measure.weight')}</span>
             <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
               <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
               {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
             </div>
           </div>
           <div class="min-w-0">
-            <span class="text-gray-400 block">% Grasa</span>
+            <span class="text-gray-400 block">{t('measure.bf')}</span>
             <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
               <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
-              {bfDelta ? <span class="whitespace-nowrap tabular-nums text-gray-400">{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
+              {bfDelta ? <span class={`whitespace-nowrap tabular-nums text-gray-400`}>{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
             </div>
           </div>
           <div class="min-w-0">
-            <span class="text-gray-400 block">Músculo / Cintura</span>
+            <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
             <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
               <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
               <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
@@ -127,19 +129,19 @@ export function HomeHeroStrip({
           {onOpenWellbeing ? (
             <button
               type="button"
-              title="Registrar sueño y pasos"
+              title={t('home.logWellbeingTitle')}
               onClick={onOpenWellbeing}
               class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="flex items-center justify-between gap-2 text-gray-400">
                 <span class="truncate">{fourthMetric.lbl}</span>
-                <span class="shrink-0 text-xs font-semibold text-blue-300">+ Sueño</span>
+                <span class="shrink-0 text-xs font-semibold text-blue-300">{t('home.addSleep')}</span>
               </span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
                 <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
                 {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
               </div>
-              <span class="sr-only"> · Registrar sueño y pasos</span>
+              <span class="sr-only"> · {t('home.logWellbeingTitle')}</span>
             </button>
           ) : (
             <div class="min-w-0">

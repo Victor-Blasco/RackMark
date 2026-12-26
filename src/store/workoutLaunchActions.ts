@@ -1,3 +1,4 @@
+import { t, tDayName } from '../i18n';
 import { trackEvent } from '../lib/analytics';
 import type { DayName, LiveWorkout, LogDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
@@ -25,7 +26,7 @@ export function activeWorkoutWarning(state: State, removedNames: string[]): stri
   const removed = new Set(removedNames);
   const activeDay = [state.liveWorkout?.day, state.logDraft?.day].find((d): d is string => Boolean(d && removed.has(d)));
   if (!activeDay) return undefined;
-  return `Tienes un entreno o borrador activo de "${activeDay}"; si continúas, pasará a modo «Libre» conservando tus series.`;
+  return t('workout.activeWarn', { day: tDayName(activeDay) });
 }
 
 /**
@@ -79,9 +80,9 @@ export function createWorkoutLaunchActions(deps: WorkoutLaunchDeps) {
           const hasDone = S.liveWorkout.exercises.some((e) => e.sets.some((s) => s.done && s.r > 0));
           if (hasDone) {
             const ok = await deps.askConfirm({
-              title: 'Entrenamiento en curso',
-              message: `Tienes un entreno en curso (${S.liveWorkout.day}). ¿Empezar uno nuevo de "${day}" y descartar el actual?`,
-              confirmLabel: 'Empezar nuevo',
+              title: t('workout.inProgressTitle'),
+              message: t('workout.inProgressMessage', { current: tDayName(S.liveWorkout.day), next: tDayName(day) }),
+              confirmLabel: t('workout.startNewConfirm'),
               danger: true,
             });
             if (!ok) {

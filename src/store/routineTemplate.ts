@@ -1,4 +1,5 @@
-import { ROUTINE_TEMPLATES } from '../lib/seed';
+import { getLocale, t, tPlural } from '../i18n';
+import { getRoutineTemplates } from '../lib/seed';
 import { routineNames, type State } from '../ui/shared';
 import { isRoutineTab } from './navigation';
 import { distributeWeeklyFreqs } from './planSelectors';
@@ -11,28 +12,28 @@ export function confirmRemoveRoutineOpts(state: State, name: string): ConfirmMod
   const warn = activeWorkoutWarning(state, [name]);
   if (count === 0 && !warn) return null;
   const base = count > 0
-    ? `Contiene ${count} ${count === 1 ? 'ejercicio' : 'ejercicios'} configurados. El historial ya guardado se conservará.`
-    : 'El historial ya guardado se conservará.';
+    ? tPlural('day.removeConfirmBase', count)
+    : t('day.removeConfirmNoEx');
   return {
-    title: `Eliminar rutina "${name}"`,
+    title: t('day.removeConfirmTitle', { name }),
     message: warn ? `${base} ${warn}` : base,
-    confirmLabel: 'Eliminar rutina',
+    confirmLabel: t('day.removeConfirmBtn'),
     danger: true,
   };
 }
 
 /** Construye las opciones del diálogo para confirmar la aplicación de una plantilla. */
 export function confirmTemplateOpts(state: State, key: string): ConfirmModalOpts | null {
-  const tpl = ROUTINE_TEMPLATES[key];
+  const tpl = getRoutineTemplates(getLocale())[key];
   if (!tpl) return null;
   const removed = routineNames(state.settings).filter((n) => !tpl.routines[n]);
   const warn = activeWorkoutWarning(state, removed);
   return {
-    title: `Aplicar plantilla "${tpl.label}"`,
+    title: t('day.templateConfirmTitle', { label: tpl.label }),
     message: warn
-      ? `Reemplazará la distribución actual de rutinas y objetivos. ${warn}`
-      : 'Reemplazará la distribución actual de rutinas y objetivos.',
-    confirmLabel: 'Aplicar plantilla',
+      ? `${t('day.templateConfirmMsg')} ${warn}`
+      : t('day.templateConfirmMsg'),
+    confirmLabel: t('day.templateConfirmBtn'),
   };
 }
 
@@ -55,7 +56,7 @@ export function applyRoutineTemplateToState(
   targetDays: number | undefined = state.settings.profile.daysPerWeek,
   setTab?: (tab: string) => void,
 ): string | undefined {
-  const tpl = ROUTINE_TEMPLATES[tplKey];
+  const tpl = getRoutineTemplates(getLocale())[tplKey];
   if (!tpl) return undefined;
   const prevRoutines = new Set(routineNames(state.settings));
   const routineMeta = structuredClone(tpl.meta);

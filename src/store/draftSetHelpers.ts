@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
 import type { DayName, LogDraft, LogExDraft, SetRec } from '../types';
 import { manualSessionId } from './exerciseCatalog';
@@ -109,9 +110,9 @@ export async function confirmSwitchLogDraft(
   const curSid = cur.sessionId ?? manualSessionId(cur.date, cur.day);
   if (cur.day === nextDay && cur.date === nextDate && curSid === targetSid) return true;
   return askConfirm({
-    title: 'Cambiar de sesión sin guardar',
-    message: 'Tienes series o cambios sin guardar en el entrenamiento actual. Si cambias ahora se descartarán.',
-    confirmLabel: 'Descartar cambios',
+    title: t('log.switchUnsavedTitle'),
+    message: t('log.switchUnsavedMsg'),
+    confirmLabel: t('log.switchUnsavedConfirm'),
     danger: true,
   });
 }

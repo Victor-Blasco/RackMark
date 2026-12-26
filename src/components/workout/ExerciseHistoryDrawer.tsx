@@ -1,5 +1,6 @@
 import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { getIntlLocale, getLocale, t, tMuscle, tPlural } from '../../i18n';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
 import { musclesOf, type ExStats } from '../../lib/analysis';
 import type { Settings } from '../../types';
@@ -13,12 +14,6 @@ import { TrendToggleButton } from '../common/TrendToggleButton';
 type DrawerTab = 'resumen' | 'historial' | 'notas';
 type MetricKey = 'max' | '1rm' | 'vol';
 type RangeKey = '1m' | '3m' | 'all';
-
-const RANGE_OPTIONS: { key: RangeKey; label: string; days: number | null }[] = [
-  { key: '1m', label: '1M', days: 31 },
-  { key: '3m', label: '3M', days: 92 },
-  { key: 'all', label: 'Todo', days: null },
-];
 
 interface ExerciseHistoryDrawerProps {
   /** Si el panel rápido de ficha del ejercicio está abierto. */
@@ -45,7 +40,7 @@ interface ExerciseHistoryDrawerProps {
 const valueLabelsPlugin: Plugin<'line'> = {
   id: 'valueLabels',
   afterDatasetsDraw(chart) {
-    if (chart.data.datasets.some((d) => d.label === 'Tendencia')) return;
+    if (chart.data.datasets.some((d) => d.label === t('workout.drawerTrend'))) return;
     const meta = chart.getDatasetMeta(0);
     const data = chart.data.datasets[0]?.data as number[] | undefined;
     if (!data) return;
@@ -62,12 +57,6 @@ const valueLabelsPlugin: Plugin<'line'> = {
     ctx.restore();
   },
 };
-
-const METRIC_OPTIONS: { key: MetricKey; label: string; dsLabel: string }[] = [
-  { key: 'max', label: 'Mayor peso', dsLabel: 'Peso máx (kg)' },
-  { key: '1rm', label: '1RM est.', dsLabel: '1RM estimado (kg)' },
-  { key: 'vol', label: 'Volumen', dsLabel: 'Volumen (kg)' },
-];
 
 /**
  * Ficha rápida de ejercicio en `En vivo`: bottom sheet en móvil y drawer lateral derecho en escritorio.
@@ -230,13 +219,30 @@ export function ExerciseHistoryDrawer({
     return () => obs.disconnect();
   }, []);
 
+  const locale = getLocale();
+  const rangeOptions = useMemo<{ key: RangeKey; label: string; days: number | null }[]>(
+    () => [
+      { key: '1m', label: t('range.1M'), days: 31 },
+      { key: '3m', label: t('range.3M'), days: 92 },
+      { key: 'all', label: t('range.Todo'), days: null },
+    ],
+    [locale],
+  );
+  const metricOptions = useMemo<{ key: MetricKey; label: string; dsLabel: string }[]>(
+    () => [
+      { key: 'max', label: t('workout.drawerMetricMax'), dsLabel: t('workout.drawerMetricMaxDs') },
+      { key: '1rm', label: t('workout.drawerMetric1rm'), dsLabel: t('workout.drawerMetric1rmDs') },
+      { key: 'vol', label: t('workout.drawerMetricVol'), dsLabel: t('workout.drawerMetricVolDs') },
+    ],
+    [locale],
+  );
   const muscles = settings ? musclesOf(exName, settings) : null;
   const sessions = hist?.sessions ?? [];
   const bestVolume = useMemo(
     () => (sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null),
     [sessions],
   );
-  const rangeDays = RANGE_OPTIONS.find((r) => r.key === range)?.days ?? null;
+  const rangeDays = rangeOptions.find((r) => r.key === range)?.days ?? null;
   const rangeSessions = useMemo(() => {
     if (rangeDays == null || !sessions.length) return sessions;
     const cutoff = new Date(Date.now() - rangeDays * 86_400_000);
@@ -263,7 +269,7 @@ export function ExerciseHistoryDrawer({
     if (!sessions.length) return null;
     const accent = chartAccentColor();
     const mutedAccent = chartAccentMutedColor();
-    const meta = METRIC_OPTIONS.find((m) => m.key === metric) ?? METRIC_OPTIONS[1];
+    const meta = metricOptions.find((m) => m.key === metric) ?? metricOptions[1];
     const showValues = rangeSessions.length <= 12;
     const trendActive = showTrend && Boolean(trendSeries);
     const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
@@ -280,7 +286,7 @@ export function ExerciseHistoryDrawer({
     ];
     if (trendActive && trendSeries) {
       datasets.push({
-        label: 'Tendencia',
+        label: t('workout.drawerTrend'),
         data: trendSeries,
         borderColor: accent,
         backgroundColor: accent,
@@ -306,13 +312,13 @@ export function ExerciseHistoryDrawer({
         scales: {
           y: {
             ticks: {
-              callback: (v) => (metric === 'vol' ? Math.round(Number(v)).toLocaleString('es-ES') : r1(Number(v))),
+              callback: (v) => (metric === 'vol' ? Math.round(Number(v)).toLocaleString(getIntlLocale()) : r1(Number(v))),
             },
           },
         },
       },
     };
-  }, [sessions.length, rangeSessions, metricData, trendSeries, showTrend, metric, themeRev]);
+  }, [sessions.length, rangeSessions, metricData, trendSeries, showTrend, metric, themeRev, metricOptions, locale]);
 
   if (!open && !rendered) return null;
   const isClosing = !open && rendered;
@@ -360,12 +366,15 @@ export function ExerciseHistoryDrawer({
               <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>
               <p class="text-xs text-gray-400 truncate">
                 {muscles
-                  ? `Primario: ${muscles.p}${muscles.s.length ? ` · Sec: ${muscles.s.join(', ')}` : ''}`
-                  : `${sessions.length} ${sessions.length === 1 ? 'sesión registrada' : 'sesiones registradas'}`}
+                  ? t('workout.drawerMuscles', {
+                      p: tMuscle(muscles.p),
+                      sec: muscles.s.length ? t('workout.drawerSecPrefix', { s: muscles.s.map(tMuscle).join(', ') }) : '',
+                    })
+                  : tPlural('workout.drawerSessions', sessions.length)}
               </p>
             </div>
             {/* biome-ignore lint/a11y/noAutofocus: showModal() entrega el foco inicial al botón de cierre en <dialog> nativo */}
-            <button type="button" autoFocus aria-label="Cerrar ficha" class="icon-btn shrink-0" onClick={onClose}>
+            <button type="button" autoFocus aria-label={t('workout.closeDrawerAria')} class="icon-btn shrink-0" onClick={onClose}>
               <Icon name="close" className="h-4 w-4" />
             </button>
           </div>
@@ -373,7 +382,7 @@ export function ExerciseHistoryDrawer({
 
         <div
           role="tablist"
-          aria-label="Secciones de la ficha"
+          aria-label={t('workout.drawerTabsAria')}
           class="grid grid-cols-3 border-b border-white/10 px-4 sm:px-5"
           onKeyDown={(e) => {
             const keys: DrawerTab[] = ['resumen', 'historial', 'notas'];
@@ -391,9 +400,9 @@ export function ExerciseHistoryDrawer({
           }}
         >
           {([
-            ['resumen', 'Resumen'],
-            ['historial', 'Historial'],
-            ['notas', 'Notas'],
+            ['resumen', t('workout.drawerTabSummary')],
+            ['historial', t('workout.drawerTabHistory')],
+            ['notas', t('workout.drawerTabNotes')],
           ] as const).map(([key, label]) => {
             const active = tab === key;
             return (
@@ -431,11 +440,11 @@ export function ExerciseHistoryDrawer({
           {tab === 'resumen' && (
             <div id="ex-sheet-panel-resumen" role="tabpanel" aria-labelledby="ex-sheet-tab-resumen" class="space-y-4">
               {!hist || sessions.length === 0 ? (
-                <p class="text-xs text-gray-400 py-4">Aún no hay sesiones previas registradas para este ejercicio.</p>
+                <p class="text-xs text-gray-400 py-4">{t('workout.drawerEmpty')}</p>
               ) : (
                 <>
-                  <div class="flex flex-wrap gap-1.5" role="group" aria-label="Métrica de evolución">
-                    {METRIC_OPTIONS.map((m) => {
+                  <div class="flex flex-wrap gap-1.5" role="group" aria-label={t('workout.drawerMetricAria')}>
+                    {metricOptions.map((m) => {
                       const active = metric === m.key;
                       return (
                         <button
@@ -452,8 +461,8 @@ export function ExerciseHistoryDrawer({
                   </div>
 
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex gap-1.5" role="group" aria-label="Rango del gráfico">
-                      {RANGE_OPTIONS.map((r) => (
+                    <div class="flex gap-1.5" role="group" aria-label={t('workout.drawerRangeAria')}>
+                      {rangeOptions.map((r) => (
                         <button
                           key={r.key}
                           type="button"
@@ -469,7 +478,7 @@ export function ExerciseHistoryDrawer({
                       <TrendToggleButton
                         active={showTrend}
                         onToggle={() => setShowTrend((v) => !v)}
-                        ariaLabel="Destacar tendencia del ejercicio"
+                        ariaLabel={t('workout.drawerTrendAria')}
                       />
                     )}
                   </div>
@@ -480,27 +489,27 @@ export function ExerciseHistoryDrawer({
                         <ChartCanvas
                           config={chartConfig}
                           className="h-full w-full"
-                          ariaLabel={`Evolución de ${exName}`}
+                          ariaLabel={t('workout.drawerChartAria', { name: exName })}
                         />
                       )}
                     </div>
                   )}
 
                   <div class="space-y-1">
-                    <h3 class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Récords personales</h3>
+                    <h3 class="text-[11px] font-bold uppercase tracking-wide text-gray-400">{t('workout.drawerPrsTitle')}</h3>
                     <div class="divide-y divide-white/10 border-y border-white/10 text-xs">
                       <div class="flex items-center justify-between py-2.5">
-                        <span class="text-gray-300">Mayor peso</span>
+                        <span class="text-gray-300">{t('workout.drawerBestWeight')}</span>
                         <span class="tabular-nums font-extrabold text-white">{r1(hist.maxWeight)} kg</span>
                       </div>
                       <div class="flex items-center justify-between py-2.5">
-                        <span class="text-gray-300" title="Máximo estimado a 1 repetición (e1RM)">Mejor 1RM estimado</span>
+                        <span class="text-gray-300" title={t('workout.drawerBest1rmTitle')}>{t('workout.drawerBest1rm')}</span>
                         <span class="tabular-nums font-extrabold text-emerald-300">{r1(hist.maxE1rm)} kg</span>
                       </div>
                       {bestVolume != null && (
                         <div class="flex items-center justify-between py-2.5">
-                          <span class="text-gray-300">Mejor volumen en sesión</span>
-                          <span class="tabular-nums font-extrabold text-white">{bestVolume.toLocaleString('es-ES')} kg</span>
+                          <span class="text-gray-300">{t('workout.drawerBestVol')}</span>
+                          <span class="tabular-nums font-extrabold text-white">{bestVolume.toLocaleString(getIntlLocale())} kg</span>
                         </div>
                       )}
                     </div>
@@ -513,19 +522,19 @@ export function ExerciseHistoryDrawer({
           {tab === 'historial' && (
             <div id="ex-sheet-panel-historial" role="tabpanel" aria-labelledby="ex-sheet-tab-historial">
               {!hist || recent.length === 0 ? (
-                <p class="text-xs text-gray-400 py-4">Aún no hay sesiones previas registradas para este ejercicio.</p>
+                <p class="text-xs text-gray-400 py-4">{t('workout.drawerEmpty')}</p>
               ) : (
                 <div class="divide-y divide-white/10">
                   {recent.map((sess, idx) => (
                     <div key={`${sess.date}-${idx}`} class="py-2.5 space-y-1">
                       <div class="flex items-center justify-between gap-2 text-xs">
                         <span class="font-bold text-white">{short(sess.date)}</span>
-                        <span class="tabular-nums font-semibold text-blue-300">1RM est. {r1(sess.e1rm)} kg</span>
+                        <span class="tabular-nums font-semibold text-blue-300">{t('workout.drawerMetric1rm')} {r1(sess.e1rm)} kg</span>
                       </div>
                       <p class="text-xs text-gray-300 tabular-nums">
                         {sess.sets.map((s) => `${s.kind && s.kind !== 'S' ? `${s.kind} ` : ''}${s.w}×${s.r}`).join(' · ')}
                       </p>
-                      {sess.note && <p class="text-[11px] text-emerald-300">Nota: {sess.note}</p>}
+                      {sess.note && <p class="text-[11px] text-emerald-300">{t('workout.drawerNotePrefix', { note: sess.note })}</p>}
                     </div>
                   ))}
                 </div>
@@ -537,17 +546,17 @@ export function ExerciseHistoryDrawer({
             <div id="ex-sheet-panel-notas" role="tabpanel" aria-labelledby="ex-sheet-tab-notas" class="space-y-3">
               {cleanNote ? (
                 <div class="space-y-2">
-                  <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">Nota técnica fija</p>
+                  <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">{t('workout.drawerFixedNoteTitle')}</p>
                   <p class="border-y border-white/10 py-3 text-sm text-gray-200 whitespace-pre-wrap">{cleanNote}</p>
                 </div>
               ) : (
                 <p class="text-xs text-gray-400 py-2">
-                  Sin nota técnica fija para este ejercicio. Úsala para recordar ajustes de asiento, agarre o sensaciones clave.
+                  {t('workout.drawerNoFixedNote')}
                 </p>
               )}
               {onEditFixedNote && (
                 <button type="button" class="btn min-h-[44px] text-xs" onClick={onEditFixedNote}>
-                  {cleanNote ? 'Editar nota fija' : '+ Añadir nota fija'}
+                  {cleanNote ? t('workout.drawerEditFixedNote') : t('workout.drawerAddFixedNote')}
                 </button>
               )}
             </div>

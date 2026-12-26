@@ -1,9 +1,17 @@
 import { useState } from 'preact/hooks';
-import { WIZARD_GOALS } from '../../store/wizardSelectors';
+import { t, tDayName, tPlural, type TranslationKey } from '../../i18n';
 import { suggestedNextRoutine } from '../../store/workoutSelectors';
+import type { TrainingGoal } from '../../types';
 import { routineColor, routineNames, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
+
+const GOAL_KEYS: Record<TrainingGoal, TranslationKey> = {
+  bulk: 'settings.goalBulk',
+  cut: 'settings.goalCut',
+  recomp: 'settings.goalRecomp',
+  strength: 'settings.goalStrength',
+};
 
 interface OnboardingHomeProps {
   /** Estado global con configuración y medidas iniciales. */
@@ -37,9 +45,10 @@ export function OnboardingHome({
   const [moreOpen, setMoreOpen] = useState(false);
   const routines = routineNames(state.settings);
   const onboarded = Boolean(state.settings.onboardingCompleted);
-  const goalLabel = WIZARD_GOALS.find((g) => g.id === state.settings.profile.goal)?.label;
+  const goal = state.settings.profile.goal;
+  const goalLabel = goal ? t(GOAL_KEYS[goal]) : undefined;
   const days = state.settings.profile.daysPerWeek;
-  const planParts = [goalLabel ? `Objetivo: ${goalLabel}` : null, days ? `${days} días/sem` : null].filter(Boolean);
+  const planParts = [goalLabel ? t('home.onbGoal', { goal: goalLabel }) : null, days ? t('home.onbDaysWeek', { n: days }) : null].filter(Boolean);
   const firstRoutine = suggestedNextRoutine(state, routines) ?? routines[0];
   const firstRoutineExs = firstRoutine ? (state.settings.routines[firstRoutine] ?? []) : [];
   const firstRoutineIdx = firstRoutine ? Math.max(0, routines.indexOf(firstRoutine)) : 0;
@@ -47,9 +56,9 @@ export function OnboardingHome({
   const otherRoutines = firstRoutine ? routines.filter((r) => r !== firstRoutine) : [];
   const hasRoutine = routines.length > 0;
   const steps = [
-    { done: hasRoutine || onboarded, title: 'Elige o crea tu rutina', desc: hasRoutine ? `${routines.length} ${routines.length === 1 ? 'rutina lista' : 'rutinas listas'} para empezar.` : 'Usa una plantilla en 1 min o créala a tu medida.' },
-    { done: false, title: 'Guarda tu primera sesión', desc: 'Desbloquea gráficas, volumen y sugerencias de carga.' },
-    { done: Boolean(state.user), title: 'Sincronización en nube (opcional)', desc: state.user ? 'Tu cuenta está conectada.' : 'Tus datos se guardan en este dispositivo sin registro.' },
+    { done: hasRoutine || onboarded, title: t('home.onbStep1Title'), desc: hasRoutine ? tPlural('home.onbStep1Done', routines.length) : t('home.onbStep1Todo') },
+    { done: false, title: t('home.onbStep2Title'), desc: t('home.onbStep2Desc') },
+    { done: Boolean(state.user), title: t('home.onbStep3Title'), desc: state.user ? t('home.onbStep3Done') : t('home.onbStep3Todo') },
   ];
 
   return (
@@ -58,21 +67,21 @@ export function OnboardingHome({
         <div class="space-y-1">
           {onboarded ? (
             <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emeraldGreen">
-              <Icon name="check" className="h-3.5 w-3.5" /> Plan configurado
+              <Icon name="check" className="h-3.5 w-3.5" /> {t('home.onbConfigured')}
             </span>
           ) : (
-            <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">Primeros pasos</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">{t('home.onbFirstSteps')}</span>
           )}
           <h2 class="text-xl sm:text-2xl font-extrabold text-white">
-            {onboarded ? 'Tu plan está listo para empezar' : 'Tu cuaderno de entrenamiento está listo'}
+            {onboarded ? t('home.onbTitleReady') : t('home.onbTitleNew')}
           </h2>
           <p class="text-sm text-gray-300">
-            En cuanto guardes tu primer entreno verás aquí tu progresión, volumen y gráficas.
+            {t('home.onbSubtitle')}
           </p>
         </div>
         {onEnterDemo && (
           <button type="button" class="btn-sm btn-accent shrink-0" onClick={onEnterDemo}>
-            Probar con datos de demo
+            {t('home.onbDemo')}
           </button>
         )}
       </header>
@@ -80,7 +89,7 @@ export function OnboardingHome({
       <div class="border-y border-white/10 py-5 space-y-4">
         <div class="space-y-1">
           <p class="text-sm font-bold text-white">
-            {onboarded ? '¿Listo para tu primera sesión?' : 'Empieza en menos de un minuto'}
+            {onboarded ? t('home.onbReadyQuestion') : t('home.onbStartFast')}
           </p>
           {onboarded && planParts.length > 0 && (
             <p class="text-xs font-semibold text-gray-300 tabular-nums">{planParts.join(' · ')}</p>
@@ -89,8 +98,8 @@ export function OnboardingHome({
             <div class="space-y-0.5 pt-1">
               <p class="flex items-center gap-2 text-xs font-semibold text-white tabular-nums">
                 <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: routineColor(firstRoutine, state.settings, firstRoutineIdx) }} aria-hidden="true" />
-                <span>Siguiente: {firstRoutine}</span>
-                <span class="text-gray-400">· {firstRoutineExs.length} {firstRoutineExs.length === 1 ? 'ejercicio' : 'ejercicios'}</span>
+                <span>{t('home.onbNext', { day: tDayName(firstRoutine) })}</span>
+                <span class="text-gray-400">· {tPlural('workout.exercises', firstRoutineExs.length)}</span>
               </p>
               {firstRoutinePreview && (
                 <p class="truncate text-xs text-gray-400">{firstRoutinePreview}</p>
@@ -98,7 +107,7 @@ export function OnboardingHome({
             </div>
           ) : (
             <p class="text-xs text-gray-400">
-              {hasRoutine ? `Rutinas activas: ${routines.join(' · ')}` : 'Todavía no tienes rutinas definidas.'}
+              {hasRoutine ? t('home.onbActiveRoutines', { list: routines.map(tDayName).join(' · ') }) : t('home.onbNoRoutines')}
             </p>
           )}
         </div>
@@ -107,32 +116,32 @@ export function OnboardingHome({
           {!onboarded ? (
             <>
               <button type="button" class="btn-primary min-h-[44px] px-5" onClick={onOpenWizard}>
-                Configurar mi plan (1 min)
+                {t('workout.setupPlan1Min')}
               </button>
               <button
                 type="button"
                 class="btn min-h-[44px]"
                 onClick={() => onStartWorkout(firstRoutine ?? 'Libre')}
               >
-                {firstRoutine ? `Empezar ${firstRoutine}` : '+ Empezar entreno libre'}
+                {firstRoutine ? t('nav.startRoutine', { name: tDayName(firstRoutine) }) : t('home.onbStartFree')}
               </button>
             </>
           ) : firstRoutine ? (
             <>
               <button type="button" class="btn-primary min-h-[44px] px-5" onClick={() => onStartWorkout(firstRoutine)}>
-                Empezar {firstRoutine} ahora
+                {t('home.onbStartNow', { day: tDayName(firstRoutine) })}
               </button>
               <button type="button" class="btn min-h-[44px]" onClick={onGoLog}>
-                Registrar hecho
+                {t('nav.log')}
               </button>
             </>
           ) : (
             <>
               <button type="button" class="btn-primary min-h-[44px] px-5" onClick={() => onStartWorkout('Libre')}>
-                + Empezar entreno libre
+                {t('home.onbStartFree')}
               </button>
               <button type="button" class="btn min-h-[44px]" onClick={() => onNavigateTab('plan')}>
-                Crear mi primera rutina
+                {t('workout.createFirstRoutine')}
               </button>
             </>
           )}
@@ -147,7 +156,7 @@ export function OnboardingHome({
               return (
                 <button key={r} type="button" class="btn-sm" onClick={() => onStartWorkout(r)}>
                   <span class="h-2 w-2 rounded-full" style={{ backgroundColor: hex }} aria-hidden="true" />
-                  <span>{r}</span>
+                  <span>{tDayName(r)}</span>
                   <span class="text-gray-400 tabular-nums">({count})</span>
                 </button>
               );
@@ -156,7 +165,7 @@ export function OnboardingHome({
         )}
 
         {!onboarded && (
-          <ol class="divide-y divide-white/[0.06] border-t border-white/10 pt-2" aria-label="Primeros pasos">
+          <ol class="divide-y divide-white/[0.06] border-t border-white/10 pt-2" aria-label={t('home.onbFirstSteps')}>
             {steps.map((step, i) => (
               <li key={step.title} class="flex items-start gap-3 py-2.5">
                 <span class={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${step.done ? 'bg-emeraldGreen/20 text-emeraldGreen' : 'border border-white/15 text-gray-400'}`}>
@@ -180,9 +189,9 @@ export function OnboardingHome({
             onClick={() => setMoreOpen((v) => !v)}
           >
             <span class="min-w-0">
-              <span class="block text-xs font-bold text-white">Más formas de empezar</span>
+              <span class="block text-xs font-bold text-white">{t('home.onbMoreTitle')}</span>
               <span class="block truncate text-[11px] text-gray-400">
-                Editar rutinas · Medidas · Importar datos
+                {t('home.onbMoreSub')}
               </span>
             </span>
             <Icon name={moreOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
@@ -192,22 +201,22 @@ export function OnboardingHome({
             <div id="onboarding-more-panel" class="space-y-3 pt-3">
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" class="btn-sm" onClick={() => onNavigateTab(routines[0] ?? 'plan')}>
-                  Ver y editar rutinas
+                  {t('home.onbEditRoutines')}
                 </button>
                 {onboarded ? (
                   <button type="button" class="btn-sm" onClick={onOpenWizard}>
-                    Editar perfil y objetivo
+                    {t('home.onbEditProfile')}
                   </button>
                 ) : (
                   <button type="button" class="btn-sm" onClick={onGoLog}>
-                    Registrar hecho
+                    {t('nav.log')}
                   </button>
                 )}
                 <button type="button" class="btn-sm" onClick={() => onNavigateTab('body')}>
-                  <Icon name="body" className="h-4 w-4" /> Registrar medidas
+                  <Icon name="body" className="h-4 w-4" /> {t('home.onbMeasures')}
                 </button>
                 <button type="button" class="btn-sm" onClick={() => onNavigateTab('data')}>
-                  <Icon name="upload" className="h-4 w-4" /> Importar datos
+                  <Icon name="upload" className="h-4 w-4" /> {t('home.onbImport')}
                 </button>
               </div>
             </div>
@@ -221,7 +230,7 @@ export function OnboardingHome({
           class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-300 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onStartTour}
         >
-          Ver tutorial guiado (1 min)
+          {t('home.onbTour')}
         </button>
       )}
     </div>

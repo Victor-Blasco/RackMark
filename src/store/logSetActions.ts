@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
 import type { LogDraft, SetKind } from '../types';
 import { moveItem } from '../lib/array';
@@ -35,7 +36,7 @@ export function createLogSetActions(
       if (!ex) return;
       const validSets = ex.sets.filter((s) => s.r > 0);
       if (!validSets.length) {
-        toast('Indica al menos 1 repetición antes de marcar ✓.');
+        toast(t('log.minOneRepCheck'));
         return;
       }
       const next = !validSets.every((s) => s.done);
@@ -55,7 +56,7 @@ export function createLogSetActions(
       const s = draft.exercises[ei]?.sets[si];
       if (!s) return;
       if (!s.done && !(s.r > 0)) {
-        toast('Indica al menos 1 repetición antes de marcar la serie ✓.');
+        toast(t('log.minOneRepSetCheck'));
         return;
       }
       const nextDone = !s.done;
@@ -82,7 +83,7 @@ export function createLogSetActions(
       const draft = ensureDraft();
       const validSets = draft.exercises.flatMap((ex) => ex.sets.filter((s) => s.r > 0));
       if (!validSets.length) {
-        toast('Indica al menos 1 repetición antes de marcar ✓.');
+        toast(t('log.minOneRepCheck'));
         return;
       }
       const next = !validSets.every((s) => s.done);
@@ -122,8 +123,8 @@ export function createLogSetActions(
         const sets = item.sets.filter((_, j) => j !== si);
         return { ...item, sets, done: sets.some((s) => Boolean(s.done && s.r > 0)) };
       }));
-      toast(`Serie ${si + 1} eliminada.`, {
-        label: 'Deshacer',
+      toast(t('workout.setDeleted', { n: si + 1 }), {
+        label: t('workout.undo'),
         onAction: () => {
           const cur = ensureDraft();
           if (`${cur.date}|${cur.day}|${cur.sessionId ?? ''}` !== draftKey) return;
@@ -145,8 +146,8 @@ export function createLogSetActions(
       const draftKey = `${draft.date}|${draft.day}|${draft.sessionId ?? ''}`;
       const remaining = clearSupersetLinks(draft.exercises, [ei]).filter((_, i) => i !== ei);
       commitDraft({ ...draft, dirty: true, exercises: remaining });
-      toast(`Eliminado «${removed.name}».`, {
-        label: 'Deshacer',
+      toast(t('log.removedExToast', { name: removed.name }), {
+        label: t('workout.undo'),
         onAction: () => {
           const cur = ensureDraft();
           if (`${cur.date}|${cur.day}|${cur.sessionId ?? ''}` !== draftKey) return;

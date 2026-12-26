@@ -1,3 +1,4 @@
+import { t, tPlural } from '../i18n';
 import { norm } from '../lib/seed';
 import type { LiveWorkout, LogExDraft } from '../types';
 import type { State } from '../ui/shared';
@@ -65,7 +66,7 @@ export function createWorkoutPickerActions(
         pickerMode: undefined,
         pickerQuery: undefined,
       });
-      toast(`Superserie enlazada: ${a.name} ⇄ ${b.name}.`);
+      toast(t('workout.supersetLinked', { a: a.name, b: b.name }));
     },
 
     unlinkSuperset(ei: number) {
@@ -79,7 +80,7 @@ export function createWorkoutPickerActions(
         exercises: nextExercises,
         exMenuOpen: undefined,
       });
-      toast('Superserie desvinculada.');
+      toast(t('workout.supersetUnlinked'));
     },
 
     closePicker() {
@@ -107,7 +108,7 @@ export function createWorkoutPickerActions(
       const trimmed = rawName.trim();
       if (!live?.pickerMode) return;
       if (!trimmed) {
-        toast('Elige o escribe un ejercicio.');
+        toast(t('workout.pickPrompt'));
         return;
       }
       const name = allExerciseNames(state).find((x) => norm(x) === norm(trimmed)) ?? trimmed;
@@ -116,9 +117,9 @@ export function createWorkoutPickerActions(
       const curDone = curEx ? curEx.sets.filter((s) => s.done && s.r > 0).length : 0;
       if (live.pickerMode === 'swap' && curEx && curDone > 0 && askConfirm) {
         const ok = await askConfirm({
-          title: 'Cambiar ejercicio con series marcadas',
-          message: `Ya marcaste ${curDone} ${curDone === 1 ? 'serie' : 'series'} en «${curEx.name}». Si cambias ahora por «${name}», esas series de hoy se sustituirán (tu rutina base no cambiará).`,
-          confirmLabel: 'Cambiar solo hoy',
+          title: t('workout.swapDoneTitle'),
+          message: tPlural('workout.swapDoneMessage', curDone, { from: curEx.name, to: name }),
+          confirmLabel: t('workout.swapConfirmToday'),
         });
         if (!ok) return;
       }
@@ -143,7 +144,7 @@ export function createWorkoutPickerActions(
         const swappedDraft: LogExDraft = prevSsId ? { ...exDraft, supersetId: prevSsId } : exDraft;
         nextExercises = latestLive.exercises.map((ex, i) => (i === latestLive.curIdx ? swappedDraft : ex));
         if (nextRestRef?.ei === latestLive.curIdx) nextRestRef = undefined;
-        toast(latestLive.day !== 'Libre' ? `Cambiado a ${name} (solo hoy).` : `Cambiado a ${name}.`);
+        toast(latestLive.day !== 'Libre' ? t('workout.swappedToday', { name }) : t('workout.swapped', { name }));
       } else if (latestLive.pickerMode === 'superset' && latestLive.exercises[latestLive.curIdx]) {
         const curIdx = latestLive.curIdx;
         const curName = latestLive.exercises[curIdx].name;
@@ -160,7 +161,7 @@ export function createWorkoutPickerActions(
         ];
         if (nextRestRef && nextRestRef.ei >= insertIdx) nextRestRef = { ...nextRestRef, ei: nextRestRef.ei + 1 };
         nextIdx = curIdx;
-        toast(`Superserie creada: ${curName} ⇄ ${name}.`);
+        toast(t('workout.supersetCreated', { a: curName, b: name }));
       } else {
         nextIdx = latestLive.exercises.length ? Math.min(latestLive.curIdx + 1, latestLive.exercises.length) : 0;
         nextExercises = [
@@ -169,7 +170,7 @@ export function createWorkoutPickerActions(
           ...latestLive.exercises.slice(nextIdx),
         ];
         if (nextRestRef && nextRestRef.ei >= nextIdx) nextRestRef = { ...nextRestRef, ei: nextRestRef.ei + 1 };
-        toast(latestLive.day !== 'Libre' ? `${name} añadido solo a la sesión de hoy.` : `${name} añadido al entreno.`);
+        toast(latestLive.day !== 'Libre' ? t('workout.addedToday', { name }) : t('workout.added', { name }));
       }
 
       commitLive({

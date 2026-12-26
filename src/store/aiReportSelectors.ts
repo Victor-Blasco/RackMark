@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { AiTone } from '../types';
 import type { State } from '../ui/shared';
 import { aiStepLabel } from './homeChartConfigs';
@@ -9,7 +10,7 @@ export function buildAiReportViewModel(state: State) {
   const steps = [
     {
       kind: 'summary' as const,
-      label: 'Resumen',
+      label: t('home.aiStepSummary'),
       dot: 'bg-electricBlue',
       overallStatus: ai.overview?.overallStatus,
       summary: ai.summary,
@@ -35,7 +36,11 @@ export function buildAiReportViewModel(state: State) {
     activeTone,
     reportTone,
     toneChanged: reportTone !== activeTone,
-    coverage: [`${state.strength.length} registros de fuerza`, `${state.measures.length} medidas`, `${state.wellbeing.length} registros de recuperación`],
+    coverage: [
+      t('home.aiCoverageStrength', { n: state.strength.length }),
+      t('home.aiCoverageMeasures', { n: state.measures.length }),
+      t('home.aiCoverageWellbeing', { n: state.wellbeing.length }),
+    ],
     limitedData: state.strength.length < 5 && state.measures.length < 2 && state.wellbeing.length < 3,
   };
 }

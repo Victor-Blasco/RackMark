@@ -26,7 +26,8 @@ import {
   getRoutineTemplates,
   norm,
 } from '../src/lib/seed';
-import { fmtDate, short } from '../src/ui/shared';
+import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
+import { fmtDate, short, type State } from '../src/ui/shared';
 
 const extractPlaceholders = (value: string): string[] =>
   [...value.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -137,5 +138,20 @@ describe('bilingual catalog and Settings.language (Option A)', () => {
     expect(sanitizeSettings({ language: 'en' }).language).toBe('en');
     expect(sanitizeSettings({ language: 'es' }).language).toBe('es');
     expect(sanitizeSettings({ language: 'fr' }).language).toBe('system');
+  });
+
+  it('returns localized catalog names in allExerciseNames and parses English target weights', () => {
+    const state = {
+      settings: structuredClone(DEFAULT_SETTINGS),
+      analysis: { exercises: new Map() },
+    } as unknown as State;
+    setLocaleSync('en', en);
+    const namesEn = allExerciseNames(state);
+    expect(namesEn).toContain('Bench press');
+    expect(namesEn).not.toContain('Press banca');
+
+    expect(extractTargetWeight('Increase to 82.5 kg next session')).toBe(82.5);
+    expect(extractTargetWeight('Target: 60 kg')).toBe(60);
+    expect(extractTargetWeight('Sube a 80 kg la próxima vez')).toBe(80);
   });
 });

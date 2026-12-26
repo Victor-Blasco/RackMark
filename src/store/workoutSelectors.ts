@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { findAnalyzedExercise, isCountedSet, isWorkSet } from '../lib/analysis';
 import { formatRoutineTargetBadge } from '../lib/routineTarget';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
@@ -70,12 +71,12 @@ export function liveExQuickInfo(
     ? doneToday.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a))
     : null;
   const quickInfo = bestToday
-    ? `Hoy ${bestToday.w} kg × ${bestToday.r}`
+    ? t('workout.todayBest', { w: bestToday.w, r: bestToday.r })
     : hist?.last
-      ? `Últ. ${hist.last.top} kg × ${hist.last.repsAtTop}`
-      : 'Sin historial';
+      ? t('workout.lastShort', { w: hist.last.top, r: hist.last.repsAtTop })
+      : t('workout.noHistoryShort');
   return {
-    infoLine: `${tgt ? `Obj ${formatRoutineTargetBadge(tgt)} · ` : ''}${quickInfo}`,
+    infoLine: `${tgt ? `${t('workout.targetPrefix', { target: formatRoutineTargetBadge(tgt) })} · ` : ''}${quickInfo}`,
     doneInEx,
     allDoneInEx,
   };
@@ -139,7 +140,7 @@ export function buildExerciseCompletionSummary(state: State, ex: LogExDraft): Ex
   const prev = hist?.last;
 
   if (!prev) {
-    return { setsCount, topWeight, totalReps, totalVolume, comparisonText: 'Primera sesión registrada', tone: 'blue' };
+    return { setsCount, topWeight, totalReps, totalVolume, comparisonText: t('workout.firstSession'), tone: 'blue' };
   }
 
   const prevReps = prev.sets.filter(isWorkSet).reduce((sum, s) => sum + s.r, 0);
@@ -148,20 +149,20 @@ export function buildExerciseCompletionSummary(state: State, ex: LogExDraft): Ex
   const dV = totalVolume - Math.round(prev.volume);
 
   if (dW === 0 && dR === 0 && dV === 0) {
-    return { setsCount, topWeight, totalReps, totalVolume, comparisonText: 'Igual que tu sesión anterior', tone: 'blue' };
+    return { setsCount, topWeight, totalReps, totalVolume, comparisonText: t('workout.sameAsPrev'), tone: 'blue' };
   }
 
   const parts: string[] = [];
-  if (dW !== 0) parts.push(`${dW > 0 ? '+' : '−'}${r1(Math.abs(dW))} kg máx`);
-  if (dR !== 0 && parts.length < 2) parts.push(`${dR > 0 ? '+' : '−'}${Math.abs(dR)} reps`);
-  if (dV !== 0 && parts.length < 2) parts.push(`${dV > 0 ? '+' : '−'}${Math.abs(dV)} kg vol.`);
+  if (dW !== 0) parts.push(t('workout.maxSuffix', { sign: dW > 0 ? '+' : '−', w: r1(Math.abs(dW)) }));
+  if (dR !== 0 && parts.length < 2) parts.push(t('workout.repsDelta', { sign: dR > 0 ? '+' : '−', r: Math.abs(dR) }));
+  if (dV !== 0 && parts.length < 2) parts.push(t('workout.volDelta', { sign: dV > 0 ? '+' : '−', v: Math.abs(dV) }));
   const improved = dW > 0 || (dW === 0 && (dV > 0 || (dV === 0 && dR > 0)));
   return {
     setsCount,
     topWeight,
     totalReps,
     totalVolume,
-    comparisonText: `${parts.join(' · ')} vs anterior`,
+    comparisonText: t('workout.vsPrev', { parts: parts.join(' · ') }),
     tone: improved ? 'emerald' : 'amber',
   };
 }

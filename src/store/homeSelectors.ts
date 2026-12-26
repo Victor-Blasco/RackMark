@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { currentPhase, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, diffIsoDays } from '../lib/seed';
 import type { AiTone, DayName, Measure } from '../types';
@@ -54,30 +55,30 @@ function buildExVerdict(state: State, cur: string | undefined, bounds: DateBound
   if (!ex) return undefined;
   const sessions = filterExByRange(ex, bounds).sessions;
   if (!sessions.length) return undefined;
-  if (sessions.length === 1) return 'Solo 1 sesión en este rango';
+  if (sessions.length === 1) return t('home.exOnlyOneSession');
   const first = sessions[0];
   const last = sessions[sessions.length - 1];
   if (first.top === 0 && last.top === 0) {
     const dR = last.repsAtTop - first.repsAtTop;
-    if (dR > 0) return `+${dR} reps al inicio de serie en este periodo`;
-    if (dR < 0) return `${dR} reps respecto al inicio del periodo`;
-    return 'Repeticiones estables en este periodo';
+    if (dR > 0) return t('home.exRepsUp', { r: dR });
+    if (dR < 0) return t('home.exRepsDown', { r: dR });
+    return t('home.exRepsFlat');
   }
   const dW = Math.round((last.top - first.top) * 10) / 10;
-  if (dW > 0) return `+${r1(dW)} kg en tu máximo en este periodo`;
-  if (dW < 0) return `−${r1(Math.abs(dW))} kg en tu máximo en este periodo`;
+  if (dW > 0) return t('home.exWeightUp', { w: r1(dW) });
+  if (dW < 0) return t('home.exWeightDown', { w: r1(Math.abs(dW)) });
   const dR = last.repsAtTop - first.repsAtTop;
-  if (dR !== 0) return `Mismo peso (${dR > 0 ? `+${dR}` : dR} reps) en este periodo`;
-  return 'Carga estable en este periodo';
+  if (dR !== 0) return t('home.exSameWeightReps', { d: dR > 0 ? `+${dR}` : dR });
+  return t('home.exWeightFlat');
 }
 
 function buildBodyVerdict(ms: Measure[]): string | undefined {
   const ws = ms.filter((m): m is Measure & { weight: number } => m.weight != null);
   if (!ws.length) return undefined;
-  if (ws.length === 1) return `Último peso registrado: ${r1(ws[0].weight)} kg`;
+  if (ws.length === 1) return t('home.bodyOnlyOne', { w: r1(ws[0].weight) });
   const dW = Math.round((ws[ws.length - 1].weight - ws[0].weight) * 10) / 10;
-  if (dW === 0) return 'Peso corporal estable en este periodo';
-  return `${dW > 0 ? '+' : '−'}${r1(Math.abs(dW))} kg de peso en este periodo`;
+  if (dW === 0) return t('home.bodyFlat');
+  return t('home.bodyDelta', { sign: dW > 0 ? '+' : '−', w: r1(Math.abs(dW)) });
 }
 
 function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, hasFilter: boolean, bounds: DateBounds) {
@@ -88,19 +89,24 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
   const sessScope = hasFilter ? state.analysis.sessions.filter((x) => inRange(x.date, bounds)) : state.analysis.sessions.filter((x) => x.date >= since28);
   const hrForce = mean(sessScope.map((x) => x.avgHr));
   if (!(state.wellbeing.length > 0 || wBaseline.length > 0 || hrForce != null)) {
-    return { lbl: `Medidas (${rangeLabel})`, val: String(ms.length), sub: ms[ms.length - 1] ? ` · última ${short(ms[ms.length - 1].date)}` : '', cls: 'text-blue-300' };
+    return {
+      lbl: t('home.measuresRange', { range: rangeLabel }),
+      val: String(ms.length),
+      sub: ms[ms.length - 1] ? ` · ${t('home.lastShort', { date: short(ms[ms.length - 1].date) })}` : '',
+      cls: 'text-blue-300',
+    };
   }
   const scopeLbl = hasFilter ? rangeLabel : '7d';
   const sleepMain = mean(wScope.map((w) => (w.sleepMin != null ? w.sleepMin / 60 : undefined)));
   const stepsMain = mean(wScope.map((w) => w.steps));
   if (sleepMain != null || stepsMain != null) {
     const stepsText = stepsMain != null ? ` · ${stepsMain >= 1000 ? `${r1(stepsMain / 1000)}k` : Math.round(stepsMain)}` : '';
-    return { lbl: 'Sueño / Pasos', val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
+    return { lbl: t('home.sleepSteps'), val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
   }
   const rhrMain = mean(wScope.map((w) => w.rhr));
-  const val = rhrMain != null ? `${Math.round(rhrMain)} lpm` : hrForce != null ? `${Math.round(hrForce)} lpm` : '—';
-  const sub = hrForce != null && rhrMain != null ? ` · fuerza ${Math.round(hrForce)}` : '';
-  return { lbl: `Pulso (${scopeLbl})`, val, sub, cls: 'text-cyan-300' };
+  const val = rhrMain != null ? `${Math.round(rhrMain)} ${t('common.bpm')}` : hrForce != null ? `${Math.round(hrForce)} ${t('common.bpm')}` : '—';
+  const sub = hrForce != null && rhrMain != null ? ` · ${t('home.strengthPulse', { hr: Math.round(hrForce) })}` : '';
+  return { lbl: t('home.pulseRange', { range: scopeLbl }), val, sub, cls: 'text-cyan-300' };
 }
 
 /** Construye todos los KPIs, series de gráficas y tabla de cargas para `<HomeView />`. */
@@ -157,7 +163,7 @@ export function buildHomeViewModel(state: State) {
     targetDaysPerWeek,
     phase,
     lastDayHex: lastS?.day ? routineColor(lastS.day, state.settings, Math.max(0, routines.indexOf(lastS.day))) : CHART_COLORS.blue,
-    lastBadge: lastS ? routineShort(lastS.day ?? 'Sesión') : '—',
+    lastBadge: lastS ? routineShort(lastS.day ?? t('home.sessionFallback')) : '—',
     fourthMetric,
     cur,
     exVerdict: buildExVerdict(state, cur, bounds),
