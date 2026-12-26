@@ -1,3 +1,4 @@
+import { t, tMuscle } from '../../i18n';
 import type { PlanCatalogItem } from '../../store/planSelectors';
 
 export { PlanExerciseMapList } from './PlanExerciseMapList';
@@ -33,23 +34,25 @@ interface PlanCatalogListProps {
 
 /** Lista filtrada del catálogo en Plan para añadir o quitar ejercicios en un clic. */
 export function PlanCatalogList({
-  items, targetRoutine, searchQuery, existingCounts, hasActiveFilters, onClearFilters, onCreateExercise, addLabel = '+ Añadir', addedLabel = 'Añadido', onQuickAdd, onQuickRemove, remainingCount = 0, onShowMore,
+  items, targetRoutine, searchQuery, existingCounts, hasActiveFilters, onClearFilters, onCreateExercise, addLabel, addedLabel, onQuickAdd, onQuickRemove, remainingCount = 0, onShowMore,
 }: PlanCatalogListProps) {
+  const resolvedAddLabel = addLabel ?? t('plan.addLabel');
+  const resolvedAddedLabel = addedLabel ?? t('plan.addedLabel');
   const q = searchQuery.trim();
   if (!items.length) {
     return (
       <div class="py-6 text-center space-y-3">
         <p class="text-xs text-gray-400">
-          {q ? `Sin resultados para «${q}».` : 'Sin resultados para los filtros seleccionados.'}
+          {q ? t('plan.noResultsForQuery', { q }) : t('plan.noResultsForFilters')}
         </p>
         {(hasActiveFilters || onCreateExercise) && (
           <div class="flex flex-wrap items-center justify-center gap-2">
             {hasActiveFilters && onClearFilters && (
-              <button type="button" class="btn-sm" onClick={onClearFilters}>Limpiar filtros</button>
+              <button type="button" class="btn-sm" onClick={onClearFilters}>{t('plan.clearFilters')}</button>
             )}
             {onCreateExercise && (
               <button type="button" class="btn-sm btn-accent" onClick={onCreateExercise}>
-                {q ? `+ Crear «${q}»` : '+ Crear ejercicio'}
+                {q ? t('plan.createQuoted', { q }) : t('plan.createExercise')}
               </button>
             )}
           </div>
@@ -68,13 +71,13 @@ export function PlanCatalogList({
                 <span class="truncate text-sm font-medium text-gray-100" title={item.name}>{item.name}</span>
                 {added && (
                   <span class="shrink-0 rounded-full bg-emeraldGreen/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                    {addedLabel}
+                    {resolvedAddedLabel}
                   </span>
                 )}
               </div>
               {item.primary && (
                 <div class="truncate text-[11px] text-gray-400">
-                  {item.primary}{item.secondary.length > 0 ? ` · ${item.secondary.join(', ')}` : ''}
+                  {tMuscle(item.primary)}{item.secondary.length > 0 ? ` · ${item.secondary.map(tMuscle).join(', ')}` : ''}
                 </div>
               )}
             </div>
@@ -86,10 +89,10 @@ export function PlanCatalogList({
                   disabled={!targetRoutine}
                   onClick={() => targetRoutine && onQuickRemove(targetRoutine, item.name)}
                 >
-                  Quitar
+                  {t('plan.removeShort')}
                 </button>
               ) : (
-                <button type="button" class="btn-sm shrink-0" disabled>{addedLabel}</button>
+                <button type="button" class="btn-sm shrink-0" disabled>{resolvedAddedLabel}</button>
               )
             ) : (
               <button
@@ -98,7 +101,7 @@ export function PlanCatalogList({
                 disabled={!targetRoutine}
                 onClick={() => targetRoutine && onQuickAdd?.(targetRoutine, item.name)}
               >
-                {addLabel}
+                {resolvedAddLabel}
               </button>
             )}
           </div>
@@ -107,7 +110,7 @@ export function PlanCatalogList({
       {remainingCount > 0 && onShowMore && (
         <div class="py-3 text-center">
           <button type="button" class="btn-sm w-full sm:w-auto" onClick={onShowMore}>
-            Mostrar más ({remainingCount} restantes)
+            {t('plan.showMore', { n: remainingCount })}
           </button>
         </div>
       )}

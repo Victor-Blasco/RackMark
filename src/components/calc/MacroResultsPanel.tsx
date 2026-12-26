@@ -1,3 +1,4 @@
+import { getLocale, t } from '../../i18n';
 import type { NutritionResult } from '../../lib/nutrition';
 import { r1 } from '../../ui/shared';
 
@@ -27,16 +28,16 @@ export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionT
       <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span class="block text-xs text-gray-400">Para tu objetivo, come al día</span>
+            <span class="block text-xs text-gray-400">{t('calc.targetLabel')}</span>
             <span class="tabular-nums text-3xl font-extrabold text-electricBlue">
               {nutrition.target} <span class="text-base font-bold text-gray-300">kcal</span>
             </span>
           </div>
           <div class="text-right tabular-nums">
             <span class={`inline-flex rounded-full ${deltaBadgeClass(deltaNum)} px-2 py-1 text-xs font-bold`}>
-              {deltaSign}{deltaNum} kcal/día
+              {t('calc.deltaKcalDay', { sign: deltaSign, n: deltaNum })}
             </span>
-            <span class="mt-1 block text-xs text-gray-400">{projectionText} estimado</span>
+            <span class="mt-1 block text-xs text-gray-400">{t('calc.projectionEst', { text: projectionText })}</span>
           </div>
         </div>
       </div>
@@ -58,31 +59,31 @@ export function MacroDistributionPanel({ nutrition, carbWarning }: MacroDistribu
   return (
     <div id="nuMacros">
       <div class="space-y-3 border-t border-white/10 pt-3">
-        <div role="img" class="flex h-2 overflow-hidden rounded-full bg-white/5" aria-label="Distribución de macros">
+        <div role="img" class="flex h-2 overflow-hidden rounded-full bg-white/5" aria-label={t('calc.macroDistAria')}>
           <span class="h-full bg-emeraldGreen" style={{ width: `${nutrition.proteinPct}%` }} />
           <span class="h-full bg-amberGold" style={{ width: `${nutrition.fatPct}%` }} />
           <span class="h-full bg-electricBlue" style={{ width: `${nutrition.carbsPct}%` }} />
         </div>
         <div class="grid grid-cols-3 divide-x divide-white/10 text-center">
           <div class="px-2">
-            <span class="block text-[11px] tabular-nums text-gray-400">Proteína ({r1(nutrition.proteinPerKg)} g/kg)</span>
+            <span class="block text-[11px] tabular-nums text-gray-400">{t('calc.proteinPerKg', { val: r1(nutrition.proteinPerKg) })}</span>
             <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emerald-300">{nutrition.proteinG} g</span>
           </div>
           <div class="px-2">
-            <span class="block text-[11px] tabular-nums text-gray-400">Grasas ({r1(nutrition.fatPerKg)} g/kg)</span>
+            <span class="block text-[11px] tabular-nums text-gray-400">{t('calc.fatPerKg', { val: r1(nutrition.fatPerKg) })}</span>
             <span class="tabular-nums text-lg sm:text-xl font-extrabold text-amberGold">{nutrition.fatG} g</span>
           </div>
           <div class="px-2">
-            <span class="block text-[11px] text-gray-400">Carbohidratos</span>
+            <span class="block text-[11px] text-gray-400">{t('calc.carbs')}</span>
             <span class="tabular-nums text-lg sm:text-xl font-extrabold text-blue-300">{nutrition.carbsG} g</span>
           </div>
         </div>
         <p class="text-center text-[11px] tabular-nums text-gray-400">
-          {nutrition.proteinPct}% proteína · {nutrition.fatPct}% grasas · {nutrition.carbsPct}% carbohidratos
+          {t('calc.macroPctLine', { p: nutrition.proteinPct, f: nutrition.fatPct, c: nutrition.carbsPct })}
         </p>
         {carbWarning && (
           <p class="mt-2 text-xs text-amberGold">
-            Proteína y grasas superan el objetivo: baja uno de los ajustes antes de definir carbohidratos.
+            {t('calc.carbWarning')}
           </p>
         )}
       </div>
@@ -97,15 +98,15 @@ export function PerMealMacrosCard({ nutrition }: { nutrition: NutritionResult })
   return (
     <div class="grid grid-cols-3 divide-x divide-white/10 rounded-xl border border-white/10 py-2 text-center">
       <div class="px-2">
-        <span class="block text-[11px] text-gray-400">Por comida · Proteína</span>
+        <span class="block text-[11px] text-gray-400">{t('calc.perMealProtein')}</span>
         <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emerald-300">{nutrition.perMeal.proteinG} g</span>
       </div>
       <div class="px-2">
-        <span class="block text-[11px] text-gray-400">Por comida · Grasas</span>
+        <span class="block text-[11px] text-gray-400">{t('calc.perMealFat')}</span>
         <span class="tabular-nums text-lg sm:text-xl font-extrabold text-amberGold">{nutrition.perMeal.fatG} g</span>
       </div>
       <div class="px-2">
-        <span class="block text-[11px] text-gray-400">Por comida · Carbos</span>
+        <span class="block text-[11px] text-gray-400">{t('calc.perMealCarbs')}</span>
         <span class="tabular-nums text-lg sm:text-xl font-extrabold text-blue-300">{nutrition.perMeal.carbsG} g</span>
       </div>
     </div>
@@ -125,21 +126,22 @@ interface NutritionMetabolicDetailsProps {
  * Detalle técnico de TMB, TDEE y factor de actividad dentro de `Ajustes avanzados`.
  */
 export function NutritionMetabolicDetails({ nutrition, cAct, ffm }: NutritionMetabolicDetailsProps) {
-  const actLabel = (parseFloat(cAct) || 1.55).toFixed(2).replace('.', ',');
+  const rawAct = (parseFloat(cAct) || 1.55).toFixed(2);
+  const actLabel = getLocale() === 'en' ? rawAct : rawAct.replace('.', ',');
   return (
     <div class="space-y-2 border-t border-white/10 pt-3">
       <div class="grid grid-cols-2 divide-x divide-white/10 text-center">
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Gasto en reposo (TMB)</span>
+          <span class="block text-[11px] text-gray-400">{t('calc.bmrLabel')}</span>
           <span class="tabular-nums text-base sm:text-lg font-extrabold text-white">{nutrition.bmr} kcal</span>
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Gasto diario total (TDEE)</span>
+          <span class="block text-[11px] text-gray-400">{t('calc.tdeeLabel')}</span>
           <span class="tabular-nums text-base sm:text-lg font-extrabold text-white">{nutrition.tdee} kcal</span>
         </div>
       </div>
       <p class="text-center text-[11px] tabular-nums text-gray-400">
-        Factor de actividad ×{actLabel} · masa magra estimada {r1(ffm)} kg
+        {t('calc.activityFfmLine', { act: actLabel, ffm: r1(ffm) })}
       </p>
     </div>
   );

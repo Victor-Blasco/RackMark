@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { parseDecimal } from '../../lib/seed';
 import { diffSleepMinutes, HHMM_RE } from '../../lib/wellbeing';
 import type { DailyWellbeing } from '../../types';
@@ -66,18 +67,18 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
     e.preventDefault();
     const hours = parseDecimal(hoursRaw);
     if (hoursRaw.trim() !== '' && (hours == null || hours <= 0 || hours > 24)) {
-      setError('Las horas de sueño deben estar entre 0,1 y 24 h.');
+      setError(t('adherence.wbErrSleep'));
       return;
     }
     const stepsNum = parseDecimal(stepsRaw);
     if (stepsRaw.trim() !== '' && (stepsNum == null || stepsNum <= 0 || stepsNum > 200000)) {
-      setError('Los pasos diarios deben estar entre 1 y 200.000.');
+      setError(t('adherence.wbErrSteps'));
       return;
     }
     const rhrNum = parseDecimal(rhrRaw);
     if (rhrRaw.trim() !== '' && (rhrNum == null || rhrNum < 25 || rhrNum > 220)) {
       setExtraOpen(true);
-      setError('Las pulsaciones en reposo deben estar entre 25 y 220 lpm.');
+      setError(t('adherence.wbErrRhr'));
       return;
     }
 
@@ -102,11 +103,11 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
       <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
         <div class="min-w-0">
           <h2 id="wellbeingModalTitle" class="text-base font-extrabold text-white">
-            {existing ? 'Editar sueño y pasos' : 'Registrar sueño y pasos'}
+            {existing ? t('adherence.wbEditTitle') : t('adherence.wbAddTitle')}
           </h2>
-          <p class="text-xs text-gray-400">Si indicas acostarte y despertarte, las horas de sueño se calculan solas.</p>
+          <p class="text-xs text-gray-400">{t('adherence.wbSubtitle')}</p>
         </div>
-        <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onCancel}>
+        <button type="button" aria-label={t('adherence.wbCloseAria')} class="icon-btn shrink-0" onClick={onCancel}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
@@ -120,11 +121,11 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div class="col-span-2 sm:col-span-1">
-            <label class="lbl" for="wb-date">Fecha</label>
+            <label class="lbl" for="wb-date">{t('adherence.wbDate')}</label>
             <DateInput id="wb-date" value={date} onChange={setDate} />
           </div>
           <div>
-            <label class="lbl" for="wb-bed">Acostarse</label>
+            <label class="lbl" for="wb-bed">{t('adherence.wbBedTime')}</label>
             <input
               id="wb-bed"
               type="time"
@@ -134,7 +135,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             />
           </div>
           <div>
-            <label class="lbl" for="wb-wake">Despertarse</label>
+            <label class="lbl" for="wb-wake">{t('adherence.wbWakeTime')}</label>
             <input
               id="wb-wake"
               type="time"
@@ -144,12 +145,12 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             />
           </div>
           <div>
-            <label class="lbl" for="wb-hours">Sueño (h)</label>
+            <label class="lbl" for="wb-hours">{t('adherence.wbSleepH')}</label>
             <input
               id="wb-hours"
               type="text"
               inputMode="decimal"
-              placeholder="Ej. 7,5"
+              placeholder={t('adherence.wbSleepPh')}
               class={`${INP_CLS} tabular-nums`}
               value={hoursRaw}
               onInput={(e) => {
@@ -159,12 +160,12 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             />
           </div>
           <div>
-            <label class="lbl" for="wb-steps">Pasos</label>
+            <label class="lbl" for="wb-steps">{t('adherence.wbSteps')}</label>
             <input
               id="wb-steps"
               type="text"
               inputMode="numeric"
-              placeholder="Ej. 9200"
+              placeholder={t('adherence.wbStepsPh')}
               class={`${INP_CLS} tabular-nums`}
               value={stepsRaw}
               onInput={(e) => {
@@ -183,22 +184,22 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
             class="btn-sm min-h-[44px] sm:min-h-[36px]"
             onClick={() => setExtraOpen((v) => !v)}
           >
-            {extraOpen ? '− Ocultar pulsaciones' : '+ Pulsaciones en reposo (lpm)'}
+            {extraOpen ? t('adherence.wbHideRhr') : t('adherence.wbShowRhr')}
           </button>
         </div>
 
         {extraOpen && (
           <div id="wb-extra-fields" class="space-y-2 pt-2 border-t border-white/10">
             <p class="text-xs text-gray-400">
-              Dato opcional que suelen medir los relojes inteligentes o pulseras de actividad.
+              {t('adherence.wbRhrHint')}
             </p>
             <div class="max-w-xs">
-              <label class="lbl" for="wb-rhr">Pulsaciones en reposo (lpm)</label>
+              <label class="lbl" for="wb-rhr">{t('adherence.wbRhrLabel')}</label>
               <input
                 id="wb-rhr"
                 type="text"
                 inputMode="numeric"
-                placeholder="Ej. 52"
+                placeholder={t('adherence.wbRhrPh')}
                 class={`${INP_CLS} tabular-nums`}
                 value={rhrRaw}
                 onInput={(e) => {
@@ -219,16 +220,16 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
               class="btn btn-danger min-h-[44px]"
               onClick={() => void onDelete(date).then((ok) => { if (ok) onCancel(); })}
             >
-              <Icon name="trash" className="h-4 w-4" /> Borrar día
+              <Icon name="trash" className="h-4 w-4" /> {t('adherence.wbDeleteDay')}
             </button>
           )}
         </div>
         <div class="flex items-center gap-2">
           <button type="button" class="btn min-h-[44px]" onClick={onCancel}>
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button type="submit" class="btn-primary min-h-[44px]">
-            <Icon name="save" className="h-4 w-4" /> Guardar día
+            <Icon name="save" className="h-4 w-4" /> {t('adherence.wbSaveDay')}
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { trackEvent } from '../lib/analytics';
 import { LEGACY_ROUTINE_COLORS, ROUTINE_COLORS, norm, normalizeHexColor } from '../lib/seed';
 import type { DayName, RoutineEx } from '../types';
@@ -54,10 +55,10 @@ export function createPlanModalActions(deps: PlanModalDeps) {
     async saveExerciseModal(payload: SaveExercisePayload): Promise<string | undefined> {
       const S = state();
       const rawName = payload.name.trim().slice(0, 80);
-      if (!rawName) return 'Introduce un nombre para el ejercicio.';
+      if (!rawName) return t('plan.errEmptyExercise');
       const modal = S.activeModal?.type === 'exercise' ? S.activeModal : undefined;
       const existingName = allExerciseNames(S).find((n) => norm(n) === norm(rawName));
-      if (existingName && !modal?.fromLog && modal?.rowIdx == null) return `Ya existe "${existingName}" en tu biblioteca.`;
+      if (existingName && !modal?.fromLog && modal?.rowIdx == null) return t('plan.errExerciseExists', { name: existingName });
       const finalName = existingName ?? rawName;
       const sec = payload.secondary.filter((m) => m && m !== payload.primary);
       const muscles = payload.primary
@@ -85,7 +86,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
       if (S.activeModal?.type === 'exercise') S.activeModal = null;
       await deps.persist();
       if (modal?.fromLog) deps.addExToDraft(finalName, sets, reps);
-      deps.toast(existingName ? `Ejercicio "${finalName}" actualizado.` : `Ejercicio "${finalName}" creado.`);
+      deps.toast(existingName ? t('plan.toastExerciseUpdated', { name: finalName }) : t('plan.toastExerciseCreated', { name: finalName }));
       return undefined;
     },
 
@@ -94,17 +95,17 @@ export function createPlanModalActions(deps: PlanModalDeps) {
       const rm = S.activeModal?.type === 'routine' ? S.activeModal : undefined;
       if (!rm) return undefined;
       const rawName = payload.name.replace(/\|/g, '/').trim().slice(0, 40);
-      if (!rawName) return 'Introduce un nombre para la rutina.';
+      if (!rawName) return t('plan.errEmptyRoutine');
       if (RESERVED_ROUTINE_NORMS.has(norm(rawName)) || ['__proto__', 'constructor', 'prototype'].includes(rawName)) {
-        return `"${rawName}" es un nombre reservado. Elige otro nombre.`;
+        return t('plan.errReservedRoutine', { name: rawName });
       }
       const existingKeys = routineNames(S.settings);
       const conflict = existingKeys.find((k) => norm(k) === norm(rawName) && (rm.mode === 'create' || k !== rm.oldName));
-      if (conflict) return `Ya existe una rutina llamada "${conflict}".`;
+      if (conflict) return t('plan.errRoutineExists', { name: conflict });
       const sub = payload.sub.trim().slice(0, 40);
       const normalizedColor = normalizeHexColor(payload.color);
       if (normalizedColor && LEGACY_ROUTINE_COLORS.has(normalizedColor)) {
-        return 'Ese tono exacto está reservado para alertas. Elige un matiz cercano.';
+        return t('plan.errReservedColor');
       }
       const validColor = normalizedColor ?? normalizeHexColor(rm.color) ?? ROUTINE_COLORS[0];
       const prevFreq = rm.mode === 'edit' && rm.oldName ? S.settings.routineMeta?.[rm.oldName]?.freq : undefined;
@@ -115,7 +116,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
       };
 
       if (rm.mode === 'create') {
-        if (existingKeys.length >= 20) return 'Máximo 20 rutinas permitidas.';
+        if (existingKeys.length >= 20) return t('plan.errMaxRoutines');
         S.settings = { ...S.settings, routines: { ...S.settings.routines, [rawName]: [] }, routineMeta: { ...(S.settings.routineMeta ?? {}), [rawName]: entryMeta } };
         S.planRoutine = rawName;
         if (!deps.getLastRoutine() || !S.settings.routines[deps.getLastRoutine()]) deps.setLastRoutine(rawName);
@@ -123,7 +124,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         deps.setTab(rawName);
         await deps.persist();
         trackEvent('routine_created', { source: 'manual' });
-        deps.toast(`Rutina "${rawName}" creada.`);
+        deps.toast(t('plan.toastRoutineCreated', { name: rawName }));
         return undefined;
       }
 
@@ -155,7 +156,7 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         }
         S.activeModal = null;
         await deps.persist();
-        deps.toast(`Rutina "${rawName}" actualizada.`);
+        deps.toast(t('plan.toastRoutineUpdated', { name: rawName }));
       }
       return undefined;
     },

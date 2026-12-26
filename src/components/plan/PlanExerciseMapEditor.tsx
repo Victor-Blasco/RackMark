@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t, tMuscle } from '../../i18n';
 import { MUSCLES } from '../../lib/seed';
 import type { ExerciseMapItem } from '../../store/planSelectors';
 import { Icon } from '../common/Icon';
@@ -51,7 +52,7 @@ export function PlanExerciseMapEditor({
         onRenamed?.(trimmed.slice(0, 80));
       }
     } catch {
-      setRenameErr('No se pudo renombrar el ejercicio.');
+      setRenameErr(t('plan.renameError'));
     } finally { setBusy(false); }
   };
 
@@ -65,10 +66,10 @@ export function PlanExerciseMapEditor({
     <div id={`ex-map-panel-${idx}`} class="space-y-3 border-t border-white/5 px-1 pb-3.5 pt-2.5">
       {onRename && (
         <div class="space-y-1.5">
-          <label class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400" for={`ex-rename-${idx}`}>Nombre del ejercicio</label>
+          <label class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400" for={`ex-rename-${idx}`}>{t('plan.exerciseNameLabel')}</label>
           <div class="flex items-center gap-2">
             <input
-              id={`ex-rename-${idx}`} type="text" class="inp min-w-0 flex-1" maxLength={80} value={draftName} aria-label={`Nombre de ${item.name}`}
+              id={`ex-rename-${idx}`} type="text" class="inp min-w-0 flex-1" maxLength={80} value={draftName} aria-label={t('plan.exerciseNameAria', { name: item.name })}
               onInput={(e) => { setDraftName(e.currentTarget.value); if (renameErr) setRenameErr(''); }}
               onKeyDown={(e) => {
                 if (e.isComposing || e.keyCode === 229) return;
@@ -78,29 +79,29 @@ export function PlanExerciseMapEditor({
                 }
               }}
             />
-            <button type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] shrink-0" disabled={busy || !draftName.trim() || draftName.trim() === item.name} onClick={() => void submitRename()}>Guardar</button>
+            <button type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] shrink-0" disabled={busy || !draftName.trim() || draftName.trim() === item.name} onClick={() => void submitRename()}>{t('common.save')}</button>
           </div>
           {renameErr && <p role="alert" class="text-xs text-coralRed">{renameErr}</p>}
         </div>
       )}
 
       <div class="space-y-1.5">
-        <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Músculo principal (1 serie)</span>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label={`Músculo principal de ${item.name}`}>
+        <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('plan.primaryMuscleLabel')}</span>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label={t('plan.primaryMuscleAria', { name: item.name })}>
           {MUSCLES.map((m) => (
-            <button key={m} type="button" aria-pressed={item.primary === m ? 'true' : 'false'} class={`${CHIP_BASE} ${item.primary === m ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`} onClick={() => onChangePrimary?.(item.name, m)}>{m}</button>
+            <button key={m} type="button" aria-pressed={item.primary === m ? 'true' : 'false'} class={`${CHIP_BASE} ${item.primary === m ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`} onClick={() => onChangePrimary?.(item.name, m)}>{tMuscle(m)}</button>
           ))}
         </div>
       </div>
 
       <div class="space-y-1.5">
-        <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">Músculos secundarios (0,5 series c/u)</span>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label={`Músculos secundarios de ${item.name}`}>
+        <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('plan.secondaryMusclesLabel')}</span>
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label={t('plan.secondaryMusclesAria', { name: item.name })}>
           {MUSCLES.map((m) => {
             const isPrim = item.primary === m;
             const active = !isPrim && item.secondary.includes(m);
             return (
-              <button key={m} type="button" disabled={isPrim} aria-pressed={active ? 'true' : 'false'} class={`${CHIP_BASE} ${isPrim ? 'border-white/5 bg-white/[0.02] text-gray-400 opacity-40 cursor-not-allowed' : active ? 'border-emeraldGreen/50 bg-emeraldGreen/15 text-emerald-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`} onClick={() => onToggleSecondary?.(item.name, m)}>{m}</button>
+              <button key={m} type="button" disabled={isPrim} aria-pressed={active ? 'true' : 'false'} class={`${CHIP_BASE} ${isPrim ? 'border-white/5 bg-white/[0.02] text-gray-400 opacity-40 cursor-not-allowed' : active ? 'border-emeraldGreen/50 bg-emeraldGreen/15 text-emerald-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`} onClick={() => onToggleSecondary?.(item.name, m)}>{tMuscle(m)}</button>
             );
           })}
         </div>
@@ -109,7 +110,7 @@ export function PlanExerciseMapEditor({
       {onDelete && (
         <div class="border-t border-white/10 pt-2.5 flex justify-end">
           <button type="button" class="btn-sm btn-danger min-h-[44px] sm:min-h-[34px]" disabled={busy} onClick={() => void handleDelete()}>
-            <Icon name="trash" className="h-3.5 w-3.5" /> Eliminar ejercicio
+            <Icon name="trash" className="h-3.5 w-3.5" /> {t('plan.deleteExerciseBtn')}
           </button>
         </div>
       )}

@@ -1,5 +1,6 @@
 import type { ChartConfiguration } from 'chart.js';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { getIntlLocale, t } from '../../i18n';
 import type { WellbeingSummaryStats } from '../../lib/wellbeing';
 import { r1 } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
@@ -22,11 +23,6 @@ interface WellbeingSectionProps {
   onOpenWellbeingModal: (date?: string) => void;
 }
 
-const SLEEP_MODES: ReadonlyArray<{ id: 'duration' | 'schedule'; label: string }> = [
-  { id: 'duration', label: 'Duración' },
-  { id: 'schedule', label: 'Horarios' },
-];
-
 /**
  * Sección de sueño, horarios y pasos en `Adherencia`: acceso modal + 4 KPIs planos + gráficas.
  */
@@ -44,6 +40,10 @@ export function WellbeingSection({
   const activeSleepCfg = sleepMode === 'schedule' && sleepScheduleChartCfg ? sleepScheduleChartCfg : sleepChartCfg;
   const hasEnergy = wellStats.avgEnergyScore != null;
   const hasRhr = wellStats.avgRhr != null;
+  const sleepModes: ReadonlyArray<{ id: 'duration' | 'schedule'; label: string }> = [
+    { id: 'duration', label: t('adherence.modeDuration') },
+    { id: 'schedule', label: t('adherence.modeSchedule') },
+  ];
 
   useEffect(() => {
     setActiveStepIdx(null);
@@ -86,59 +86,65 @@ export function WellbeingSection({
     <section class="space-y-4 pb-5 border-b border-white/10">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="font-bold text-white">Sueño, horarios y pasos</h2>
-          <p class="text-xs text-gray-400">Registra manualmente o sincroniza desde el reloj.</p>
+          <h2 class="font-bold text-white">{t('adherence.wellTitle')}</h2>
+          <p class="text-xs text-gray-400">{t('adherence.wellSubtitle')}</p>
         </div>
         <button
           type="button"
           class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px] sm:text-sm"
           onClick={() => onOpenWellbeingModal()}
         >
-          + Registrar sueño / pasos
+          {t('adherence.wellAddCta')}
         </button>
       </div>
 
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 pb-4 border-b border-white/10">
         <div>
-          <span class="block text-xs text-gray-400">Sueño medio ({rangeLabel})</span>
+          <span class="block text-xs text-gray-400">{t('adherence.avgSleepTitle', { range: rangeLabel })}</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
             {wellStats.avgSleepHours != null ? `${r1(wellStats.avgSleepHours)} h` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
-            {wellStats.sleepDays > 0 ? `${wellStats.nightsAtLeast7h}/${wellStats.sleepDays} noches ≥ 7 h` : 'Sin datos de sueño'}
+            {wellStats.sleepDays > 0
+              ? t('adherence.nightsGoal', { ok: wellStats.nightsAtLeast7h, total: wellStats.sleepDays })
+              : t('adherence.noSleepData')}
           </span>
         </div>
         <div>
-          <span class="block text-xs text-gray-400">Horario habitual</span>
+          <span class="block text-xs text-gray-400">{t('adherence.usualSchedule')}</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
             {wellStats.avgBedTime && wellStats.avgWakeTime ? `${wellStats.avgBedTime} → ${wellStats.avgWakeTime}` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
-            {wellStats.bedRegularityMin != null ? `Regularidad ±${wellStats.bedRegularityMin} min` : 'Sin horarios aún'}
+            {wellStats.bedRegularityMin != null
+              ? t('adherence.regularity', { n: wellStats.bedRegularityMin })
+              : t('adherence.noScheduleYet')}
           </span>
         </div>
         <div>
-          <span class="block text-xs text-gray-400">Pasos diarios</span>
+          <span class="block text-xs text-gray-400">{t('adherence.dailyStepsTitle')}</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
-            {wellStats.avgSteps != null ? wellStats.avgSteps.toLocaleString('es-ES') : '—'}
+            {wellStats.avgSteps != null ? wellStats.avgSteps.toLocaleString(getIntlLocale()) : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
-            {wellStats.stepDays > 0 ? `${wellStats.daysAtLeast8k}/${wellStats.stepDays} días ≥ 8.000` : 'Sin datos de pasos'}
+            {wellStats.stepDays > 0
+              ? t('adherence.days8k', { ok: wellStats.daysAtLeast8k, total: wellStats.stepDays })
+              : t('adherence.noStepsData')}
           </span>
         </div>
         <div>
-          <span class="block text-xs text-gray-400">Recuperación y pulso</span>
+          <span class="block text-xs text-gray-400">{t('adherence.recoveryPulse')}</span>
           <span class="tabular-nums text-xl font-extrabold text-white">
-            {hasEnergy ? `${wellStats.avgEnergyScore}/100` : hasRhr ? `${wellStats.avgRhr} lpm` : '—'}
+            {hasEnergy ? `${wellStats.avgEnergyScore}/100` : hasRhr ? `${wellStats.avgRhr} ${t('common.bpm')}` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
-            {hasEnergy && hasRhr
-              ? `Energy Score · reposo ${wellStats.avgRhr} lpm`
+            {hasEnergy && wellStats.avgRhr != null
+              ? t('adherence.energyAndRhr', { rhr: wellStats.avgRhr })
               : hasEnergy
-                ? 'Energy Score medio'
+                ? t('adherence.energyAvg')
                 : hasRhr
-                  ? 'Pulsaciones en reposo'
-                  : 'Opcional (reloj o manual)'}
+                  ? t('adherence.restingHr')
+                  : t('adherence.optionalWatch')}
           </span>
         </div>
       </div>
@@ -149,26 +155,30 @@ export function WellbeingSection({
             <div>
               <h3 class="font-bold text-white">
                 {hasEnergy
-                  ? `Sueño y Energy Score (${rangeLabel})`
+                  ? t('adherence.chartSleepEnergy', { range: rangeLabel })
                   : hasRhr
-                    ? `Sueño y FC en reposo (${rangeLabel})`
-                    : `Sueño (${rangeLabel})`}
+                    ? t('adherence.chartSleepRhr', { range: rangeLabel })
+                    : t('adherence.chartSleep', { range: rangeLabel })}
               </h3>
               <p class="text-xs text-gray-400 mt-0.5">
                 {sleepMode === 'schedule' && sleepScheduleChartCfg
-                  ? 'Ventana de sueño por noche (en ámbar: acostarse tras las 00:30).'
+                  ? t('adherence.chartScheduleHint')
                   : hasEnergy
-                    ? `Energy Score (0–100): recuperación diaria${wellStats.sleepDays > 0 ? ' · línea en 7 h.' : '.'}`
+                    ? t('adherence.chartEnergyHint', {
+                        suffix: wellStats.sleepDays > 0 ? t('adherence.chart7hLineSuffix') : '.',
+                      })
                     : hasRhr
-                      ? `FC en reposo nocturna (lpm)${wellStats.sleepDays > 0 ? ' · línea en 7 h.' : '.'}`
-                      : 'Horas dormidas por noche · línea discontinua en 7 h.'}
+                      ? t('adherence.chartRhrHint', {
+                          suffix: wellStats.sleepDays > 0 ? t('adherence.chart7hLineSuffix') : '.',
+                        })
+                      : t('adherence.chartDurationHint')}
               </p>
             </div>
             {sleepScheduleChartCfg && (
               <SegmentedControl
-                options={SLEEP_MODES}
+                options={sleepModes}
                 value={sleepMode}
-                ariaLabel="Modo de gráfica de sueño"
+                ariaLabel={t('adherence.sleepModeAria')}
                 variant="subtle"
                 className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"
                 buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
@@ -182,33 +192,38 @@ export function WellbeingSection({
             </div>
           ) : (
             <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
-              <p class="text-sm font-semibold text-gray-300">Sin datos de sueño en {rangeLabel}</p>
-              <p class="text-xs text-gray-400">Regístralo manualmente o impórtalo desde el reloj.</p>
+              <p class="text-sm font-semibold text-gray-300">{t('adherence.emptySleepRange', { range: rangeLabel })}</p>
+              <p class="text-xs text-gray-400">{t('adherence.emptySleepSub')}</p>
             </div>
           )}
         </div>
         <div class="min-w-0 space-y-2">
           <div>
-            <h3 class="font-bold text-white">Pasos diarios ({rangeLabel})</h3>
+            <h3 class="font-bold text-white">{t('adherence.chartStepsTitle', { range: rangeLabel })}</h3>
             <p aria-live="polite" class="min-h-[20px] text-xs text-gray-400 mt-0.5 tabular-nums">
               {activeStepPoint ? (
                 <>
-                  <span class="font-semibold text-white">{activeStepPoint.label}</span>
-                  {' · '}
-                  <span class="font-semibold text-white">{activeStepPoint.steps.toLocaleString('es-ES')}</span> pasos
+                  <span class="font-semibold text-white">
+                    {t('adherence.stepsActive', {
+                      label: activeStepPoint.label,
+                      steps: activeStepPoint.steps.toLocaleString(getIntlLocale()),
+                    })}
+                  </span>
                   {stepDelta != null && (
                     <>
                       {' '}
                       <span class={stepDelta >= 0 ? 'text-emeraldGreen font-semibold' : 'text-gray-400'}>
-                        ({stepDelta >= 0 ? '+' : ''}{stepDelta.toLocaleString('es-ES')} vs media)
+                        {t('adherence.stepsVsAvg', {
+                          delta: `${stepDelta >= 0 ? '+' : ''}${stepDelta.toLocaleString(getIntlLocale())}`,
+                        })}
                       </span>
                     </>
                   )}
                 </>
               ) : wellStats.avgSteps != null ? (
-                `Línea discontinua = media del periodo (${wellStats.avgSteps.toLocaleString('es-ES')} pasos/día).`
+                t('adherence.stepsAvgHint', { steps: wellStats.avgSteps.toLocaleString(getIntlLocale()) })
               ) : (
-                'Actividad diaria acumulada.'
+                t('adherence.stepsDailyHint')
               )}
             </p>
           </div>
@@ -216,8 +231,8 @@ export function WellbeingSection({
             <div class="chart-box"><ChartCanvas id="c-well-steps" config={interactiveStepsCfg} /></div>
           ) : (
             <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
-              <p class="text-sm font-semibold text-gray-300">Sin datos de pasos en {rangeLabel}</p>
-              <p class="text-xs text-gray-400">Añade tus pasos diarios o impórtalos desde el reloj.</p>
+              <p class="text-sm font-semibold text-gray-300">{t('adherence.emptyStepsRange', { range: rangeLabel })}</p>
+              <p class="text-xs text-gray-400">{t('adherence.emptyStepsSub')}</p>
             </div>
           )}
         </div>

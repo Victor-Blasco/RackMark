@@ -1,4 +1,5 @@
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { t, tMuscle } from '../../i18n';
 import type { PlanActions } from '../../store/planActions';
 import { getExerciseMapData, getExerciseMapFacets } from '../../store/planSelectors';
 import { fmtDate, type State } from '../../ui/shared';
@@ -25,13 +26,14 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
   const mapRes = getExerciseMapData(state);
   const facets = getExerciseMapFacets(state);
   const facetsRef = useScrollFade([facets.length]);
+  const [subLead, subTail = ''] = t('plan.exercisesSubtitle', { count: '\0' }).split('\0');
 
   return (
     <>
       {unmappedCount > 0 && (
         <div class="rounded-2xl border border-amberGold/40 bg-amberGold/5 p-4 space-y-2">
-          <h2 class="font-bold text-white tabular-nums">Ejercicios importados sin nombre ({unmappedCount})</h2>
-          <p class="text-xs text-gray-300">Algunos ejercicios importados solo tienen código numérico. Asígnales nombre (si coincide con uno existente, se unifican).</p>
+          <h2 class="font-bold text-white tabular-nums">{t('plan.unmappedTitle', { n: unmappedCount })}</h2>
+          <p class="text-xs text-gray-300">{t('plan.unmappedDesc')}</p>
           <div class="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-6">
             {[...state.analysis.unmapped].sort((a, b) => b.last.localeCompare(a.last)).map((u) => (
               <div key={u.ref} class="flex items-center gap-2 text-sm">
@@ -40,8 +42,8 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
                   class="inp"
                   list="exnames"
                   enterKeyHint="done"
-                  placeholder="Nombre del ejercicio…"
-                  aria-label={`Nombre para ${u.ref}`}
+                  placeholder={t('plan.unmappedPlaceholder')}
+                  aria-label={t('plan.unmappedNameAria', { ref: u.ref })}
                   onChange={(e) => void actions.assignRefName(u.ref, e.currentTarget.value)}
                 />
               </div>
@@ -54,30 +56,31 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
       <div class="min-w-0 space-y-3">
         <div>
           <ViewHeader
-            title={`Ejercicios (${allNames.length})`}
+            title={t('plan.exercisesTitleCount', { n: allNames.length })}
             subtitle={
               <>
-                Toca un ejercicio para elegir su músculo principal (1 serie) y secundarios (0,5 series c/u) ·{' '}
+                {subLead}
                 <span id="exercise-map-count" aria-live="polite" class="tabular-nums">{mapRes.countText}</span>
+                {subTail}
               </>
             }
             mobileLeft={
               <span class="text-xs font-medium text-gray-400 tabular-nums">
-                {allNames.length} ejercicios · {mapRes.countText}
+                {t('plan.exercisesMobileLeft', { n: allNames.length, count: mapRes.countText })}
               </span>
             }
             right={
               <div class="flex flex-wrap items-center gap-2">
                 {hiddenCount > 0 && (
                   <button type="button" class="btn-sm" onClick={() => void actions.restoreDefaultExercises()}>
-                    Restaurar predeterminados ({hiddenCount})
+                    {t('plan.restoreDefaults', { n: hiddenCount })}
                   </button>
                 )}
                 <button type="button" class="btn-sm" onClick={actions.toggleExerciseMapAll}>
-                  {state.showAllExerciseMap ? 'Solo en uso' : 'Ver catálogo completo'}
+                  {state.showAllExerciseMap ? t('plan.inUseOnly') : t('plan.showFullCatalog')}
                 </button>
                 <button type="button" class="btn-primary-sm" onClick={() => actions.openExerciseModal()}>
-                  + Nuevo ejercicio
+                  {t('plan.newExerciseCta')}
                 </button>
               </div>
             }
@@ -89,22 +92,22 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
             <SearchInput
               id="exerciseMapSearch"
               value={state.exerciseMapSearch ?? ''}
-              placeholder="Buscar por nombre o músculo…"
-              ariaLabel="Buscar ejercicio o músculo"
+              placeholder={t('plan.searchPlaceholder')}
+              ariaLabel={t('plan.searchAria')}
               inputClass="inp min-w-0 w-full pr-10"
               onInput={actions.setExerciseMapSearch}
               onClear={actions.clearExerciseMapSearch}
             />
           </div>
           {facets.length > 0 && (
-            <div ref={facetsRef} class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-1" role="group" aria-label="Filtrar por músculo">
+            <div ref={facetsRef} class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-1" role="group" aria-label={t('plan.filterMuscleAria')}>
               <button
                 type="button"
                 aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'}
                 class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
                 onClick={() => actions.setExerciseMapMuscle(undefined)}
               >
-                Todos
+                {t('plan.filterAll')}
               </button>
               {facets.map((f) => (
                 <button
@@ -114,7 +117,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
                   class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.exerciseMapMuscle === f.name ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
                   onClick={() => actions.setExerciseMapMuscle(f.name)}
                 >
-                  {f.name} <span class="tabular-nums text-[11px]">{f.count}</span>
+                  {tMuscle(f.name)} <span class="tabular-nums text-[11px]">{f.count}</span>
                 </button>
               ))}
             </div>

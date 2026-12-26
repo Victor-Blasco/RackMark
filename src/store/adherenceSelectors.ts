@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { t } from '../i18n';
 import { isoWeekStart } from '../lib/analysis';
 import {
   fromNocturnalMinutes,
@@ -85,7 +86,7 @@ export function buildAdherenceViewModel(state: State) {
   const sleepDatasets: ChartConfiguration<'line'>['data']['datasets'] = [];
   if (hasSleepHours) {
     sleepDatasets.push({
-      label: 'Sueño (h)',
+      label: t('adherence.dsSleepH'),
       data: wellScope.map((w) => (w.sleepMin != null ? Math.round((w.sleepMin / 60) * 10) / 10 : null)),
       borderColor: accent,
       backgroundColor: accent,
@@ -95,7 +96,7 @@ export function buildAdherenceViewModel(state: State) {
     });
     if (wellScope.length > 1) {
       sleepDatasets.push({
-        label: 'Objetivo 7 h',
+        label: t('adherence.dsGoal7h'),
         data: wellScope.map(() => 7),
         borderColor: 'rgba(148, 163, 168, 0.45)',
         borderDash: [4, 4],
@@ -110,7 +111,7 @@ export function buildAdherenceViewModel(state: State) {
   if (hasSecondary) {
     const secColor = hasSleepHours ? CHART_COLORS.mineral : accent;
     sleepDatasets.push({
-      label: hasEnergy ? 'Energy Score' : 'FC reposo (lpm)',
+      label: hasEnergy ? t('adherence.dsEnergyScore') : t('adherence.dsRhr'),
       data: wellScope.map((w) => (hasEnergy ? w.energyScore ?? null : w.rhr ?? null)),
       borderColor: secColor,
       backgroundColor: secColor,
@@ -133,7 +134,9 @@ export function buildAdherenceViewModel(state: State) {
                       afterBody: (items) => {
                         const idx = items[0]?.dataIndex;
                         const row = idx != null ? wellScope[idx] : undefined;
-                        return row?.bedTime && row?.wakeTime ? [`Horario: ${row.bedTime} → ${row.wakeTime}`] : [];
+                        return row?.bedTime && row?.wakeTime
+                          ? [t('adherence.tooltipSchedule', { bed: row.bedTime, wake: row.wakeTime })]
+                          : [];
                       },
                     },
                   },
@@ -161,7 +164,7 @@ export function buildAdherenceViewModel(state: State) {
           labels: wellScope.map((w) => short(w.date)),
           datasets: [
             {
-              label: 'Ventana de sueño',
+              label: t('adherence.dsSleepWindow'),
               data: wellScope.map((w) =>
                 w.bedTime && w.wakeTime && HHMM_RE.test(w.bedTime) && HHMM_RE.test(w.wakeTime)
                   ? ([toNocturnalMinutes(w.bedTime), toNocturnalMinutes(w.wakeTime)] as [number, number])
@@ -192,7 +195,7 @@ export function buildAdherenceViewModel(state: State) {
               callbacks: {
                 label: (ctx) => {
                   const row = wellScope[ctx.dataIndex];
-                  if (!row?.bedTime || !row?.wakeTime) return 'Sin horario';
+                  if (!row?.bedTime || !row?.wakeTime) return t('adherence.tooltipNoSchedule');
                   const hrs = row.sleepMin ? ` (${Math.round((row.sleepMin / 60) * 10) / 10} h)` : '';
                   return `${row.bedTime} → ${row.wakeTime}${hrs}`;
                 },
@@ -211,7 +214,7 @@ export function buildAdherenceViewModel(state: State) {
 
   const stepsDatasets: ChartConfiguration['data']['datasets'] = [
     {
-      label: 'Pasos diarios',
+      label: t('adherence.dsDailySteps'),
       data: stepsPoints.map((p) => p.steps),
       backgroundColor: accent,
       hoverBorderColor: CHART_COLORS.mineral,
@@ -221,7 +224,7 @@ export function buildAdherenceViewModel(state: State) {
   if (wellStats.avgSteps != null && wellScope.length > 1) {
     stepsDatasets.push({
       type: 'line',
-      label: 'Media',
+      label: t('adherence.dsAverage'),
       data: wellScope.map(() => wellStats.avgSteps!),
       borderColor: 'rgba(148, 163, 168, 0.65)',
       borderDash: [4, 4],

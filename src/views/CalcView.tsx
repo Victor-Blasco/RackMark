@@ -1,17 +1,13 @@
 import { useState } from 'preact/hooks';
-import { SegmentedControl, type SegmentedOption } from '../components/common/SegmentedControl';
 import { MacroCalculator } from '../components/calc/MacroCalculator';
 import { OneRmCalculator } from '../components/calc/OneRmCalculator';
+import { SegmentedControl, type SegmentedOption } from '../components/common/SegmentedControl';
+import { t } from '../i18n';
 import { useAppStore } from '../store/appStore';
 import { buildCalcViewModel } from '../store/calcSelectors';
 import type { State } from '../ui/shared';
 
 type CalcTool = 'nutrition' | 'onerm';
-
-const CALC_TOOL_OPTIONS: ReadonlyArray<SegmentedOption<CalcTool>> = [
-  { id: 'nutrition', label: 'Calorías y macros' },
-  { id: 'onerm', label: 'Fuerza máxima (1RM)' },
-];
 
 interface CalcViewProps {
   /** Estado explícito opcional para renderizado SSR aislado en tests. */
@@ -26,14 +22,18 @@ export function CalcView({ state: propState }: CalcViewProps) {
   const state = propState ?? storeState;
   const vm = buildCalcViewModel(state);
   const [activeTool, setActiveTool] = useState<CalcTool>('nutrition');
+  const calcToolOptions: ReadonlyArray<SegmentedOption<CalcTool>> = [
+    { id: 'nutrition', label: t('calc.tabNutrition') },
+    { id: 'onerm', label: t('calc.tabOneRm') },
+  ];
 
   return (
     <div class="space-y-4">
       <div class="lg:hidden">
         <SegmentedControl
           role="tablist"
-          ariaLabel="Elegir calculadora"
-          options={CALC_TOOL_OPTIONS}
+          ariaLabel={t('calc.chooseCalcAria')}
+          options={calcToolOptions}
           value={activeTool}
           className="grid w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-gray-900/70 p-1"
           buttonClassName="min-h-[44px] px-2 py-1.5 text-xs font-bold"

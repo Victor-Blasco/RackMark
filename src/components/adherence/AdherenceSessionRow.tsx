@@ -1,3 +1,4 @@
+import { getIntlLocale, t, tPlural } from '../../i18n';
 import type { AdherenceSessionItem } from '../../store/adherenceSessions';
 import type { DayName } from '../../types';
 import { fmtDate, r1 } from '../../ui/shared';
@@ -13,9 +14,10 @@ interface AdherenceSessionRowProps {
 }
 
 const sessionMeta = (item: AdherenceSessionItem): string => {
+  const bpm = t('common.bpm');
   const parts = item.kind === 'strength'
-    ? [item.durMin ? `${Math.round(item.durMin)} min` : null, item.avgHr ? `${Math.round(item.avgHr)} lpm` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null]
-    : [item.avgHr ? `${Math.round(item.avgHr)} lpm` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null];
+    ? [item.durMin ? `${Math.round(item.durMin)} min` : null, item.avgHr ? `${Math.round(item.avgHr)} ${bpm}` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null]
+    : [item.avgHr ? `${Math.round(item.avgHr)} ${bpm}` : null, item.kcal ? `${Math.round(item.kcal)} kcal` : null];
   return parts.filter(Boolean).join(' · ');
 };
 
@@ -23,7 +25,9 @@ const sessionMeta = (item: AdherenceSessionItem): string => {
 export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSession }: AdherenceSessionRowProps) {
   const meta = sessionMeta(item);
   const title = item.kind === 'strength' ? item.day : item.typeLabel;
-  const tonnageLabel = item.kind === 'strength' ? `${Math.round(item.tonnageKg).toLocaleString('es-ES')} kg` : '';
+  const tonnageLabel = item.kind === 'strength'
+    ? t('adherence.tonnageValue', { val: Math.round(item.tonnageKg).toLocaleString(getIntlLocale()) })
+    : '';
   const exSummary = item.kind === 'strength' && item.exercises.length ? item.exercises.join(', ') : '';
 
   if (item.kind === 'strength') {
@@ -32,7 +36,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
         <button
           type="button"
           class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-3 px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-          aria-label={`Ver detalle de ${title} del ${fmtDate(item.date)}`}
+          aria-label={t('adherence.rowInspectAria', { title, date: fmtDate(item.date) })}
           onClick={() => onInspectSession(item.id)}
         >
           <span class="block min-w-0 flex-1">
@@ -48,7 +52,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
 
           <span class="block shrink-0 text-right tabular-nums whitespace-nowrap">
             <span class="block text-xs sm:text-sm font-semibold text-gray-100">
-              {item.exCount} ej. · {item.sets} {item.sets === 1 ? 'serie' : 'series'}
+              {t('adherence.rowMeta', { ex: item.exCount, sets: tPlural('common.sets', item.sets) })}
             </span>
             <span class="block text-xs font-semibold text-blue-300">{tonnageLabel}</span>
           </span>
@@ -57,7 +61,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
         <button
           type="button"
           class="icon-btn sm:h-8 sm:w-8 shrink-0 text-gray-400 hover:text-blue-300 hover:bg-electricBlue/15"
-          aria-label={`Abrir sesión ${item.day} del ${fmtDate(item.date)} en Registrar hecho`}
+          aria-label={t('adherence.rowOpenLogAria', { day: item.day, date: fmtDate(item.date) })}
           onClick={() => onOpenStrengthSession(item.id, item.date, item.routineKey)}
         >
           <Icon name="edit" className="h-3.5 w-3.5" />

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { routineFreq } from '../../store/planSelectors';
 import { routineColor, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -43,8 +44,8 @@ export function PlanVolumeFreqList({
   const [open, setOpen] = useState(!collapsible);
   const s = state.settings;
   const headerLabel = profileDays != null
-    ? `Frecuencia semanal · ${totalSessions}/${profileDays} d/sem`
-    : `Frecuencia semanal · ${totalSessions} d/sem`;
+    ? t('plan.weeklyFreqLabelTarget', { total: totalSessions, target: profileDays })
+    : t('plan.weeklyFreqLabel', { total: totalSessions });
   const mismatch = profileDays != null && totalSessions !== profileDays;
 
   const listNode = (
@@ -63,14 +64,14 @@ export function PlanVolumeFreqList({
             <div class="flex shrink-0 items-center gap-1">
               <button
                 type="button" class={STEP_BTN_CLS} disabled={freq <= 0}
-                aria-label={`Reducir frecuencia semanal de ${d}`} onClick={() => onChangeFreq(d, freq - 1)}
+                aria-label={t('plan.decFreqAria', { name: d })} onClick={() => onChangeFreq(d, freq - 1)}
               >−</button>
               <span class="min-w-[2.25rem] text-center tabular-nums font-bold text-white" aria-live="polite">
                 {freq}×
               </span>
               <button
                 type="button" class={STEP_BTN_CLS} disabled={freq >= 7 || totalSessions >= 7}
-                aria-label={`Aumentar frecuencia semanal de ${d}`} onClick={() => onChangeFreq(d, freq + 1)}
+                aria-label={t('plan.incFreqAria', { name: d })} onClick={() => onChangeFreq(d, freq + 1)}
               >+</button>
             </div>
           </div>
@@ -78,15 +79,15 @@ export function PlanVolumeFreqList({
       })}
       {mismatch && (
         <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-amber-200">
-          <span>Perfil: {profileDays} d/sem</span>
+          <span>{t('plan.profileDaysShort', { n: profileDays })}</span>
           {onDistributeProfileDays && (
             <button type="button" class={SYNC_BTN_CLS} onClick={onDistributeProfileDays}>
-              Repartir {profileDays} d/sem
+              {t('plan.spreadDaysBtn', { n: profileDays })}
             </button>
           )}
           {onSyncProfileDays && totalSessions >= 1 && (
             <button type="button" class={SYNC_BTN_CLS} onClick={() => onSyncProfileDays(totalSessions)}>
-              Usar {totalSessions} en perfil
+              {t('plan.useTotalInProfileBtn', { n: totalSessions })}
             </button>
           )}
         </div>

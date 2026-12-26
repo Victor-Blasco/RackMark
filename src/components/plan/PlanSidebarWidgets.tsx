@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t, tMuscle, tPlural } from '../../i18n';
 import { MUSCLES } from '../../lib/seed';
 import { useAppStore } from '../../store/appStore';
 import { plannedVolumeBreakdown } from '../../store/planSelectors';
@@ -33,14 +34,14 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
   const card = (
     <div class="rounded-2xl border border-white/10 bg-cardDark p-4 space-y-3">
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-sm font-bold text-white">Simulador de volumen semanal</h2>
+        <h2 class="text-sm font-bold text-white">{t('plan.simTitle')}</h2>
         <span class="tabular-nums text-xs font-semibold text-gray-400">
-          {totalWeeklySessions} d/sem · {totalPlannedSets} {totalPlannedSets === 1 ? 'serie' : 'series'}
+          {tPlural('plan.simSummary', totalPlannedSets, { days: totalWeeklySessions })}
         </span>
       </div>
       <p class="text-[11px] text-gray-400">
-        Principal = 1 · Apoyo = 0,5 · <span class="text-coralRed">↓ &lt;{minSets}</span> · <span class="text-emeraldGreen">✓ {minSets}–{maxSets}</span> · <span class="text-amberGold">↑ &gt;{maxSets}</span>
-        {isLightPlan && ' (plan ligero)'}. Toca un músculo para ver qué suma.
+        {t('plan.simLegendLead')}<span class="text-coralRed">↓ &lt;{minSets}</span> · <span class="text-emeraldGreen">✓ {minSets}–{maxSets}</span> · <span class="text-amberGold">↑ &gt;{maxSets}</span>
+        {isLightPlan && t('plan.simLightSuffix')}{t('plan.simLegendTail')}
       </p>
 
       <PlanVolumeFreqList
@@ -56,10 +57,10 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
       {unmapped.length > 0 && (
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-amber-200">
           <p class="min-w-0 flex-1 leading-snug">
-            {unmapped.length} {unmapped.length === 1 ? 'ejercicio sin músculo' : 'ejercicios sin músculo'} ({unmappedPreview}{unmapped.length > 3 ? '…' : ''}).
+            {tPlural('plan.unmappedCount', unmapped.length, { preview: unmappedPreview, ellipsis: unmapped.length > 3 ? '…' : '' })}
           </p>
           <button type="button" class="text-xs font-bold text-amberGold underline underline-offset-4 hover:text-amber-200 shrink-0" onClick={handleCatalog}>
-            Asignar músculo
+            {t('plan.assignMuscle')}
           </button>
         </div>
       )}
@@ -85,8 +86,9 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
                 ? 'bg-emeraldGreen'
                 : 'bg-amberGold';
           const cue = v === 0 ? '' : v < mRange.min ? (mRange.isAccessory ? '' : '↓ ') : v <= mRange.max ? '✓ ' : '↑ ';
-          const srLabel = v === 0 ? ' sin series' : v < mRange.min ? (mRange.isAccessory ? ' accesorio' : ' volumen bajo') : v <= mRange.max ? ' volumen óptimo' : ' volumen alto';
+          const srLabel = v === 0 ? t('plan.srNoSets') : v < mRange.min ? (mRange.isAccessory ? t('plan.srAccessory') : t('plan.srLow')) : v <= mRange.max ? t('plan.srOptimal') : t('plan.srHigh');
           const pct = Math.min(100, Math.round((v / (mRange.max + 2)) * 100));
+          const muscleLabel = tMuscle(m);
 
           return (
             <div key={m}>
@@ -96,7 +98,7 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
                 class="grid w-full min-h-[44px] sm:min-h-[30px] grid-cols-[96px_1fr_auto] items-center gap-2 rounded-lg px-1 -mx-1 text-left text-xs hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => setOpenMuscle(isOpen ? null : m)}
               >
-                <span class="truncate text-gray-200">{m}</span>
+                <span class="truncate text-gray-200">{muscleLabel}</span>
                 <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
                   <div class={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none ${barCol}`} style={{ transform: `scaleX(${pct / 100})` }} />
                 </div>
@@ -108,14 +110,14 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
               <Collapsible open={isOpen}>
                 <div class="mb-1.5 mt-0.5 space-y-1 border-l border-white/10 pl-2.5 text-[11px] text-gray-300">
                   {items.length === 0 ? (
-                    <p class="py-0.5 text-gray-400">Ningún ejercicio activo suma a {m}.</p>
+                    <p class="py-0.5 text-gray-400">{t('plan.noActiveExForMuscle', { muscle: muscleLabel })}</p>
                   ) : (
                     items.map((it, idx) => (
                       <div key={`${it.routine}-${it.exercise}-${idx}`} class="flex items-center justify-between gap-2">
                         <span class="min-w-0 truncate">
                           <span class="text-gray-400">{it.routine}{it.freq !== 1 ? ` (${it.freq}×)` : ''} ·</span>{' '}
                           {it.exercise}
-                          {it.factor < 1 && <span class="text-gray-400"> · apoyo 0,5</span>}
+                          {it.factor < 1 && <span class="text-gray-400">{t('plan.secondaryCredit')}</span>}
                         </span>
                         <span class="shrink-0 tabular-nums font-semibold text-white">{r1(it.effective)}</span>
                       </div>

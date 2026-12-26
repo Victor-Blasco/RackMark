@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { t } from '../../i18n';
 import { isoWeekStart } from '../../lib/analysis';
 import type { AdherenceSessionFilter, AdherenceSessionItem } from '../../store/adherenceSessions';
 import type { DayName } from '../../types';
@@ -62,14 +63,14 @@ export function AdherenceSessionsList({
   if (!sessions.length) {
     return (
       <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
-        <h2 class="font-bold text-white tabular-nums">Sesiones recientes (0)</h2>
-        <p class="text-xs text-gray-400">Todavía no hay sesiones registradas en {rangeLabel}.</p>
+        <h2 class="font-bold text-white tabular-nums">{t('adherence.recentEmptyTitle')}</h2>
+        <p class="text-xs text-gray-400">{t('adherence.recentEmptySub', { range: rangeLabel })}</p>
       </section>
     );
   }
 
   const activeFilter = filters.some((f) => f.id === filterId) ? filterId : 'all';
-  const activeFilterLabel = filters.find((f) => f.id === activeFilter)?.label ?? 'este filtro';
+  const activeFilterLabel = filters.find((f) => f.id === activeFilter)?.label ?? t('adherence.thisFilter');
   const filtered = sessions.filter((s) => {
     if (weekFilter && isoWeekStart(s.date) !== weekFilter) return false;
     if (activeFilter === 'all') return true;
@@ -83,19 +84,19 @@ export function AdherenceSessionsList({
     <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-bold text-white tabular-nums">Sesiones recientes ({filtered.length})</h2>
+          <h2 class="font-bold text-white tabular-nums">{t('adherence.recentTitle', { n: filtered.length })}</h2>
           {weekFilter && (
             <button
               type="button"
               class="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 rounded-full border border-electricBlue/50 bg-electricBlue/15 px-3 py-1 text-xs font-semibold text-blue-200 hover:bg-electricBlue/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onClearWeekFilter}
             >
-              <span>Semana del {short(weekFilter)} · Ver todo</span>
+              <span>{t('adherence.weekFilterBadge', { date: short(weekFilter) })}</span>
               <Icon name="close" className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
-        <div ref={filtersRef} role="radiogroup" aria-label="Filtrar sesiones recientes" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-0.5">
+        <div ref={filtersRef} role="radiogroup" aria-label={t('adherence.filterSessionsAria')} class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-0.5">
           {filters.map((f) => {
             const checked = f.id === activeFilter;
             const cls = checked
@@ -137,14 +138,17 @@ export function AdherenceSessionsList({
           {remaining > 0 && (
             <div class="flex justify-center pt-1">
               <button type="button" class="btn min-h-[44px] w-full sm:w-auto text-xs tabular-nums" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
-                Ver más ({remaining} restantes)
+                {t('adherence.showMore', { n: remaining })}
               </button>
             </div>
           )}
         </>
       ) : (
         <p class="py-4 text-center text-xs text-gray-400">
-          No hay sesiones de {activeFilterLabel} en {weekFilter ? `la semana del ${short(weekFilter)}` : rangeLabel}.
+          {t('adherence.noFilteredSessions', {
+            filter: activeFilterLabel,
+            period: weekFilter ? t('adherence.theWeekOf', { date: short(weekFilter) }) : rangeLabel,
+          })}
         </p>
       )}
     </section>

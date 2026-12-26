@@ -1,3 +1,4 @@
+import { t, tDayName } from '../i18n';
 import { cardioTypeLabel } from '../lib/cardioTypes';
 import { inRange, routineColor, type DateBounds, type State } from '../ui/shared';
 import { CARDIO_CALENDAR_COLOR, OTHER_CALENDAR_COLOR } from './adherenceCalendar';
@@ -60,7 +61,7 @@ export function buildAdherenceSessions(
         kind: 'strength',
         id: s.id,
         date: s.date,
-        day: s.day ?? 'Entreno libre',
+        day: s.day ? tDayName(s.day) : t('adherence.freeWorkoutLabel'),
         routineKey: s.day ?? 'Libre',
         color: s.day ? routineColor(s.day, state.settings, Math.max(0, idx)) : OTHER_CALENDAR_COLOR,
         exCount: s.exercises.length,
@@ -96,14 +97,14 @@ export function buildAdherenceSessions(
   });
 
   const sessionFilters: AdherenceSessionFilter[] = [
-    { id: 'all', label: 'Todas' },
-    ...routines.map((r, idx) => ({ id: r, label: r, color: routineColor(r, state.settings, idx) })),
+    { id: 'all', label: t('adherence.filterAll') },
+    ...routines.map((r, idx) => ({ id: r, label: tDayName(r), color: routineColor(r, state.settings, idx) })),
   ];
   if (strengthItems.some((s) => s.kind === 'strength' && s.routineKey === 'Libre')) {
-    sessionFilters.push({ id: 'Libre', label: 'Libre', color: OTHER_CALENDAR_COLOR });
+    sessionFilters.push({ id: 'Libre', label: tDayName('Libre'), color: OTHER_CALENDAR_COLOR });
   }
   if (cardioItems.length > 0 || state.cardio.length > 0) {
-    sessionFilters.push({ id: 'cardio', label: 'Cardio', color: CARDIO_CALENDAR_COLOR });
+    sessionFilters.push({ id: 'cardio', label: t('adherence.filterCardio'), color: CARDIO_CALENDAR_COLOR });
   }
 
   return { recentSessions, sessionFilters };

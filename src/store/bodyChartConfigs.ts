@@ -1,5 +1,6 @@
 import type { ChartConfiguration } from 'chart.js';
-import { MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
+import { t, tMeasureLabel, type TranslationKey } from '../i18n';
+import type { Measure, NumericMeasureKey } from '../types';
 import { inRange, linearTrendSeries, movingAverage7dFor, resolveRange, short, type State } from '../ui/shared';
 import { CHART_COLORS } from '../ui/palette';
 import { chartAccentColor, chartAccentMutedColor, chartAmberColor, chartNeutralMutedColor, chartPerimeterPalette } from '../ui/theme';
@@ -11,14 +12,42 @@ export const PERIM: Record<string, { label: string; keys: NumericMeasureKey[] }>
   calves: { label: 'Gemelos y rodillas', keys: ['calfL', 'calfR', 'kneeL', 'kneeR'] },
 };
 
+const PERIM_LABEL_KEYS: Record<string, TranslationKey> = {
+  arms: 'body.perimArms',
+  thighs: 'body.perimThighs',
+  trunk: 'body.perimTrunk',
+  calves: 'body.perimCalves',
+};
+
 export const PERIM_GROUPS: { title: string; keys: NumericMeasureKey[] }[] = [
   { title: 'Torso y cadera', keys: ['torso', 'shoulders', 'glute'] },
   { title: 'Brazos', keys: ['armL', 'armR'] },
   { title: 'Piernas', keys: ['thighL', 'thighR', 'kneeL', 'kneeR', 'calfL', 'calfR'] },
 ];
 
+const PERIM_GROUP_DEFS: { titleKey: TranslationKey; keys: NumericMeasureKey[] }[] = [
+  { titleKey: 'body.perimGroupTrunk', keys: ['torso', 'shoulders', 'glute'] },
+  { titleKey: 'body.perimGroupArms', keys: ['armL', 'armR'] },
+  { titleKey: 'body.perimGroupLegs', keys: ['thighL', 'thighR', 'kneeL', 'kneeR', 'calfL', 'calfR'] },
+];
+
 export const PERIM_ALL_KEYS: NumericMeasureKey[] = PERIM_GROUPS.flatMap((g) => g.keys);
-const MEASURE_LABEL = new Map<NumericMeasureKey, string>(MEASURE_FIELDS.map((f) => [f.key, f.label]));
+
+/** Devuelve la etiqueta traducida de un grupo de perímetros para la gráfica. */
+export function getPerimLabel(key: string): string {
+  const trKey = PERIM_LABEL_KEYS[key];
+  return trKey ? t(trKey) : (PERIM[key]?.label ?? key);
+}
+
+/** Devuelve las opciones traducidas de grupos de perímetros para el selector de gráfica. */
+export function getPerimOptions(): { id: string; label: string }[] {
+  return Object.keys(PERIM).map((id) => ({ id, label: getPerimLabel(id) }));
+}
+
+/** Devuelve los grupos de campos de perímetros con título traducido en el idioma activo. */
+export function getPerimGroups(): { title: string; keys: NumericMeasureKey[] }[] {
+  return PERIM_GROUP_DEFS.map((g) => ({ title: t(g.titleKey), keys: g.keys }));
+}
 
 /** Construye la configuración de Composición Corporal separando Peso y Masa muscular. */
 export function buildCompChartConfig(
@@ -70,7 +99,7 @@ export function buildCompChartConfig(
   if (showMuscle) {
     const color = trendActive ? 'rgba(16, 185, 129, 0.22)' : CHART_COLORS.emerald;
     datasets.push({
-      label: 'Masa muscular (kg)',
+      label: t('body.dsMuscle'),
       data: comp.map((m) => m.muscle ?? null),
       borderColor: color,
       backgroundColor: color,
@@ -80,11 +109,11 @@ export function buildCompChartConfig(
       tension: 0.25,
       spanGaps: true,
     });
-    if (muscleTrend) trendDatasets.push(makeTrendDataset('Tendencia músculo (kg)', muscleTrend, CHART_COLORS.emerald, 'y'));
+    if (muscleTrend) trendDatasets.push(makeTrendDataset(t('body.dsMuscleTrend'), muscleTrend, CHART_COLORS.emerald, 'y'));
   } else if (hasWeight) {
     datasets.push(
       {
-        label: 'Tendencia 7d (kg)',
+        label: t('body.dsWeightTrend7d'),
         data: movingAverage7dFor(comp, allMeasures),
         borderColor: trendActive ? mutedAccent : accent,
         backgroundColor: trendActive ? mutedAccent : accent,
@@ -96,7 +125,7 @@ export function buildCompChartConfig(
         spanGaps: true,
       },
       {
-        label: 'Peso diario (kg)',
+        label: t('body.dsWeightDaily'),
         data: comp.map((m) => m.weight ?? null),
         borderColor: trendActive ? mutedNeutral : 'rgba(148,163,168,0.55)',
         backgroundColor: trendActive ? mutedNeutral : 'rgba(148,163,168,0.65)',
@@ -109,7 +138,7 @@ export function buildCompChartConfig(
         spanGaps: true,
       },
     );
-    if (weightTrend) trendDatasets.push(makeTrendDataset('Tendencia lineal peso (kg)', weightTrend, accent, 'y'));
+    if (weightTrend) trendDatasets.push(makeTrendDataset(t('body.dsWeightLinear'), weightTrend, accent, 'y'));
   }
 
   if (showBf) {
@@ -117,7 +146,7 @@ export function buildCompChartConfig(
     const bfBase = chartAmberColor();
     const color = trendActive ? 'rgba(245, 158, 11, 0.22)' : bfBase;
     datasets.push({
-      label: '% Grasa',
+      label: t('body.dsBf'),
       data: comp.map((m) => m.bf ?? null),
       borderColor: color,
       backgroundColor: color,
@@ -127,7 +156,7 @@ export function buildCompChartConfig(
       tension: 0.25,
       spanGaps: true,
     });
-    if (bfTrend) trendDatasets.push(makeTrendDataset('Tendencia % grasa', bfTrend, bfBase, bfAxis));
+    if (bfTrend) trendDatasets.push(makeTrendDataset(t('body.dsBfTrend'), bfTrend, bfBase, bfAxis));
   }
   datasets.push(...trendDatasets);
 
@@ -168,7 +197,7 @@ export function buildPerimChartConfig(
       datasets: activeKeys.map((k, i) => {
         const color = i === 0 ? accent : palette[i % palette.length];
         return {
-          label: MEASURE_LABEL.get(k) ?? k,
+          label: tMeasureLabel(k),
           data: perimRows.map((m) => m[k] ?? null),
           borderColor: color,
           backgroundColor: color,

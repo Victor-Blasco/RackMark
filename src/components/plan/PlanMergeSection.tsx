@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t, tPlural } from '../../i18n';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 
@@ -29,6 +30,11 @@ export function PlanMergeSection({
   const [open, setOpen] = useState(() => Boolean(mergeFrom || mergeTo));
   const [aliasesOpen, setAliasesOpen] = useState(false);
   const aliasEntries = Object.entries(aliases);
+  const mergeSuffix = aliasEntries.length > 0 ? tPlural('plan.mergeActiveSuffix', aliasEntries.length) : '';
+  let fromHits = 0;
+  const warningParts = mergeFrom && mergeTo && mergeFrom !== mergeTo
+    ? t('plan.mergeWarning', { from: '__MERGE_FROM__', to: '__MERGE_TO__' }).split(/(__MERGE_FROM__|__MERGE_TO__)/)
+    : [];
 
   return (
     <div class="border-t border-white/10 pt-2">
@@ -39,9 +45,9 @@ export function PlanMergeSection({
         onClick={() => setOpen((v) => !v)}
       >
         <div class="min-w-0">
-          <h2 class="font-bold text-white">Unificar ejercicios duplicados</h2>
+          <h2 class="font-bold text-white">{t('plan.mergeTitle')}</h2>
           <p class="text-xs text-gray-400">
-            Une historiales si cambiaste de máquina o nombre{aliasEntries.length > 0 ? ` · ${aliasEntries.length} ${aliasEntries.length === 1 ? 'fusión activa' : 'fusiones activas'}` : ''}.
+            {t('plan.mergeDesc', { suffix: mergeSuffix })}
           </p>
         </div>
         <Icon name={open ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
@@ -54,11 +60,11 @@ export function PlanMergeSection({
               id="mergeFrom"
               type="button"
               class="inp inline-flex w-full sm:w-auto sm:min-w-[210px] max-w-full items-center justify-between gap-2 text-left"
-              aria-label={`Ejercicio origen a fusionar${mergeFrom ? `: ${mergeFrom}` : ''}`}
+              aria-label={t('plan.mergeFromAria', { suffix: mergeFrom ? `: ${mergeFrom}` : '' })}
               onClick={() => onOpenPicker('from')}
             >
               <span class={`truncate ${mergeFrom ? 'font-semibold text-white' : 'text-gray-400'}`}>
-                {mergeFrom || 'Duplicado a eliminar…'}
+                {mergeFrom || t('plan.mergeFromPlaceholder')}
               </span>
               <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
             </button>
@@ -67,23 +73,31 @@ export function PlanMergeSection({
               id="mergeTo"
               type="button"
               class="inp inline-flex w-full sm:w-auto sm:min-w-[210px] max-w-full items-center justify-between gap-2 text-left"
-              aria-label={`Ejercicio destino${mergeTo ? `: ${mergeTo}` : ''}`}
+              aria-label={t('plan.mergeToAria', { suffix: mergeTo ? `: ${mergeTo}` : '' })}
               onClick={() => onOpenPicker('to')}
             >
               <span class={`truncate ${mergeTo ? 'font-semibold text-white' : 'text-gray-400'}`}>
-                {mergeTo || 'Ejercicio que se conserva…'}
+                {mergeTo || t('plan.mergeToPlaceholder')}
               </span>
               <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
             </button>
             <button type="button" class="btn" disabled={!mergeFrom || !mergeTo || mergeFrom === mergeTo} onClick={() => onMerge(mergeFrom, mergeTo)}>
-              Fusionar
+              {t('plan.mergeBtn')}
             </button>
           </div>
 
-          {mergeFrom && mergeTo && mergeFrom !== mergeTo && (
+          {warningParts.length > 0 && (
             <p class="text-xs text-gray-300">
-              Todo el historial de <b class="text-white">{mergeFrom}</b> pasará a <b class="text-white">{mergeTo}</b> y{' '}
-              <b class="text-coralRed">{mergeFrom}</b> se eliminará.
+              {warningParts.map((part, idx) => {
+                if (part === '__MERGE_FROM__') {
+                  fromHits += 1;
+                  return <b key={idx} class={fromHits > 1 ? 'text-coralRed' : 'text-white'}>{mergeFrom}</b>;
+                }
+                if (part === '__MERGE_TO__') {
+                  return <b key={idx} class="text-white">{mergeTo}</b>;
+                }
+                return part;
+              })}
             </p>
           )}
 
@@ -96,14 +110,14 @@ export function PlanMergeSection({
                 onClick={() => setAliasesOpen((v) => !v)}
               >
                 <Icon name={aliasesOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5 text-gray-400" />
-                <span>Fusiones activas ({aliasEntries.length})</span>
+                <span>{t('plan.activeMergesTitle', { n: aliasEntries.length })}</span>
               </button>
               <Collapsible open={aliasesOpen} keepMounted>
                 <div class="pt-1 space-y-1">
                   {aliasEntries.map(([a, b]) => (
                     <div key={a} class="flex items-center gap-2 text-xs text-gray-400">
                       <span>{a} → {b}</span>
-                      <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" aria-label={`Deshacer fusión ${a}`} onClick={() => onUnmerge(a)}>
+                      <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" aria-label={t('plan.undoMergeAria', { name: a })} onClick={() => onUnmerge(a)}>
                         <Icon name="close" className="h-3.5 w-3.5" />
                       </button>
                     </div>

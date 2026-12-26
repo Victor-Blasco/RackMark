@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import {
   countEffectiveSets,
   effectiveMuscleCredits,
@@ -202,7 +203,7 @@ export function buildVolumeDetail(
       return {
         sessionId: s.sessionId,
         date: s.date,
-        day: routineKey === 'Libre' ? 'Entreno libre' : routineKey,
+        day: routineKey === 'Libre' ? t('volume.freeWorkoutLabel') : routineKey,
         routineKey,
         color,
         effectiveSets: round1(s.effectiveSets),

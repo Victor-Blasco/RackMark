@@ -1,3 +1,4 @@
+import { t, tMuscle } from '../../i18n';
 import type { ExerciseMapItem } from '../../store/planSelectors';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -41,12 +42,12 @@ export function PlanExerciseMapRow({
           <p class="text-sm font-semibold text-white leading-snug">{item.name}</p>
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             {item.primary ? (
-              <span class="rounded-md border border-electricBlue/35 bg-electricBlue/15 px-2 py-0.5 font-bold text-blue-200">{item.primary}</span>
+              <span class="rounded-md border border-electricBlue/35 bg-electricBlue/15 px-2 py-0.5 font-bold text-blue-200">{tMuscle(item.primary)}</span>
             ) : (
-              <span class="rounded-md border border-amberGold/40 bg-amberGold/10 px-2 py-0.5 font-semibold text-amberGold">Sin músculo principal</span>
+              <span class="rounded-md border border-amberGold/40 bg-amberGold/10 px-2 py-0.5 font-semibold text-amberGold">{t('plan.noPrimaryMuscle')}</span>
             )}
             {item.secondary.map((sec) => (
-              <span key={sec} class="rounded-md bg-white/[0.06] px-2 py-0.5 text-gray-300">{sec}</span>
+              <span key={sec} class="rounded-md bg-white/[0.06] px-2 py-0.5 text-gray-300">{tMuscle(sec)}</span>
             ))}
           </div>
         </div>

@@ -4,8 +4,9 @@ import { RangePicker } from '../components/common/RangePicker';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { BodyChartsSection } from '../components/body/BodyChartsSection';
 import { MeasuresHistoryTable } from '../components/body/MeasuresHistoryTable';
+import { getLocale, t } from '../i18n';
 import { useAppStore } from '../store/appStore';
-import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig, PERIM } from '../store/bodySelectors';
+import { buildBodyViewModel, buildCompChartConfig, buildPerimChartConfig, getPerimLabel } from '../store/bodySelectors';
 import { linearTrendSeries, r1, short, type State } from '../ui/shared';
 
 interface BodyViewProps {
@@ -22,13 +23,14 @@ export function BodyView({ state: propState }: BodyViewProps) {
   const [pickedPerim, setPickedPerim] = useState(false);
   const [showBf, setShowBf] = useState(false);
   const [showTrend, setShowTrend] = useState(false);
+  const locale = getLocale();
   const vm = useMemo(
     () => buildBodyViewModel(state),
-    [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter],
+    [state.measures, state.settings, state.ranges, state.customRanges, state.measureDate, state.measureDraft, state.measurePerimOpen, state.bodyMetric, state.perimeter, locale],
   );
   const currentPerimHasData = vm.msInRange.some((m) => vm.pk.keys.some((k) => m[k] != null));
   const effectivePerimeter = pickedPerim || currentPerimHasData ? state.perimeter : vm.defaultPerimeter;
-  const effectivePk = PERIM[effectivePerimeter] ?? vm.pk;
+  const effectivePerimeterLabel = getPerimLabel(effectivePerimeter);
   const includeBf = showBf || (!vm.hasCompWeight && !vm.hasCompMuscle);
   const canShowTrend = useMemo(() => {
     const comp = vm.msInRange.filter((m) => m.weight != null || m.bf != null || m.muscle != null);
@@ -41,21 +43,21 @@ export function BodyView({ state: propState }: BodyViewProps) {
 
   const compCfg = useMemo(
     () => buildCompChartConfig(vm.msInRange, vm.activeCompMode, state.measures, { includeBf, showTrend: showTrend && canShowTrend }),
-    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode, includeBf, showTrend, canShowTrend],
+    [state.measures, vm.bounds.from, vm.bounds.to, vm.activeCompMode, includeBf, showTrend, canShowTrend, locale],
   );
   const perimCfg = useMemo(
     () => buildPerimChartConfig(state, vm.msInRange, effectivePerimeter),
-    [state.measures, vm.bounds.from, vm.bounds.to, effectivePerimeter],
+    [state.measures, vm.bounds.from, vm.bounds.to, effectivePerimeter, locale],
   );
 
   return (
     <div class="space-y-5">
       <ViewHeader
-        title="Cuerpo y medidas"
-        subtitle={`Peso con tendencia de 7 días, composición corporal y perímetros${vm.hasFilter ? ` · ${vm.bounds.label}` : ''}.`}
+        title={t('body.title')}
+        subtitle={t('body.subtitle', { suffix: vm.hasFilter ? ` · ${vm.bounds.label}` : '' })}
         mobileLeft={
           <span class="text-xs font-medium text-gray-400">
-            Peso y medidas{vm.hasFilter ? ` · ${vm.bounds.label}` : ''}
+            {t('body.mobileLeft', { suffix: vm.hasFilter ? ` · ${vm.bounds.label}` : '' })}
           </span>
         }
         right={
@@ -76,25 +78,25 @@ export function BodyView({ state: propState }: BodyViewProps) {
           vm.ms.length > 0 ? (
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="block text-xs text-gray-400">Último registro</span>
+                <span class="block text-xs text-gray-400">{t('body.lastRecord')}</span>
                 <span class="tabular-nums text-lg font-extrabold text-white">
                   {short(vm.measuresDesc[0]?.date ?? '')}
                   {vm.measuresDesc[0]?.weight != null ? ` · ${r1(vm.measuresDesc[0].weight)} kg` : ''}
                 </span>
               </div>
               <button type="button" class="btn-primary min-h-[44px]" onClick={() => analytics.openMeasureModal()}>
-                + Registrar peso / medidas de hoy
+                {t('body.logTodayCta')}
               </button>
             </div>
           ) : (
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <span class="block text-xs text-gray-400">Último registro</span>
+                <span class="block text-xs text-gray-400">{t('body.lastRecord')}</span>
                 <span class="tabular-nums text-lg font-extrabold text-white">—</span>
-                <span class="block text-xs text-gray-400">Sin mediciones aún</span>
+                <span class="block text-xs text-gray-400">{t('body.noMeasuresYet')}</span>
               </div>
               <button type="button" class="btn-primary min-h-[44px]" onClick={() => analytics.openMeasureModal()}>
-                + Registrar primera medición
+                {t('body.logFirstCta')}
               </button>
             </div>
           )
@@ -116,7 +118,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
         compCfg={compCfg}
         perimCfg={perimCfg}
         activePerimeter={effectivePerimeter}
-        perimeterLabel={effectivePk.label}
+        perimeterLabel={effectivePerimeterLabel}
         hasAnyPerim={vm.hasAnyPerimChart}
         totalMeasures={vm.ms.length}
         hasFilter={vm.hasFilter}

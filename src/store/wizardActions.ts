@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { trackEvent } from '../lib/analytics';
 import { parseDecimal } from '../lib/seed';
 import type { Measure, Settings } from '../types';
@@ -77,17 +78,17 @@ export function createWizardActions(deps: WizardActionDeps) {
 
       const age = w.age.trim() ? parseDecimal(w.age) : undefined;
       if (w.age.trim() && (age == null || age < 12 || age > 110)) {
-        deps.openWizardModal({ ...w, error: 'Introduce una edad válida (12–110 años).' });
+        deps.openWizardModal({ ...w, error: t('wizard.errAge') });
         return;
       }
       const height = w.height.trim() ? parseDecimal(w.height) : undefined;
       if (w.height.trim() && (height == null || height < 100 || height > 250)) {
-        deps.openWizardModal({ ...w, error: 'Introduce una altura válida (100–250 cm).' });
+        deps.openWizardModal({ ...w, error: t('wizard.errHeight') });
         return;
       }
       const weightVal = w.weight.trim() ? parseDecimal(w.weight) : undefined;
       if (w.weight.trim() && (weightVal == null || weightVal < 25 || weightVal > 300)) {
-        deps.openWizardModal({ ...w, error: 'Introduce un peso válido (25–300 kg).' });
+        deps.openWizardModal({ ...w, error: t('wizard.errWeight') });
         return;
       }
 
@@ -131,7 +132,7 @@ export function createWizardActions(deps: WizardActionDeps) {
       await deps.reload();
       deps.render();
       deps.queueSync();
-      deps.toast('Plan listo. Ya puedes empezar tu primera sesión.');
+      deps.toast(t('wizard.planReadyToast'));
     },
   };
 }

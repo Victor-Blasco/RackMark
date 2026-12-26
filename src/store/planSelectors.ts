@@ -1,3 +1,4 @@
+import { getLocale, t, tMuscle } from '../i18n';
 import { effectiveMuscleCredits, musclesOf } from '../lib/analysis';
 import { plannedEffectiveSets } from '../lib/routineTarget';
 import { MUSCLES, norm } from '../lib/seed';
@@ -130,7 +131,10 @@ export function suggestPrimaryMuscle(name: string): string | undefined {
 
 function matchesExerciseQuery(name: string, m: ReturnType<typeof musclesOf>, tokens: string[]): boolean {
   if (!tokens.length) return true;
-  const hay = normalizeSelectionText([name, m?.p ?? '', ...(m?.s ?? [])].join(' '));
+  const sec = m?.s ?? [];
+  const hay = normalizeSelectionText(
+    [name, m?.p ?? '', m?.p ? tMuscle(m.p) : '', ...sec, ...sec.map(tMuscle)].join(' '),
+  );
   return tokens.every((t) => hay.includes(t));
 }
 
@@ -164,7 +168,7 @@ export function getPlanCatalogData(
         const bp = muscleSet.has(musclesOf(b, state.settings)?.p ?? '') ? 0 : 1;
         if (ap !== bp) return ap - bp;
       }
-      return a.localeCompare(b, 'es');
+      return a.localeCompare(b, getLocale());
     });
   const items = matches.slice(0, opts?.limit ?? 60).map((name) => {
     const m = musclesOf(name, state.settings);
@@ -202,7 +206,7 @@ export function getExerciseMapFacets(state: State): Array<{ name: string; count:
     }
   }
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], getLocale()))
     .map(([name, count]) => ({ name, count }));
 }
 
@@ -227,7 +231,7 @@ export function getExerciseMapData(state: State): { countText: string; items: Ex
     .sort((a, b) => {
       const aMapped = musclesOf(a, state.settings)?.p ? 1 : 0;
       const bMapped = musclesOf(b, state.settings)?.p ? 1 : 0;
-      return bMapped - aMapped || a.localeCompare(b, 'es');
+      return bMapped - aMapped || a.localeCompare(b, getLocale());
     });
 
   const items: ExerciseMapItem[] = matches.slice(0, 60).map((name) => {
@@ -236,7 +240,11 @@ export function getExerciseMapData(state: State): { countText: string; items: Ex
     return { name, primary: m?.p ?? '', secondary, secondaryText: secondary.join(', ') };
   });
   return {
-    countText: `${Math.min(matches.length, 60)}/${matches.length} visibles · ${names.length} totales`,
+    countText: t('plan.mapCountText', {
+      visible: Math.min(matches.length, 60),
+      matches: matches.length,
+      total: names.length,
+    }),
     items,
   };
 }

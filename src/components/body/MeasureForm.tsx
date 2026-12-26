@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { Measure, NumericMeasureKey } from '../../types';
 import { fmtDate } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -77,26 +78,26 @@ export function MeasureForm(props: MeasureFormProps) {
           .then((err) => {
             if (typeof err === 'string' && err) setError(err);
           })
-          .catch(() => setError('No se pudo guardar la medición. Inténtalo de nuevo.'));
+          .catch(() => setError(t('body.saveError')));
       }}
     >
       <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
         <div class="min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="measureModalTitle" class="text-base font-extrabold text-white">
-              {currentEntry ? `Editar medición · ${fmtDate(activeDate)}` : 'Añadir medición'}
+              {currentEntry ? t('body.modalEditTitle', { date: fmtDate(activeDate) }) : t('body.modalAddTitle')}
             </h2>
             {currentEntry && activeDate !== today && (
               <button type="button" class="btn-sm min-h-[44px] sm:min-h-[30px]" onClick={onClearDate}>
-                Ir a hoy
+                {t('body.goToday')}
               </button>
             )}
           </div>
           <p class="text-xs text-gray-400">
-            Rellena solo lo que hayas medido (el resto queda como referencia y se combina por fecha).
+            {t('body.modalSubtitle')}
           </p>
         </div>
-        <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
+        <button type="button" aria-label={t('body.closeModalAria')} class="icon-btn shrink-0" onClick={onClose}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
@@ -110,7 +111,7 @@ export function MeasureForm(props: MeasureFormProps) {
 
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <label class="block">
-            <span class="lbl">Fecha</span>
+            <span class="lbl">{t('body.dateLabel')}</span>
             <DateInput name="date" value={activeDate} required onChange={onChangeDate} />
           </label>
           {basicFields.map((f) => {
@@ -127,14 +128,14 @@ export function MeasureForm(props: MeasureFormProps) {
             );
           })}
           <label class="col-span-2 sm:col-span-1 block">
-            <span class="lbl">Nota (opcional)</span>
+            <span class="lbl">{t('body.noteLabel')}</span>
             <input
               class="inp"
               name="note"
               autoComplete="off"
               enterKeyHint="done"
               value={noteValue}
-              placeholder="p. ej. en ayunas…"
+              placeholder={t('body.notePlaceholder')}
               onInput={(e) => handleFieldUpdate('note', e.currentTarget.value)}
             />
           </label>
@@ -148,7 +149,7 @@ export function MeasureForm(props: MeasureFormProps) {
             class="btn-sm min-h-[44px] sm:min-h-[36px]"
             onClick={onTogglePerim}
           >
-            {perimOpen ? '− Ocultar perímetros con cinta' : '+ Añadir perímetros con cinta (opcional)'}
+            {perimOpen ? t('body.hidePerimFields') : t('body.showPerimFields')}
           </button>
         </div>
 
@@ -161,10 +162,10 @@ export function MeasureForm(props: MeasureFormProps) {
 
       <div class="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
         <button type="button" class="btn min-h-[44px]" onClick={onClose}>
-          Cancelar
+          {t('common.cancel')}
         </button>
         <button class="btn-primary min-h-[44px]" type="submit">
-          <Icon name="save" className="h-4 w-4" /> {currentEntry ? 'Actualizar medición' : 'Guardar medición'}
+          <Icon name="save" className="h-4 w-4" /> {currentEntry ? t('body.updateBtn') : t('body.saveBtn')}
         </button>
       </div>
     </form>

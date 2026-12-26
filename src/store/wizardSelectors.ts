@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import type { AiTone, ExperienceLevel, Settings, TrainingGoal } from '../types';
 import type { State } from '../ui/shared';
 
@@ -39,6 +40,33 @@ export const WIZARD_TONES: { id: AiTone; label: string; desc: string }[] = [
   { id: 'technical', label: 'Técnico y detallado', desc: 'Incluye métricas detalladas de fuerza máxima, recuperación y volumen semanal.' },
 ];
 
+/** Devuelve los objetivos del asistente traducidos según el idioma activo. */
+export function getWizardGoals(): { id: TrainingGoal; label: string; desc: string }[] {
+  return [
+    { id: 'bulk', label: t('wizard.goalBulkLabel'), desc: t('wizard.goalBulkDesc') },
+    { id: 'cut', label: t('wizard.goalCutLabel'), desc: t('wizard.goalCutDesc') },
+    { id: 'recomp', label: t('wizard.goalRecompLabel'), desc: t('wizard.goalRecompDesc') },
+    { id: 'strength', label: t('wizard.goalStrengthLabel'), desc: t('wizard.goalStrengthDesc') },
+  ];
+}
+
+/** Devuelve los niveles de experiencia del asistente traducidos según el idioma activo. */
+export function getWizardExperiences(): { id: ExperienceLevel; label: string; sub: string }[] {
+  return [
+    { id: 'beginner', label: t('wizard.expBeginnerLabel'), sub: t('wizard.expBeginnerSub') },
+    { id: 'intermediate', label: t('wizard.expIntermediateLabel'), sub: t('wizard.expIntermediateSub') },
+    { id: 'advanced', label: t('wizard.expAdvancedLabel'), sub: t('wizard.expAdvancedSub') },
+  ];
+}
+
+/** Devuelve los tonos de informe IA del asistente traducidos según el idioma activo. */
+export function getWizardTones(): { id: AiTone; label: string; desc: string }[] {
+  return [
+    { id: 'simple', label: t('wizard.toneSimpleLabel'), desc: t('wizard.toneSimpleDesc') },
+    { id: 'technical', label: t('wizard.toneTechnicalLabel'), desc: t('wizard.toneTechnicalDesc') },
+  ];
+}
+
 /** Devuelve la plantilla inicial recomendada según los días semanales y el nivel del atleta. */
 export function recommendTemplate(daysPerWeek: number, experience: ExperienceLevel): string {
   if (daysPerWeek <= 2) return 'fullBody';
@@ -50,10 +78,10 @@ export function recommendTemplate(daysPerWeek: number, experience: ExperienceLev
 /** Devuelve el nombre de fase nutricional/entrenamiento asociado al objetivo. */
 export function goalPhaseName(goal: TrainingGoal): string {
   const names: Record<TrainingGoal, string> = {
-    bulk: 'Volumen limpio',
-    cut: 'Definición',
-    recomp: 'Mantenimiento',
-    strength: 'Fuerza',
+    bulk: t('plan.quickPhaseBulk'),
+    cut: t('plan.quickPhaseCut'),
+    recomp: t('plan.quickPhaseMaint'),
+    strength: t('plan.quickPhaseStrength'),
   };
   return names[goal];
 }

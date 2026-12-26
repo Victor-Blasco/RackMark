@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { ExerciseMapItem } from '../../store/planSelectors';
 import { PlanExerciseMapRow } from './PlanExerciseMapRow';
 
@@ -20,7 +21,7 @@ export function PlanExerciseMapList({ items, onRename, onDelete, onChangePrimary
   const [expandedEx, setExpandedEx] = useState<string | null>(null);
 
   if (!items.length) {
-    return <p class="py-4 text-center text-xs text-gray-400">Sin ejercicios que coincidan con la búsqueda.</p>;
+    return <p class="py-4 text-center text-xs text-gray-400">{t('plan.noMapMatches')}</p>;
   }
 
   return (

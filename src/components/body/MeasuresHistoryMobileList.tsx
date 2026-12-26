@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
-import { PERIM_ALL_KEYS, PERIM_GROUPS } from '../../store/bodyChartConfigs';
-import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type Measure } from '../../types';
+import { t, tMeasureLabel } from '../../i18n';
+import { getPerimGroups, PERIM_ALL_KEYS } from '../../store/bodyChartConfigs';
+import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../../types';
 import { fmtDate, r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -17,14 +18,11 @@ interface MeasuresHistoryMobileListProps {
   onDeleteMeasure: (date: string) => void;
 }
 
-const BASIC_SHORT: Record<string, string> = {
-  weight: 'Peso',
-  bf: '% Grasa',
-  muscle: 'Músculo',
-  waist: 'Cintura',
-};
-
 const FIELD_BY_KEY = new Map(MEASURE_FIELDS.map((f) => [f.key, f]));
+
+function basicShortLabel(key: NumericMeasureKey): string {
+  return key === 'muscle' ? t('body.shortMuscle') : tMeasureLabel(key);
+}
 
 /**
  * Lista móvil legible para el historial de mediciones con métricas básicas etiquetadas
@@ -37,6 +35,7 @@ export function MeasuresHistoryMobileList({
   onDeleteMeasure,
 }: MeasuresHistoryMobileListProps) {
   const [openDates, setOpenDates] = useState<Record<string, boolean>>({});
+  const perimGroups = getPerimGroups();
 
   const toggleDate = (date: string) =>
     setOpenDates((prev) => ({ ...prev, [date]: !prev[date] }));
@@ -55,20 +54,20 @@ export function MeasuresHistoryMobileList({
           <SwipeRevealRow
             key={m.date}
             enabled
-            panelLabel={`Acciones de medición del ${dateLabel}`}
+            panelLabel={t('body.rowActionsAria', { date: dateLabel })}
             actions={[
               {
                 id: 'edit',
-                label: 'Editar',
-                ariaLabel: `Editar medición del ${dateLabel}`,
+                label: t('body.editShort'),
+                ariaLabel: t('body.editAria', { date: dateLabel }),
                 icon: 'edit',
                 tone: 'accent',
                 onAction: () => onEditMeasure(m.date),
               },
               {
                 id: 'delete',
-                label: 'Borrar',
-                ariaLabel: `Borrar medición del ${dateLabel}`,
+                label: t('body.deleteShort'),
+                ariaLabel: t('body.deleteAria', { date: dateLabel }),
                 icon: 'trash',
                 tone: 'danger',
                 onAction: () => onDeleteMeasure(m.date),
@@ -86,7 +85,7 @@ export function MeasuresHistoryMobileList({
                   <button
                     type="button"
                     class="icon-btn shrink-0 text-gray-300 hover:bg-white/5"
-                    aria-label={`Acciones de medición del ${dateLabel}`}
+                    aria-label={t('body.rowActionsAria', { date: dateLabel })}
                     aria-expanded={expanded ? 'true' : 'false'}
                     onClick={toggle}
                   >
@@ -102,7 +101,7 @@ export function MeasuresHistoryMobileList({
                   if (!f || typeof val !== 'number') return null;
                   return (
                     <div key={k}>
-                      <span class="block text-[11px] uppercase text-gray-400">{BASIC_SHORT[k] ?? f.label}</span>
+                      <span class="block text-[11px] uppercase text-gray-400">{basicShortLabel(k)}</span>
                       <span class="text-sm font-bold text-gray-100 tabular-nums">{r1(val)} {f.unit}</span>
                     </div>
                   );
@@ -119,12 +118,12 @@ export function MeasuresHistoryMobileList({
                   class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
                   onClick={() => toggleDate(m.date)}
                 >
-                  <span>{isOpen ? 'Ocultar perímetros' : `Ver perímetros (${perimCount})`}</span>
+                  <span>{isOpen ? t('body.hidePerimAccordion') : t('body.showPerimAccordion', { n: perimCount })}</span>
                   <Icon name="caretDown" className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 <Collapsible id={panelId} open={isOpen} keepMounted>
                   <div class="pt-1 pb-1.5 space-y-2.5 border-t border-white/[0.06]">
-                    {PERIM_GROUPS.map((g) => {
+                    {perimGroups.map((g) => {
                       const items = g.keys.filter((k) => typeof m[k] === 'number');
                       if (!items.length) return null;
                       return (
@@ -137,7 +136,7 @@ export function MeasuresHistoryMobileList({
                               if (!f || typeof val !== 'number') return null;
                               return (
                                 <div key={k} class="flex items-baseline justify-between gap-2 text-xs">
-                                  <span class="text-gray-400">{f.label}</span>
+                                  <span class="text-gray-400">{tMeasureLabel(k)}</span>
                                   <span class="font-semibold text-gray-100 tabular-nums shrink-0">{r1(val)} {f.unit}</span>
                                 </div>
                               );

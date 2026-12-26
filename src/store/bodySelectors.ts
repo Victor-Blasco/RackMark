@@ -1,3 +1,4 @@
+import { t, tMeasureLabel } from '../i18n';
 import { MEASURE_BOUNDS, inMeasureBounds } from '../lib/db';
 import { isValidIsoDate, parseDecimal } from '../lib/seed';
 import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type Measure, type NumericMeasureKey } from '../types';
@@ -8,9 +9,21 @@ import {
   PERIM_GROUPS,
   buildCompChartConfig,
   buildPerimChartConfig,
+  getPerimGroups,
+  getPerimLabel,
+  getPerimOptions,
 } from './bodyChartConfigs';
 
-export { PERIM, PERIM_ALL_KEYS, PERIM_GROUPS, buildCompChartConfig, buildPerimChartConfig };
+export {
+  PERIM,
+  PERIM_ALL_KEYS,
+  PERIM_GROUPS,
+  buildCompChartConfig,
+  buildPerimChartConfig,
+  getPerimGroups,
+  getPerimLabel,
+  getPerimOptions,
+};
 
 const FIELD_BY_KEY = new Map(MEASURE_FIELDS.map((f) => [f.key, f]));
 
@@ -29,24 +42,28 @@ function buildLastKnownMap(measures: Measure[]): Partial<Record<NumericMeasureKe
 
 function buildCompVerdict(comp: Measure[], mode: 'weight' | 'muscle'): string | undefined {
   const mainKey = mode === 'muscle' ? 'muscle' : 'weight';
-  const mainLabel = mode === 'muscle' ? 'masa muscular' : 'peso';
+  const mainLabel = mode === 'muscle' ? t('body.verdictMuscle') : t('body.verdictWeight');
   const mainPts = comp.filter((m) => m[mainKey] != null);
   const bfPts = comp.filter((m) => m.bf != null);
   if (mainPts.length === 0 && bfPts.length === 0) return undefined;
   if (mainPts.length <= 1 && bfPts.length <= 1) {
     const first = mainPts[0]?.[mainKey];
-    return first != null ? `Último registro: ${r1(first)} kg de ${mainLabel}` : 'Solo 1 registro en este rango';
+    return first != null ? t('body.verdictSingle', { val: r1(first), metric: mainLabel }) : t('body.verdictSingleSub');
   }
   const parts: string[] = [];
   if (mainPts.length >= 2) {
     const dMain = Math.round(((mainPts[mainPts.length - 1][mainKey] ?? 0) - (mainPts[0][mainKey] ?? 0)) * 10) / 10;
-    parts.push(dMain === 0 ? `${mainLabel} estable` : `${dMain > 0 ? '+' : '−'}${r1(Math.abs(dMain))} kg ${mainLabel}`);
+    parts.push(
+      dMain === 0
+        ? t('body.verdictStable', { metric: mainLabel })
+        : t('body.verdictMainDelta', { sign: dMain > 0 ? '+' : '−', val: r1(Math.abs(dMain)), metric: mainLabel }),
+    );
   }
   if (bfPts.length >= 2) {
     const dBf = Math.round(((bfPts[bfPts.length - 1].bf ?? 0) - (bfPts[0].bf ?? 0)) * 10) / 10;
-    if (dBf !== 0) parts.push(`${dBf > 0 ? '+' : '−'}${r1(Math.abs(dBf))}% grasa`);
+    if (dBf !== 0) parts.push(t('body.verdictBfDelta', { sign: dBf > 0 ? '+' : '−', val: r1(Math.abs(dBf)) }));
   }
-  return `${parts.join(' · ')} en este periodo`;
+  return t('body.verdictPeriod', { parts: parts.join(' · ') });
 }
 
 /**
@@ -71,7 +88,11 @@ export function buildBodyViewModel(state: State) {
   const activeCompMode: 'weight' | 'muscle' = state.bodyMetric === 'muscle' && hasCompMuscle ? 'muscle' : 'weight';
   const compVerdict = buildCompVerdict(comp, activeCompMode);
 
-  const pk = PERIM[state.perimeter] ?? PERIM.arms;
+  const rawPk = PERIM[state.perimeter] ?? PERIM.arms;
+  const pk = {
+    ...rawPk,
+    label: getPerimLabel(state.perimeter in PERIM ? state.perimeter : 'arms'),
+  };
   const defaultPerimeter = Object.entries(PERIM).find(([, def]) =>
     msInRange.some((m) => def.keys.some((k) => m[k] != null)),
   )?.[0] ?? 'arms';
@@ -80,7 +101,7 @@ export function buildBodyViewModel(state: State) {
   const hasAnyPerimChart = ms.some((m) => Object.values(PERIM).some((def) => def.keys.some((k) => m[k] != null)));
   const hasPerimsInCurrent = Boolean(currentEntry && PERIM_ALL_KEYS.some((k) => currentEntry[k] != null));
   const perimOpen = state.measurePerimOpen ?? hasPerimsInCurrent;
-  const perimGroups = PERIM_GROUPS.map((g) => ({
+  const perimGroups = getPerimGroups().map((g) => ({
     title: g.title,
     fields: g.keys.map((k) => FIELD_BY_KEY.get(k)!),
   }));
@@ -97,7 +118,7 @@ export function buildBodyViewModel(state: State) {
     return {
       value,
       placeholder: '—',
-      ...(lastKnown != null ? { lastLabel: `Últ: ${r1(lastKnown)}` } : {}),
+      ...(lastKnown != null ? { lastLabel: t('body.lastFieldRef', { val: r1(lastKnown) }) } : {}),
     };
   };
 
@@ -141,17 +162,17 @@ export function parseMeasureFormData(
   existingByDate: (date: string) => Measure | undefined,
 ): { date: string; measure: Measure } | { error: string } {
   const date = String(fd.get('date') ?? '').trim();
-  if (!isValidIsoDate(date)) return { error: 'Introduce una fecha válida.' };
+  if (!isValidIsoDate(date)) return { error: t('body.errInvalidDate') };
   const existing = existingByDate(date);
   const measure: Measure = { date };
   let metricCount = 0;
-  for (const { key, label, unit } of MEASURE_FIELDS) {
+  for (const { key, unit } of MEASURE_FIELDS) {
     if (fd.has(key)) {
       const val = parseDecimal(String(fd.get(key) ?? ''));
       if (val != null) {
         if (!inMeasureBounds(key, val)) {
           const [min, max] = MEASURE_BOUNDS[key];
-          return { error: `Valor fuera de rango para ${label} (${min}–${max} ${unit}).` };
+          return { error: t('body.errRange', { label: tMeasureLabel(key), min, max, unit }) };
         }
         measure[key] = val;
         metricCount++;
@@ -161,7 +182,7 @@ export function parseMeasureFormData(
       metricCount++;
     }
   }
-  if (!metricCount) return { error: 'Introduce al menos una métrica numérica (por ejemplo, peso o % de grasa).' };
+  if (!metricCount) return { error: t('body.errNoNumeric') };
   const note = fd.has('note') ? String(fd.get('note') ?? '').trim() : (existing?.note ?? '');
   if (note) measure.note = note;
   return { date, measure };

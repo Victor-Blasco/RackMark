@@ -1,3 +1,4 @@
+import { getIntlLocale, t, tPlural } from '../../i18n';
 import {
   CARDIO_CALENDAR_COLOR,
   formatDayHeading,
@@ -22,12 +23,12 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
   const wb = dayAct?.wellbeing;
   const wbParts = wb
     ? [
-        wb.sleepMin != null ? `Sueño ${r1(wb.sleepMin / 60)} h` : null,
-        wb.steps != null ? `${wb.steps.toLocaleString('es-ES')} pasos` : null,
+        wb.sleepMin != null ? t('adherence.sleepValue', { val: r1(wb.sleepMin / 60) }) : null,
+        wb.steps != null ? t('adherence.stepsValue', { val: wb.steps.toLocaleString(getIntlLocale()) }) : null,
         wb.energyScore != null
-          ? `Energy ${Math.round(wb.energyScore)}`
+          ? t('adherence.energyValue', { val: Math.round(wb.energyScore) })
           : wb.rhr != null
-            ? `${Math.round(wb.rhr)} lpm`
+            ? `${Math.round(wb.rhr)} ${t('common.bpm')}`
             : null,
       ].filter(Boolean)
     : [];
@@ -39,9 +40,9 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
         <div class="divide-y divide-white/10">
           {dayAct.strength.map((s, idx) => {
             const subParts = [
-              `${s.sets} ${s.sets === 1 ? 'serie' : 'series'}`,
-              s.tonnageKg > 0 ? `${Math.round(s.tonnageKg).toLocaleString('es-ES')} kg` : null,
-              s.avgHr ? `${Math.round(s.avgHr)} lpm` : null,
+              tPlural('common.sets', s.sets),
+              s.tonnageKg > 0 ? t('adherence.tonnageValue', { val: Math.round(s.tonnageKg).toLocaleString(getIntlLocale()) }) : null,
+              s.avgHr ? `${Math.round(s.avgHr)} ${t('common.bpm')}` : null,
             ].filter(Boolean);
             const content = (
               <>
@@ -62,7 +63,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
               <button
                 key={`${s.id}-${idx}`}
                 type="button"
-                aria-label={`Ver detalle de ${s.day} del ${formatDayHeading(selectedIso)}`}
+                aria-label={t('adherence.detailAria', { day: s.day, date: formatDayHeading(selectedIso) })}
                 class="flex w-full min-h-[44px] items-center justify-between gap-3 px-1.5 -mx-1.5 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onInspectSession(s.id)}
               >
@@ -81,7 +82,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
                 <div class="min-w-0">
                   <p class="font-semibold text-white">{c.typeLabel}</p>
                   <p class="text-xs text-gray-400 tabular-nums">
-                    {r1(c.distKm)} km{c.avgHr ? ` · ${Math.round(c.avgHr)} lpm` : ''}
+                    {r1(c.distKm)} km{c.avgHr ? ` · ${Math.round(c.avgHr)} ${t('common.bpm')}` : ''}
                   </p>
                 </div>
               </div>
@@ -93,7 +94,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
           ))}
         </div>
       ) : (
-        <p class="py-3 text-xs text-gray-400">Sin entrenamientos registrados este día.</p>
+        <p class="py-3 text-xs text-gray-400">{t('adherence.noWorkoutsDay')}</p>
       )}
 
       {onOpenWellbeing && (
@@ -101,11 +102,11 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
           <button
             type="button"
             class="flex w-full min-h-[44px] items-center justify-between gap-2 border-t border-white/10 py-2.5 px-1.5 -mx-1.5 text-left text-xs transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-            aria-label={`Editar sueño y pasos del ${formatDayHeading(selectedIso)}`}
+            aria-label={t('adherence.editWellbeingAria', { date: formatDayHeading(selectedIso) })}
             onClick={() => onOpenWellbeing(selectedIso)}
           >
             <span class="truncate text-gray-300 tabular-nums">{wbParts.join(' · ')}</span>
-            <span class="shrink-0 font-semibold text-blue-300">Editar</span>
+            <span class="shrink-0 font-semibold text-blue-300">{t('adherence.editShort')}</span>
           </button>
         ) : (
           <div class="border-t border-white/10 pt-2">
@@ -114,7 +115,7 @@ export function AdherenceDayDetail({ selectedIso, dayAct, onInspectSession, onOp
               class="min-h-[44px] sm:min-h-[34px] inline-flex items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => onOpenWellbeing(selectedIso)}
             >
-              + Añadir sueño / pasos de este día
+              {t('adherence.addWellbeingDay')}
             </button>
           </div>
         )

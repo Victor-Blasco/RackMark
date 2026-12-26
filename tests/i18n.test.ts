@@ -14,6 +14,7 @@ import {
 } from '../src/i18n';
 import en from '../src/i18n/locales/en.json';
 import es from '../src/i18n/locales/es.json';
+import { cardioTypeLabel } from '../src/lib/cardioTypes';
 import { sanitizeSettings } from '../src/lib/db';
 import {
   CATALOG_EXERCISE_EN,
@@ -26,7 +27,11 @@ import {
   getRoutineTemplates,
   norm,
 } from '../src/lib/seed';
+import { formatDayHeading, formatMonthTitle, getWeekdays } from '../src/store/adherenceCalendar';
+import { getPerimOptions } from '../src/store/bodyChartConfigs';
+import { buildCalcViewModel } from '../src/store/calcSelectors';
 import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
+import { getWizardExperiences, getWizardGoals, getWizardTones, goalPhaseName } from '../src/store/wizardSelectors';
 import { fmtDate, short, type State } from '../src/ui/shared';
 
 const extractPlaceholders = (value: string): string[] =>
@@ -153,5 +158,63 @@ describe('bilingual catalog and Settings.language (Option A)', () => {
     expect(extractTargetWeight('Increase to 82.5 kg next session')).toBe(82.5);
     expect(extractTargetWeight('Target: 60 kg')).toBe(60);
     expect(extractTargetWeight('Sube a 80 kg la próxima vez')).toBe(80);
+  });
+});
+
+describe('Block 3 localized selectors and formatters', () => {
+  afterEach(() => {
+    setLocaleSync('es');
+  });
+
+  it('formats calendar month titles, day headings and weekday initials per locale', () => {
+    setLocaleSync('es');
+    expect(getWeekdays()).toEqual(['L', 'M', 'X', 'J', 'V', 'S', 'D']);
+    expect(formatMonthTitle('2026-11')).toBe('Noviembre 2026');
+    expect(formatDayHeading('2026-11-14')).toContain('14');
+
+    setLocaleSync('en', en);
+    expect(getWeekdays()).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+    expect(formatMonthTitle('2026-11')).toBe('November 2026');
+    expect(formatDayHeading('2026-11-14')).toContain('Nov');
+  });
+
+  it('translates cardio labels dynamically without altering unknown fallback', () => {
+    setLocaleSync('es');
+    expect(cardioTypeLabel(1002)).toBe('Correr');
+    expect(cardioTypeLabel(9999)).toBe('Cardio');
+
+    setLocaleSync('en', en);
+    expect(cardioTypeLabel(1002)).toBe('Running');
+    expect(cardioTypeLabel(15005)).toBe('Treadmill');
+    expect(cardioTypeLabel(9999)).toBe('Cardio');
+  });
+
+  it('evaluates wizard options, phase names and body perimeter labels dynamically', () => {
+    setLocaleSync('en', en);
+    expect(getWizardGoals().find((g) => g.id === 'bulk')?.label).toBe('Build muscle');
+    expect(getWizardExperiences().find((e) => e.id === 'beginner')?.label).toBe('Beginner');
+    expect(getWizardTones().find((tone) => tone.id === 'simple')?.label).toBe('Simple & direct');
+    expect(goalPhaseName('cut')).toBe('Cut');
+    expect(getPerimOptions().find((p) => p.id === 'arms')?.label).toBe('Arms');
+  });
+
+  it('formats calculator decimals with dot in English and comma in Spanish', () => {
+    const state = {
+      settings: structuredClone(DEFAULT_SETTINGS),
+      measures: [{ date: '2026-11-01', weight: 80, bf: 15 }],
+      wellbeing: [],
+      analysis: { sessions: [], byDay: {}, exercises: new Map() },
+      calcDraft: { w: '80', r: '5', rir: '1', act: '1.65', goal: '225' },
+    } as unknown as State;
+
+    setLocaleSync('es');
+    const esVm = buildCalcViewModel(state);
+    expect(esVm.ratio).toContain(',');
+    expect(esVm.projectionText).toContain('kg/sem');
+
+    setLocaleSync('en', en);
+    const enVm = buildCalcViewModel(state);
+    expect(enVm.ratio).toContain('.');
+    expect(enVm.projectionText).toContain('kg/wk');
   });
 });

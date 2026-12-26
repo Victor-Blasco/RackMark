@@ -5,7 +5,8 @@ import { SegmentedControl } from '../components/common/SegmentedControl';
 import { PhaseAnalyticsPanel } from '../components/plan/PhaseAnalyticsPanel';
 import { PlanExercisesTab } from '../components/plan/PlanExercisesTab';
 import { PlanPhasesSection } from '../components/plan/PlanPhasesSection';
-import { ROUTINE_TEMPLATES } from '../lib/seed';
+import { getLocale, t } from '../i18n';
+import { getRoutineTemplates } from '../lib/seed';
 import { useAppStore } from '../store/appStore';
 import { allExerciseNames } from '../store/exerciseCatalog';
 import { isRoutineTab } from '../store/navigation';
@@ -18,21 +19,6 @@ interface PlanViewProps {
   forcedTab?: PlanTab;
 }
 
-const HEADER_META: Record<PlanTab, { title: string; desc: string }> = {
-  exercises: {
-    title: 'Ejercicios',
-    desc: 'Gestiona los músculos del catálogo, fusiona variantes y resuelve ejercicios pendientes.',
-  },
-  phases: {
-    title: 'Fases',
-    desc: 'Analiza peso, constancia, volumen y fuerza por etapa de volumen, definición o mantenimiento.',
-  },
-  routines: {
-    title: 'Rutinas',
-    desc: 'Crea una rutina desde cero o aplica una plantilla base para empezar.',
-  },
-};
-
 /**
  * Vista compartida para Catálogo de ejercicios, Fases y estado inicial sin rutinas.
  */
@@ -43,7 +29,22 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
   const routines = routineNames(state.settings);
   const tab = forcedTab ?? state.planTab ?? (routines.length > 0 ? 'exercises' : 'routines');
   const allNames = allExerciseNames(state);
-  const meta = HEADER_META[tab];
+  const headerMeta: Record<PlanTab, { title: string; desc: string }> = {
+    exercises: {
+      title: t('plan.headerExercisesTitle'),
+      desc: t('plan.headerExercisesDesc'),
+    },
+    phases: {
+      title: t('plan.headerPhasesTitle'),
+      desc: t('plan.headerPhasesDesc'),
+    },
+    routines: {
+      title: t('plan.headerRoutinesTitle'),
+      desc: t('plan.headerRoutinesDesc'),
+    },
+  };
+  const meta = headerMeta[tab];
+  const routineTemplates = getRoutineTemplates(getLocale());
 
   return (
     <div class="space-y-5">
@@ -51,10 +52,10 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
         <div class="lg:hidden">
           <SegmentedControl
             role="tablist"
-            ariaLabel="Sección de planificación"
+            ariaLabel={t('plan.sectionAria')}
             options={[
-              { id: 'exercises' as const, label: 'Ejercicios' },
-              { id: 'phases' as const, label: 'Fases' },
+              { id: 'exercises' as const, label: t('plan.tabExercises') },
+              { id: 'phases' as const, label: t('plan.tabPhases') },
             ]}
             value={tab}
             onChange={(nextTab) => actions.openPlanTab(nextTab)}
@@ -69,7 +70,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
             class="inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => setTab(isRoutineTab(state, lastRoutine) ? lastRoutine : routines[0])}
           >
-            ← Volver a rutinas
+            {t('plan.backToRoutines')}
           </button>
         </div>
       )}
@@ -93,12 +94,12 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
           <div class="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center space-y-4">
             <p class="text-sm text-gray-300">
               {routines.length === 0
-                ? 'Todavía no tienes rutinas creadas. Crea una desde cero o aplica una plantilla base.'
-                : 'Selecciona una rutina en la barra superior o crea una nueva.'}
+                ? t('plan.emptyRoutines')
+                : t('plan.selectRoutinePrompt')}
             </p>
             <div class="flex flex-wrap items-center justify-center gap-2">
               <button type="button" class="btn-primary-sm min-h-[44px] sm:min-h-[36px]" onClick={actions.openRoutineModalNew}>
-                + Nueva rutina
+                {t('plan.newRoutineCta')}
               </button>
               <button
                 type="button"
@@ -107,7 +108,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
                 aria-controls="plan-templates-panel"
                 onClick={() => setTplOpen((v) => !v)}
               >
-                <span>Plantillas</span>
+                <span>{t('plan.templates')}</span>
                 <Icon name="caretDown" className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${tplOpen ? 'rotate-180' : ''}`} />
               </button>
             </div>
@@ -115,7 +116,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
 
           <Collapsible open={tplOpen}>
             <div id="plan-templates-panel" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {Object.entries(ROUTINE_TEMPLATES).map(([key, tpl]) => (
+              {Object.entries(routineTemplates).map(([key, tpl]) => (
                 <button
                   key={key}
                   type="button"

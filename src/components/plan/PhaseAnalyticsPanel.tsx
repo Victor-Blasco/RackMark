@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { buildMonthGrid, formatMonthTitle, type CalendarGridDay } from '../../store/adherenceCalendar';
 import { buildPhaseAnalytics } from '../../store/phaseSelectors';
 import type { DateBounds, State } from '../../ui/shared';
@@ -15,12 +16,11 @@ interface PhaseAnalyticsPanelProps {
   managePhases?: ComponentChildren;
 }
 
-const EMPTY_BOUNDS: DateBounds = { key: 'Todo', from: null, to: null, label: 'Todo' };
-
 /**
  * Análisis visual de fases: chips con color sobrio, calendario *lowkey* con bandas translúcidas y 4 KPIs neutros.
  */
 export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanelProps) {
+  const emptyBounds: DateBounds = { key: 'Todo', from: null, to: null, label: t('range.Todo') };
   const [selectedId, setSelectedId] = useState<string | undefined>(undefined);
   const vm = useMemo(
     () => buildPhaseAnalytics(state, selectedId),
@@ -98,7 +98,11 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         key={c.iso}
         type="button"
         disabled={!phase}
-        aria-label={`${c.iso}${phase ? ` · ${phase.name}` : ''}${trained ? ' · Entrenado' : ''}`}
+        aria-label={t('plan.phaseDayAria', {
+          iso: c.iso,
+          phase: phase ? ` · ${phase.name}` : '',
+          trained: trained ? t('plan.phaseDayTrainedSuffix') : '',
+        })}
         aria-pressed={isSel ? 'true' : undefined}
         onClick={() => phase && setSelectedId(phase.id)}
         class="relative flex min-h-[44px] items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
@@ -121,10 +125,10 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
   return (
     <section class="space-y-4">
       <ViewHeader
-        title="Fases"
+        title={t('plan.headerPhasesTitle')}
         subtitle={`${vm.active.name} · ${vm.rangeLabel}`}
         right={
-          <div ref={tablistRef} class="flex flex-wrap gap-1.5" role="tablist" aria-label="Fases configuradas">
+          <div ref={tablistRef} class="flex flex-wrap gap-1.5" role="tablist" aria-label={t('plan.configuredPhasesAria')}>
             {vm.blocks.map((b, idx) => {
               const on = b.id === vm.active.id;
               return (
@@ -149,12 +153,12 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
 
       <div class="pb-4 border-b border-white/10 space-y-3">
         <div class="hidden lg:flex items-center justify-between gap-2">
-          <span class="text-xs text-gray-400">Toca cualquier día de una etapa para seleccionarla · Los círculos marcan días entrenados</span>
+          <span class="text-xs text-gray-400">{t('plan.phaseCalendarHint')}</span>
           <div class="flex items-center gap-1">
-            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx <= 0} aria-label="Mes anterior en fases" onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}>
+            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx <= 0} aria-label={t('plan.phasePrevMonthAria')} onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}>
               <Icon name="caretLeft" className="h-4 w-4" />
             </button>
-            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx >= vm.months.length - 1} aria-label="Mes siguiente en fases" onClick={() => setMonthIdx((i) => Math.min(vm.months.length - 1, i + 1))}>
+            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx >= vm.months.length - 1} aria-label={t('plan.phaseNextMonthAria')} onClick={() => setMonthIdx((i) => Math.min(vm.months.length - 1, i + 1))}>
               <Icon name="caretRight" className="h-4 w-4" />
             </button>
           </div>
@@ -163,8 +167,8 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         <div class="lg:hidden">
           <MonthCalendarGrid
             title={formatMonthTitle(activeYm)}
-            subtitle="Toca una etapa · círculos = entrenado"
-            cells={buildMonthGrid(activeYm, vm.today, EMPTY_BOUNDS, {})}
+            subtitle={t('plan.phaseCalendarSubtitle')}
+            cells={buildMonthGrid(activeYm, vm.today, emptyBounds, {})}
             showNav
             canPrev={monthIdx > 0}
             canNext={monthIdx < vm.months.length - 1}
@@ -174,8 +178,8 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
           />
         </div>
         <div class={`hidden lg:grid gap-6 ${prevYm ? 'lg:grid-cols-2' : 'lg:grid-cols-1 max-w-md'}`}>
-          {prevYm && <MonthCalendarGrid title={formatMonthTitle(prevYm)} cells={buildMonthGrid(prevYm, vm.today, EMPTY_BOUNDS, {})} renderDay={renderPhaseDay} />}
-          <MonthCalendarGrid title={formatMonthTitle(activeYm)} cells={buildMonthGrid(activeYm, vm.today, EMPTY_BOUNDS, {})} renderDay={renderPhaseDay} />
+          {prevYm && <MonthCalendarGrid title={formatMonthTitle(prevYm)} cells={buildMonthGrid(prevYm, vm.today, emptyBounds, {})} renderDay={renderPhaseDay} />}
+          <MonthCalendarGrid title={formatMonthTitle(activeYm)} cells={buildMonthGrid(activeYm, vm.today, emptyBounds, {})} renderDay={renderPhaseDay} />
         </div>
       </div>
 
@@ -184,7 +188,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
       {(vm.lifts.length > 0 || managePhases) && (
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 pt-4 border-t border-white/10 items-start">
           <div class={managePhases ? 'lg:col-span-6 space-y-2' : 'lg:col-span-12 space-y-2'}>
-            <h2 class="text-sm font-bold text-white">Progreso en {vm.active.name}</h2>
+            <h2 class="text-sm font-bold text-white">{t('plan.progressInPhase', { name: vm.active.name })}</h2>
             {vm.lifts.length > 0 ? (
               <div class="divide-y divide-white/10 border-y border-white/10">
                 {vm.lifts.map((l) => (
@@ -195,7 +199,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
                 ))}
               </div>
             ) : (
-              <p class="py-3 text-xs text-gray-400">Sin ejercicios con suficientes sesiones comparables en esta fase.</p>
+              <p class="py-3 text-xs text-gray-400">{t('plan.phaseNoComparable')}</p>
             )}
           </div>
           {managePhases && (

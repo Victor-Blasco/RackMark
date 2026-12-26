@@ -1,3 +1,4 @@
+import { t, tMeasureLabel } from '../../i18n';
 import type { MEASURE_FIELDS, NumericMeasureKey } from '../../types';
 
 export type MeasureFieldDef = (typeof MEASURE_FIELDS)[number];
@@ -20,7 +21,7 @@ export function MeasureFieldInput({ field, value, placeholder, lastLabel, onUpda
   return (
     <label class="flex flex-col justify-end">
       <span class="lbl flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-        <span>{field.label} ({field.unit})</span>
+        <span>{tMeasureLabel(field.key)} ({field.unit})</span>
         {lastLabel && <span class="shrink-0 text-[10px] font-normal text-gray-400 tabular-nums">{lastLabel}</span>}
       </span>
       <input
@@ -51,7 +52,7 @@ export function MeasurePerimGroups({ groups, getFieldInputMeta, onUpdateDraft }:
   return (
     <div class="space-y-3 pt-3 border-t border-white/10">
       <p class="text-[11px] text-gray-400">
-        Referencia rápida: Cintura a la altura del ombligo · Torso a la altura del pecho · Brazos/Muslos en su punto más ancho · Sobre rodilla a 2 cm sobre la rótula.
+        {t('body.perimRefHint')}
       </p>
       {groups.map((g) => (
         <div key={g.title} class="space-y-2">

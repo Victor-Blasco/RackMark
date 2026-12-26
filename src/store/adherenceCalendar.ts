@@ -1,3 +1,4 @@
+import { getIntlLocale, getLocale, t, tDayName } from '../i18n';
 import { cardioTypeLabel } from '../lib/cardioTypes';
 import { CHART_COLORS } from '../ui/palette';
 import { inRange, routineColor, routineNames, todayIso, type DateBounds, type State } from '../ui/shared';
@@ -6,16 +7,17 @@ export const CARDIO_CALENDAR_COLOR = CHART_COLORS.cyan;
 export const OTHER_CALENDAR_COLOR = CHART_COLORS.mutedGray;
 export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
 
-const MONTH_NAMES = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-];
-const DAY_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+/** Devuelve las iniciales de lunes a domingo según el idioma activo. */
+export function getWeekdays(): string[] {
+  if (getLocale() === 'es') return [...WEEKDAYS];
+  const fmt = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'narrow', timeZone: 'UTC' });
+  return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2026, 0, 5 + i))));
+}
 
 export interface CalendarStrengthItem {
   id: string;
   day: string;
+  isOther?: boolean;
   color: string;
   sets: number;
   tonnageKg: number;
@@ -67,16 +69,23 @@ export interface AdherenceCalendarData {
   hasCardio: boolean;
 }
 
-/** Formatea `YYYY-MM` como `"Noviembre 2026"`. */
+/** Formatea `YYYY-MM` como `"Noviembre 2026"` o `"November 2026"`. */
 export const formatMonthTitle = (ym: string): string => {
   const [y, m] = ym.split('-').map(Number);
-  return `${MONTH_NAMES[(m || 1) - 1] ?? ''} ${y || ''}`.trim();
+  if (!y || !m) return ym.trim();
+  const d = new Date(Date.UTC(y, m - 1, 1));
+  const raw = new Intl.DateTimeFormat(getIntlLocale(), { month: 'long', timeZone: 'UTC' }).format(d);
+  const month = raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : '';
+  return `${month} ${y}`.trim();
 };
 
-/** Formatea `YYYY-MM-DD` como `"sáb, 14 nov"`. */
+/** Formatea `YYYY-MM-DD` como `"sáb, 14 nov"` o `"Sat, Nov 14"`. */
 export const formatDayHeading = (iso: string): string => {
   const d = new Date(`${iso}T00:00:00Z`);
-  return `${DAY_SHORT[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`;
+  const locale = getIntlLocale();
+  const wd = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(d).replace(/\.$/, '');
+  const mon = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(d).replace(/\.$/, '');
+  return getLocale() === 'en' ? `${wd}, ${mon} ${d.getUTCDate()}` : `${wd}, ${d.getUTCDate()} ${mon}`;
 };
 
 export const monthList = (minYm: string, maxYm: string): string[] => {
@@ -116,7 +125,8 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
     const color = s.day ? routineColor(s.day, state.settings, Math.max(0, idx)) : OTHER_CALENDAR_COLOR;
     ensure(s.date).strength.push({
       id: s.id,
-      day: s.day ?? 'Otro entrenamiento',
+      day: s.day ? tDayName(s.day) : t('adherence.otherWorkout'),
+      ...(s.day ? {} : { isOther: true }),
       color,
       sets: s.sets,
       tonnageKg: s.tonnageKg ?? 0,
@@ -135,7 +145,7 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
     byDate[w.date] = act;
   }
   for (const act of Object.values(byDate)) {
-    const firstStr = act.strength.find((x) => x.day !== 'Otro entrenamiento') ?? act.strength[0];
+    const firstStr = act.strength.find((x) => !x.isOther) ?? act.strength[0];
     act.primaryColor = firstStr ? firstStr.color : act.cardio.length ? CARDIO_CALENDAR_COLOR : undefined;
     act.primaryLabel = firstStr ? firstStr.day : act.cardio.length ? act.cardio[0].typeLabel : undefined;
     act.multi = act.strength.length + act.cardio.length > 1;

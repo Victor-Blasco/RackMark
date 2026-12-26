@@ -1,3 +1,4 @@
+import { t, tPlural } from '../i18n';
 import { musclesOf, resolveName } from '../lib/analysis';
 import { deleteMany, putMany } from '../lib/db';
 import { CATALOG_NORM_SET, isValidIsoDate, norm } from '../lib/seed';
@@ -205,13 +206,13 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       const newName = rawNewName.trim().slice(0, 80);
       const oldNorm = norm(oldName);
       const newNorm = norm(newName);
-      if (!newName || !newNorm) return 'Introduce un nombre válido.';
+      if (!newName || !newNorm) return t('plan.errInvalidName');
       if (newName === oldName) return undefined;
 
       const S = state();
       if (oldNorm !== newNorm) {
         const conflict = allExerciseNames(S).find((n) => norm(n) === newNorm);
-        if (conflict) return `Ya existe «${conflict}». Usa "Unificar ejercicios duplicados" si quieres fusionarlos.`;
+        if (conflict) return t('plan.errMergeConflict', { name: conflict });
       }
 
       const nextRefNames: Record<string, string> = {};
@@ -259,7 +260,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       }
 
       await deps.persist();
-      deps.toast(`«${oldName}» renombrado a «${newName}».`);
+      deps.toast(t('plan.toastRenamed', { oldName, newName }));
       return undefined;
     },
 
@@ -276,19 +277,20 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
 
       const impacts: string[] = [];
       if (affectedRoutines.length > 0) {
-        impacts.push(`${affectedRoutines.length} ${affectedRoutines.length === 1 ? 'rutina' : 'rutinas'}`);
+        impacts.push(tPlural('plan.impactRoutines', affectedRoutines.length));
       }
       if (affectedSessions > 0) {
-        impacts.push(`${affectedSessions} ${affectedSessions === 1 ? 'sesión del historial' : 'sesiones del historial'}`);
+        impacts.push(tPlural('plan.impactSessions', affectedSessions));
       }
+      const impactsText = impacts.length === 2 ? t('plan.impactJoin', { a: impacts[0], b: impacts[1] }) : (impacts[0] ?? '');
       const message = impacts.length
-        ? `Se eliminará por completo de tu biblioteca y afectará a ${impacts.join(' y ')}. Esta acción no se puede deshacer.`
-        : `Se eliminará «${exName}» por completo de tu biblioteca. Esta acción no se puede deshacer.`;
+        ? t('plan.confirmDeleteExImpact', { impacts: impactsText })
+        : t('plan.confirmDeleteExSimple', { name: exName });
 
       const confirmed = await deps.askConfirm({
-        title: `Eliminar "${exName}"`,
+        title: t('plan.confirmDeleteExTitle', { name: exName }),
         message,
-        confirmLabel: 'Eliminar por completo',
+        confirmLabel: t('plan.confirmDeleteExBtn'),
         danger: true,
       });
       if (!confirmed) return false;
@@ -326,7 +328,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       }
 
       await deps.persist();
-      deps.toast(`Ejercicio «${exName}» eliminado.`);
+      deps.toast(t('plan.toastExerciseDeleted', { name: exName }));
       return true;
     },
 
@@ -336,7 +338,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       const { hiddenExercises: _removed, ...rest } = S.settings;
       S.settings = rest;
       await deps.persist();
-      deps.toast('Ejercicios predeterminados restaurados.');
+      deps.toast(t('plan.toastDefaultsRestored'));
     },
 
     async mergeExercises(rawFrom: string, rawTo: string) {
@@ -348,7 +350,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       for (let seen = new Set<string>([norm(target)]); S.settings.aliases[target]; seen.add(norm(target))) {
         target = S.settings.aliases[target];
         if (norm(target) === norm(from) || seen.has(norm(target))) {
-          deps.toast('No se puede crear un ciclo al unificar ejercicios.');
+          deps.toast(t('plan.errMergeCycle'));
           return;
         }
       }
@@ -397,7 +399,7 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       S.mergeFrom = undefined;
       S.mergeTo = undefined;
       await deps.persist();
-      deps.toast(`«${from}» unificado con «${target}».`);
+      deps.toast(t('plan.toastMerged', { from, target }));
     },
 
     async unmergeExercise(alias: string) {
@@ -411,12 +413,12 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       const name = rawName.trim().slice(0, 80);
       const start = rawStart.trim();
       if (!name || !isValidIsoDate(start)) {
-        deps.toast('Introduce un nombre y una fecha válida para la fase.');
+        deps.toast(t('plan.errInvalidPhase'));
         return;
       }
       const S = state();
       if (S.settings.phases.length >= 100) {
-        deps.toast('Máximo 100 fases permitidas.');
+        deps.toast(t('plan.errMaxPhases'));
         return;
       }
       S.settings = {
@@ -432,9 +434,9 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       const target = sortedBefore[sortedIdx];
       if (!target) return;
       const confirmed = await deps.askConfirm({
-        title: `Eliminar fase "${target.name}"`,
-        message: `Se eliminará la fase "${target.name}" (desde ${fmtDate(target.start)}). Esta acción no se puede deshacer.`,
-        confirmLabel: 'Eliminar fase',
+        title: t('plan.confirmDeletePhaseTitle', { name: target.name }),
+        message: t('plan.confirmDeletePhaseMsg', { name: target.name, date: fmtDate(target.start) }),
+        confirmLabel: t('plan.confirmDeletePhaseBtn'),
         danger: true,
       });
       if (!confirmed) return;

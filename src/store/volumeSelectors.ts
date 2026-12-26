@@ -1,4 +1,5 @@
 import type { ChartConfiguration } from 'chart.js';
+import { t, tMuscle } from '../i18n';
 import type { AthleteProfile } from '../types';
 import { isoWeekStart, weeklyVolume } from '../lib/analysis';
 import { diffIsoDays, MUSCLES } from '../lib/seed';
@@ -89,7 +90,7 @@ export function buildVolumeViewModel(state: State) {
       : weeks[weeks.length - 1];
   const range = volumeRangeForProfile(state.settings.profile);
   const trained = MUSCLES.filter((m) => (vol.get(m)?.get(summaryWeek) ?? 0) > 0);
-  let summaryText = `Semana del ${short(summaryWeek)}: sin sesiones registradas.`;
+  let summaryText = t('volume.summaryEmpty', { date: short(summaryWeek) });
   if (trained.length > 0) {
     const optCount = trained.filter((m) => {
       const v = vol.get(m)?.get(summaryWeek) ?? 0;
@@ -104,10 +105,27 @@ export function buildVolumeViewModel(state: State) {
       const r = volumeRangeForMuscle(m, range);
       return (vol.get(m)?.get(summaryWeek) ?? 0) > r.max;
     });
-    const prefix = summaryWeek === curWeek ? 'Esta semana (en curso)' : `Última semana completa (${short(summaryWeek)})`;
-    summaryText = `${prefix}: ${optCount} de ${trained.length} grupos en rango óptimo (${range.min}–${range.max})`;
-    if (lowMuscles.length) summaryText += ` · por debajo: ${lowMuscles.slice(0, 4).join(', ')}${lowMuscles.length > 4 ? '…' : ''}`;
-    if (highMuscles.length) summaryText += ` · muy alto: ${highMuscles.join(', ')}`;
+    const prefix =
+      summaryWeek === curWeek
+        ? t('volume.summaryCurrentPrefix')
+        : t('volume.summaryLastPrefix', { date: short(summaryWeek) });
+    summaryText = t('volume.summaryBase', {
+      prefix,
+      opt: optCount,
+      total: trained.length,
+      min: range.min,
+      max: range.max,
+    });
+    if (lowMuscles.length) {
+      summaryText += t('volume.summaryLow', {
+        list: `${lowMuscles.slice(0, 4).map(tMuscle).join(', ')}${lowMuscles.length > 4 ? '…' : ''}`,
+      });
+    }
+    if (highMuscles.length) {
+      summaryText += t('volume.summaryHigh', {
+        list: highMuscles.map(tMuscle).join(', '),
+      });
+    }
     if (!summaryText.endsWith('…')) summaryText += '.';
   }
   const sel = state.muscleSel || 'Pecho';
@@ -117,7 +135,7 @@ export function buildVolumeViewModel(state: State) {
       labels: weeks.map(short),
       datasets: [
         {
-          label: `Series efectivas · ${sel}`,
+          label: t('volume.dsEffectiveSets', { muscle: tMuscle(sel) }),
           data: weeks.map((w) => vol.get(sel)?.get(w) ?? 0),
           backgroundColor: chartAccentColor(),
         },

@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { isCountedSet, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, todayIso } from '../lib/seed';
 import { PHASE_COLORS } from '../ui/palette';
@@ -76,7 +77,7 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
 
   const freeBlock: PhaseBlock = {
     id: '__free__',
-    name: 'Sin fase (90d)',
+    name: t('plan.noPhaseBlock'),
     start: daysAgoIso(90),
     end: today,
     color: PHASE_COLORS.free,
@@ -86,7 +87,7 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
   const blocks = [...realBlocks, freeBlock];
   const currentActive = realBlocks.findLast((b) => b.start <= today) ?? freeBlock;
   const active = blocks.find((b) => b.id === selectedId) ?? currentActive;
-  const rangeLabel = `${short(active.start)} – ${active.end === today ? 'Hoy' : short(active.end)}`;
+  const rangeLabel = `${short(active.start)} – ${active.end === today ? t('plan.today') : short(active.end)}`;
 
   // Peso y cintura
   const msInRange = state.measures
@@ -94,22 +95,28 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
     .sort((a, b) => a.date.localeCompare(b.date));
   const weights = msInRange.filter((m) => m.weight != null);
   const waists = msInRange.filter((m) => m.waist != null);
-  let weightDeltaLabel = 'Sin datos';
-  let weightSubLabel = 'Añade mediciones en Cuerpo';
+  let weightDeltaLabel = t('plan.noData');
+  let weightSubLabel = t('plan.addMeasuresInBody');
   if (weights.length >= 2) {
     const dW = Math.round((weights[weights.length - 1].weight! - weights[0].weight!) * 10) / 10;
     weightDeltaLabel = `${dW > 0 ? '+' : dW < 0 ? '−' : ''}${r1(Math.abs(dW))} kg`;
     if (waists.length >= 2) {
       const dC = Math.round((waists[waists.length - 1].waist! - waists[0].waist!) * 10) / 10;
-      weightSubLabel = `Cintura ${dC > 0 ? '+' : dC < 0 ? '−' : ''}${r1(Math.abs(dC))} cm`;
+      weightSubLabel = t('plan.waistDelta', {
+        sign: dC > 0 ? '+' : dC < 0 ? '−' : '',
+        val: r1(Math.abs(dC)),
+      });
     } else {
       const spanDays = Math.max(7, Math.round((Date.parse(`${active.end}T00:00:00Z`) - Date.parse(`${active.start}T00:00:00Z`)) / 864e5));
       const rate = Math.round((dW / (spanDays / 7)) * 100) / 100;
-      weightSubLabel = `${rate > 0 ? '+' : rate < 0 ? '−' : ''}${r1(Math.abs(rate))} kg/sem`;
+      weightSubLabel = t('plan.weightRateWeek', {
+        sign: rate > 0 ? '+' : rate < 0 ? '−' : '',
+        val: r1(Math.abs(rate)),
+      });
     }
   } else if (weights.length === 1) {
     weightDeltaLabel = `${r1(weights[0].weight!)} kg`;
-    weightSubLabel = '1 registro en el bloque';
+    weightSubLabel = t('plan.oneRecordInBlock');
   }
 
   // Constancia y días entrenados
@@ -184,10 +191,10 @@ export function buildPhaseAnalytics(state: State, selectedId?: string): PhaseAna
     rangeLabel,
     weightDeltaLabel,
     weightSubLabel,
-    daysPerWeekLabel: `${r1(dpw)} d/sem`,
+    daysPerWeekLabel: t('plan.daysPerWeek', { val: r1(dpw) }),
     sessionsCount,
     adherencePct,
-    avgWeeklySetsLabel: `${avgWeeklySets} ser/sem`,
+    avgWeeklySetsLabel: t('plan.setsPerWeek', { val: avgWeeklySets }),
     weeklyBars,
     avgStrengthPct,
     upCount,

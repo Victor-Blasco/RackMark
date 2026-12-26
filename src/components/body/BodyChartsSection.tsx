@@ -1,5 +1,6 @@
 import type { ChartConfiguration } from 'chart.js';
-import { PERIM } from '../../store/bodySelectors';
+import { t } from '../../i18n';
+import { getPerimOptions } from '../../store/bodySelectors';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -50,13 +51,6 @@ interface BodyChartsSectionProps {
   onChangePerimeter: (perim: string) => void;
 }
 
-const COMP_OPTIONS: ReadonlyArray<{ id: 'weight' | 'muscle'; label: string }> = [
-  { id: 'weight', label: 'Peso' },
-  { id: 'muscle', label: 'Masa muscular' },
-];
-
-const PERIM_OPTIONS = Object.entries(PERIM).map(([id, v]) => ({ id, label: v.label }));
-
 /**
  * Gráficas de composición corporal y perímetros con cinta en `Cuerpo y medidas`.
  */
@@ -84,19 +78,24 @@ export function BodyChartsSection({
   onChangePerimeter,
 }: BodyChartsSectionProps) {
   const showBfToggle = hasCompBf && (hasCompWeight || hasCompMuscle);
+  const compOptions: ReadonlyArray<{ id: 'weight' | 'muscle'; label: string }> = [
+    { id: 'weight', label: t('body.compWeight') },
+    { id: 'muscle', label: t('body.compMuscle') },
+  ];
+  const perimOptions = getPerimOptions();
 
   return (
     <div class={`grid grid-cols-1 gap-6 ${hasAnyPerim ? 'lg:grid-cols-2' : ''} pb-5 border-b border-white/10`}>
       <div class="min-w-0 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 sm:min-h-[38px]">
-          <h2 class="font-bold text-white tabular-nums">Composición corporal ({compCount} registros)</h2>
+          <h2 class="font-bold text-white tabular-nums">{t('body.compTitle', { n: compCount })}</h2>
           {(hasCompWeight && hasCompMuscle || showBfToggle || (canShowTrend && onToggleTrend)) && (
             <div class="flex flex-wrap items-center gap-2">
               {hasCompWeight && hasCompMuscle && (
                 <SegmentedControl
-                  options={COMP_OPTIONS}
+                  options={compOptions}
                   value={activeCompMode}
-                  ariaLabel="Métrica principal de composición"
+                  ariaLabel={t('body.compMetricAria')}
                   className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 text-[11px]"
                   buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                   onChange={onChangeCompMode}
@@ -113,14 +112,14 @@ export function BodyChartsSection({
                   }`}
                   onClick={onToggleBf}
                 >
-                  {showBf ? 'Ocultar % grasa' : '+ % Grasa'}
+                  {showBf ? t('body.hideBf') : t('body.showBf')}
                 </button>
               )}
               {canShowTrend && onToggleTrend && (
                 <TrendToggleButton
                   active={showTrend}
                   onToggle={onToggleTrend}
-                  ariaLabel="Destacar tendencia en composición corporal"
+                  ariaLabel={t('body.trendCompAria')}
                 />
               )}
             </div>
@@ -132,14 +131,14 @@ export function BodyChartsSection({
         ) : (
           <div class="mt-auto rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
-              {totalMeasures > 0 ? `Sin datos de composición corporal en ${rangeLabel}` : 'Sin mediciones todavía'}
+              {totalMeasures > 0 ? t('body.emptyCompRange', { range: rangeLabel }) : t('body.emptyComp')}
             </p>
-            <p class="text-xs text-gray-400">Añade tu peso o % de grasa arriba para ver la evolución.</p>
+            <p class="text-xs text-gray-400">{t('body.emptyCompSub')}</p>
           </div>
         )}
         {!hasAnyPerim && (
           <p class="text-xs text-gray-400">
-            Las gráficas de medidas con cinta (brazo, cintura, muslo…) aparecerán aquí cuando registres alguna.
+            {t('body.noPerimHint')}
           </p>
         )}
       </div>
@@ -147,11 +146,11 @@ export function BodyChartsSection({
       {hasAnyPerim && (
         <div class="min-w-0 flex flex-col gap-2">
           <div class="flex flex-col gap-2 sm:min-h-[38px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <h2 class="font-bold text-white">Medidas con cinta (cm)</h2>
+            <h2 class="font-bold text-white">{t('body.perimTitle')}</h2>
             <ListboxSelect
-              options={PERIM_OPTIONS}
+              options={perimOptions}
               value={activePerimeter}
-              ariaLabel="Grupo de perímetros"
+              ariaLabel={t('body.perimGroupAria')}
               align="end"
               className="w-full sm:w-auto"
               onChange={onChangePerimeter}
@@ -162,9 +161,12 @@ export function BodyChartsSection({
           ) : (
             <div class="mt-auto rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">
-                Sin datos en {perimeterLabel.toLowerCase()}{hasFilter ? ` (${rangeLabel})` : ''}
+                {t('body.emptyPerim', {
+                  group: perimeterLabel.toLowerCase(),
+                  suffix: hasFilter ? ` (${rangeLabel})` : '',
+                })}
               </p>
-              <p class="text-xs text-gray-400">Puedes añadir medidas con cinta desde el botón superior.</p>
+              <p class="text-xs text-gray-400">{t('body.emptyPerimSub')}</p>
             </div>
           )}
         </div>

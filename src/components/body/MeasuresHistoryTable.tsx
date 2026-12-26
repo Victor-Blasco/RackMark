@@ -1,7 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
-import type { Measure, MEASURE_FIELDS } from '../../types';
+import { getLocale, t, tMeasureLabel, type TranslationKey } from '../../i18n';
+import type { Measure, MEASURE_FIELDS, NumericMeasureKey } from '../../types';
 import { fmtDate } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -41,7 +42,7 @@ function MeasureRowActions({ date, onEdit, onDelete }: MeasureRowActionsProps) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open ? 'true' : 'false'}
-        aria-label={`Opciones de la medición del ${fmtDate(date)}`}
+        aria-label={t('body.rowOptionsAria', { date: fmtDate(date) })}
         class="icon-btn sm:h-8 sm:w-8"
         onClick={() => setOpen((o) => !o)}
       >
@@ -52,16 +53,16 @@ function MeasureRowActions({ date, onEdit, onDelete }: MeasureRowActionsProps) {
           ref={popoverRef}
           popover="auto"
           role="menu"
-          aria-label={`Acciones de ${fmtDate(date)}`}
+          aria-label={t('body.rowMenuAria', { date: fmtDate(date) })}
           style={popoverStyle}
           class="popover-floating origin-top-right popover-in w-40 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
         >
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => act(onEdit)}>
-            <Icon name="edit" className="h-3.5 w-3.5 text-blue-300" /> Editar
+            <Icon name="edit" className="h-3.5 w-3.5 text-blue-300" /> {t('body.editShort')}
           </button>
           <div class="my-1 border-t border-white/10" role="separator" />
           <button type="button" role="menuitem" class={`${MENU_ITEM} text-coralRed hover:bg-coralRed/10`} onClick={() => act(onDelete)}>
-            <Icon name="trash" className="h-3.5 w-3.5" /> Eliminar
+            <Icon name="trash" className="h-3.5 w-3.5" /> {t('common.delete')}
           </button>
         </div>
       )}
@@ -72,17 +73,18 @@ function MeasureRowActions({ date, onEdit, onDelete }: MeasureRowActionsProps) {
 type MeasureFieldDef = (typeof MEASURE_FIELDS)[number];
 type MeasureGroupId = 'basic' | 'upper' | 'lower' | 'all';
 
-const DESKTOP_COL_LABELS: Record<string, string> = {
-  weight: 'Peso (kg)', bf: '% Grasa', muscle: 'Músculo (kg)', waist: 'Cintura',
-  torso: 'Torso', shoulders: 'Hombros', glute: 'Glúteo',
-  armL: 'Brazo izq.', armR: 'Brazo der.', thighL: 'Muslo izq.', thighR: 'Muslo der.',
-  kneeL: 'Rodilla izq.', kneeR: 'Rodilla der.', calfL: 'Gemelo izq.', calfR: 'Gemelo der.',
-};
+function desktopColLabel(key: NumericMeasureKey): string {
+  if (key === 'weight') return t('body.colWeightKg');
+  if (key === 'muscle') return t('body.colMuscleKg');
+  if (key === 'kneeL') return t('body.colKneeL');
+  if (key === 'kneeR') return t('body.colKneeR');
+  return tMeasureLabel(key);
+}
 
-const GROUPS: { id: MeasureGroupId; label: string; keys: (keyof Measure)[] }[] = [
-  { id: 'basic', label: 'Básicos', keys: ['weight', 'bf', 'muscle', 'waist'] },
-  { id: 'upper', label: 'Tren superior', keys: ['torso', 'shoulders', 'armL', 'armR'] },
-  { id: 'lower', label: 'Tren inferior', keys: ['glute', 'thighL', 'thighR', 'kneeL', 'kneeR', 'calfL', 'calfR'] },
+const GROUP_DEFS: { id: MeasureGroupId; labelKey: TranslationKey; keys: (keyof Measure)[] }[] = [
+  { id: 'basic', labelKey: 'body.groupBasic', keys: ['weight', 'bf', 'muscle', 'waist'] },
+  { id: 'upper', labelKey: 'body.groupUpper', keys: ['torso', 'shoulders', 'armL', 'armR'] },
+  { id: 'lower', labelKey: 'body.groupLower', keys: ['glute', 'thighL', 'thighR', 'kneeL', 'kneeR', 'calfL', 'calfR'] },
 ];
 
 interface MeasuresHistoryTableProps {
@@ -112,14 +114,16 @@ export function MeasuresHistoryTable({
   measuresDesc, totalMeasures, hasFilter, rangeLabel, tableCols, activeDate, onEditMeasure, onDeleteMeasure,
 }: MeasuresHistoryTableProps) {
   const [group, setGroup] = useState<MeasureGroupId>('basic');
+  const locale = getLocale();
 
-  const availableGroups = GROUPS.filter((g) => tableCols.some((c) => g.keys.includes(c.key)));
+  const groups = GROUP_DEFS.map((g) => ({ id: g.id, label: t(g.labelKey), keys: g.keys }));
+  const availableGroups = groups.filter((g) => tableCols.some((c) => g.keys.includes(c.key)));
   const tabs: { id: MeasureGroupId; label: string }[] = availableGroups.length > 1
-    ? [...availableGroups.map(({ id, label }) => ({ id, label })), { id: 'all', label: 'Todo' }]
+    ? [...availableGroups.map(({ id, label }) => ({ id, label })), { id: 'all', label: t('body.groupAll') }]
     : availableGroups.map(({ id, label }) => ({ id, label }));
 
-  const activeTab = tabs.some((t) => t.id === group) ? group : (tabs[0]?.id ?? 'all');
-  const activeGroupDef = GROUPS.find((g) => g.id === activeTab);
+  const activeTab = tabs.some((tTab) => tTab.id === group) ? group : (tabs[0]?.id ?? 'all');
+  const activeGroupDef = groups.find((g) => g.id === activeTab);
   const desktopCols = activeTab === 'all' || !activeGroupDef
     ? tableCols
     : tableCols.filter((c) => activeGroupDef.keys.includes(c.key));
@@ -129,14 +133,17 @@ export function MeasuresHistoryTable({
     <div class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-bold text-white tabular-nums">
-          Historial de mediciones ({measuresDesc.length}{hasFilter ? ` de ${totalMeasures}` : ''})
+          {t('body.historyTitle', {
+            count: measuresDesc.length,
+            suffix: hasFilter ? t('body.historyOfTotal', { total: totalMeasures }) : '',
+          })}
         </h2>
         {measuresDesc.length > 0 && tabs.length > 1 && (
           <SegmentedControl
             role="radiogroup"
             options={tabs}
             value={activeTab}
-            ariaLabel="Columnas del historial de mediciones"
+            ariaLabel={t('body.historyColsAria')}
             className="hidden md:inline-flex items-center gap-1 rounded-xl border border-white/10 bg-gray-900/70 p-1"
             buttonClassName="px-2.5 py-1 text-xs"
             onChange={setGroup}
@@ -156,20 +163,20 @@ export function MeasuresHistoryTable({
             ref={tableScrollRef}
             tabIndex={0}
             role="region"
-            aria-label="Historial de mediciones corporales"
+            aria-label={t('body.historyRegionAria')}
             class="relative hidden md:block overflow-x-auto rounded-lg scroll-fade-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           >
             <table class="w-full text-right text-sm border-collapse">
-              <caption class="sr-only">Historial de mediciones corporales</caption>
+              <caption class="sr-only">{t('body.historyRegionAria')}</caption>
               <thead class="text-xs uppercase text-gray-400">
                 <tr>
-                  <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">Fecha</th>
+                  <th scope="col" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">{t('body.dateLabel')}</th>
                   {desktopCols.map((f) => (
-                    <th key={f.key} scope="col" class="px-2.5 py-2 whitespace-nowrap font-semibold" title={`${f.label} (${f.unit})`}>
-                      {DESKTOP_COL_LABELS[f.key] ?? f.label}
+                    <th key={f.key} scope="col" class="px-2.5 py-2 whitespace-nowrap font-semibold" title={`${tMeasureLabel(f.key)} (${f.unit})`}>
+                      {desktopColLabel(f.key)}
                     </th>
                   ))}
-                  <th scope="col" class="w-12 pl-2 whitespace-nowrap"><span class="sr-only">Acciones</span></th>
+                  <th scope="col" class="w-12 pl-2 whitespace-nowrap"><span class="sr-only">{t('body.actionsSr')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -182,7 +189,7 @@ export function MeasuresHistoryTable({
                         <button
                           type="button"
                           class="text-left font-medium text-gray-200 hover:text-blue-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-                          aria-label={`Editar medición del ${fmtDate(m.date)}`}
+                          aria-label={t('body.editAria', { date: fmtDate(m.date) })}
                           onClick={() => onEditMeasure(m.date)}
                         >
                           {fmtDate(m.date)}
@@ -191,7 +198,11 @@ export function MeasuresHistoryTable({
                       </td>
                       {desktopCols.map((f) => (
                         <td key={f.key} class="px-2.5 py-2 whitespace-nowrap font-medium text-gray-100 tabular-nums">
-                          {typeof m[f.key] === 'number' ? (m[f.key] as number).toFixed(1).replace('.', ',') : '—'}
+                          {typeof m[f.key] === 'number'
+                            ? (locale === 'en'
+                              ? (m[f.key] as number).toFixed(1)
+                              : (m[f.key] as number).toFixed(1).replace('.', ','))
+                            : '—'}
                         </td>
                       ))}
                       <td class="pl-2 text-right whitespace-nowrap">
@@ -210,7 +221,7 @@ export function MeasuresHistoryTable({
         </>
       ) : (
         <p class="py-6 text-center text-sm text-gray-400">
-          {totalMeasures > 0 ? `No hay mediciones en ${rangeLabel}.` : 'Todavía no hay mediciones guardadas.'}
+          {totalMeasures > 0 ? t('body.emptyHistoryRange', { range: rangeLabel }) : t('body.emptyHistory')}
         </p>
       )}
     </div>

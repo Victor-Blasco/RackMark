@@ -1,3 +1,4 @@
+import { getLocale, t } from '../i18n';
 import { epley } from '../lib/analysis';
 import { calculateNutrition, recommendActivityFactor } from '../lib/nutrition';
 import { daysAgoIso, norm, parseDecimal } from '../lib/seed';
@@ -5,9 +6,11 @@ import { r1, routineNames, type State } from '../ui/shared';
 import { daysActivityFactor, goalCalorieDelta } from './wizardSelectors';
 
 function formatWeeklyProjection(projection: number): string {
-  if (Math.abs(projection) < 0.05) return 'Sin cambio previsto';
+  if (Math.abs(projection) < 0.05) return t('calc.noChange');
   const sign = projection > 0 ? '+' : '−';
-  return `${sign}${Math.abs(projection).toFixed(2).replace('.', ',')} kg/sem`;
+  const formatted = Math.abs(projection).toFixed(2);
+  const val = getLocale() === 'en' ? formatted : formatted.replace('.', ',');
+  return t('calc.weeklyProjection', { sign, val });
 }
 
 /**
@@ -69,7 +72,8 @@ export function buildCalcViewModel(state: State) {
   const oneRm = epley(numW, numR);
   const oneRmRir = epley(numW, numR + numRir);
   const effectiveOneRm = numRir > 0 ? oneRmRir : oneRm;
-  const ratio = (effectiveOneRm / (w || 70)).toFixed(2).replace('.', ',');
+  const rawRatio = (effectiveOneRm / (w || 70)).toFixed(2);
+  const ratio = getLocale() === 'en' ? rawRatio : rawRatio.replace('.', ',');
   const zones = (
     [
       [0.85, '5–6 reps'],
@@ -78,7 +82,7 @@ export function buildCalcViewModel(state: State) {
       [0.7, '11–12 reps'],
     ] as const
   ).map(([pct, repsLabel]) => ({
-    pctLabel: `${Math.round(pct * 100)}% · ${repsLabel}`,
+    pctLabel: t('calc.zoneReps', { pct: Math.round(pct * 100), reps: repsLabel }),
     weightLabel: `${r1(effectiveOneRm * pct)} kg`,
   }));
 

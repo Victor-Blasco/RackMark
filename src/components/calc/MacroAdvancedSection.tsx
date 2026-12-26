@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { NutritionResult } from '../../lib/nutrition';
 import { r1 } from '../../ui/shared';
 import { SegmentedControl } from '../common/SegmentedControl';
@@ -5,11 +6,6 @@ import { MacroFinePhaseSelector } from './MacroPhaseSelectors';
 import { NutritionMetabolicDetails, PerMealMacrosCard } from './MacroResultsPanel';
 
 const MEAL_OPTIONS = ['2', '3', '4', '5', '6'].map((id) => ({ id, label: id }));
-
-const MACRO_SLIDERS = [
-  { id: 'nuProtein', field: 'protein' as const, label: 'Proteína', hint: 'Recomendado: 1,6–2,2 g/kg', min: 1.0, max: 2.2, fallback: 2.2 },
-  { id: 'nuFat', field: 'fat' as const, label: 'Grasas', hint: 'Recomendado: 0,8–1,0 g/kg', min: 0.6, max: 1.5, fallback: 1.0 },
-];
 
 const clampStep = (raw: string, min: number, max: number, fallback: number): number => {
   const n = parseFloat(raw);
@@ -52,25 +48,30 @@ export function MacroAdvancedSection({
   nutrition,
   onUpdateField,
 }: MacroAdvancedSectionProps) {
+  const macroSliders = [
+    { id: 'nuProtein', field: 'protein' as const, label: t('calc.protein'), hint: t('calc.proteinHint'), min: 1.0, max: 2.2, fallback: 2.2 },
+    { id: 'nuFat', field: 'fat' as const, label: t('calc.fat'), hint: t('calc.fatHint'), min: 0.6, max: 1.5, fallback: 1.0 },
+  ];
+
   return (
     <div class="space-y-4 rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
       <label class="block">
-        <span class="lbl">% Grasa estimado</span>
+        <span class="lbl">{t('calc.estBf')}</span>
         <input
           class="inp tabular-nums font-medium"
           inputMode="decimal"
           enterKeyHint="done"
           value={cBodyBf}
-          aria-label="Porcentaje de grasa estimado"
+          aria-label={t('calc.estBfAria')}
           onInput={(e) => onUpdateField('bodyBf', e.currentTarget.value)}
         />
-        <span class="mt-1 block text-[11px] text-gray-400">Si no lo conoces, deja 15% como referencia.</span>
+        <span class="mt-1 block text-[11px] text-gray-400">{t('calc.estBfHint')}</span>
       </label>
 
       <MacroFinePhaseSelector cGoal={cGoal} onUpdateField={onUpdateField} />
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {MACRO_SLIDERS.map((s) => {
+        {macroSliders.map((s) => {
           const val = clampStep(s.field === 'protein' ? cProtein : cFat, s.min, s.max, s.fallback);
           return (
             <label key={s.id} for={s.id} class="block space-y-1.5">
@@ -86,8 +87,8 @@ export function MacroAdvancedSection({
                   max={s.max.toFixed(1)}
                   step="0.1"
                   value={val.toFixed(1)}
-                  aria-label={`${s.label} en gramos por kg`}
-                  aria-valuetext={`${r1(val)} gramos por kilogramo`}
+                  aria-label={t('calc.macroAria', { label: s.label })}
+                  aria-valuetext={t('calc.macroValueText', { val: r1(val) })}
                   class="w-full h-2 cursor-pointer accent-electricBlue rounded-lg touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onInput={(e) => onUpdateField(s.field, e.currentTarget.value)}
                 />
@@ -104,12 +105,12 @@ export function MacroAdvancedSection({
 
       <input type="hidden" id="nuMeals" value={cMeals} />
       <div class="space-y-2">
-        <span class="lbl">Reparto por comidas</span>
+        <span class="lbl">{t('calc.mealSplit')}</span>
         <SegmentedControl
           role="radiogroup"
           options={MEAL_OPTIONS}
           value={cMeals}
-          ariaLabel="Número de comidas"
+          ariaLabel={t('calc.mealCountAria')}
           className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1"
           buttonClassName="min-h-[44px] min-w-[44px] px-3.5 sm:px-4 text-sm font-bold"
           onChange={(val) => onUpdateField('meals', val)}

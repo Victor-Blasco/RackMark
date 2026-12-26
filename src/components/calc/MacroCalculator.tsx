@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { NutritionResult } from '../../lib/nutrition';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -63,28 +64,28 @@ export function MacroCalculator({
     <div class="min-w-0 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 class="font-bold text-white">Planificador de calorías y macros</h2>
+          <h2 class="font-bold text-white">{t('calc.plannerTitle')}</h2>
           <p class={`text-xs mt-0.5 ${usingSampleMeasures && !hasBodyOverride ? 'text-amberGold' : 'text-gray-400'}`}>
             {hasBodyOverride
-              ? `Simulación temporal (${r1(w)} kg).`
+              ? t('calc.simTemp', { val: r1(w) })
               : usingSampleMeasures
-                ? 'Valores de ejemplo: ajusta tu peso abajo para calcularlo.'
-                : `Calculado con tu último peso (${r1(w)} kg).`}
+                ? t('calc.sampleMeasures')
+                : t('calc.latestWeightUsed', { val: r1(w) })}
           </p>
         </div>
         {hasBodyOverride && (
-          <button type="button" class="btn-sm min-h-[44px] sm:min-h-0 text-xs" onClick={onResetBody}>Usar mi última medida</button>
+          <button type="button" class="btn-sm min-h-[44px] sm:min-h-0 text-xs" onClick={onResetBody}>{t('calc.useLastMeasure')}</button>
         )}
       </div>
 
       <label class="block">
-        <span class="lbl">Tu peso (kg)</span>
+        <span class="lbl">{t('calc.yourWeightKg')}</span>
         <input
           class="inp tabular-nums font-medium"
           inputMode="decimal"
           enterKeyHint="done"
           value={cBodyW}
-          aria-label="Peso de simulación en kg"
+          aria-label={t('calc.simWeightAria')}
           onInput={(e) => onUpdateField('bodyW', e.currentTarget.value)}
         />
       </label>
@@ -104,8 +105,8 @@ export function MacroCalculator({
           onClick={() => setAdvancedOpen((v) => !v)}
         >
           <span class="min-w-0">
-            <span class="block text-xs font-bold text-white">Ajustes avanzados</span>
-            <span class="block truncate text-[11px] text-gray-400">% grasa · ritmo · macros · comidas · TMB/TDEE</span>
+            <span class="block text-xs font-bold text-white">{t('calc.advancedTitle')}</span>
+            <span class="block truncate text-[11px] text-gray-400">{t('calc.advancedSub')}</span>
           </span>
           <Icon name={advancedOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
         </button>

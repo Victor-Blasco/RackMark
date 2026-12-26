@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { t, tDayName, tPlural } from '../../i18n';
 import {
   CARDIO_CALENDAR_COLOR,
   OTHER_CALENDAR_COLOR,
@@ -68,7 +69,10 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
         <div class="lg:col-span-7 space-y-3">
           <MonthCalendarGrid
             title={formatMonthTitle(activeYm)}
-            subtitle={`${monthTotalCount} ${monthTotalCount === 1 ? 'sesión' : 'sesiones'} · ${monthActs.length} ${monthActs.length === 1 ? 'día activo' : 'días activos'}`}
+            subtitle={t('adherence.monthSummary', {
+              sessions: tPlural('adherence.sessionsCount', monthTotalCount),
+              days: tPlural('adherence.activeDays', monthActs.length),
+            })}
             cells={cells}
             showNav
             canPrev={monthIdx > 0}
@@ -91,7 +95,10 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
                 <button
                   key={c.iso}
                   type="button"
-                  aria-label={`${formatDayHeading(c.iso)}: ${act?.primaryLabel ?? 'Sin sesiones'}`}
+                  aria-label={t('adherence.dayAria', {
+                    day: formatDayHeading(c.iso),
+                    label: act?.primaryLabel ?? t('adherence.noSessions'),
+                  })}
                   aria-pressed={isSelected ? 'true' : 'false'}
                   onClick={() => setSelectedIso(c.iso)}
                   class="relative flex min-h-[44px] flex-col items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
@@ -112,18 +119,18 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
             {routines.map((d, idx) => (
               <span key={d} class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: routineColor(d, settings, idx) }} aria-hidden="true" />
-                {d}
+                {tDayName(d)}
               </span>
             ))}
             {calendar.hasCardio && (
               <span class="inline-flex items-center gap-1.5">
                 <span class="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: CARDIO_CALENDAR_COLOR }} aria-hidden="true" />
-                Cardio
+                {t('adherence.legendCardio')}
               </span>
             )}
             <span class="inline-flex items-center gap-1.5">
               <span class="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: OTHER_CALENDAR_COLOR }} aria-hidden="true" />
-              Otro
+              {t('adherence.legendOther')}
             </span>
           </div>
         </div>
