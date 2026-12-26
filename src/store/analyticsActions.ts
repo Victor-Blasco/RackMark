@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { buildSavedWellbeing, saveWellbeing as saveWellbeingDb } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
 import { markBucketUpserts } from '../lib/syncMeta';
@@ -54,7 +55,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
 
     setMeasureDate(rawDate: string) {
       if (rawDate && !isValidIsoDate(rawDate)) {
-        deps.toast('Introduce una fecha válida.');
+        deps.toast(t('data.errInvalidDate'));
         deps.render();
         return;
       }
@@ -110,7 +111,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       await deps.reload();
       deps.render();
       deps.queueSync();
-      deps.toast('Medición guardada.');
+      deps.toast(t('data.toastMeasureSaved'));
       return undefined;
     },
 
@@ -125,9 +126,9 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
     async deleteMeasure(date: string) {
       if (!date) return;
       const ok = await deps.askConfirm({
-        title: 'Borrar medición',
-        message: `¿Seguro que quieres eliminar el registro corporal del ${date}?`,
-        confirmLabel: 'Borrar',
+        title: t('data.confirmDelMeasureTitle'),
+        message: t('data.confirmDelMeasureMsg', { date }),
+        confirmLabel: t('data.confirmDelBtn'),
         danger: true,
       });
       if (!ok) return;
@@ -189,7 +190,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
 
     async saveWellbeing(entry: DailyWellbeing): Promise<boolean> {
       if (!isValidIsoDate(entry.date)) {
-        deps.toast('Introduce una fecha válida.');
+        deps.toast(t('data.errInvalidDate'));
         return false;
       }
       const hasData =
@@ -199,7 +200,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
         entry.wakeTime != null ||
         entry.rhr != null;
       if (!hasData) {
-        deps.toast('Introduce al menos horas de sueño, horario o pasos.');
+        deps.toast(t('data.errWellbeingEmpty'));
         return false;
       }
       const S = state();
@@ -213,16 +214,16 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       await deps.reload();
       deps.render();
       deps.queueSync();
-      deps.toast('Bienestar guardado.');
+      deps.toast(t('data.toastWellbeingSaved'));
       return true;
     },
 
     async deleteWellbeing(date: string): Promise<boolean> {
       if (!date) return false;
       const ok = await deps.askConfirm({
-        title: 'Borrar registro de bienestar',
-        message: `¿Seguro que quieres eliminar el registro de sueño y pasos del ${date}?`,
-        confirmLabel: 'Borrar',
+        title: t('data.confirmDelWellbeingTitle'),
+        message: t('data.confirmDelWellbeingMsg', { date }),
+        confirmLabel: t('data.confirmDelBtn'),
         danger: true,
       });
       if (!ok) return false;
@@ -230,7 +231,7 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       await deps.reload();
       deps.render();
       deps.queueSync();
-      deps.toast('Registro de bienestar borrado.');
+      deps.toast(t('data.toastWellbeingDeleted'));
       return true;
     },
   };

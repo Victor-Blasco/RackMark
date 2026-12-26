@@ -1,5 +1,6 @@
+import { t } from '../i18n';
 import { isValidTab } from './navigation';
-import { buildTourDemoLiveWorkout, buildTourDemoRoutines, markTourSeen, TOUR_STEPS } from './tourSteps';
+import { buildTourDemoLiveWorkout, buildTourDemoRoutines, getTourSteps, markTourSeen } from './tourSteps';
 import type { State } from './types';
 
 /** Dependencias necesarias para controlar el flujo del tutorial guiado. */
@@ -34,14 +35,15 @@ export function createTourActions(deps: TourActionDeps) {
     deps.setTab(targetTab);
     deps.toast(
       completed
-        ? 'Tutorial completado. Puedes repetirlo cuando quieras en Ajustes.'
-        : 'Tutorial omitido. Puedes verlo cuando quieras en Ajustes.',
+        ? t('tour.toastCompleted')
+        : t('tour.toastSkipped'),
     );
   };
 
   const applyStepState = (S: State, nextIdx: number) => {
-    const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, nextIdx));
-    const step = TOUR_STEPS[clamped];
+    const steps = getTourSteps();
+    const clamped = Math.max(0, Math.min(steps.length - 1, nextIdx));
+    const step = steps[clamped];
     if (!step) return;
     const prevReturn = S.tour?.returnTab ?? (isValidTab(S, S.tab) ? S.tab : 'home');
     const savedRoutines = S.tour?.savedRoutines ?? S.settings.routines;
@@ -77,7 +79,7 @@ export function createTourActions(deps: TourActionDeps) {
     next() {
       const S = deps.getState();
       if (!S.tour) return;
-      if (S.tour.stepIdx >= TOUR_STEPS.length - 1) {
+      if (S.tour.stepIdx >= getTourSteps().length - 1) {
         closeAndReturn(true);
         return;
       }

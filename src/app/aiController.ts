@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { trackEvent } from '../lib/analytics';
 import { clearAiJob, loadAiJob, sanitizeSettings, saveAiJob, saveSettings } from '../lib/db';
 import { markSettingsDirty } from '../lib/syncMeta';
@@ -57,7 +58,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       try {
         await saveAiJob(running);
       } catch (e) {
-        deps.toast(`No se pudo guardar el estado del informe: ${humanizeError(e)}`);
+        deps.toast(t('ai.errSaveJob', { error: humanizeError(e) }));
         return;
       }
       S.aiJob = running;
@@ -75,11 +76,11 @@ export function createAiController(deps: AiControllerDeps): AiController {
               /* si falla limpiar el job, se conserva */
             }
             S.aiJob = undefined;
-            deps.toast(`Has alcanzado el límite de ${res.quota.limit} informes de IA por hoy. Mañana se restablecerá tu cupo.`);
+            deps.toast(t('ai.errQuotaReached', { limit: res.quota.limit }));
             return;
           }
         } catch (e) {
-          deps.toast(`No se pudo reservar tu cupo diario de IA: ${humanizeError(e)}`);
+          deps.toast(t('ai.errReserveQuota', { error: humanizeError(e) }));
           return;
         }
       }
@@ -107,17 +108,17 @@ export function createAiController(deps: AiControllerDeps): AiController {
       S.aiJob = undefined;
       deps.queueSync();
       trackEvent('ai_report_generated', { tone: running.tone });
-      deps.toast('Análisis generado.');
+      deps.toast(t('ai.toastGenerated'));
     } catch (e) {
-      const message = humanizeError(e, 'No se pudo generar el análisis.');
+      const message = humanizeError(e, t('ai.errGenerateFallback'));
       const failed: AiJob = { ...running, status: 'error', error: message, updatedAt: Date.now() };
       try {
         await saveAiJob(failed);
         S.aiJob = failed;
       } catch (persistError) {
-        deps.toast(`Error de IA: ${message}. Además, no se pudo guardar el estado del error: ${humanizeError(persistError)}`);
+        deps.toast(t('ai.errSaveFailedJob', { error: message, persistError: humanizeError(persistError) }));
       }
-      deps.toast(`Error de IA: ${message}`);
+      deps.toast(t('ai.errToast', { error: message }));
     } finally {
       aiLocked = false;
       S.busy = undefined;
@@ -136,7 +137,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       return;
     }
     if (age > AI_JOB_MAX_AGE_MS && (job.status === 'pending' || job.status === 'running')) {
-      const expired: AiJob = { ...job, status: 'error', error: 'La generación caducó. Puedes reintentarlo.', updatedAt: Date.now() };
+      const expired: AiJob = { ...job, status: 'error', error: t('ai.errExpired'), updatedAt: Date.now() };
       await saveAiJob(expired);
       deps.state.aiJob = expired;
       deps.render();
@@ -145,7 +146,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
     if (job.status === 'error' || job.attempts >= 2) {
       const failed = job.status === 'error'
         ? job
-        : { ...job, status: 'error' as const, error: 'La generación se interrumpió tras varios intentos. Pulsa reintentar.', updatedAt: Date.now() };
+        : { ...job, status: 'error' as const, error: t('ai.errInterrupted'), updatedAt: Date.now() };
       if (failed !== job) await saveAiJob(failed);
       deps.state.aiJob = failed;
       deps.render();
@@ -163,12 +164,12 @@ export function createAiController(deps: AiControllerDeps): AiController {
       deps.state.aiQuota = quota;
       deps.render();
       if (quota.remaining <= 0) {
-        deps.toast(`Has alcanzado el límite de ${quota.limit} informes de IA por hoy. Mañana se restablecerá tu cupo.`);
+        deps.toast(t('ai.errQuotaReached', { limit: quota.limit }));
         return false;
       }
       return true;
     } catch (e) {
-      deps.toast(`No se pudo comprobar tu cupo diario de IA: ${humanizeError(e)}`);
+      deps.toast(t('ai.errCheckQuota', { error: humanizeError(e) }));
       return false;
     }
   }
@@ -222,23 +223,23 @@ export function createAiController(deps: AiControllerDeps): AiController {
   const runAi = async (): Promise<void> => {
     const S = deps.state;
     if (S.demoMode) {
-      deps.toast('El Coach IA requiere una cuenta verificada (sal del modo demo).');
+      deps.toast(t('ai.errDemo'));
       return;
     }
     if (!S.user) {
-      deps.toast('Inicia sesión para generar análisis con IA.');
+      deps.toast(t('ai.errSignIn'));
       return;
     }
     if (!S.user.emailVerified) {
-      deps.toast('Verifica tu correo electrónico en Ajustes para usar el Coach IA.');
+      deps.toast(t('ai.errVerify'));
       return;
     }
     const waitSec = Math.ceil((AI_COOLDOWN_MS - (Date.now() - lastAiAt)) / 1000);
     if (waitSec > 0) {
-      deps.toast(`Espera ${waitSec}s antes de generar otro análisis.`);
+      deps.toast(t('ai.errCooldown', { sec: waitSec }));
       return;
     }
-    await launchLockedJob('No se pudo iniciar el informe IA', async (now) => {
+    await launchLockedJob(t('ai.errStartPrefix'), async (now) => {
       const { buildPayload } = await loadAi();
       const job: AiJob = {
         id: createAiJobId(),
@@ -268,7 +269,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
   const retryAi = async (): Promise<void> => {
     const S = deps.state;
     if (S.demoMode || !S.user?.emailVerified) return;
-    await launchLockedJob('No se pudo reintentar el informe IA', async (now) => {
+    await launchLockedJob(t('ai.errRetryPrefix'), async (now) => {
       const job = S.aiJob ?? await loadAiJob();
       if (job?.status !== 'error') return null;
       const resetJob: AiJob = {
@@ -305,7 +306,7 @@ export function createAiController(deps: AiControllerDeps): AiController {
       S.aiJob = undefined;
       deps.render();
     } catch (e) {
-      deps.toast(`No se pudo descartar el estado del informe: ${humanizeError(e)}`);
+      deps.toast(t('ai.errDismiss', { error: humanizeError(e) }));
     }
   };
 

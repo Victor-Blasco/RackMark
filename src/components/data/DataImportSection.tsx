@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { getIntlLocale, t } from '../../i18n';
 import {
   isNativeAndroid,
   nativeHealthSync,
@@ -21,8 +22,6 @@ interface DataImportSectionProps {
   /** Descarga el historial de fuerza en formato CSV compatible con Excel. */
   onExportStrengthCsv: () => void;
 }
-
-const IMPORT_LABELS = ['Fuerza', 'Cardio', 'Bienestar', 'Medidas'];
 
 /**
  * Secciones de importación externa (Samsung Health / CSV) y copias de seguridad JSON.
@@ -84,15 +83,21 @@ export function DataImportSection({
   };
 
   const busy = importingKind !== null;
+  const importLabels = [
+    t('data.catStrength'),
+    t('data.catCardio'),
+    t('data.catWellbeing'),
+    t('data.catMeasures'),
+  ];
 
   return (
     <>
       {isAndroid && onSyncNativeHealth && (
         <div class="space-y-3 pb-5 border-b border-white/10">
           <div>
-            <h2 class="font-bold text-white">Sincronización directa (Android)</h2>
+            <h2 class="font-bold text-white">{t('data.nativeSyncTitle')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
-              Lee pasos, sueño, pulso en reposo, medidas, Energy Score y cardio directamente sin exportar archivos ZIP.
+              {t('data.nativeSyncDesc')}
             </p>
           </div>
           <div class="space-y-2">
@@ -104,7 +109,7 @@ export function DataImportSection({
                 onClick={() => handleNativeSync('health_connect', false)}
               >
                 <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'health_connect' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-                {importingKind === 'health_connect' ? 'Sincronizando…' : 'Sincronizar con Health Connect'}
+                {importingKind === 'health_connect' ? t('data.syncing') : t('data.syncHcBtn')}
               </button>
               {nativeStatus?.hasChangesToken && (
                 <button
@@ -113,7 +118,7 @@ export function DataImportSection({
                   disabled={busy || nativeStatus?.healthConnectAvailable === false}
                   onClick={() => handleNativeSync('health_connect', true)}
                 >
-                  Sync completa (30 d)
+                  {t('data.syncFull30dBtn')}
                 </button>
               )}
             </div>
@@ -126,7 +131,7 @@ export function DataImportSection({
                   onClick={() => handleNativeSync('samsung_sdk', false)}
                 >
                   <Icon name="refresh" className={`h-4 w-4 ${importingKind === 'samsung_sdk' ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-                  {importingKind === 'samsung_sdk' ? 'Sincronizando…' : 'Samsung Health SDK (BIA + Energy)'}
+                  {importingKind === 'samsung_sdk' ? t('data.syncing') : t('data.syncSamsungSdkBtn')}
                 </button>
                 {nativeStatus.hasSamsungChangesToken && (
                   <button
@@ -135,7 +140,7 @@ export function DataImportSection({
                     disabled={busy}
                     onClick={() => handleNativeSync('samsung_sdk', true)}
                   >
-                    Samsung 30 d
+                    {t('data.syncSamsung30dBtn')}
                   </button>
                 )}
               </div>
@@ -144,24 +149,32 @@ export function DataImportSection({
           {(nativeStatus?.lastHealthSyncAt || nativeStatus?.lastSamsungSyncAt) && (
             <p class="text-[11px] text-gray-400">
               {nativeStatus.lastHealthSyncAt
-                ? `Health Connect: ${new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastHealthSyncAt))}`
+                ? t('data.lastSyncHc', {
+                    date: new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(
+                      new Date(nativeStatus.lastHealthSyncAt),
+                    ),
+                  })
                 : ''}
               {nativeStatus.lastHealthSyncAt && nativeStatus.lastSamsungSyncAt ? ' · ' : ''}
               {nativeStatus.lastSamsungSyncAt
-                ? `Samsung SDK: ${new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(nativeStatus.lastSamsungSyncAt))}`
+                ? t('data.lastSyncSamsung', {
+                    date: new Intl.DateTimeFormat(getIntlLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(
+                      new Date(nativeStatus.lastSamsungSyncAt),
+                    ),
+                  })
                 : ''}
             </p>
           )}
           {nativeStatus?.grantedSources.length ? (
             <p class="text-[11px] text-gray-400">
-              Sincronización automática activa: se actualiza una vez al día al abrir la app.
+              {t('data.autoSyncActive')}
             </p>
           ) : null}
           {nativeStatus && !nativeStatus.healthConnectAvailable && (
             <p class="text-xs text-amber-300">
               {nativeStatus.healthConnectUpdateRequired
-                ? 'Actualiza la app Health Connect en Google Play para activar la lectura.'
-                : 'Health Connect no está disponible en este dispositivo.'}
+                ? t('data.hcUpdateRequired')
+                : t('data.hcUnavailable')}
             </p>
           )}
         </div>
@@ -170,19 +183,19 @@ export function DataImportSection({
       <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-white/10">
         <div class="space-y-3 pb-5 border-b border-white/10 xl:pb-0 xl:border-b-0 xl:border-r xl:border-white/10 xl:pr-6">
           <div>
-            <h2 class="font-bold text-white">Samsung Health</h2>
+            <h2 class="font-bold text-white">{t('data.samsungTitle')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
-              Sube el archivo ZIP o los CSV exportados desde Samsung Health. Puedes volver a importar cuando quieras sin duplicar sesiones.
+              {t('data.samsungDesc')}
             </p>
             <p class="text-[11px] text-gray-400 mt-1">
-              En tu móvil: Samsung Health → Ajustes → Descargar datos personales → sube aquí el ZIP.
+              {t('data.samsungSteps')}
             </p>
           </div>
           <div class="space-y-2">
-            <p class="lbl">Archivo ZIP o CSV (máx. 50 MB por archivo)</p>
+            <p class="lbl">{t('data.samsungFileLabel')}</p>
             <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
               <Icon name="upload" className="h-4 w-4" />
-              {importingKind === 'samsung' ? 'Procesando ZIP…' : 'Seleccionar ZIP o CSV'}
+              {importingKind === 'samsung' ? t('data.samsungProcessing') : t('data.samsungSelectBtn')}
               <input
                 class="sr-only"
                 type="file"
@@ -195,10 +208,10 @@ export function DataImportSection({
             {importingKind === 'samsung' && (
               <div class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 p-3">
                 <p role="status" aria-live="polite" class="text-xs font-semibold text-blue-200">
-                  Leyendo y descomprimiendo Samsung Health en segundo plano…
+                  {t('data.samsungWorkerStatus')}
                 </p>
                 <div aria-hidden="true" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {IMPORT_LABELS.map((lbl) => (
+                  {importLabels.map((lbl) => (
                     <div key={lbl} class="space-y-1">
                       <span class="block text-[11px] text-gray-400">{lbl}</span>
                       <div class="h-3.5 w-14 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
@@ -213,21 +226,21 @@ export function DataImportSection({
         <div class="space-y-3">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-bold text-white">Medidas corporales (CSV)</h2>
+              <h2 class="font-bold text-white">{t('data.measuresTitle')}</h2>
               <button type="button" class="inline-flex min-h-[44px] sm:min-h-0 items-center text-xs font-semibold text-blue-300 hover:text-white shrink-0" onClick={onGoBody}>
-                Ir a Cuerpo →
+                {t('data.goBodyArrow')}
               </button>
             </div>
             <p class="text-xs text-gray-400 mt-0.5">
-              Importa tu histórico de peso, % grasa y perímetros, o añade mediciones nuevas manualmente desde la pestaña Cuerpo.
+              {t('data.measuresDesc')}
             </p>
           </div>
           <div class="space-y-1.5">
-            <p class="lbl">Archivo CSV de medidas</p>
+            <p class="lbl">{t('data.measuresFileLabel')}</p>
             <div class="flex flex-wrap gap-2">
               <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
                 <Icon name="upload" className="h-4 w-4" />
-                {importingKind === 'measures' ? 'Importando CSV…' : 'Seleccionar CSV de medidas'}
+                {importingKind === 'measures' ? t('data.measuresImporting') : t('data.measuresSelectBtn')}
                 <input
                   class="sr-only"
                   type="file"
@@ -237,7 +250,7 @@ export function DataImportSection({
                 />
               </label>
               <button type="button" class="btn" disabled={busy} onClick={onDownloadTemplate}>
-                <Icon name="download" className="h-4 w-4" /> Descargar plantilla CSV
+                <Icon name="download" className="h-4 w-4" /> {t('data.downloadTemplateBtn')}
               </button>
             </div>
           </div>
@@ -246,21 +259,21 @@ export function DataImportSection({
 
       <div class="space-y-4 pb-5 border-b border-white/10">
         <div>
-          <h2 class="font-bold text-white">Copia de seguridad completa</h2>
+          <h2 class="font-bold text-white">{t('data.backupTitle')}</h2>
           <p class="text-xs text-gray-400 mt-0.5">
-            Descarga o restaura todos tus entrenamientos, medidas, rutinas y ajustes en un archivo de respaldo.
+            {t('data.backupDesc')}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn" disabled={busy} onClick={() => void onExportBackup()}>
-            <Icon name="download" className="h-4 w-4" /> Descargar copia de seguridad
+            <Icon name="download" className="h-4 w-4" /> {t('data.downloadBackupBtn')}
           </button>
           <button type="button" class="btn" disabled={busy} onClick={onExportStrengthCsv}>
-            <Icon name="download" className="h-4 w-4" /> Exportar entrenos (CSV)
+            <Icon name="download" className="h-4 w-4" /> {t('data.exportCsvBtn')}
           </button>
           <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
             <Icon name="upload" className="h-4 w-4" />
-            {importingKind === 'backup' ? 'Restaurando copia…' : 'Restaurar copia de seguridad'}
+            {importingKind === 'backup' ? t('data.restoringBackup') : t('data.restoreBackupBtn')}
             <input
               class="sr-only"
               type="file"

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t, tDayName, tPlural } from '../../i18n';
 import { expandSetPlan, normalizeRoutineEx } from '../../lib/routineTarget';
 import type { DayName, RoutineEx, RoutineSetSpec } from '../../types';
 import { Icon } from '../common/Icon';
@@ -83,20 +84,20 @@ export function RoutineExerciseModal({
     e.preventDefault();
     const minVal = parseInt(repsMinRaw, 10);
     if (!Number.isFinite(minVal) || minVal < 1 || minVal > 100) {
-      setError('Indica un número válido de repeticiones (1–100).');
+      setError(t('modal.reErrReps'));
       return;
     }
     let maxVal: number | undefined;
     if (rangeMode === 'range') {
       const rawMax = parseInt(repsMaxRaw, 10);
       if (!Number.isFinite(rawMax) || rawMax <= minVal || rawMax > 100) {
-        setError(`El máximo del rango debe ser mayor que ${minVal} (hasta 100).`);
+        setError(t('modal.reErrMax', { min: minVal }));
         return;
       }
       maxVal = rawMax;
     }
     if (mainCount < 1) {
-      setError('Debe quedar al menos 1 serie efectiva principal (S o F).');
+      setError(t('modal.reErrMainSet'));
       return;
     }
     const hasRest = restMinRaw.trim() !== '' || restRemRaw.trim() !== '';
@@ -104,7 +105,7 @@ export function RoutineExerciseModal({
     const rs = Math.max(0, Math.min(59, parseInt(restRemRaw || '0', 10) || 0));
     const restTotal = rm * 60 + rs;
     if (hasRest && restTotal > 0 && restTotal < 15) {
-      setError('El descanso personalizado mínimo es de 0:15 (o déjalo vacío para usar el global).');
+      setError(t('modal.reErrRest'));
       return;
     }
 
@@ -130,10 +131,10 @@ export function RoutineExerciseModal({
       <form id="f-routine-exercise" class="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
         <div class="flex items-start justify-between gap-2 border-b border-white/10 px-5 py-4">
           <div class="min-w-0">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Rutina {day} · Ejercicio {rowIdx + 1} de {totalRows}</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t('modal.reSubtitle', { day: tDayName(day), idx: rowIdx + 1, total: totalRows })}</p>
             <h2 id="rxModalTitle" class="mt-0.5 truncate text-base font-extrabold text-white">{exercise.name}</h2>
           </div>
-          <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
+          <button type="button" aria-label={t('modal.closeAria')} class="icon-btn shrink-0" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
@@ -150,14 +151,14 @@ export function RoutineExerciseModal({
 
           <div class="space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="lbl mb-0">Objetivo de repeticiones</span>
+              <span class="lbl mb-0">{t('modal.reTargetLabel')}</span>
               <SegmentedControl
                 role="radiogroup"
                 variant="subtle"
-                ariaLabel="Modo de repeticiones"
+                ariaLabel={t('modal.reModeAria')}
                 options={[
-                  { id: 'fixed', label: 'Reps fijas' },
-                  { id: 'range', label: 'Rango' },
+                  { id: 'fixed', label: t('modal.reFixed') },
+                  { id: 'range', label: t('modal.reRange') },
                 ]}
                 value={rangeMode}
                 onChange={(val) => {
@@ -172,7 +173,7 @@ export function RoutineExerciseModal({
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <span class="lbl">{rangeMode === 'range' ? 'Rango (mín – máx)' : 'Repeticiones'}</span>
+                <span class="lbl">{rangeMode === 'range' ? t('modal.reRangeLabel') : t('modal.reRepsLabel')}</span>
                 <div class="flex items-center gap-1.5">
                   <input
                     id="rxRepsMin"
@@ -180,7 +181,7 @@ export function RoutineExerciseModal({
                     min="1"
                     max="100"
                     inputMode="numeric"
-                    aria-label={rangeMode === 'range' ? 'Repeticiones mínimas objetivo' : 'Repeticiones objetivo'}
+                    aria-label={rangeMode === 'range' ? t('modal.reMinRepsAria') : t('modal.reRepsAria')}
                     class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
                     value={repsMinRaw}
                     onInput={(e) => { setRepsMinRaw(e.currentTarget.value); setError(null); }}
@@ -194,7 +195,7 @@ export function RoutineExerciseModal({
                         min="2"
                         max="100"
                         inputMode="numeric"
-                        aria-label="Repeticiones máximas objetivo"
+                        aria-label={t('modal.reMaxRepsAria')}
                         class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
                         value={repsMaxRaw}
                         onInput={(e) => { setRepsMaxRaw(e.currentTarget.value); setError(null); }}
@@ -205,7 +206,7 @@ export function RoutineExerciseModal({
               </div>
 
               <div>
-                <span class="lbl">Descanso (min:seg)</span>
+                <span class="lbl">{t('modal.reRestLabel')}</span>
                 <div class="flex items-center gap-1">
                   <input
                     type="number"
@@ -213,7 +214,7 @@ export function RoutineExerciseModal({
                     max="15"
                     inputMode="numeric"
                     placeholder="1"
-                    aria-label="Minutos de descanso objetivo"
+                    aria-label={t('modal.reRestMinAria')}
                     class="inp min-h-[44px] sm:min-h-[38px] text-center font-semibold tabular-nums text-base sm:text-sm"
                     value={restMinRaw}
                     onInput={(e) => { setRestMinRaw(e.currentTarget.value); setError(null); }}
@@ -226,7 +227,7 @@ export function RoutineExerciseModal({
                     step="5"
                     inputMode="numeric"
                     placeholder="30"
-                    aria-label="Segundos de descanso objetivo"
+                    aria-label={t('modal.reRestSecAria')}
                     class="inp min-h-[44px] sm:min-h-[38px] text-center font-semibold tabular-nums text-base sm:text-sm"
                     value={restRemRaw}
                     onInput={(e) => { setRestRemRaw(e.currentTarget.value); setError(null); }}
@@ -239,11 +240,11 @@ export function RoutineExerciseModal({
           <div class="border-t border-white/10 pt-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div>
-                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">Series ({setRows.length})</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">{t('modal.reSetsTitle', { n: setRows.length })}</h3>
                 <p class="text-[11px] text-gray-400 tabular-nums">
-                  {mainCount} {mainCount === 1 ? 'efectiva' : 'efectivas'}
-                  {warmCount > 0 ? ` · ${warmCount} calent.` : ''}
-                  {dropCount > 0 ? ` · ${dropCount} ${dropCount === 1 ? 'bajada' : 'bajadas'}` : ''}
+                  {tPlural('modal.reMain', mainCount)}
+                  {warmCount > 0 ? t('modal.reWarm', { n: warmCount }) : ''}
+                  {dropCount > 0 ? tPlural('modal.reDrop', dropCount) : ''}
                 </p>
               </div>
               <button
@@ -255,7 +256,7 @@ export function RoutineExerciseModal({
                   setSetRows((prev) => [...prev, { kind: 'S', _key: nextRowKeyRef.current++ }]);
                 }}
               >
-                <Icon name="plus" className="h-3.5 w-3.5" /> Añadir serie
+                <Icon name="plus" className="h-3.5 w-3.5" /> {t('modal.reAddSet')}
               </button>
             </div>
 
@@ -308,20 +309,20 @@ export function RoutineExerciseModal({
               <button
                 type="button"
                 disabled={rowIdx === 0}
-                aria-label={`Subir ${exercise.name} en ${day}`}
+                aria-label={t('modal.reMoveUpAria', { name: exercise.name, day: tDayName(day) })}
                 class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-30"
                 onClick={() => onMove(-1)}
               >
-                <Icon name="caretUp" className="h-3.5 w-3.5" /> Subir
+                <Icon name="caretUp" className="h-3.5 w-3.5" /> {t('modal.reMoveUp')}
               </button>
               <button
                 type="button"
                 disabled={rowIdx >= totalRows - 1}
-                aria-label={`Bajar ${exercise.name} en ${day}`}
+                aria-label={t('modal.reMoveDownAria', { name: exercise.name, day: tDayName(day) })}
                 class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-30"
                 onClick={() => onMove(1)}
               >
-                <Icon name="caretDown" className="h-3.5 w-3.5" /> Bajar
+                <Icon name="caretDown" className="h-3.5 w-3.5" /> {t('modal.reMoveDown')}
               </button>
             </div>
             <button
@@ -329,15 +330,15 @@ export function RoutineExerciseModal({
               class="btn-danger btn-sm min-h-[44px] sm:min-h-[34px]"
               onClick={onDelete}
             >
-              <Icon name="trash" className="h-3.5 w-3.5" /> Quitar de {day}
+              <Icon name="trash" className="h-3.5 w-3.5" /> {t('modal.reRemoveFrom', { day: tDayName(day) })}
             </button>
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-3">
-          <button type="button" class="btn" onClick={onClose}>Cancelar</button>
+          <button type="button" class="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary">
-            <Icon name="save" className="h-4 w-4" /> Guardar
+            <Icon name="save" className="h-4 w-4" /> {t('common.save')}
           </button>
         </div>
       </form>

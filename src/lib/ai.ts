@@ -1,4 +1,5 @@
 import { AIError, getAI, getGenerativeModel, GoogleAIBackend, Schema, ThinkingLevel, type AI } from 'firebase/ai';
+import { getLocale, t, type Locale } from '../i18n';
 import type { AiResult, AiTone, CardioRow, DailyWellbeing, Measure, Settings } from '../types';
 import { currentPhase, effectiveMuscleCredits, musclesOf, type Analysis, type ExStats } from './analysis';
 import { app, ensureAppCheck } from './firebase';
@@ -35,7 +36,7 @@ function withTimeout<T>(
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       controller.abort();
-      reject(new Error(`Tiempo agotado al generar el informe con ${modelName}.`));
+      reject(new Error(t('ai.errTimeout', { model: modelName })));
     }, timeoutMs);
     factory(controller.signal).then(
       (value) => {
@@ -387,8 +388,110 @@ const VERDICT_CRITERIA =
   '"warning" solo si hay un deterioro sostenido que los datos demuestren (varias semanas de estancamiento o caída, sueño o actividad claramente bajos, ritmo de peso fuera de rango), nunca por simple prudencia; ' +
   '"neutral" si no hay tendencia clara o faltan datos.';
 
-/** Construye el prompt adaptado al nivel técnico; la estructura JSON la impone `RESPONSE_SCHEMA`. */
-export function buildPrompt(payload: unknown, tone: AiTone = 'technical'): string {
+const TONE_SPEC_EN: Record<
+  AiTone,
+  {
+    intro: string;
+    titles: [string, string, string, string];
+    sectionHints: [string, string, string, string];
+    exerciseHint: { status: string; prescription: string; biomech: string };
+    closing: string;
+  }
+> = {
+  simple: {
+    intro:
+      'You are a warm, evidence-based personal trainer who translates training science into everyday language without jargon or acronyms (avoid NEAT, e1RM, RIR, or CNS). ' +
+      'Apply sound reasoning when analyzing the data: prioritize weekly weight and waist trends over daily scale fluctuations; recognize maintaining strength during fat loss as a sign of muscle retention; and remember that adding controlled reps before adding weight is real progress. ' +
+      'Do not mention rest times between sets unless logged in seconds in the data. Keep in mind that sharp weight jumps on machines may reflect switching machines or cable stacks. Omit any missing metric without mentioning its absence.',
+    titles: [
+      'Weight & physique',
+      'Strength progress',
+      'Sleep, steps & energy',
+      'Plan for the coming weeks',
+    ],
+    sectionHints: [
+      'Summarize in plain language whether weight and waist trends are moving at a good pace for the current goal alongside daily activity (steps and cardio), ignoring single-day fluctuations.',
+      'Explain clearly which exercises are gaining strength (weight or reps) and which ones need consolidation, taking into account whether the user is cutting fat or in a gaining phase.',
+      'Comment on whether sleep duration and overall rest support the current training pace, without repeating body weight or individual exercise details.',
+      'Suggest 2-3 concrete, easy-to-apply adjustments for next week (rest between sets, daily steps, sleep, or a mild effort tweak).',
+    ],
+    exerciseHint: {
+      status: "Clear 2-3 word label (e.g. 'Progressing well', 'Personal record', 'Hold weight', 'Needs rest')",
+      prescription:
+        'Practical, concrete advice for the next workout: weight in kg, target reps, and general rest guidance (longer on demanding lifts).',
+      biomech: '1-2 plain sentences on technical control, range of motion, or tempo to stimulate the target muscle better.',
+    },
+    closing:
+      'Write in natural, direct English with zero fluff or generic praise. Back every point with real numbers from the JSON and never invent figures. Mobile-optimized: max 2-3 sentences per section and 1 short sentence (<14 words) per highlight.',
+  },
+  technical: {
+    intro:
+      'You are an evidence-based strength and hypertrophy coach. Analyze all JSON data holistically applying these criteria: ' +
+      '1) Body composition: prioritize resumen_composicion (7d vs 28d trend, weekly rate, and waist) over isolated bioimpedance readings (body fat/muscle % fluctuate with water and glycogen); evaluate pace against optimal ranges (~0.5-1% BW/wk in deficit; ~0.25-0.5%/wk in lean gain) and potential NEAT compensation. ' +
+      '2) Hypertrophy & load: judge performance relative to energy phase (in a deficit, maintaining loads/e1RM indicates strong lean mass retention, not a negative plateau); apply double progression (completing the rep range at RIR 0-3 before increasing load), evaluate effective volumen_semanal, and prescribe rest by exercise demand (2-4 min on compounds, 1.5-2.5 min on isolations), using lifting HR strictly as density/fatigue context and never as a measure of muscular stimulus. ' +
+      '3) Fatigue & deloads: suggest a deload only when multiple lifts drop or stall simultaneously for 2+ weeks alongside worsening sleep/resting HR. ' +
+      '4) Data rigor: comment on inter-set rest only when "...s" timings exist in the JSON; interpret abrupt machine weight jumps as pulley/stack differences and omit missing metrics without wasting words apologizing.',
+    titles: [
+      'Body Composition & Energy Balance',
+      'Performance, Volume & Progressive Overload',
+      'Recovery, Sleep & Systemic Fatigue',
+      'Strategy for the Next Mesocycle',
+    ],
+    sectionHints: [
+      'Evaluate weight, waist, and composition trends against the active phase and optimal weekly rate, cross-referencing steps/NEAT and cardio. Do not repeat sleep or heart rate metrics.',
+      'Identify true progressions (load or e1RM), genuine plateaus (accounting for deficit context), and imbalances in volumen_semanal across muscle groups citing exact exercises and numbers.',
+      'Analyze sleep, resting HR, and session HR/density to assess recovery and cumulative fatigue. Do not repeat body weight or individual lift prescriptions.',
+      'Define 2-3 measurable adjustments for the next 2-4 weeks: calorie or step target tweak, set/rest redistribution for lagging groups, and an evidence-backed call to push load or deload.',
+    ],
+    exerciseHint: {
+      status: "Concise 3-4 word mobile label (e.g. 'Progressing (+2.5 kg)', 'Deficit retention', 'Rep plateau', 'e1RM PR')",
+      prescription:
+        'Exact tactical order for the next session: load in kg, sets×reps using double progression, target RIR, and optimal rest for the lift type.',
+      biomech:
+        '1-2 technical sentences on mechanical tension, likely limiting factor (stability, RIR, or cumulative fatigue), and a practical execution cue.',
+    },
+    closing:
+      'Write in English with scientific rigor and direct coaching tone: zero filler or empty praise. Ground every claim in real JSON figures and never fabricate data. Mobile-optimized: max 2-3 dense sentences per section and 1 short sentence (<14 words) per highlight.',
+  },
+};
+
+const DATA_LEGEND_EN: Record<AiTone, string> = {
+  simple:
+    'Data format: each set is "kg x reps"; " rN" indicates reps left in reserve and " Ns" rest seconds. Use this data to reason, but do not mention those abbreviations or field names in your text.',
+  technical:
+    'Data format: each set is "kg x reps", with " rN" = logged RIR and " Ns" = rest in seconds; e1rm is the session estimated 1-rep max.',
+};
+
+const VERDICT_CRITERIA_EN =
+  'Section "verdict", based on that section\'s data and the current phase: ' +
+  '"good" if the metric is moving toward the phase goal or staying within range; ' +
+  '"warning" only if the data shows a sustained decline (multiple weeks of plateau or drop, clearly low sleep or activity, or weight pace out of range), never out of mere caution; ' +
+  '"neutral" if there is no clear trend or data is missing.';
+
+/** Construye el prompt adaptado al nivel técnico y al idioma activo; la estructura JSON la impone `RESPONSE_SCHEMA`. */
+export function buildPrompt(payload: unknown, tone: AiTone = 'technical', locale: Locale = getLocale()): string {
+  if (locale === 'en') {
+    const spec = TONE_SPEC_EN[tone];
+    const sections = spec.titles.map((title, i) => `${i + 1}. "${title}": ${spec.sectionHints[i]}`).join('\n');
+
+    return (
+      `${spec.intro}\n\n` +
+      'Respond with the JSON matching the schema. Content of each field:\n' +
+      '- "summary": direct 2-sentence executive summary integrating strength, body composition, and recovery.\n' +
+      '- "overview.overallStatus": short overall status phrase (max 12 words).\n' +
+      '- "overview.highlights": 3 concrete takeaways, in this order: strength progress or retention; body trend, waist, or daily activity; sleep, recovery, or priority adjustment.\n' +
+      '- "overview.sections": exactly 4 sections with these literal titles in this exact order:\n' +
+      `${sections}\n` +
+      `  ${VERDICT_CRITERIA_EN}\n` +
+      '- "byExercise": one entry per exercise in the data, with "name" matching the exact exercise name.\n' +
+      `  "status": ${spec.exerciseHint.status}.\n` +
+      `  "prescription": ${spec.exerciseHint.prescription}\n` +
+      `  "biomech": ${spec.exerciseHint.biomech}\n\n` +
+      `${spec.closing}\n\n${DATA_LEGEND_EN[tone]}\n\nUSER DATA:\n` +
+      JSON.stringify(payload)
+    );
+  }
+
   const spec = TONE_SPEC[tone];
   const sections = spec.titles.map((title, i) => `${i + 1}. "${title}": ${spec.sectionHints[i]}`).join('\n');
 
@@ -417,13 +520,13 @@ function parseAndValidateAiResponse(raw: string, tone: AiTone): AiResult {
   const rawSections = Array.isArray(overview?.sections) ? overview.sections : [];
 
   if (typeof parsed?.summary !== 'string' || !parsed.summary.trim() || !rawSections.length) {
-    throw new Error('Respuesta JSON de IA incompleta o con estructura inválida.');
+    throw new Error(t('ai.errInvalidJson'));
   }
 
   const sections = rawSections
     .filter((s): s is Record<string, unknown> => Boolean(s && typeof s === 'object'))
     .map((s) => ({
-      title: typeof s.title === 'string' ? s.title : 'Análisis',
+      title: typeof s.title === 'string' ? s.title : t('ai.defaultSectionTitle'),
       verdict: (s.verdict === 'good' || s.verdict === 'warning' ? s.verdict : 'neutral') as
         | 'good'
         | 'warning'
@@ -433,7 +536,7 @@ function parseAndValidateAiResponse(raw: string, tone: AiTone): AiResult {
     .filter((s) => s.text.length > 0);
 
   if (!sections.length) {
-    throw new Error('La respuesta de IA no contiene secciones con texto válido.');
+    throw new Error(t('ai.errNoSections'));
   }
 
   const highlights = Array.isArray(overview?.highlights)
@@ -466,8 +569,12 @@ function parseAndValidateAiResponse(raw: string, tone: AiTone): AiResult {
   };
 }
 
-export async function generateAnalysisFromPayload(payload: Record<string, unknown>, tone: AiTone): Promise<AiResult> {
-  const prompt = buildPrompt(payload, tone);
+export async function generateAnalysisFromPayload(
+  payload: Record<string, unknown>,
+  tone: AiTone,
+  locale: Locale = getLocale(),
+): Promise<AiResult> {
+  const prompt = buildPrompt(payload, tone, locale);
   const ai = getAiBackend();
   const errors: string[] = [];
 
@@ -498,7 +605,7 @@ export async function generateAnalysisFromPayload(payload: Record<string, unknow
       });
       if (err instanceof AIError) {
         if (err.code === 'api-not-enabled') {
-          throw new Error('El servicio de Coach IA no está disponible en este momento. Inténtalo más tarde.');
+          throw new Error(t('ai.errNotEnabled'));
         }
         errors.push(`${modelName} (${err.code}): ${err.message.slice(0, 150)}`);
       } else {
@@ -508,5 +615,5 @@ export async function generateAnalysisFromPayload(payload: Record<string, unknow
   }
 
   logAiEvent('all-models-failed', { errors });
-  throw new Error('No se pudo generar el análisis en este momento. Comprueba tu conexión e inténtalo de nuevo.');
+  throw new Error(t('ai.errAllFailed'));
 }

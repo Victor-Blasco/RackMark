@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { todayIso, type State } from '../ui/shared';
 import { goalPhaseName, resolveWizardPhases } from './wizardSelectors';
 
@@ -45,7 +46,7 @@ export function createProfileActions(deps: ProfileActionDeps) {
     async updateProfileAge(raw: string) {
       const n = Math.round(Number(raw));
       if (!Number.isFinite(n) || n < 12 || n > 110) {
-        deps.toast('Edad inválida (12–110 años).');
+        deps.toast(t('data.errInvalidAge'));
         deps.render();
         return;
       }
@@ -55,7 +56,7 @@ export function createProfileActions(deps: ProfileActionDeps) {
     async updateProfileHeight(raw: string) {
       const n = Math.round(Number(raw));
       if (!Number.isFinite(n) || n < 100 || n > 250) {
-        deps.toast('Altura inválida (100–250 cm).');
+        deps.toast(t('data.errInvalidHeight'));
         deps.render();
         return;
       }

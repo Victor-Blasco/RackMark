@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { t, tMuscle, tPlural } from '../../i18n';
 import { MUSCLES } from '../../lib/seed';
 import { getPlanCatalogData } from '../../store/planSelectors';
 import type { State } from '../../ui/shared';
@@ -67,14 +68,14 @@ export function AddRoutineExerciseModal({
     >
       <div class="shrink-0 flex items-start justify-between gap-2 border-b border-white/10 px-4 pt-3.5 pb-2.5 sm:px-5">
         <div class="min-w-0">
-          <h2 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? `Añadir ejercicio a ${routine}`}</h2>
+          <h2 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? t('modal.addExTitle', { routine })}</h2>
           <p class="text-xs text-gray-400">
-            <span class="tabular-nums">{countLabel ?? `${sourceNames.length} ${sourceNames.length === 1 ? 'ejercicio' : 'ejercicios'} en rutina`}</span>
+            <span class="tabular-nums">{countLabel ?? tPlural('modal.addExCount', sourceNames.length)}</span>
             {' · '}
             <span id="planCatalogCount" aria-live="polite" class="tabular-nums">{catalog.countText}</span>
           </p>
         </div>
-        <button type="button" aria-label="Cerrar modal" class="icon-btn" onClick={onClose}>
+        <button type="button" aria-label={t('modal.closeAria')} class="icon-btn" onClick={onClose}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
@@ -84,22 +85,22 @@ export function AddRoutineExerciseModal({
           <SearchInput
             id="planExSearch"
             value={query}
-            placeholder="Buscar ejercicio o músculo (ej. press, biceps)…"
-            ariaLabel="Buscar ejercicio o músculo"
+            placeholder={t('modal.addExSearchPh')}
+            ariaLabel={t('modal.addExSearchAria')}
             clearBtnClass="icon-btn absolute right-1 top-1/2 -translate-y-1/2 sm:h-9 sm:w-9"
             clearIconClass="h-3.5 w-3.5"
             onInput={(v) => { setExtraLimit(0); setQuery(v); }}
             onClear={() => { setExtraLimit(0); setQuery(''); }}
           />
 
-          <div ref={musclesRef} role="group" aria-label="Filtrar por grupos musculares" class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap">
+          <div ref={musclesRef} role="group" aria-label={t('modal.addExFilterAria')} class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap">
             <button
               type="button"
               aria-pressed={selectedMuscles.length === 0}
               class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selectedMuscles.length === 0 ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-400 hover:text-white'}`}
               onClick={() => { setExtraLimit(0); setSelectedMuscles([]); }}
             >
-              Todos
+              {t('modal.addExAll')}
             </button>
             {MUSCLES.map((m) => {
               const active = selectedMuscles.includes(m);
@@ -111,7 +112,7 @@ export function AddRoutineExerciseModal({
                   class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
                   onClick={() => toggleMuscle(m)}
                 >
-                  {m}
+                  {tMuscle(m)}
                 </button>
               );
             })}
@@ -140,11 +141,11 @@ export function AddRoutineExerciseModal({
       <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-5">
         {onCreateExercise && (
           <div class="flex flex-wrap items-center gap-2">
-            <span class="hidden sm:inline text-xs text-gray-400">¿No encuentras el ejercicio?</span>
-            <button type="button" class="btn-sm btn-accent" onClick={() => onCreateExercise(routine, query.trim() || undefined)}>+ Crear ejercicio</button>
+            <span class="hidden sm:inline text-xs text-gray-400">{t('modal.addExNotFound')}</span>
+            <button type="button" class="btn-sm btn-accent" onClick={() => onCreateExercise(routine, query.trim() || undefined)}>{t('modal.addExCreate')}</button>
           </div>
         )}
-        <button type="button" class="btn-sm ml-auto shrink-0" onClick={onClose}>Listo</button>
+        <button type="button" class="btn-sm ml-auto shrink-0" onClick={onClose}>{t('modal.addExDone')}</button>
       </div>
     </ModalShell>
   );

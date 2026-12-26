@@ -1,4 +1,5 @@
 import type { RefObject } from 'preact';
+import { t } from '../../i18n';
 import { Icon } from './Icon';
 
 interface SearchInputProps {
@@ -70,7 +71,7 @@ export function SearchInput({
         onKeyDown={onKeyDown}
       />
       {value && (
-        <button type="button" aria-label="Limpiar búsqueda" class={clearBtnClass} onClick={onClear}>
+        <button type="button" aria-label={t('ui.clearSearchAria')} class={clearBtnClass} onClick={onClear}>
           <Icon name="close" className={clearIconClass} />
         </button>
       )}

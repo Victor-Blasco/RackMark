@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ExStats } from '../../lib/analysis';
 import { STATUS_STYLE } from '../../store/homeSelectors';
 import type { AiTone } from '../../types';
@@ -29,18 +30,18 @@ interface AiToneToggleProps {
   onChange: (tone: AiTone) => void;
 }
 
-const TONE_OPTIONS: ReadonlyArray<{ id: AiTone; label: string }> = [
-  { id: 'simple', label: 'Sencillo' },
-  { id: 'technical', label: 'Técnico' },
-];
-
 /** Selector segmentado para elegir el nivel técnico de los informes del Coach IA. */
 export function AiToneToggle({ tone, onChange }: AiToneToggleProps) {
+  const toneOptions: ReadonlyArray<{ id: AiTone; label: string }> = [
+    { id: 'simple', label: t('ui.toneSimpleShort') },
+    { id: 'technical', label: t('ui.toneTechnicalShort') },
+  ];
+
   return (
     <SegmentedControl
-      options={TONE_OPTIONS}
+      options={toneOptions}
       value={tone}
-      ariaLabel="Nivel técnico de la IA"
+      ariaLabel={t('ui.aiToneAria')}
       variant="subtle"
       className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs sm:text-[11px]"
       buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"

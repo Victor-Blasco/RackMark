@@ -144,7 +144,7 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
         </>
       ) : (
         <div class="space-y-5">
-          <AiInsightBanner state={state} pattern={/recuperaci|sueñ|suen|neat|card/i} />
+          <AiInsightBanner state={state} pattern={/recuperaci|sueñ|suen|neat|card|recovery|sleep|steps|fatigue/i} />
           <WellbeingSection
             rangeLabel={vm.bounds.label}
             wellStats={vm.wellStats}

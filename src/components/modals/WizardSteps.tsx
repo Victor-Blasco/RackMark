@@ -1,7 +1,8 @@
+import { t } from '../../i18n';
 import {
   WIZARD_DAYS_OPTIONS,
-  WIZARD_EXPERIENCES,
-  WIZARD_GOALS,
+  getWizardExperiences,
+  getWizardGoals,
   recommendTemplate,
   type WizardDraft,
 } from '../../store/wizardSelectors';
@@ -17,12 +18,15 @@ interface WizardStepProps {
 
 /** Paso 1 del asistente: objetivo, nivel de experiencia y frecuencia semanal. */
 export function WizardStep1({ draft, onPatch }: WizardStepProps) {
+  const goals = getWizardGoals();
+  const experiences = getWizardExperiences();
+
   return (
     <div class="space-y-4">
       <div>
-        <span class="lbl">Objetivo principal</span>
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label="Objetivo principal">
-          {WIZARD_GOALS.map((g) => {
+        <span class="lbl">{t('modal.wizGoalLabel')}</span>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={t('modal.wizGoalLabel')}>
+          {goals.map((g) => {
             const active = draft.goal === g.id;
             return (
               <button
@@ -41,9 +45,9 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
       </div>
 
       <div>
-        <span class="lbl">Nivel de experiencia en fuerza</span>
-        <div class="grid grid-cols-3 gap-2" role="group" aria-label="Nivel de experiencia">
-          {WIZARD_EXPERIENCES.map((e) => {
+        <span class="lbl">{t('modal.wizExpLabel')}</span>
+        <div class="grid grid-cols-3 gap-2" role="group" aria-label={t('modal.wizExpAria')}>
+          {experiences.map((e) => {
             const active = draft.experience === e.id;
             return (
               <button
@@ -68,8 +72,8 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
       </div>
 
       <div>
-        <span class="lbl">Días de entrenamiento por semana</span>
-        <div class="grid grid-cols-5 gap-1.5 sm:gap-2" role="group" aria-label="Días por semana">
+        <span class="lbl">{t('modal.wizDaysLabel')}</span>
+        <div class="grid grid-cols-5 gap-1.5 sm:gap-2" role="group" aria-label={t('modal.wizDaysGroupAria')}>
           {WIZARD_DAYS_OPTIONS.map((d) => {
             const active = draft.daysPerWeek === d;
             return (
@@ -80,7 +84,7 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
                 class={`min-h-[44px] rounded-xl border px-2 py-2 text-center tabular-nums text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25'}`}
                 onClick={() => onPatch({ daysPerWeek: d, ...(draft.templateKey !== 'keep' ? { templateKey: recommendTemplate(d, draft.experience) } : {}) })}
               >
-                {d} días
+                {t('modal.wizDaysOption', { n: d })}
               </button>
             );
           })}

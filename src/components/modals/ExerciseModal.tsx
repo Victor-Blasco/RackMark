@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { t, tMuscle } from '../../i18n';
 import { MUSCLES } from '../../lib/seed';
 import type { SaveExercisePayload } from '../../store/planActions';
 import { suggestPrimaryMuscle } from '../../store/planSelectors';
@@ -45,19 +46,19 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
         class="p-5 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!primary) { setError('Selecciona el músculo principal del ejercicio.'); return; }
+          if (!primary) { setError(t('modal.exErrPrimary')); return; }
           setError(null);
           void Promise.resolve(onSave({ name, primary, secondary, sets, reps, routine }))
             .then((err) => { if (typeof err === 'string' && err) setError(err); })
-            .catch(() => setError('No se pudo guardar el ejercicio. Inténtalo de nuevo.'));
+            .catch(() => setError(t('modal.exErrSave')));
         }}
       >
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 id="exModalTitle" class="text-base font-extrabold text-white">Crear nuevo ejercicio</h2>
-            <p class="text-xs text-gray-400">Se añadirá a tu biblioteca muscular y podrás asignarlo a una rutina.</p>
+            <h2 id="exModalTitle" class="text-base font-extrabold text-white">{t('modal.exCreateTitle')}</h2>
+            <p class="text-xs text-gray-400">{t('modal.exCreateSub')}</p>
           </div>
-          <button type="button" aria-label="Cerrar modal" class="icon-btn" onClick={onClose}>
+          <button type="button" aria-label={t('modal.closeAria')} class="icon-btn" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
@@ -65,9 +66,9 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
         {error && <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">{error}</p>}
 
         <label class="block">
-          <span class="lbl">Nombre del ejercicio</span>
+          <span class="lbl">{t('modal.exNameLabel')}</span>
           <input
-            id="newExName" class="inp" name="name" maxLength={80} enterKeyHint="next" value={name} placeholder="Ej. Remo en polea gironda" required
+            id="newExName" class="inp" name="name" maxLength={80} enterKeyHint="next" value={name} placeholder={t('modal.exNamePh')} required
             onInput={(e) => {
               const val = e.currentTarget.value;
               setName(val);
@@ -83,13 +84,13 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div class="sm:col-span-1">
-            <span class="lbl">Músculo principal</span>
+            <span class="lbl">{t('modal.exPrimaryLabel')}</span>
             <ListboxSelect
-              ariaLabel="Músculo principal"
+              ariaLabel={t('modal.exPrimaryLabel')}
               className="w-full"
               value={primary}
-              placeholder="Selecciona músculo…"
-              options={MUSCLES.map((m) => ({ id: m, label: m }))}
+              placeholder={t('modal.exPrimaryPh')}
+              options={MUSCLES.map((m) => ({ id: m, label: tMuscle(m) }))}
               onChange={(next) => {
                 setPrimary(next);
                 setPrimaryTouched(true);
@@ -99,24 +100,24 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
             />
           </div>
           <label class="block">
-            <span class="lbl">Series objetivo</span>
+            <span class="lbl">{t('modal.exSetsLabel')}</span>
             <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="next" name="sets" min="1" max="20" value={sets} required onInput={(e) => setSets(Math.max(1, +e.currentTarget.value || 1))} />
           </label>
           <label class="block">
-            <span class="lbl">Reps objetivo</span>
+            <span class="lbl">{t('modal.exRepsLabel')}</span>
             <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="done" name="reps" min="1" max="100" value={reps} required onInput={(e) => setReps(Math.max(1, +e.currentTarget.value || 1))} />
           </label>
         </div>
 
         <fieldset class="space-y-1.5">
-          <legend class="lbl">Músculos secundarios (opcional)</legend>
+          <legend class="lbl">{t('modal.exSecondaryLegend')}</legend>
           <div class="flex flex-wrap gap-1.5">
             {MUSCLES.map((m) => {
               const isPrim = m === primary;
               return (
                 <label key={m} class={`select-none ${isPrim ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
                   <input type="checkbox" name="secondary" value={m} disabled={isPrim} checked={!isPrim && secondary.includes(m)} class="sr-only peer" onChange={() => toggleSec(m)} />
-                  <span class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border border-white/10 bg-gray-900/70 px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors peer-checked:border-electricBlue peer-checked:bg-electricBlue/20 peer-checked:text-blue-200 peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue hover:border-white/25">{m}</span>
+                  <span class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border border-white/10 bg-gray-900/70 px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors peer-checked:border-electricBlue peer-checked:bg-electricBlue/20 peer-checked:text-blue-200 peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue hover:border-white/25">{tMuscle(m)}</span>
                 </label>
               );
             })}
@@ -125,14 +126,14 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
 
         {!fromLog && (
           <div>
-            <span class="lbl">Asignar a rutina</span>
+            <span class="lbl">{t('modal.exAssignLabel')}</span>
             <ListboxSelect
-              ariaLabel="Asignar a rutina"
+              ariaLabel={t('modal.exAssignLabel')}
               className="w-full"
               value={routine}
-              placeholder="Solo guardar en catálogo"
+              placeholder={t('modal.exCatalogOnly')}
               options={[
-                { id: '', label: 'Solo guardar en catálogo' },
+                { id: '', label: t('modal.exCatalogOnly') },
                 ...routines.map((r) => ({ id: r, label: r })),
               ]}
               onChange={setRoutine}
@@ -141,9 +142,9 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
         )}
 
         <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
-          <button type="button" class="btn" onClick={onClose}>Cancelar</button>
+          <button type="button" class="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary">
-            <Icon name="save" className="h-4 w-4" /> Guardar ejercicio
+            <Icon name="save" className="h-4 w-4" /> {t('modal.exSaveBtn')}
           </button>
         </div>
       </form>

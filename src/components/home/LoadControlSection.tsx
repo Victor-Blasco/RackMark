@@ -21,6 +21,9 @@ type LoadFilter = 'today' | 'action' | 'all';
 
 const isActionRow = (r: LoadControlRow): boolean =>
   r.e.statusColor === 'coralRed' ||
+  r.e.statusCode === 'raise_load' ||
+  r.e.statusCode === 'add_load_or_reps' ||
+  r.e.statusCode === 'load_change' ||
   r.e.status === 'Subir carga' ||
   r.e.status === 'Añadir lastre o reps' ||
   r.e.status === 'Cambio de carga';

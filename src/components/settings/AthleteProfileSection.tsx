@@ -1,4 +1,5 @@
-import { WIZARD_DAYS_OPTIONS, WIZARD_EXPERIENCES } from '../../store/wizardSelectors';
+import { t } from '../../i18n';
+import { getWizardExperiences, WIZARD_DAYS_OPTIONS } from '../../store/wizardSelectors';
 import type { AthleteProfile, ExperienceLevel } from '../../types';
 import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl, type SegmentedOption } from '../common/SegmentedControl';
@@ -23,16 +24,6 @@ interface AthleteProfileSectionProps {
   /** Oculta el encabezado `<h2>` interno cuando el contenedor ya muestra título. */
   hideTitle?: boolean;
 }
-
-const SEX_OPTIONS: ReadonlyArray<SegmentedOption<'hombre' | 'mujer'>> = [
-  { id: 'hombre', label: 'Hombre' },
-  { id: 'mujer', label: 'Mujer' },
-];
-
-const EXPERIENCE_OPTIONS: ReadonlyArray<SegmentedOption<ExperienceLevel>> = WIZARD_EXPERIENCES.map((e) => ({
-  id: e.id,
-  label: e.label,
-}));
 
 const DAY_OPTIONS: ReadonlyArray<SegmentedOption<string>> = WIZARD_DAYS_OPTIONS.map((d) => ({
   id: String(d),
@@ -60,26 +51,41 @@ export function AthleteProfileSection({
   const sexValue = (profile.sex === 'hombre' || profile.sex === 'mujer' ? profile.sex : '') as 'hombre' | 'mujer';
   const expValue = (profile.experience ?? '') as ExperienceLevel;
   const daysValue = profile.daysPerWeek != null ? String(profile.daysPerWeek) : '';
+  const sexOptions: ReadonlyArray<SegmentedOption<'hombre' | 'mujer'>> = [
+    { id: 'hombre', label: t('common.sexMale') },
+    { id: 'mujer', label: t('common.sexFemale') },
+  ];
+  const experienceOptions: ReadonlyArray<SegmentedOption<ExperienceLevel>> = getWizardExperiences().map((e) => ({
+    id: e.id,
+    label: e.label,
+  }));
+  const goalOptions: { id: '' | 'bulk' | 'cut' | 'recomp' | 'strength'; label: string }[] = [
+    { id: '', label: t('settings.profileUndefined') },
+    { id: 'bulk', label: t('settings.goalBulk') },
+    { id: 'cut', label: t('settings.goalCut') },
+    { id: 'recomp', label: t('settings.profileGoalRecompLong') },
+    { id: 'strength', label: t('settings.goalStrength') },
+  ];
 
   return (
     <div class="space-y-3">
       {!hideTitle && (
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 class="font-bold text-white">Perfil del atleta</h2>
+            <h2 class="font-bold text-white">{t('settings.secProfile')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
-              Se utiliza para calcular tu gasto energético diario y contextualizar el informe de IA.
+              {t('settings.profileDesc')}
             </p>
           </div>
           <button type="button" class="btn-sm btn-accent" onClick={onOpenWizard}>
-            Asistente inicial
+            {t('settings.profileWizardBtn')}
           </button>
         </div>
       )}
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <label class="block">
-          <span class="lbl">Edad</span>
+          <span class="lbl">{t('settings.profileAge')}</span>
           <input
             class="inp tabular-nums font-medium"
             type="number"
@@ -87,13 +93,13 @@ export function AthleteProfileSection({
             enterKeyHint="done"
             min="12"
             max="110"
-            placeholder="Ej. 25"
+            placeholder={t('settings.profileAgePh')}
             value={profile.age ?? ''}
             onChange={(e) => onChangeAge(e.currentTarget.value)}
           />
         </label>
         <label class="block">
-          <span class="lbl">Altura (cm)</span>
+          <span class="lbl">{t('settings.profileHeight')}</span>
           <input
             class="inp tabular-nums font-medium"
             type="number"
@@ -101,25 +107,19 @@ export function AthleteProfileSection({
             enterKeyHint="done"
             min="100"
             max="250"
-            placeholder="Ej. 170"
+            placeholder={t('settings.profileHeightPh')}
             value={profile.height ?? ''}
             onChange={(e) => onChangeHeight(e.currentTarget.value)}
           />
         </label>
         <div>
-          <span class="lbl">Objetivo</span>
+          <span class="lbl">{t('settings.profileGoal')}</span>
           <ListboxSelect
-            ariaLabel="Objetivo"
+            ariaLabel={t('settings.profileGoal')}
             className="w-full"
             value={(profile.goal ?? '') as '' | 'bulk' | 'cut' | 'recomp' | 'strength'}
-            placeholder="Sin definir"
-            options={[
-              { id: '', label: 'Sin definir' },
-              { id: 'bulk', label: 'Ganar músculo' },
-              { id: 'cut', label: 'Definición' },
-              { id: 'recomp', label: 'Perder grasa y ganar músculo' },
-              { id: 'strength', label: 'Fuerza máxima' },
-            ]}
+            placeholder={t('settings.profileUndefined')}
+            options={goalOptions}
             onChange={onChangeGoal}
           />
         </div>
@@ -127,25 +127,25 @@ export function AthleteProfileSection({
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <span class="lbl">Sexo</span>
+          <span class="lbl">{t('settings.profileSex')}</span>
           <SegmentedControl
-            options={SEX_OPTIONS}
+            options={sexOptions}
             value={sexValue}
-            ariaLabel="Sexo"
+            ariaLabel={t('settings.profileSex')}
             className={`${SEGMENTED_CONTAINER} grid-cols-2`}
             buttonClassName={SEGMENTED_BUTTON}
             onChange={onChangeSex}
           />
           {customSex && (
-            <p class="mt-1 text-[11px] text-gray-400">Valor previo guardado: {profile.sex}</p>
+            <p class="mt-1 text-[11px] text-gray-400">{t('settings.profilePrevSex', { sex: profile.sex ?? '' })}</p>
           )}
         </div>
         <div>
-          <span class="lbl">Días / semana</span>
+          <span class="lbl">{t('settings.profileDays')}</span>
           <SegmentedControl
             options={DAY_OPTIONS}
             value={daysValue}
-            ariaLabel="Días por semana"
+            ariaLabel={t('settings.profileDaysAria')}
             className={`${SEGMENTED_CONTAINER} grid-cols-5`}
             buttonClassName={`${SEGMENTED_BUTTON} tabular-nums`}
             onChange={onChangeDays}
@@ -154,11 +154,11 @@ export function AthleteProfileSection({
       </div>
 
       <div>
-        <span class="lbl">Experiencia</span>
+        <span class="lbl">{t('settings.profileExperience')}</span>
         <SegmentedControl
-          options={EXPERIENCE_OPTIONS}
+          options={experienceOptions}
           value={expValue}
-          ariaLabel="Nivel de experiencia"
+          ariaLabel={t('settings.profileExperienceAria')}
           className={`${SEGMENTED_CONTAINER} grid-cols-3`}
           buttonClassName={SEGMENTED_BUTTON}
           onChange={onChangeExperience}
@@ -167,9 +167,9 @@ export function AthleteProfileSection({
 
       {hideTitle && (
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
-          <p class="text-xs text-gray-400">Se utiliza para calcular tu gasto energético diario y contextualizar el informe de IA.</p>
+          <p class="text-xs text-gray-400">{t('settings.profileDesc')}</p>
           <button type="button" class="btn-sm btn-accent" onClick={onOpenWizard}>
-            Asistente inicial
+            {t('settings.profileWizardBtn')}
           </button>
         </div>
       )}

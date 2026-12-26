@@ -73,7 +73,7 @@ export function BodyView({ state: propState }: BodyViewProps) {
 
       <AiInsightBanner
         state={state}
-        pattern={/composici|cuerpo|antropo/i}
+        pattern={/composici|cuerpo|antropo|composition|physique|weight/i}
         aside={
           vm.ms.length > 0 ? (
             <div class="flex flex-wrap items-center justify-between gap-3">

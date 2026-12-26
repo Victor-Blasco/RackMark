@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { getIntlLocale, t } from '../../i18n';
 import {
   AVATAR_CHANGE_EVENT,
   clearCustomAvatar,
@@ -32,18 +33,31 @@ interface AccountSyncSectionProps {
 }
 
 function resolveSyncStatusText(state: State, unsynced = false): string {
-  if (state.syncing) return 'Sincronizando…';
+  if (state.syncing) return t('sync.syncing');
   if (state.syncJob?.status === 'error') {
     const retry = state.syncJob.nextAttemptAt
-      ? ` · reintento ${new Date(state.syncJob.nextAttemptAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+      ? t('settings.syncRetrySuffix', {
+          time: new Date(state.syncJob.nextAttemptAt).toLocaleTimeString(getIntlLocale(), {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        })
       : '';
-    return `Pendiente: ${humanizeError(state.syncJob.error, 'error recuperable')}${retry}`;
+    return t('settings.syncPendingErr', {
+      error: humanizeError(state.syncJob.error, t('settings.syncRecoverableErr')),
+      retry,
+    });
   }
-  if (state.syncJob?.status === 'pending' || unsynced) return 'Guardado localmente · pendiente de sincronizar';
+  if (state.syncJob?.status === 'pending' || unsynced) return t('settings.syncLocalPending');
   if (state.lastSync) {
-    return `Última sincronización: ${new Date(state.lastSync).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+    return t('settings.syncLastAt', {
+      time: new Date(state.lastSync).toLocaleTimeString(getIntlLocale(), {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    });
   }
-  return 'Conectado';
+  return t('common.connected');
 }
 
 /**
@@ -98,7 +112,7 @@ export function AccountSyncSection({
       saveCustomAvatar(state.user.uid, dataUrl);
       setHasCustomAvatar(true);
     } catch (err) {
-      setAvatarError(humanizeError(err, 'No se pudo guardar la foto de perfil.'));
+      setAvatarError(humanizeError(err, t('settings.avatarSaveErr')));
     } finally {
       setAvatarBusy(false);
     }
@@ -115,17 +129,17 @@ export function AccountSyncSection({
     return (
       <div class="flex flex-col justify-between gap-4">
         <div class="space-y-1.5">
-          {!hideTitle && <h2 class="font-bold text-white">Cuenta y sincronización</h2>}
+          {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
           <p class="text-xs text-gray-400 leading-relaxed">
-            Inicia sesión con Google o con tu correo para sincronizar entrenamientos, medidas, sueño/FC y preferencias entre dispositivos, además de activar los informes de IA.
+            {t('settings.accountSignedOutDesc')}
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn-primary min-h-[44px]" disabled={state.syncing} onClick={openLogin}>
-            <Icon name="login" className="h-4 w-4" /> Iniciar sesión
+            <Icon name="login" className="h-4 w-4" /> {t('nav.signIn')}
           </button>
           <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={() => onOpenAuth?.('signup')}>
-            Crear cuenta
+            {t('settings.createAccount')}
           </button>
         </div>
       </div>
@@ -136,11 +150,11 @@ export function AccountSyncSection({
     <div class="rounded-2xl border border-coralRed/30 p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="font-bold text-coralRed">Zona de peligro</p>
-          <p class="text-xs text-gray-300 mt-0.5">Borra tu cuenta y todos tus datos en la nube de forma permanente.</p>
+          <p class="font-bold text-coralRed">{t('settings.dangerTitle')}</p>
+          <p class="text-xs text-gray-300 mt-0.5">{t('settings.dangerDeleteAccountDesc')}</p>
         </div>
         <button type="button" class="btn btn-danger" disabled={state.syncing} onClick={onDeleteAccount}>
-          <Icon name="trash" className="h-4 w-4" /> Eliminar cuenta
+          <Icon name="trash" className="h-4 w-4" /> {t('settings.deleteAccountBtn')}
         </button>
       </div>
     </div>
@@ -154,7 +168,7 @@ export function AccountSyncSection({
         type="file"
         accept="image/*"
         class="sr-only"
-        aria-label="Seleccionar foto de perfil"
+        aria-label={t('settings.avatarPickAria')}
         onChange={handleAvatarSelect}
       />
       {canEditAvatar && (
@@ -166,7 +180,7 @@ export function AccountSyncSection({
             onClick={() => fileInputRef.current?.click()}
           >
             <Icon name="edit" className="h-3.5 w-3.5" />
-            {avatarBusy ? 'Procesando…' : hasCustomAvatar ? 'Cambiar foto' : 'Subir foto'}
+            {avatarBusy ? t('settings.processing') : hasCustomAvatar ? t('settings.avatarChange') : t('settings.avatarUpload')}
           </button>
           {hasCustomAvatar && (
             <button
@@ -176,7 +190,7 @@ export function AccountSyncSection({
               onClick={handleClearAvatar}
             >
               <Icon name="trash" className="h-3.5 w-3.5" />
-              Quitar foto
+              {t('settings.avatarRemove')}
             </button>
           )}
         </div>
@@ -198,25 +212,25 @@ export function AccountSyncSection({
             onImgErrorChange={setGooglePhotoFailed}
           />
           <div class="min-w-0 flex-1">
-            {!hideTitle && <h2 class="font-bold text-white">Cuenta y sincronización</h2>}
-            <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? 'Cuenta por correo'}</p>
+            {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
+            <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? t('settings.emailAccountFallback')}</p>
             <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
-            <p class="text-xs mt-1 text-amberGold">Correo pendiente de verificar</p>
+            <p class="text-xs mt-1 text-amberGold">{t('sync.verifyEmail')}</p>
             {avatarActions}
           </div>
         </div>
         <p class="rounded-xl border border-amberGold/30 bg-amberGold/10 px-3 py-2.5 text-xs text-amber-200 leading-relaxed">
-          Revisa tu bandeja de entrada y abre el enlace de verificación para activar la sincronización en la nube y el Coach IA.
+          {t('settings.verifyEmailDesc')}
         </p>
         <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
           <button type="button" class="btn-primary min-h-[44px]" disabled={state.syncing} onClick={onCheckVerified}>
-            Ya lo verifiqué
+            {t('settings.verifyCheckBtn')}
           </button>
           <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onResendVerification}>
-            Reenviar correo
+            {t('settings.verifyResendBtn')}
           </button>
           <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onLogout}>
-            Cerrar sesión
+            {t('settings.signOut')}
           </button>
         </div>
         {dangerZone}
@@ -236,8 +250,8 @@ export function AccountSyncSection({
           onImgErrorChange={setGooglePhotoFailed}
         />
         <div class="min-w-0 flex-1">
-          {!hideTitle && <h2 class="font-bold text-white">Cuenta y sincronización</h2>}
-          <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? 'Cuenta por correo'}</p>
+          {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
+          <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? t('settings.emailAccountFallback')}</p>
           <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
           <p class={`text-xs mt-1 ${state.syncJob?.status === 'error' ? 'text-rose-300' : 'text-emerald-400'}`}>{syncStatus}</p>
           {avatarActions}
@@ -247,10 +261,10 @@ export function AccountSyncSection({
         <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onSync}>
           <span key={state.syncing ? 'syncing' : 'idle'} class="state-swap-in inline-flex items-center gap-1.5">
             <Icon name="refresh" className={`h-4 w-4 ${state.syncing ? 'animate-spin motion-reduce:animate-none' : ''}`} />
-            {state.syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
+            {state.syncing ? t('sync.syncing') : t('settings.syncNow')}
           </span>
         </button>
-        <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onLogout}>Cerrar sesión</button>
+        <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onLogout}>{t('settings.signOut')}</button>
       </div>
       {dangerZone}
     </div>

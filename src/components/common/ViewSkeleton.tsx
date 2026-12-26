@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 interface ViewSkeletonProps {
   /** Pestaña destino para elegir la silueta más fiel (analítica o lista). */
   tab: string;
@@ -29,7 +31,7 @@ export function ViewSkeleton({ tab }: ViewSkeletonProps) {
 
   return (
     <>
-      <p class="sr-only" role="status">Cargando vista…</p>
+      <p class="sr-only" role="status">{t('ui.loadingView')}</p>
       <div aria-busy="true" aria-hidden="true" class="space-y-6">
         <div class="space-y-2">
           <div class="skeleton-fill h-6 w-40 rounded-lg" />

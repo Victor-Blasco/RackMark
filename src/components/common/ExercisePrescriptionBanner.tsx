@@ -1,3 +1,5 @@
+import { t } from '../../i18n';
+
 interface ExercisePrescriptionBannerProps {
   /** Texto de prescripción de carga/progresión para la sesión. */
   prescription?: string | null;
@@ -40,16 +42,16 @@ export function ExercisePrescriptionBanner({
               class={applyBtnClass ?? DEFAULT_APPLY_BTN}
               onClick={() => onApplyTarget(targetW)}
             >
-              Aplicar {targetW} kg
+              {t('ui.applyWeightBtn', { weight: targetW })}
             </button>
           )}
         </div>
       ) : firstTimeHint ? (
-        <p class="text-gray-300">Primera vez: empieza con un peso cómodo donde controles bien todas las repeticiones.</p>
+        <p class="text-gray-300">{t('ui.firstTimeHint')}</p>
       ) : null}
       {fixedNote && (
         <p class="text-gray-300">
-          <span class="font-semibold text-white">Mis notas:</span> {fixedNote}
+          <span class="font-semibold text-white">{t('ui.myNotesPrefix')}</span> {fixedNote}
         </p>
       )}
     </div>

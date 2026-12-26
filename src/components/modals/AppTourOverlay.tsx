@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { TOUR_STEPS } from '../../store/tourSteps';
+import { t } from '../../i18n';
+import { getTourSteps } from '../../store/tourSteps';
 import { Icon } from '../common/Icon';
 
 interface AppTourOverlayProps {
@@ -30,7 +31,7 @@ const MARGIN = 16;
 const CARD_MIN_H = 210;
 const CARD_DOCK_H = 232;
 const MOBILE_MAX_W = 640;
-const MOBILE_NAV_SELECTOR = 'nav[aria-label="Navegación principal móvil"]';
+const mobileNavSelector = () => `nav[aria-label="${t('nav.mobileAria')}"]`;
 
 interface TourLayout {
   spot: SpotRect;
@@ -39,7 +40,7 @@ interface TourLayout {
 
 /** Altura visible de la barra inferior móvil (0 en escritorio, donde está oculta). */
 function getBottomNavHeight(): number {
-  return document.querySelector<HTMLElement>(MOBILE_NAV_SELECTOR)?.getBoundingClientRect().height ?? 0;
+  return document.querySelector<HTMLElement>(mobileNavSelector())?.getBoundingClientRect().height ?? 0;
 }
 
 /**
@@ -73,8 +74,9 @@ function computeLayout(r: DOMRect, vw: number, vh: number, navH: number): TourLa
  * Superposición guiada con recorte SVG redondeado, velo suave y tarjeta flotante accesible.
  */
 export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverlayProps) {
-  const step = TOUR_STEPS[stepIdx] ?? TOUR_STEPS[0];
-  const total = TOUR_STEPS.length;
+  const steps = getTourSteps();
+  const step = steps[stepIdx] ?? steps[0];
+  const total = steps.length;
   const isFirst = stepIdx <= 0;
   const isLast = stepIdx >= total - 1;
 
@@ -201,14 +203,14 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
       >
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold uppercase tracking-wide text-blue-300 tabular-nums">
-            Paso {stepIdx + 1} de {total}
+            {t('tour.stepCounter', { step: stepIdx + 1, total })}
           </span>
           <button
             type="button"
             class="inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onSkip}
           >
-            Omitir <Icon name="close" className="h-3.5 w-3.5" />
+            {t('tour.skip')} <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </div>
 
@@ -227,13 +229,13 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
         <div class="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
           {!isFirst ? (
             <button type="button" class="btn min-h-[44px]" onClick={onPrev}>
-              ← Anterior
+              {t('tour.prev')}
             </button>
           ) : (
             <span />
           )}
           <button type="button" class="btn-primary min-h-[44px]" onClick={onNext}>
-            {isLast ? 'Empezar a entrenar' : 'Siguiente →'}
+            {isLast ? t('tour.finish') : t('tour.next')}
           </button>
         </div>
       </div>

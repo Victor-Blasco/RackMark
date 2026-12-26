@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
 
@@ -35,15 +36,15 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
       >
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <h2 id="noteModalTitle" class="text-base font-extrabold text-white">Mis notas del ejercicio</h2>
+            <h2 id="noteModalTitle" class="text-base font-extrabold text-white">{t('modal.noteTitle')}</h2>
             <p class="text-xs text-gray-400 truncate" title={exName}>{exName}</p>
           </div>
-          <button type="button" aria-label="Cerrar modal" class="icon-btn" onClick={onClose}>
+          <button type="button" aria-label={t('modal.closeAria')} class="icon-btn" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
         <label class="block">
-          <span class="lbl">Ajustes de máquina, asiento, agarre o consejos de técnica</span>
+          <span class="lbl">{t('modal.noteLabel')}</span>
           <textarea
             id="noteModalInput"
             class="inp min-h-[76px] max-h-40 resize-y"
@@ -51,14 +52,14 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
             name="note"
             maxLength={400}
             value={draft}
-            placeholder="Ej. Asiento en 4, agarre neutro, pausa 1s abajo…"
+            placeholder={t('modal.notePh')}
             onInput={(e) => setDraft(e.currentTarget.value)}
           />
         </label>
         <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
-          <button type="button" class="btn min-h-[44px]" onClick={onClose}>Cancelar</button>
+          <button type="button" class="btn min-h-[44px]" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary min-h-[44px]">
-            <Icon name="save" className="h-4 w-4" /> Guardar nota
+            <Icon name="save" className="h-4 w-4" /> {t('modal.noteSaveBtn')}
           </button>
         </div>
       </form>

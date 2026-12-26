@@ -1,3 +1,4 @@
+import { t, tDayName } from '../i18n';
 import {
   countEffectiveSets,
   effectiveLoadKg,
@@ -97,6 +98,7 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   const sessionDate = analyzed?.date ?? rows[0]?.date ?? '';
   const bw = latestBodyWeight(state.measures);
   const routines = routineNames(state.settings);
+  const noGroupLabel = t('modal.sdNoGroup');
   const muscleAcc = new Map<string, { effectiveSets: number; directSets: number; tonnageKg: number; exercises: Set<string> }>();
   const seenSigsByEx = new Map<string, Set<string>>();
   const exercises: SessionExerciseBreakdown[] = [];
@@ -138,7 +140,7 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
     const m = musclesOf(name, state.settings);
     exercises.push({
       name,
-      primaryMuscle: m?.p || 'Sin grupo',
+      primaryMuscle: m?.p || noGroupLabel,
       setsCount: activeForStats.length,
       tonnageKg: Math.round(exTonnage),
       totalReps: exReps,
@@ -165,12 +167,12 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
         muscleAcc.set(muscle, cur);
       }
     } else if (creditSets > 0 || exTonnage > 0) {
-      const cur = muscleAcc.get('Sin grupo') ?? { effectiveSets: 0, directSets: 0, tonnageKg: 0, exercises: new Set<string>() };
+      const cur = muscleAcc.get(noGroupLabel) ?? { effectiveSets: 0, directSets: 0, tonnageKg: 0, exercises: new Set<string>() };
       cur.effectiveSets += creditSets;
       cur.directSets += creditSets;
       cur.tonnageKg += exTonnage;
       cur.exercises.add(name);
-      muscleAcc.set('Sin grupo', cur);
+      muscleAcc.set(noGroupLabel, cur);
     }
   }
 
@@ -226,7 +228,7 @@ export function buildSessionDetail(state: State, sessionId: string): SessionDeta
   return {
     id: sessionId,
     date: sessionDate,
-    day: routineKey === 'Libre' ? 'Entreno libre' : routineKey,
+    day: routineKey === 'Libre' ? tDayName('Libre') : routineKey,
     routineKey,
     color,
     totalSets,

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { getIntlLocale, t, tDayName } from '../../i18n';
 import { norm } from '../../lib/seed';
 import { r1, type WorkoutSummary } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -66,32 +67,34 @@ export function WorkoutSummaryModal({
             <Icon name="check" className="h-6 w-6" />
           </div>
           <div>
-            <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-white">¡Entreno completado!</h2>
-            <p class="text-xs text-gray-400 tabular-nums">{summary.day === 'Libre' ? 'Entreno libre' : summary.day} · {summary.durationMin} min</p>
+            <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-white">{t('modal.wsTitle')}</h2>
+            <p class="text-xs text-gray-400 tabular-nums">{tDayName(summary.day)} · {summary.durationMin} min</p>
           </div>
         </div>
-        <button type="button" aria-label="Cerrar resumen" class="icon-btn" onClick={onClose}>
+        <button type="button" aria-label={t('modal.wsCloseAria')} class="icon-btn" onClick={onClose}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
 
       <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Ejercicios</span>
+          <span class="block text-[11px] text-gray-400">{t('modal.sdExercises')}</span>
           <span class="tabular-nums text-lg font-extrabold text-white">{summary.exercises}</span>
           {summary.plannedExercises != null && summary.plannedExercises > 0 && (
-            <span class="block text-[11px] text-gray-400 tabular-nums">Plan {summary.exercises}/{summary.plannedExercises}</span>
+            <span class="block text-[11px] text-gray-400 tabular-nums">
+              {t('modal.wsPlanCount', { done: summary.exercises, planned: summary.plannedExercises })}
+            </span>
           )}
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Series</span>
+          <span class="block text-[11px] text-gray-400">{t('modal.wsSets')}</span>
           <span class="tabular-nums text-lg font-extrabold text-emeraldGreen">{summary.sets}</span>
           {summary.prevSetsDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevSetsDelta.tone)}`}>{summary.prevSetsDelta.label}</span>
           )}
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">{showRepsKpi ? 'Reps totales' : 'Kilos movidos'}</span>
+          <span class="block text-[11px] text-gray-400">{showRepsKpi ? t('modal.sdTotalReps') : t('modal.wsWeightMoved')}</span>
           <span class="tabular-nums text-lg font-extrabold text-electricBlue">{tonnageLabel}</span>
           {summary.prevVolumeDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevVolumeDelta.tone)}`}>{summary.prevVolumeDelta.label}</span>
@@ -101,21 +104,21 @@ export function WorkoutSummaryModal({
 
       {summary.prNames.length > 0 ? (
         <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-2.5 space-y-1">
-          <p class="text-xs font-bold text-emerald-300 tabular-nums">Nuevas marcas personales ({summary.prNames.length})</p>
+          <p class="text-xs font-bold text-emerald-300 tabular-nums">{t('modal.wsPrTitle', { n: summary.prNames.length })}</p>
           <p class="text-xs text-gray-200">
             {summary.prNames.slice(0, 4).join(' · ')}
-            {summary.prNames.length > 4 ? ` y ${summary.prNames.length - 4} más` : ''}
+            {summary.prNames.length > 4 ? t('modal.wsPrMore', { n: summary.prNames.length - 4 }) : ''}
           </p>
         </div>
       ) : !summary.exerciseItems?.length ? (
-        <p class="text-xs text-gray-400">Buen trabajo: sesión guardada en tu historial y lista para analizar tu progreso.</p>
+        <p class="text-xs text-gray-400">{t('modal.wsDoneFallback')}</p>
       ) : null}
 
       {summary.exerciseItems && summary.exerciseItems.length > 0 && (
-        <section aria-label="Resumen de ejercicios" class="space-y-1.5 border-t border-white/10 pt-3">
+        <section aria-label={t('modal.wsExTitle')} class="space-y-1.5 border-t border-white/10 pt-3">
           <div class="flex items-baseline justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Resumen de ejercicios</h3>
-            <span class="text-[11px] text-gray-400">vs sesión anterior</span>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">{t('modal.wsExTitle')}</h3>
+            <span class="text-[11px] text-gray-400">{t('modal.wsVsPrev')}</span>
           </div>
           <div class="divide-y divide-white/[0.06] max-h-48 overflow-y-auto pr-3">
             {summary.exerciseItems.map((ex, idx) => (
@@ -134,7 +137,7 @@ export function WorkoutSummaryModal({
                 <div class="shrink-0 text-right tabular-nums">
                   <span class={`block font-bold ${deltaToneCls(ex.tone)}`}>{ex.deltaLabel}</span>
                   <span class="block text-[11px] text-gray-400">
-                    {ex.tonnageKg > 0 ? `${Math.round(ex.tonnageKg).toLocaleString('es-ES')} kg` : `${ex.totalReps} reps`}
+                    {ex.tonnageKg > 0 ? `${Math.round(ex.tonnageKg).toLocaleString(getIntlLocale())} kg` : `${ex.totalReps} reps`}
                   </span>
                 </div>
               </div>
@@ -146,8 +149,8 @@ export function WorkoutSummaryModal({
       {extras.length > 0 && (
         <div class="border-y border-white/10 py-3 space-y-2">
           <div>
-            <p class="text-xs font-bold text-white">Fuera de la rutina {summary.day}</p>
-            <p class="text-[11px] text-gray-400">Guardado solo en el historial de hoy (tu rutina no ha cambiado).</p>
+            <p class="text-xs font-bold text-white">{t('modal.wsExtraTitle', { day: tDayName(summary.day) })}</p>
+            <p class="text-[11px] text-gray-400">{t('modal.wsExtraSub')}</p>
           </div>
           <div class="divide-y divide-white/[0.06]">
             {extras.map((ex) => {
@@ -157,11 +160,11 @@ export function WorkoutSummaryModal({
                   <span class="min-w-0 truncate text-gray-200">{ex.name} <span class="text-gray-400 tabular-nums">({ex.sets}×{ex.reps})</span></span>
                   {inRoutine ? (
                     <span class="inline-flex items-center gap-1 shrink-0 font-semibold text-emeraldGreen">
-                      En rutina <Icon name="check" className="h-3.5 w-3.5" />
+                      {t('modal.wsInRoutine')} <Icon name="check" className="h-3.5 w-3.5" />
                     </span>
                   ) : onAddExtraToRoutine ? (
                     <button type="button" class="btn-sm shrink-0" onClick={() => onAddExtraToRoutine(summary.day, ex.name, ex.sets, ex.reps)}>
-                      + Fijar en {summary.day}
+                      {t('modal.wsPinBtn', { day: tDayName(summary.day) })}
                     </button>
                   ) : null}
                 </div>
@@ -174,13 +177,13 @@ export function WorkoutSummaryModal({
       {summary.sessionId && onSaveSessionNote && (
         <div class="space-y-1">
           <label for="workoutSummaryNote" class="block text-xs font-bold text-gray-300">
-            Nota de sensaciones (opcional)
+            {t('modal.wsNoteLabel')}
           </label>
           <textarea
             id="workoutSummaryNote"
             rows={2}
             value={sessionNote}
-            placeholder="Ej. Buena energía, sin molestias, subir carga el próximo día…"
+            placeholder={t('modal.wsNotePh')}
             class="inp w-full resize-none text-base sm:text-sm"
             onInput={(e) => setSessionNote(e.currentTarget.value)}
           />
@@ -189,7 +192,7 @@ export function WorkoutSummaryModal({
 
       <div class="flex justify-end pt-1">
         <button type="button" class="btn-primary w-full sm:w-auto" onClick={handleConfirm}>
-          {sessionNote.trim() ? 'Guardar y continuar' : 'Continuar'}
+          {sessionNote.trim() ? t('modal.wsSaveContinue') : t('modal.wsContinue')}
         </button>
       </div>
     </ModalShell>

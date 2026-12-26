@@ -82,7 +82,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
 
       <AiInsightBanner
         state={state}
-        pattern={/rendimiento|fuerza|sobrecarga|ppl|volumen/i}
+        pattern={/rendimiento|fuerza|sobrecarga|ppl|volumen|strength|overload|volume/i}
         aside={
           <div class="grid grid-cols-2 gap-4">
             <div>

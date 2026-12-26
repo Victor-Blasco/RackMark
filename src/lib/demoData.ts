@@ -1,5 +1,6 @@
-import { DEFAULT_SETTINGS, ROUTINE_TEMPLATES, todayIso } from './seed';
-import type { CardioRow, DailyWellbeing, Measure, Settings, StrengthRow } from '../types';
+import { getLocale, type Locale } from '../i18n';
+import { CATALOG_EXERCISE_EN, DEFAULT_SETTINGS, getRoutineTemplates, todayIso } from './seed';
+import type { CardioRow, DailyWellbeing, LanguageMode, Measure, Settings, StrengthRow } from '../types';
 
 export interface DemoDataset {
   settings: Settings;
@@ -20,15 +21,19 @@ function isoDaysAgo(baseIso: string, daysAgo: number): string {
  *
  * @returns Configuración, fuerza, cardio, medidas corporales y bienestar listos para análisis en memoria.
  */
-export function buildDemoDataset(): DemoDataset {
+export function buildDemoDataset(locale: Locale = getLocale(), languageMode?: LanguageMode): DemoDataset {
+  const isEn = locale === 'en';
+  const ex = (esName: string) => (isEn ? (CATALOG_EXERCISE_EN[esName] ?? esName) : esName);
+  const tpl = getRoutineTemplates(locale).ppl;
   const today = todayIso();
   const phase1Start = isoDaysAgo(today, 68);
   const phase2Start = isoDaysAgo(today, 28);
 
   const settings: Settings = {
     ...structuredClone(DEFAULT_SETTINGS),
-    routines: structuredClone(ROUTINE_TEMPLATES.ppl.routines),
-    routineMeta: structuredClone(ROUTINE_TEMPLATES.ppl.meta),
+    language: languageMode ?? DEFAULT_SETTINGS.language,
+    routines: structuredClone(tpl.routines),
+    routineMeta: structuredClone(tpl.meta),
     onboardingCompleted: true,
     profile: {
       sex: 'hombre',
@@ -38,68 +43,132 @@ export function buildDemoDataset(): DemoDataset {
       experience: 'intermediate',
       daysPerWeek: 4,
     },
-    phases: [
-      { name: 'Volumen limpio', start: phase1Start },
-      { name: 'Definición', start: phase2Start },
-    ],
-    notes: {
-      'Press de banca': 'Pausa breve en el pecho y retracción escapular constante.',
-      'Sentadilla trasera': 'Bajar controlado 2s y mantener rodillas alineadas.',
-    },
+    phases: isEn
+      ? [
+          { name: 'Lean bulk', start: phase1Start },
+          { name: 'Cut', start: phase2Start },
+        ]
+      : [
+          { name: 'Volumen limpio', start: phase1Start },
+          { name: 'Definición', start: phase2Start },
+        ],
+    notes: isEn
+      ? {
+          [ex('Press de banca')]: 'Brief pause on chest with steady scapular retraction.',
+          [ex('Sentadilla trasera')]: 'Controlled 2s descent and keep knees tracking straight.',
+        }
+      : {
+          'Press de banca': 'Pausa breve en el pecho y retracción escapular constante.',
+          'Sentadilla trasera': 'Bajar controlado 2s y mantener rodillas alineadas.',
+        },
     aiTone: 'simple',
-    ai: {
-      date: isoDaysAgo(today, 1),
-      tone: 'simple',
-      summary:
-        'Buena fase de definición: mantienes tu fuerza máxima en banca (105 kg) y sentadilla (132 kg) mientras bajas 1,9 kg de peso corporal en 4 semanas. Constancia sólida (4 sesiones/sem) y buena recuperación nocturna.',
-      overview: {
-        overallStatus: 'Definición efectiva sin pérdida de fuerza',
-        highlights: [
-          'Peso corporal −1,9 kg en 4 semanas manteniendo tu fuerza.',
-          'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones.',
-          'Media de 7h 18m de sueño y buena recuperación diaria.',
-        ],
-        sections: [
-          {
-            title: 'Cuerpo',
-            verdict: 'good',
-            text: 'Peso medio 74,2 kg (−0,45 kg/sem dentro del ritmo esperado). La cintura baja de 81,5 cm a 79,4 cm conservando músculo.',
+    ai: isEn
+      ? {
+          date: isoDaysAgo(today, 1),
+          tone: 'simple',
+          summary:
+            'Solid cut phase: you kept max strength on bench (105 kg) and squat (132 kg) while dropping 1.9 kg in 4 weeks. Consistent training (4 sessions/wk) and good nightly recovery.',
+          overview: {
+            overallStatus: 'Effective cut without strength loss',
+            highlights: [
+              'Bodyweight −1.9 kg in 4 weeks while maintaining strength.',
+              'Push and Pull sessions hold target loads without rep drops.',
+              'Average 7h 18m sleep and solid daily recovery.',
+            ],
+            sections: [
+              {
+                title: 'Body',
+                verdict: 'good',
+                text: 'Average weight 74.2 kg (−0.45 kg/wk, right on pace). Waist dropped from 81.5 cm to 79.4 cm while keeping muscle.',
+              },
+              {
+                title: 'Strength',
+                verdict: 'good',
+                text: 'Push and Pull hold target loads without rep loss. Consolidate 3×8 at 82.5 kg on bench press before moving up to 85 kg.',
+              },
+              {
+                title: 'Sleep & HR',
+                verdict: 'neutral',
+                text: 'Average 7h 18m sleep and 9,400 steps/day. Nights under 6h 30m line up with slightly higher resting heart rate.',
+              },
+              {
+                title: 'Plan',
+                verdict: 'good',
+                text: 'Keep this pace for 2 more weeks, hold ~14–16 weekly sets for upper body, and skip extra volume after short sleep nights.',
+              },
+            ],
           },
-          {
-            title: 'Fuerza',
-            verdict: 'good',
-            text: 'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones. Consolida 3×8 con 82,5 kg en press banca antes de subir a 85 kg.',
+          byExercise: {
+            [ex('Press de banca')]: {
+              status: 'Consolidating',
+              prescription: 'Hold 82.5 kg aiming for a clean 3×8 (leaving 1–2 reps in reserve) before increasing to 85 kg.',
+              biomech: 'Brief pause at the bottom and press back toward the shoulders.',
+            },
+            [ex('Dominadas lastradas')]: {
+              status: 'Progressing',
+              prescription: 'Bump to +15 kg for 3×6 with full range of motion.',
+              biomech: 'Start the pull by depressing your shoulder blades without swinging.',
+            },
+            [ex('Sentadilla trasera')]: {
+              status: 'Increase load',
+              prescription: 'Increase to 107.5 kg aiming for 3×6 with 2:30 rest.',
+              biomech: 'Firm core bracing before starting the descent.',
+            },
           },
-          {
-            title: 'Sueño y FC',
-            verdict: 'neutral',
-            text: 'Media de 7h 18m de sueño y 9.400 pasos/día. Los días con menos de 6h 30m coinciden con pulsaciones en reposo algo más altas.',
+        }
+      : {
+          date: isoDaysAgo(today, 1),
+          tone: 'simple',
+          summary:
+            'Buena fase de definición: mantienes tu fuerza máxima en banca (105 kg) y sentadilla (132 kg) mientras bajas 1,9 kg de peso corporal en 4 semanas. Constancia sólida (4 sesiones/sem) y buena recuperación nocturna.',
+          overview: {
+            overallStatus: 'Definición efectiva sin pérdida de fuerza',
+            highlights: [
+              'Peso corporal −1,9 kg en 4 semanas manteniendo tu fuerza.',
+              'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones.',
+              'Media de 7h 18m de sueño y buena recuperación diaria.',
+            ],
+            sections: [
+              {
+                title: 'Cuerpo',
+                verdict: 'good',
+                text: 'Peso medio 74,2 kg (−0,45 kg/sem dentro del ritmo esperado). La cintura baja de 81,5 cm a 79,4 cm conservando músculo.',
+              },
+              {
+                title: 'Fuerza',
+                verdict: 'good',
+                text: 'Empuje y tracción mantienen cargas objetivo sin caída de repeticiones. Consolida 3×8 con 82,5 kg en press banca antes de subir a 85 kg.',
+              },
+              {
+                title: 'Sueño y FC',
+                verdict: 'neutral',
+                text: 'Media de 7h 18m de sueño y 9.400 pasos/día. Los días con menos de 6h 30m coinciden con pulsaciones en reposo algo más altas.',
+              },
+              {
+                title: 'Plan',
+                verdict: 'good',
+                text: 'Mantén este ritmo 2 semanas más, conserva unas 14–16 series semanales en torso y evita añadir trabajo extra si duermes menos de 6h 30m.',
+              },
+            ],
           },
-          {
-            title: 'Plan',
-            verdict: 'good',
-            text: 'Mantén este ritmo 2 semanas más, conserva unas 14–16 series semanales en torso y evita añadir trabajo extra si duermes menos de 6h 30m.',
+          byExercise: {
+            'Press de banca': {
+              status: 'Consolidando',
+              prescription: 'Mantén 82,5 kg buscando 3×8 limpio (dejando 1–2 reps en reserva) antes de subir a 85 kg.',
+              biomech: 'Pausa corta abajo y trayectoria diagonal hacia los hombros.',
+            },
+            'Dominadas lastradas': {
+              status: 'Progresando',
+              prescription: 'Sube a +15 kg para 3×6 manteniendo rango completo.',
+              biomech: 'Inicia el tirón deprimiendo escápulas sin balanceo.',
+            },
+            'Sentadilla trasera': {
+              status: 'Subir carga',
+              prescription: 'Sube a 107,5 kg buscando 3×6 con 2:30 de descanso.',
+              biomech: 'Bracing abdominal firme antes de iniciar la bajada.',
+            },
           },
-        ],
-      },
-      byExercise: {
-        'Press de banca': {
-          status: 'Consolidando',
-          prescription: 'Mantén 82,5 kg buscando 3×8 limpio (dejando 1–2 reps en reserva) antes de subir a 85 kg.',
-          biomech: 'Pausa corta abajo y trayectoria diagonal hacia los hombros.',
         },
-        'Dominadas lastradas': {
-          status: 'Progresando',
-          prescription: 'Sube a +15 kg para 3×6 manteniendo rango completo.',
-          biomech: 'Inicia el tirón deprimiendo escápulas sin balanceo.',
-        },
-        'Sentadilla trasera': {
-          status: 'Subir carga',
-          prescription: 'Sube a 107,5 kg buscando 3×6 con 2:30 de descanso.',
-          biomech: 'Bracing abdominal firme antes de iniciar la bajada.',
-        },
-      },
-    },
   };
 
   const strength: StrengthRow[] = [];
@@ -126,7 +195,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs,
           date,
           day,
-          ref: 'name:Press de banca',
+          ref: `name:${ex('Press de banca')}`,
           durMin: 58,
           avgHr: 124,
           maxHr: 148,
@@ -139,7 +208,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs + 15 * 60000,
           date,
           day,
-          ref: 'name:Press militar con barra',
+          ref: `name:${ex('Press militar con barra')}`,
           sets: [
             { w: 45 + (cycle >= 5 ? 2.5 : 0), r: 8, restSec: 120 },
             { w: 45 + (cycle >= 5 ? 2.5 : 0), r: 8, restSec: 120 },
@@ -152,7 +221,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs + 30 * 60000,
           date,
           day,
-          ref: 'name:Elevaciones laterales con mancuernas',
+          ref: `name:${ex('Elevaciones laterales con mancuernas')}`,
           sets: [
             { w: 12.5, r: 14, restSec: 60 },
             { w: 12.5, r: 13, restSec: 60 },
@@ -169,7 +238,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs,
           date,
           day,
-          ref: 'name:Dominadas lastradas',
+          ref: `name:${ex('Dominadas lastradas')}`,
           durMin: 54,
           avgHr: 128,
           maxHr: 152,
@@ -186,7 +255,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs + 18 * 60000,
           date,
           day,
-          ref: 'name:Remo en polea baja',
+          ref: `name:${ex('Remo en polea baja')}`,
           sets: [
             { w: 60 + (cycle >= 4 ? 5 : 0), r: 10, restSec: 90 },
             { w: 60 + (cycle >= 4 ? 5 : 0), r: 10, restSec: 90 },
@@ -199,7 +268,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs + 34 * 60000,
           date,
           day,
-          ref: 'name:Curl con barra Z',
+          ref: `name:${ex('Curl con barra Z')}`,
           sets: [
             { w: 30, r: 11, restSec: 75 },
             { w: 30, r: 10, restSec: 75 },
@@ -216,7 +285,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs,
           date,
           day,
-          ref: 'name:Sentadilla trasera',
+          ref: `name:${ex('Sentadilla trasera')}`,
           durMin: 64,
           avgHr: 136,
           maxHr: 162,
@@ -233,7 +302,7 @@ export function buildDemoDataset(): DemoDataset {
           ts: baseTs + 22 * 60000,
           date,
           day,
-          ref: 'name:Peso muerto rumano',
+          ref: `name:${ex('Peso muerto rumano')}`,
           sets: [
             { w: 90 + (cycle >= 5 ? 5 : 0), r: 8, restSec: 120 },
             { w: 90 + (cycle >= 5 ? 5 : 0), r: 8, restSec: 120 },

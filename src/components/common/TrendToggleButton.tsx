@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Icon } from './Icon';
 
 interface TrendToggleButtonProps {
@@ -18,7 +19,7 @@ export function TrendToggleButton({ active, onToggle, ariaLabel }: TrendToggleBu
       type="button"
       aria-pressed={active ? 'true' : 'false'}
       aria-label={ariaLabel}
-      title={active ? 'Mostrar todas las métricas con normalidad' : 'Atenuar métricas y destacar la tendencia'}
+      title={active ? t('ui.trendTitleActive') : t('ui.trendTitleInactive')}
       class={`min-h-[44px] sm:min-h-[30px] inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${
         active
           ? 'border-electricBlue/60 bg-electricBlue/20 text-blue-300'
@@ -27,7 +28,7 @@ export function TrendToggleButton({ active, onToggle, ariaLabel }: TrendToggleBu
       onClick={onToggle}
     >
       <Icon name="trendUp" className="h-3.5 w-3.5" />
-      <span>Tendencia</span>
+      <span>{t('ui.trendLabel')}</span>
     </button>
   );
 }

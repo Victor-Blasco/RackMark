@@ -1,3 +1,4 @@
+import { getLocale, t, tPlural } from '../../i18n';
 import { norm } from '../../lib/seed';
 import type { AppStoreValue } from '../../store/appStore';
 import { allExerciseNames } from '../../store/exerciseCatalog';
@@ -30,8 +31,8 @@ export function ExercisePickerModals({ state, modal, store }: ExercisePickerModa
         <AddRoutineExerciseModal
           state={state}
           routine={modal.routine}
-          title={idx != null ? `Cambiar ejercicio en ${modal.routine}` : undefined}
-          addLabel={idx != null ? 'Elegir' : undefined}
+          title={idx != null ? t('modal.pickSwapTitle', { routine: modal.routine }) : undefined}
+          addLabel={idx != null ? t('modal.pickChoose') : undefined}
           onAdd={idx != null
             ? async (r, name) => { await store.plan.changeRoutineExName(r, idx, name); store.closeModal(); }
             : store.plan.quickAddToRoutine}
@@ -50,11 +51,11 @@ export function ExercisePickerModals({ state, modal, store }: ExercisePickerModa
         <AddRoutineExerciseModal
           state={state}
           routine={draft.day}
-          title={ssSource ? `Añadir en superserie con ${ssSource.name}` : 'Añadir ejercicio a la sesión'}
-          countLabel={`${draftEx.length} ${draftEx.length === 1 ? 'ejercicio' : 'ejercicios'} en sesión`}
+          title={ssSource ? t('modal.pickSupersetWith', { name: ssSource.name }) : t('modal.pickAddToSession')}
+          countLabel={tPlural('modal.pickSessionCount', draftEx.length)}
           existingNames={draftEx.map((e) => e.name)}
-          addLabel={ssSource ? 'Enlazar' : undefined}
-          addedLabel={ssSource ? 'En sesión' : undefined}
+          addLabel={ssSource ? t('modal.pickLink') : undefined}
+          addedLabel={ssSource ? t('modal.pickInSession') : undefined}
           onAdd={ssSource
             ? (_r, name) => {
                 store.log.addExerciseInSuperset(ssIdx!, name);
@@ -79,12 +80,12 @@ export function ExercisePickerModals({ state, modal, store }: ExercisePickerModa
         <AddRoutineExerciseModal
           state={state}
           routine="home"
-          title="Elegir ejercicio para gráfica"
-          countLabel={`${names.length} ${names.length === 1 ? 'ejercicio disponible' : 'ejercicios disponibles'}`}
+          title={t('modal.pickHomeTitle')}
+          countLabel={tPlural('modal.pickAvailable', names.length)}
           candidates={names}
           existingNames={cur ? [cur] : []}
-          addLabel="Elegir"
-          addedLabel="Actual"
+          addLabel={t('modal.pickChoose')}
+          addedLabel={t('modal.pickCurrent')}
           onAdd={(_r, name) => { store.plan.selectHomeEx(name); store.closeModal(); }}
           onClose={store.closeModal}
         />
@@ -95,17 +96,17 @@ export function ExercisePickerModals({ state, modal, store }: ExercisePickerModa
       const cur = modal.slot === 'from' ? state.mergeFrom : state.mergeTo;
       const known = [...new Set([...allExerciseNames(state), ...state.analysis.exercises.keys()])]
         .filter((n) => !other || norm(n) !== norm(other))
-        .sort((a, b) => a.localeCompare(b, 'es'));
+        .sort((a, b) => a.localeCompare(b, getLocale()));
       return (
         <AddRoutineExerciseModal
           state={state}
           routine="merge"
-          title={modal.slot === 'from' ? 'Elegir ejercicio origen a fusionar' : 'Elegir ejercicio destino'}
-          countLabel={`${known.length} ejercicios disponibles`}
+          title={modal.slot === 'from' ? t('modal.pickMergeFromTitle') : t('modal.pickMergeToTitle')}
+          countLabel={tPlural('modal.pickAvailable', known.length)}
           candidates={known}
           existingNames={cur ? [cur] : []}
-          addLabel="Elegir"
-          addedLabel="Actual"
+          addLabel={t('modal.pickChoose')}
+          addedLabel={t('modal.pickCurrent')}
           onAdd={(_r, name) => { store.plan.selectMergeExercise(modal.slot, name); store.closeModal(); }}
           onClose={store.closeModal}
         />

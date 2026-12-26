@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { MODAL_FOCUSABLE_SELECTOR } from '../../hooks/useFocusTrap';
+import { t } from '../../i18n';
 import type { WizardDraft } from '../../store/wizardSelectors';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
@@ -21,11 +22,6 @@ interface WizardModalProps {
   /** Omite y cierra el asistente. */
   onSkip: () => void | Promise<void>;
 }
-
-const TITLES: Record<1 | 2, { title: string; sub: string }> = {
-  1: { title: 'Objetivo y disponibilidad', sub: 'Elige tu objetivo actual y cuántos días a la semana quieres entrenar.' },
-  2: { title: 'Tu rutina inicial', sub: 'Elige una plantilla lista para entrenar o empieza desde cero.' },
-};
 
 /**
  * Modal de bienvenida e inicialización guiada en 2 pasos.
@@ -59,7 +55,10 @@ export function WizardModal({
     return () => window.cancelAnimationFrame(raf);
   }, [draft.step]);
 
-  const info = TITLES[draft.step];
+  const info =
+    draft.step === 1
+      ? { title: t('modal.wizStep1Title'), sub: t('modal.wizStep1Sub') }
+      : { title: t('modal.wizStep2Title'), sub: t('modal.wizStep2Sub') };
   const modalAnim = draft.anim === 'open' ? 'wizard-modal-in' : '';
   const backdropAnim = draft.anim === 'open' ? 'wizard-backdrop-in' : '';
   const stepAnim = draft.anim === 'next' ? 'wizard-step-next' : draft.anim === 'prev' ? 'wizard-step-prev' : '';
@@ -86,12 +85,12 @@ export function WizardModal({
         <div class="shrink-0 space-y-3 border-b border-white/10 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
           <div class="flex items-start justify-between gap-3">
             <div class={`min-w-0 ${stepAnim}`}>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300 tabular-nums">Paso {draft.step} de 2 · Configuración inicial</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300 tabular-nums">{t('modal.wizBadge', { step: draft.step })}</span>
               <h2 id="wizardTitle" tabIndex={-1} class="text-lg font-extrabold text-white mt-0.5 focus:outline-none">{info.title}</h2>
               <p class="text-xs text-gray-400 mt-0.5">{info.sub}</p>
             </div>
             <button type="button" class="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => void onSkip()}>
-              Omitir
+              {t('modal.wizSkip')}
             </button>
           </div>
 
@@ -118,9 +117,9 @@ export function WizardModal({
         </div>
 
         <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-6">
-          <div>{draft.step > 1 && <button type="button" class="btn min-h-[44px]" onClick={onBack}>← Anterior</button>}</div>
+          <div>{draft.step > 1 && <button type="button" class="btn min-h-[44px]" onClick={onBack}>{t('modal.wizBack')}</button>}</div>
           <button id="wizardNext" type="submit" class="btn-primary min-h-[44px] px-5">
-            {draft.step < 2 ? 'Siguiente →' : <><Icon name="save" className="h-4 w-4" /> Guardar y empezar</>}
+            {draft.step < 2 ? t('modal.wizNext') : <><Icon name="save" className="h-4 w-4" /> {t('modal.wizFinish')}</>}
           </button>
         </div>
       </form>

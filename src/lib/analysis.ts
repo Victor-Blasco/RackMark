@@ -1,3 +1,4 @@
+import { t, tPlural } from '../i18n';
 import type { DayName, LoadType, Settings, StrengthRow, MuscleMap, Measure, RoutineEx, SetRec } from '../types';
 import { formatRepsTarget, targetMainSetsCount } from './routineTarget';
 import { BUILTIN_REF_NAMES, DEFAULT_LOAD_TYPES, DEFAULT_MUSCLES, MUSCLE_DAY, isValidIsoDate, norm, todayIso } from './seed';
@@ -71,11 +72,25 @@ export interface ExSession {
   avgHr?: number; maxHr?: number; durMin?: number; kcal?: number;
   note?: string;
 }
+export type AnalysisStatusCode =
+  | 'no_data'
+  | 'add_load_or_reps'
+  | 'pr_reps'
+  | 'progressing_reps'
+  | 'stalled'
+  | 'consolidating'
+  | 'raise_load'
+  | 'progressing_kg'
+  | 'load_change'
+  | 'pr_e1rm'
+  | 'adjust_low_reps';
+
 export interface ExStats {
   name: string; day: DayName | null; target?: RoutineEx;
   sessions: ExSession[]; last?: ExSession; n: number;
   maxWeight: number; maxE1rm: number;
   avgHr?: number; maxHr?: number;
+  statusCode?: AnalysisStatusCode;
   status: string; statusColor: 'emeraldGreen' | 'electricBlue' | 'coralRed' | 'amberGold' | 'gray';
   prescription: string;
 }
@@ -109,40 +124,70 @@ function targetOf(name: string, s: Settings): { day: DayName; t: RoutineEx } | n
   return null;
 }
 
-export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'status' | 'statusColor' | 'prescription'> {
+export function judge(
+  sessions: ExSession[],
+  target?: RoutineEx,
+): Pick<ExStats, 'statusCode' | 'status' | 'statusColor' | 'prescription'> {
   const last = sessions[sessions.length - 1];
-  if (!last) return { status: 'Sin datos', statusColor: 'gray', prescription: 'Importa tus sesiones para ver recomendaciones.' };
-  const minReps = t?.reps ?? 10;
-  const maxReps = t?.repsMax && t.repsMax > minReps ? t.repsMax : minReps;
-  const repsLabel = formatRepsTarget(minReps, t?.repsMax);
-  const nSets = targetMainSetsCount(t);
+  if (!last) {
+    return {
+      statusCode: 'no_data',
+      status: t('analysis.statusNoData'),
+      statusColor: 'gray',
+      prescription: t('analysis.prescNoData'),
+    };
+  }
+  const minReps = target?.reps ?? 10;
+  const maxReps = target?.repsMax && target.repsMax > minReps ? target.repsMax : minReps;
+  const repsLabel = formatRepsTarget(minReps, target?.repsMax);
+  const nSets = targetMainSetsCount(target);
   const atTop = last.sets.filter((x) => isCountedSet(x) && x.w === last.top);
   const hit = atTop.length >= nSets && atTop.slice(0, nSets).every((x) => x.r >= maxReps);
   const missing = Math.max(0, nSets * maxReps - atTop.slice(0, nSets).reduce((a, b) => a + b.r, 0));
 
   if (last.top === 0) {
     if (hit) {
-      return { status: 'Añadir lastre o reps', statusColor: 'emeraldGreen',
-        prescription: `Completaste ${nSets}×${maxReps} con peso corporal. Añade lastre (+2,5 kg) o busca ${maxReps + 2} reps.` };
+      return {
+        statusCode: 'add_load_or_reps',
+        status: t('analysis.statusAddLoadOrReps'),
+        statusColor: 'emeraldGreen',
+        prescription: t('analysis.prescBwHit', { nSets, maxReps, nextReps: maxReps + 2 }),
+      };
     }
     const bwCmp = sessions.filter((x) => x.top === 0);
     const bwPrev = bwCmp[bwCmp.length - 2];
     const bwMaxReps = Math.max(...bwCmp.map((x) => x.repsAtTop));
     if (bwCmp.length > 1 && last.repsAtTop >= bwMaxReps && last.repsAtTop > (bwPrev?.repsAtTop ?? 0)) {
-      return { status: 'Récord personal (reps)', statusColor: 'electricBlue',
-        prescription: `Nuevo máximo con peso corporal (${last.repsAtTop} reps). Sigue hasta ${nSets}×${repsLabel}.` };
+      return {
+        statusCode: 'pr_reps',
+        status: t('analysis.statusPrReps'),
+        statusColor: 'electricBlue',
+        prescription: t('analysis.prescBwPr', { reps: last.repsAtTop, nSets, repsLabel }),
+      };
     }
     if (bwPrev && last.repsAtTop > bwPrev.repsAtTop) {
-      return { status: `Progresando (+${last.repsAtTop - bwPrev.repsAtTop} reps)`, statusColor: 'emeraldGreen',
-        prescription: `Buen avance con peso corporal (${last.repsAtTop} reps). Faltan ${missing} reps para ${nSets}×${maxReps}.` };
+      return {
+        statusCode: 'progressing_reps',
+        status: t('analysis.statusProgressingReps', { val: last.repsAtTop - bwPrev.repsAtTop }),
+        statusColor: 'emeraldGreen',
+        prescription: t('analysis.prescBwProg', { reps: last.repsAtTop, missing, nSets, maxReps }),
+      };
     }
     const bwRecent = bwCmp.slice(-4);
     if (bwRecent.length === 4 && bwRecent[3].repsAtTop <= bwRecent[0].repsAtTop) {
-      return { status: 'Estancado', statusColor: 'coralRed',
-        prescription: '4 sesiones sin subir repeticiones con peso corporal. Alarga el descanso a 3 min o cambia el tempo.' };
+      return {
+        statusCode: 'stalled',
+        status: t('analysis.statusStalled'),
+        statusColor: 'coralRed',
+        prescription: t('analysis.prescBwStalled'),
+      };
     }
-    return { status: 'Consolidando', statusColor: 'amberGold',
-      prescription: `Mantén peso corporal buscando ${nSets}×${repsLabel} (faltan ${missing} reps).` };
+    return {
+      statusCode: 'consolidating',
+      status: t('analysis.statusConsolidating'),
+      statusColor: 'amberGold',
+      prescription: t('analysis.prescBwConsol', { nSets, repsLabel, missing }),
+    };
   }
 
   const cmp = sessions.filter((x) => x.top >= last.top * 0.6 && x.top <= last.top * 1.6);
@@ -151,41 +196,96 @@ export function judge(sessions: ExSession[], t?: RoutineEx): Pick<ExStats, 'stat
   const maxE = Math.max(...cmp.map((x) => x.e1rm));
 
   if (hit) {
-    return { status: 'Subir carga', statusColor: 'emeraldGreen',
-      prescription: `Completaste ${nSets}×${maxReps} con ${last.top} kg. Sube a ${last.top + inc} kg y busca ${nSets}×${repsLabel}.` };
+    return {
+      statusCode: 'raise_load',
+      status: t('analysis.statusRaiseLoad'),
+      statusColor: 'emeraldGreen',
+      prescription: t('analysis.prescRaise', { nSets, maxReps, top: last.top, next: last.top + inc, repsLabel }),
+    };
   }
   if (!prev && sessions.length > 1) {
     if (sessions.slice(0, -1).every((x) => x.top === 0)) {
-      return { status: `Progresando (+${round(last.top)} kg)`, statusColor: 'emeraldGreen',
-        prescription: `Primer registro con lastre (${last.top} kg). Mantén esta carga buscando ${nSets}×${repsLabel}.` };
+      return {
+        statusCode: 'progressing_kg',
+        status: t('analysis.statusProgressingKg', { val: round(last.top) }),
+        statusColor: 'emeraldGreen',
+        prescription: t('analysis.prescFirstWeighted', { top: last.top, nSets, repsLabel }),
+      };
     }
-    return { status: 'Cambio de carga', statusColor: 'amberGold',
-      prescription: `Carga muy distinta a las sesiones previas (${last.top} kg). ¿Cambio de máquina o unidad? Revisa los datos antes de decidir.` };
+    return {
+      statusCode: 'load_change',
+      status: t('analysis.statusLoadChange'),
+      statusColor: 'amberGold',
+      prescription: t('analysis.prescLoadChange', { top: last.top }),
+    };
   }
   if (prev && last.top > prev.top) {
-    return { status: `Progresando (+${round(last.top - prev.top)} kg)`, statusColor: 'emeraldGreen',
-      prescription: `Mantén ${last.top} kg y consolida: faltan ${missing} reps para ${nSets}×${maxReps}.` };
+    return {
+      statusCode: 'progressing_kg',
+      status: t('analysis.statusProgressingKg', { val: round(last.top - prev.top) }),
+      statusColor: 'emeraldGreen',
+      prescription: t('analysis.prescKgProg', { top: last.top, missing, nSets, maxReps }),
+    };
   }
   if (cmp.length > 2 && last.e1rm >= maxE * 0.999 && last.e1rm > (prev?.e1rm ?? 0)) {
-    return { status: 'Récord de fuerza estimada', statusColor: 'electricBlue',
-      prescription: `Nuevo máximo estimado (${round(last.e1rm)} kg). Mantén ${last.top} kg hasta ${nSets}×${repsLabel}.` };
+    return {
+      statusCode: 'pr_e1rm',
+      status: t('analysis.statusPrE1rm'),
+      statusColor: 'electricBlue',
+      prescription: t('analysis.prescPrE1rm', { e1rm: round(last.e1rm), top: last.top, nSets, repsLabel }),
+    };
   }
   if (prev && last.top === prev.top && last.repsAtTop > prev.repsAtTop) {
     const diffReps = last.repsAtTop - prev.repsAtTop;
-    return { status: `Progresando (+${diffReps} ${diffReps === 1 ? 'rep' : 'reps'})`, statusColor: 'emeraldGreen',
-      prescription: `Buen avance (+${diffReps} ${diffReps === 1 ? 'rep' : 'reps'}) con ${last.top} kg. Sigue hasta ${nSets}×${maxReps} (faltan ${missing} reps).` };
+    return {
+      statusCode: 'progressing_reps',
+      status: tPlural('analysis.statusProgressingReps', diffReps),
+      statusColor: 'emeraldGreen',
+      prescription: t('analysis.prescRepProg', {
+        diff: tPlural('analysis.repUnit', diffReps),
+        top: last.top,
+        nSets,
+        maxReps,
+        missing,
+      }),
+    };
   }
   const recent = cmp.slice(-4);
   const stalled = recent.length === 4 && recent.every((x) => x.top === last.top) && recent[3].repsAtTop <= recent[0].repsAtTop;
   const avgReps = atTop.length ? atTop.reduce((a, b) => a + b.r, 0) / atTop.length : 0;
   if (avgReps < minReps - 3 || stalled) {
-    return { status: stalled ? 'Estancado' : 'Ajustar carga (reps bajas)', statusColor: 'coralRed',
+    const lower = Math.max(0, last.top - inc);
+    return {
+      statusCode: stalled ? 'stalled' : 'adjust_low_reps',
+      status: stalled ? t('analysis.statusStalled') : t('analysis.statusAdjustLowReps'),
+      statusColor: 'coralRed',
       prescription: stalled
-        ? `4 sesiones sin mejora con ${last.top} kg. Alarga el descanso a 3 min o baja a ${Math.max(0, last.top - inc)} kg y progresa en reps.`
-        : `Reps medias ${round(avgReps)} frente al objetivo de ${repsLabel}. Considera bajar a ${Math.max(0, last.top - inc)} kg.` };
+        ? t('analysis.prescStalled', { top: last.top, lower })
+        : t('analysis.prescLowReps', { avg: round(avgReps), repsLabel, lower }),
+    };
   }
-  return { status: 'Consolidando', statusColor: 'amberGold',
-    prescription: `Mantén ${last.top} kg buscando ${nSets}×${maxReps} (faltan ${missing} reps) antes de subir a ${last.top + inc} kg.` };
+  return {
+    statusCode: 'consolidating',
+    status: t('analysis.statusConsolidating'),
+    statusColor: 'amberGold',
+    prescription: t('analysis.prescConsol', { top: last.top, nSets, maxReps, missing, next: last.top + inc }),
+  };
+}
+
+function inferStatusCode(status: string, top: number): AnalysisStatusCode {
+  if (status === 'Subir carga' || status === 'Increase load') return 'raise_load';
+  if (status === 'Añadir lastre o reps' || status === 'Add load or reps') return 'add_load_or_reps';
+  if (status === 'Cambio de carga' || status === 'Load change') return 'load_change';
+  if (status.startsWith('Récord') || status.startsWith('Est.') || status.startsWith('Personal record')) {
+    return top === 0 ? 'pr_reps' : 'pr_e1rm';
+  }
+  if (status.startsWith('Progresando') || status.startsWith('Progressing')) {
+    return status.includes('rep') ? 'progressing_reps' : 'progressing_kg';
+  }
+  if (status === 'Estancado' || status === 'Stalled') return 'stalled';
+  if (status.startsWith('Ajustar carga') || status.startsWith('Adjust load')) return 'adjust_low_reps';
+  if (status === 'Sin datos' || status === 'No data') return 'no_data';
+  return 'consolidating';
 }
 
 /** Explica en lenguaje claro la regla que originó el estado actual del ejercicio. */
@@ -196,37 +296,44 @@ export function describeStatus(e: ExStats, aiStatus?: string): string {
   const repsLabel = formatRepsTarget(minReps, e.target?.repsMax);
   const last = e.last;
   const prefix = aiStatus && aiStatus !== e.status
-    ? `Estado del Coach IA («${aiStatus}»). Regla local (${e.status}): `
-    : `Regla aplicada (${e.status}): `;
-  if (!last) return `${prefix}no hay sesiones registradas para este ejercicio.`;
+    ? t('analysis.descAiPrefix', { aiStatus, status: e.status })
+    : t('analysis.descLocalPrefix', { status: e.status });
+  if (!last) return t('analysis.descNoSessions', { prefix });
 
   const top = last.top;
   const inc = top >= 80 ? 5 : 2.5;
-  const s = e.status;
-  if (s === 'Subir carga') {
-    return `${prefix}completaste al menos ${nSets}×${maxReps} con ${top} kg; el siguiente salto sugerido es +${inc} kg (+2,5 kg por debajo de 80 kg y +5 kg desde 80 kg).`;
+  const code = e.statusCode ?? inferStatusCode(e.status, top);
+  if (code === 'raise_load') {
+    return t('analysis.descRaise', { prefix, nSets, maxReps, top, inc });
   }
-  if (s === 'Añadir lastre o reps') {
-    return `${prefix}completaste ${nSets}×${maxReps} con peso corporal (0 kg); ya puedes añadir lastre (+2,5 kg) o ampliar repeticiones.`;
+  if (code === 'add_load_or_reps') {
+    return t('analysis.descAddBw', { prefix, nSets, maxReps });
   }
-  if (s === 'Cambio de carga') {
-    return `${prefix}la carga actual (${top} kg) queda fuera del margen comparable (60%–160%) frente a sesiones anteriores.`;
+  if (code === 'load_change') {
+    return t('analysis.descLoadChange', { prefix, top });
   }
-  if (s.startsWith('Récord')) {
-    const metric = top === 0 ? `${last.repsAtTop} reps máximas` : `${round(last.e1rm)} kg de e1RM`;
-    return `${prefix}alcanzaste tu mejor marca comparable (${metric}) mientras buscas consolidar ${nSets}×${repsLabel}.`;
+  if (code === 'pr_reps' || code === 'pr_e1rm') {
+    const metric = top === 0
+      ? t('analysis.descPrMetricReps', { reps: last.repsAtTop })
+      : t('analysis.descPrMetricE1rm', { e1rm: round(last.e1rm) });
+    return t('analysis.descPr', { prefix, metric, nSets, repsLabel });
   }
-  if (s.startsWith('Progresando')) {
-    const what = top === 0 ? 'tus repeticiones' : s.includes('rep') ? `tus repeticiones máximas con ${top} kg` : 'tu carga máxima';
-    return `${prefix}superaste ${what} frente a la sesión comparable anterior camino a ${nSets}×${repsLabel}.`;
+  if (code === 'progressing_reps' || code === 'progressing_kg') {
+    const what = top === 0
+      ? t('analysis.descProgBw')
+      : code === 'progressing_reps'
+        ? t('analysis.descProgReps', { top })
+        : t('analysis.descProgLoad');
+    return t('analysis.descProg', { prefix, what, nSets, repsLabel });
   }
-  if (s === 'Estancado') {
-    return `${prefix}llevas 4 sesiones comparables seguidas con ${top === 0 ? 'peso corporal' : `${top} kg`} sin mejorar tus repeticiones máximas.`;
+  const load = top === 0 ? t('analysis.descLoadBw') : `${top} kg`;
+  if (code === 'stalled') {
+    return t('analysis.descStalled', { prefix, load });
   }
-  if (s.startsWith('Ajustar carga')) {
-    return `${prefix}la media de repeticiones con ${top} kg quedó más de 3 reps por debajo de tu objetivo (${repsLabel} reps).`;
+  if (code === 'adjust_low_reps') {
+    return t('analysis.descAdjust', { prefix, top, repsLabel });
   }
-  return `${prefix}aún faltan repeticiones para completar ${nSets}×${maxReps} con ${top === 0 ? 'peso corporal' : `${top} kg`}, sin señales de estancamiento en las últimas 4 sesiones.`;
+  return t('analysis.descConsol', { prefix, nSets, maxReps, load });
 }
 
 interface PhysioAcc { hrs: number[]; maxHr: number; durMin: number; kcal: number }

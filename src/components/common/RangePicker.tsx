@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '../../i18n';
 import { RANGES, type RangeKey } from '../../store/types';
 import { Collapsible } from './Collapsible';
 import { DateInput } from './DateInput';
@@ -17,17 +18,6 @@ interface RangePickerProps {
   onChangeTo?: (date: string) => void;
 }
 
-const RANGE_OPTIONS = RANGES.map((r) => ({ id: r.key, label: r.label }));
-const RANGE_LONG_LABELS: Record<RangeKey, string> = {
-  '1M': 'Último mes (1M)',
-  '3M': '3 meses (3M)',
-  '6M': '6 meses (6M)',
-  '1A': '1 año (1A)',
-  Todo: 'Todo el histórico',
-  Custom: 'Fechas personalizadas',
-};
-const RANGE_LISTBOX_OPTIONS = RANGES.map((r) => ({ id: r.key, label: RANGE_LONG_LABELS[r.key] }));
-
 /**
  * Selector temporal unificado (`1M`, `3M`, `6M`, `1A`, `Todo` o fechas personalizadas):
  * compacto con popover *top-layer* en móvil y barra de botones completa en `sm:`+.
@@ -39,14 +29,18 @@ export function RangePicker({
   onChangeFrom,
   onChangeTo,
 }: RangePickerProps) {
+  const rangeOptions = RANGES.map((r) => ({ id: r.key, label: t(`range.${r.key}` as TranslationKey) }));
+  const rangeListboxOptions = RANGES.map((r) => ({ id: r.key, label: t(`ui.rangeLong${r.key}` as TranslationKey) }));
+  const activeLabel = rangeOptions.find((r) => r.id === active)?.label ?? active;
+
   return (
     <div class="contents">
       <div class="sm:hidden shrink-0">
         <ListboxSelect
-          options={RANGE_LISTBOX_OPTIONS}
+          options={rangeListboxOptions}
           value={active}
-          ariaLabel="Filtro temporal"
-          triggerLabel={RANGES.find((r) => r.key === active)?.label ?? active}
+          ariaLabel={t('ui.rangePickerAria')}
+          triggerLabel={activeLabel}
           icon="calendar"
           align="end"
           onChange={(key) => onSelectRange?.(key)}
@@ -54,9 +48,9 @@ export function RangePicker({
       </div>
 
       <SegmentedControl
-        options={RANGE_OPTIONS}
+        options={rangeOptions}
         value={active}
-        ariaLabel="Filtro temporal"
+        ariaLabel={t('ui.rangePickerAria')}
         className="hidden sm:inline-flex flex-wrap rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-0.5"
         buttonClassName="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 text-xs"
         onChange={(key) => onSelectRange?.(key)}
@@ -65,22 +59,22 @@ export function RangePicker({
       <Collapsible open={active === 'Custom'} className="basis-full">
         <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 rounded-xl border border-white/10 bg-gray-900/70 p-2.5 text-xs">
           <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0 text-gray-400">
-            <span>Desde</span>
+            <span>{t('ui.dateFrom')}</span>
             <DateInput
               name="range-from"
               value={custom?.from ?? ''}
-              ariaLabel="Fecha de inicio"
+              ariaLabel={t('ui.dateFromAria')}
               className="w-full sm:w-auto min-w-0"
               inputClassName="py-1 px-2"
               onChange={(val) => onChangeFrom?.(val)}
             />
           </label>
           <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0 text-gray-400">
-            <span>Hasta</span>
+            <span>{t('ui.dateTo')}</span>
             <DateInput
               name="range-to"
               value={custom?.to ?? ''}
-              ariaLabel="Fecha de fin"
+              ariaLabel={t('ui.dateToAria')}
               className="w-full sm:w-auto min-w-0"
               inputClassName="py-1 px-2"
               onChange={(val) => onChangeTo?.(val)}

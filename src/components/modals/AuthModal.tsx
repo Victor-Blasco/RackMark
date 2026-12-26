@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
 import { EmailAuthForm } from '../settings/EmailAuthForm';
@@ -26,21 +27,6 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
-const HEADER_COPY: Record<AuthModalMode, { title: string; subtitle: string }> = {
-  login: {
-    title: 'Iniciar sesión',
-    subtitle: 'Sincroniza tus entrenamientos entre dispositivos y activa el Coach IA.',
-  },
-  signup: {
-    title: 'Crear cuenta',
-    subtitle: 'Guarda tus rutinas y medidas en la nube con Google o correo.',
-  },
-  reset: {
-    title: 'Recuperar contraseña',
-    subtitle: 'Te enviaremos un enlace a tu correo para restablecer el acceso.',
-  },
-};
-
 /**
  * Modal unificado de inicio de sesión, registro y recuperación de cuenta.
  */
@@ -61,7 +47,21 @@ export function AuthModal({
     setMode(initialMode);
   }, [initialMode]);
 
-  const copy = HEADER_COPY[mode];
+  const headerCopy: Record<AuthModalMode, { title: string; subtitle: string }> = {
+    login: {
+      title: t('nav.signIn'),
+      subtitle: t('modal.authLoginSub'),
+    },
+    signup: {
+      title: t('settings.createAccount'),
+      subtitle: t('modal.authSignupSub'),
+    },
+    reset: {
+      title: t('modal.authResetTitle'),
+      subtitle: t('modal.authResetSub'),
+    },
+  };
+  const copy = headerCopy[mode];
 
   return (
     <ModalShell id="auth-modal" labelledBy="authModalTitle" panelClass="max-w-md border-white/10" onClose={onClose}>
@@ -69,15 +69,13 @@ export function AuthModal({
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
             <h2 id="authModalTitle" class="text-base font-extrabold text-white">
-              {demoMode ? 'Cuenta bloqueada en modo demo' : copy.title}
+              {demoMode ? t('modal.authDemoTitle') : copy.title}
             </h2>
             <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">
-              {demoMode
-                ? 'Estás viendo datos de ejemplo que no se guardan ni sincronizan.'
-                : copy.subtitle}
+              {demoMode ? t('modal.authDemoSub') : copy.subtitle}
             </p>
           </div>
-          <button type="button" aria-label="Cerrar modal" class="icon-btn shrink-0" onClick={onClose}>
+          <button type="button" aria-label={t('modal.closeAria')} class="icon-btn shrink-0" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
           </button>
         </div>
@@ -85,11 +83,11 @@ export function AuthModal({
         {demoMode ? (
           <div class="space-y-3 border-t border-white/10 pt-3">
             <p class="text-xs text-gray-300 leading-relaxed">
-              Estás en modo demo con datos de ejemplo. Sal del modo demo para iniciar sesión o crear tu cuenta.
+              {t('modal.authDemoBody')}
             </p>
             <div class="flex flex-wrap justify-end gap-2">
               <button type="button" class="btn min-h-[44px]" onClick={onClose}>
-                Seguir en demo
+                {t('modal.authStayDemo')}
               </button>
               <button
                 type="button"
@@ -99,14 +97,14 @@ export function AuthModal({
                   onExitDemo?.();
                 }}
               >
-                Salir de demo
+                {t('common.exitDemo')}
               </button>
             </div>
           </div>
         ) : (
           <>
             {mode !== 'reset' && (
-              <div role="tablist" aria-label="Modo de acceso" class="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+              <div role="tablist" aria-label={t('modal.authModeAria')} class="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
                 <button
                   type="button"
                   role="tab"
@@ -114,7 +112,7 @@ export function AuthModal({
                   class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'login' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
                   onClick={() => setMode('login')}
                 >
-                  Iniciar sesión
+                  {t('nav.signIn')}
                 </button>
                 <button
                   type="button"
@@ -123,13 +121,13 @@ export function AuthModal({
                   class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'signup' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
                   onClick={() => setMode('signup')}
                 >
-                  Crear cuenta
+                  {t('settings.createAccount')}
                 </button>
               </div>
             )}
 
             <p class="text-xs text-emerald-300 leading-relaxed">
-              Tus entrenos guardados en este dispositivo se subirán automáticamente a tu cuenta.
+              {t('modal.authLocalUploadNote')}
             </p>
 
             {mode !== 'reset' && (
@@ -139,7 +137,7 @@ export function AuthModal({
                 disabled={disabled}
                 onClick={onGoogleLogin}
               >
-                <Icon name="login" className="h-4 w-4" /> Continuar con Google
+                <Icon name="login" className="h-4 w-4" /> {t('modal.authGoogleBtn')}
               </button>
             )}
 
@@ -154,20 +152,20 @@ export function AuthModal({
 
             {mode === 'signup' && (
               <p class="text-[11px] text-gray-400 leading-relaxed">
-                Si te registras con correo, te enviaremos un enlace para confirmar tu cuenta y activar la sincronización.
+                {t('modal.authSignupNote')}
               </p>
             )}
 
             {mode !== 'reset' && (
               <p class="text-[11px] text-gray-400 leading-relaxed text-center pt-1">
-                Al continuar confirmas haber leído nuestra{' '}
+                {t('modal.authPrivacyLead')}
                 <a
                   href="/privacidad.html"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/30 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
                 >
-                  Política de privacidad
+                  {t('modal.authPrivacyLink')}
                 </a>
                 .
               </p>

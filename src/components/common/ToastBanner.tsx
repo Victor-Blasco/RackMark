@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { ToastAction, ToastItem } from '../../store/types';
 import { Icon } from './Icon';
 
@@ -47,7 +48,7 @@ export function ToastBanner({ toasts, message, action, onDismiss }: ToastBannerP
           {onDismiss && (
             <button
               type="button"
-              aria-label="Cerrar aviso"
+              aria-label={t('ui.dismissToastAria')}
               class="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => onDismiss(item.id)}
             >
@@ -82,21 +83,21 @@ export function SwUpdateBanner({ visible, hasActiveToasts = false, onDismiss, on
       aria-live="polite"
       class={`toast-in fixed inset-x-3 z-40 mx-auto flex max-w-md flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/50 bg-floatDark p-3 text-sm text-gray-100 shadow-2xl lg:left-64 ${hasActiveToasts ? 'bottom-36 lg:bottom-24' : 'bottom-20 lg:bottom-6'}`}
     >
-      <span class="font-medium text-gray-200">Nueva versión disponible.</span>
+      <span class="font-medium text-gray-200">{t('ui.updateAvailable')}</span>
       <div class="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
           class="min-h-[44px] sm:min-h-[36px] rounded-lg px-2.5 text-xs font-semibold text-gray-300 hover:bg-white/10 hover:text-white"
           onClick={onDismiss}
         >
-          Después
+          {t('ui.later')}
         </button>
         <button
           type="button"
           class="min-h-[44px] sm:min-h-[36px] rounded-lg bg-electricBlue px-3 text-xs font-bold text-white hover:bg-blue-500"
           onClick={onReload}
         >
-          Actualizar
+          {t('ui.updateNow')}
         </button>
       </div>
     </div>

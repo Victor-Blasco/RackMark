@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { AVATAR_CHANGE_EVENT, readCustomAvatar } from '../../ui/avatarStorage';
 
 export interface UserAvatarProps {
@@ -53,14 +54,14 @@ export function UserAvatar({
   }, [uid]);
 
   const activeSrc = customSrc || (!googleFailed ? photoURL : null) || null;
-  const label = displayName || email || 'Usuario';
+  const label = displayName || email || t('common.user');
   const initial = label.slice(0, 1).toUpperCase();
 
   if (activeSrc) {
     return (
       <img
         src={activeSrc}
-        alt={`Avatar de ${label}`}
+        alt={t('ui.avatarAlt', { name: label })}
         referrerPolicy="no-referrer"
         class={`shrink-0 rounded-full object-cover border border-white/10 ${sizeClass}`}
         onError={() => {

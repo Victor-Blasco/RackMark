@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import type { AiTone } from '../../types';
 import { fmtDate, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -20,19 +21,6 @@ interface AiPreferencesSectionProps {
   hideTitle?: boolean;
 }
 
-const TONE_OPTIONS: { id: AiTone; title: string; desc: string }[] = [
-  {
-    id: 'simple',
-    title: 'Sencillo y generalista',
-    desc: 'Tono cercano y directo sin tecnicismos. Resume peso, progresión de fuerza y descanso en recomendaciones prácticas fáciles de aplicar.',
-  },
-  {
-    id: 'technical',
-    title: 'Técnico y detallado',
-    desc: 'Análisis completo con fuerza máxima estimada (e1RM), sueño, pulsaciones en reposo, actividad diaria y consejos técnicos.',
-  },
-];
-
 const STATUS_LOCKED_CLS = 'border-amberGold/40 bg-amberGold/10 text-amber-300';
 const TONE_BTN_BASE =
   'rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
@@ -52,6 +40,18 @@ export function AiPreferencesSection({
   const ai = state.settings.ai;
   const quota = state.user?.emailVerified ? state.aiQuota : undefined;
   const quotaExhausted = Boolean(quota && quota.remaining <= 0);
+  const toneOptions: { id: AiTone; title: string; desc: string }[] = [
+    {
+      id: 'simple',
+      title: t('settings.aiSimple'),
+      desc: t('settings.aiSimpleDesc'),
+    },
+    {
+      id: 'technical',
+      title: t('settings.aiTechnical'),
+      desc: t('settings.aiTechnicalDesc'),
+    },
+  ];
 
   return (
     <div class="space-y-4">
@@ -59,26 +59,26 @@ export function AiPreferencesSection({
         <div class="flex flex-wrap items-center justify-between gap-2">
           {!hideTitle ? (
             <div>
-              <h2 class="font-bold text-white">Preferencias del Coach IA</h2>
+              <h2 class="font-bold text-white">{t('settings.secAi')}</h2>
               <p class="text-xs text-gray-400 mt-0.5">
-                Elige con qué profundidad y vocabulario redacta tu Coach IA tus resúmenes y recomendaciones.
+                {t('settings.aiDesc')}
               </p>
             </div>
           ) : (
             <p class="text-xs text-gray-400">
-              Elige con qué profundidad y vocabulario redacta tu Coach IA tus resúmenes y recomendaciones.
+              {t('settings.aiDesc')}
             </p>
           )}
           {!state.user?.emailVerified && (
             <span class={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_LOCKED_CLS}`}>
-              {state.user ? 'Verifica tu correo' : 'Requiere iniciar sesión'}
+              {state.user ? t('settings.aiVerifyRequired') : t('settings.aiSignInRequired')}
             </span>
           )}
         </div>
       )}
 
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2" role="group" aria-label="Nivel técnico de la IA">
-        {TONE_OPTIONS.map((opt) => {
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2" role="group" aria-label={t('ui.aiToneAria')}>
+        {toneOptions.map((opt) => {
           const active = tone === opt.id;
           const cardCls = active
             ? 'border-electricBlue bg-electricBlue/15'
@@ -97,7 +97,7 @@ export function AiPreferencesSection({
                   class={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-electricBlue' : 'bg-gray-800 text-gray-400'}`}
                   style={active ? { color: 'rgb(var(--c-accent-fg))' } : undefined}
                 >
-                  {active ? 'Activo' : 'Seleccionar'}
+                  {active ? t('settings.aiActive') : t('settings.aiSelect')}
                 </span>
               </div>
               <p class="mt-1.5 text-xs text-gray-300 leading-relaxed">{opt.desc}</p>
@@ -112,21 +112,23 @@ export function AiPreferencesSection({
         <div class="space-y-0.5">
           {ai ? (
             <p>
-              Último informe guardado: {fmtDate(ai.date)} · modo{' '}
-              <span class="font-semibold text-gray-200">{ai.tone === 'simple' ? 'Sencillo' : 'Técnico'}</span>
+              {t('settings.aiLastReport', {
+                date: fmtDate(ai.date),
+                mode: ai.tone === 'simple' ? t('ui.toneSimpleShort') : t('ui.toneTechnicalShort'),
+              })}
             </p>
           ) : (
-            <p>Genera resúmenes personalizados cuando registres tus entrenos.</p>
+            <p>{t('settings.aiEmptyReport')}</p>
           )}
           {quota && (
             <p class={`tabular-nums ${quotaExhausted ? 'text-amberGold font-semibold' : 'text-gray-400'}`}>
-              Informes hoy: {quota.used}/{quota.limit}
+              {t('settings.aiReportsToday', { used: quota.used, limit: quota.limit })}
             </p>
           )}
         </div>
         <button type="button" class="btn-sm" disabled={state.busy === 'ai' || quotaExhausted} onClick={onRunAi}>
           <Icon name="chart" className="h-3.5 w-3.5" />{' '}
-          {quotaExhausted ? 'Límite diario alcanzado' : state.busy === 'ai' ? 'Analizando…' : 'Regenerar informe IA'}
+          {quotaExhausted ? t('settings.aiDailyLimit') : state.busy === 'ai' ? t('home.aiAnalyzing') : t('settings.aiRegenerate')}
         </button>
       </div>
     </div>

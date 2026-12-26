@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 
 type EmailAuthMode = 'login' | 'signup' | 'reset';
@@ -18,12 +19,6 @@ interface EmailAuthFormProps {
   /** Envía un correo de recuperación de contraseña. */
   onResetPassword: (email: string) => Promise<boolean>;
 }
-
-const MODE_LABELS: Record<EmailAuthMode, string> = {
-  login: 'Entrar con correo',
-  signup: 'Crear cuenta con correo',
-  reset: 'Enviar enlace de recuperación',
-};
 
 /**
  * Formulario compacto para iniciar sesión, crear cuenta o recuperar contraseña por correo.
@@ -75,19 +70,19 @@ export function EmailAuthForm({
     const cleanName = name.trim();
     const cleanEmail = email.trim();
     if (mode === 'signup' && cleanName.length < 2) {
-      setLocalError('Introduce tu nombre (al menos 2 caracteres).');
+      setLocalError(t('settings.authErrName'));
       setErrorField('name');
       nameRef.current?.focus();
       return;
     }
     if (!cleanEmail?.includes('@')) {
-      setLocalError('Introduce un correo electrónico válido.');
+      setLocalError(t('settings.authErrEmail'));
       setErrorField('email');
       emailRef.current?.focus();
       return;
     }
     if (mode !== 'reset' && password.length < 6) {
-      setLocalError('La contraseña debe tener al menos 6 caracteres.');
+      setLocalError(t('settings.authErrPassword'));
       setErrorField('password');
       passwordRef.current?.focus();
       return;
@@ -108,16 +103,22 @@ export function EmailAuthForm({
     }
   }
 
+  const modeLabels: Record<EmailAuthMode, string> = {
+    login: t('settings.authModeLogin'),
+    signup: t('settings.authModeSignup'),
+    reset: t('settings.authModeReset'),
+  };
+
   return (
     <form class="space-y-3 border-t border-white/10 pt-3" onSubmit={(e) => void handleSubmit(e)} noValidate>
       <p class="text-xs font-semibold text-gray-300">
-        {mode === 'login' ? 'O entra con tu correo' : mode === 'signup' ? 'O regístrate con tu correo' : 'Recuperar contraseña'}
+        {mode === 'login' ? t('settings.authHeadLogin') : mode === 'signup' ? t('settings.authHeadSignup') : t('settings.authHeadReset')}
       </p>
 
       <div class="space-y-2.5">
         {mode === 'signup' && (
           <div>
-            <label for="email-auth-name" class="block text-xs text-gray-400 mb-1">Nombre</label>
+            <label for="email-auth-name" class="block text-xs text-gray-400 mb-1">{t('settings.authNameLabel')}</label>
             <input
               ref={nameRef}
               id="email-auth-name"
@@ -126,7 +127,7 @@ export function EmailAuthForm({
               autoComplete="name"
               autoCapitalize="words"
               maxLength={60}
-              placeholder="Tu nombre"
+              placeholder={t('settings.authNamePh')}
               class="inp w-full min-h-[44px] text-base sm:text-sm"
               value={name}
               disabled={busy}
@@ -141,7 +142,7 @@ export function EmailAuthForm({
         )}
 
         <div>
-          <label for="email-auth-email" class="block text-xs text-gray-400 mb-1">Correo electrónico</label>
+          <label for="email-auth-email" class="block text-xs text-gray-400 mb-1">{t('settings.authEmailLabel')}</label>
           <input
             ref={emailRef}
             id="email-auth-email"
@@ -151,7 +152,7 @@ export function EmailAuthForm({
             autoComplete="email"
             autoCapitalize="none"
             spellcheck={false}
-            placeholder="tu@correo.com"
+            placeholder={t('settings.authEmailPh')}
             class="inp w-full min-h-[44px] text-base sm:text-sm"
             value={email}
             disabled={busy}
@@ -167,7 +168,7 @@ export function EmailAuthForm({
         {mode !== 'reset' && (
           <div>
             <label for="email-auth-password" class="block text-xs text-gray-400 mb-1">
-              Contraseña {mode === 'signup' ? '(mín. 6 caracteres)' : ''}
+              {t('settings.authPassLabel')} {mode === 'signup' ? t('settings.authPassMin') : ''}
             </label>
             <div class="relative">
               <input
@@ -191,7 +192,7 @@ export function EmailAuthForm({
               <button
                 type="button"
                 aria-pressed={showPassword ? 'true' : 'false'}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-label={showPassword ? t('settings.authHidePassAria') : t('settings.authShowPassAria')}
                 disabled={busy}
                 class="icon-btn absolute right-1 top-1/2 -translate-y-1/2"
                 onClick={() => setShowPassword((v) => !v)}
@@ -206,22 +207,22 @@ export function EmailAuthForm({
       {localError && <p id="email-auth-error" role="alert" class="text-xs text-rose-300">{localError}</p>}
 
       <button type="submit" class="btn w-full min-h-[44px]" disabled={busy}>
-        {submitting ? 'Procesando…' : MODE_LABELS[mode]}
+        {submitting ? t('settings.processing') : modeLabels[mode]}
       </button>
 
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         {mode === 'login' ? (
           <>
             <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('signup')}>
-              Crear cuenta
+              {t('settings.createAccount')}
             </button>
             <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-400 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('reset')}>
-              ¿Olvidaste tu contraseña?
+              {t('settings.authForgot')}
             </button>
           </>
         ) : (
           <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('login')}>
-            Volver a iniciar sesión
+            {t('settings.authBackToLogin')}
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { getIntlLocale, t, tDayName, tMuscle, tPlural } from '../../i18n';
 import type { SessionDetailViewModel } from '../../store/sessionDetailSelectors';
 import type { DayName } from '../../types';
 import { fmtDate, r1 } from '../../ui/shared';
@@ -13,7 +14,7 @@ interface SessionDetailModalProps {
   onClose: () => void;
 }
 
-const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString('es-ES')} kg`;
+const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString(getIntlLocale())} kg`;
 const deltaCls = (tone?: 'up' | 'flat' | 'down' | 'new'): string => {
   if (tone === 'up') return 'text-emerald-400';
   if (tone === 'down') return 'text-amber-400';
@@ -30,7 +31,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
 
   const metaParts = [
     detail.durMin ? `${Math.round(detail.durMin)} min` : null,
-    detail.avgHr ? `${Math.round(detail.avgHr)} lpm` : null,
+    detail.avgHr ? `${Math.round(detail.avgHr)} ${t('common.bpm')}` : null,
     detail.kcal ? `${Math.round(detail.kcal)} kcal` : null,
   ].filter(Boolean);
   const maxMuscleSets = Math.max(1, ...detail.muscles.map((m) => m.effectiveSets));
@@ -47,7 +48,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
         <div class="min-w-0">
           <div class="flex items-center gap-2 min-w-0">
             <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden="true" />
-            <h2 id="sessionDetailTitle" class="truncate text-lg font-extrabold text-white">{detail.day}</h2>
+            <h2 id="sessionDetailTitle" class="truncate text-lg font-extrabold text-white">{tDayName(detail.day)}</h2>
             {detail.prCount > 0 && (
               <span class="shrink-0 rounded-md bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300 tabular-nums">
                 {detail.prCount} {detail.prCount === 1 ? 'PR' : 'PRs'}
@@ -59,21 +60,21 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
             {metaParts.length > 0 ? ` · ${metaParts.join(' · ')}` : ''}
           </p>
         </div>
-        <button type="button" aria-label="Cerrar detalle de sesión" class="icon-btn" onClick={onClose}>
+        <button type="button" aria-label={t('modal.sdCloseAria')} class="icon-btn" onClick={onClose}>
           <Icon name="close" className="h-4 w-4" />
         </button>
       </div>
 
       <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Series totales</span>
+          <span class="block text-[11px] text-gray-400">{t('modal.sdTotalSets')}</span>
           <span class="tabular-nums text-lg font-extrabold text-white">{detail.totalSets}</span>
           {detail.prevSetsDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaCls(detail.prevSetsDelta.tone)}`}>{detail.prevSetsDelta.label}</span>
           )}
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">{showRepsKpi ? 'Reps totales' : 'Tonelaje'}</span>
+          <span class="block text-[11px] text-gray-400">{showRepsKpi ? t('modal.sdTotalReps') : t('modal.sdTonnage')}</span>
           <span class="tabular-nums text-lg font-extrabold text-blue-300">
             {showRepsKpi ? `${detail.totalReps} reps` : fmtKg(detail.totalTonnageKg)}
           </span>
@@ -82,22 +83,22 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
           )}
         </div>
         <div class="px-2">
-          <span class="block text-[11px] text-gray-400">Ejercicios</span>
+          <span class="block text-[11px] text-gray-400">{t('modal.sdExercises')}</span>
           <span class="tabular-nums text-lg font-extrabold text-white">{detail.exerciseCount}</span>
           {detail.improvedCount > 0 && (
             <span class="block text-[11px] text-emerald-400 tabular-nums">
-              {detail.improvedCount} {detail.improvedCount === 1 ? 'mejorado' : 'mejorados'}
+              {tPlural('modal.sdImproved', detail.improvedCount)}
             </span>
           )}
         </div>
       </div>
 
       {detail.muscles.length > 0 && (
-        <section aria-label="Reparto por grupo muscular" class="space-y-2">
+        <section aria-label={t('modal.sdMusclesAria')} class="space-y-2">
           <div class="flex items-baseline justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Por grupo muscular</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">{t('modal.sdMusclesTitle')}</h3>
             <span class="text-[11px] text-gray-400">
-              {detail.hasRoutinePlan ? 'vs plan rutina · Principal = 1 · Apoyo = 0,5' : 'Principal = 1 · Apoyo = 0,5'}
+              {detail.hasRoutinePlan ? t('modal.sdLegendPlan') : t('modal.sdLegendBase')}
             </span>
           </div>
           <div class="divide-y divide-white/10">
@@ -111,12 +112,12 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
               return (
                 <div key={m.muscle} class="py-2 space-y-1.5">
                   <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
-                    <span class="font-semibold text-white truncate">{m.muscle}</span>
+                    <span class="font-semibold text-white truncate">{tMuscle(m.muscle)}</span>
                     <span class="shrink-0 tabular-nums text-xs text-gray-300">
                       <strong class="text-white">{r1(m.effectiveSets)}</strong>
                       {hasPlanTarget ? ` / ${r1(m.plannedSets!)} ` : ' '}
-                      {m.effectiveSets === 1 && !hasPlanTarget ? 'serie ef.' : 'series ef.'}
-                      {detail.hasRoutinePlan && !hasPlanTarget && <span class="text-gray-400"> · extra</span>}
+                      {tPlural('modal.sdEffSet', hasPlanTarget ? 2 : m.effectiveSets)}
+                      {detail.hasRoutinePlan && !hasPlanTarget && <span class="text-gray-400">{t('modal.sdExtraSuffix')}</span>}
                       {m.tonnageKg > 0 && (
                         <>
                           {' · '}
@@ -142,10 +143,10 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
       )}
 
       {detail.exercises.length > 0 && (
-        <section aria-label="Ejercicios de la sesión" class="space-y-1.5 border-t border-white/10 pt-3">
+        <section aria-label={t('modal.sdExercisesAria')} class="space-y-1.5 border-t border-white/10 pt-3">
           <div class="flex items-baseline justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">Ejercicios</h3>
-            <span class="text-[11px] text-gray-400">Progreso vs anterior</span>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">{t('modal.sdExercises')}</h3>
+            <span class="text-[11px] text-gray-400">{t('modal.sdVsPrev')}</span>
           </div>
           <div class="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-3">
             {detail.exercises.map((ex, idx) => (
@@ -162,11 +163,11 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
                     </div>
                     <div class="truncate text-[11px] text-gray-400 tabular-nums">
                       {ex.setsSummary}
-                      {ex.e1rm && ex.e1rm > 0 ? ` · 1RM ${r1(ex.e1rm)} kg` : ex.maxReps ? ` · Máx ${ex.maxReps} reps` : ''}
+                      {ex.e1rm && ex.e1rm > 0 ? ` · 1RM ${r1(ex.e1rm)} kg` : ex.maxReps ? t('modal.sdMaxRepsSuffix', { n: ex.maxReps }) : ''}
                     </div>
                   </div>
                   <div class="shrink-0 text-right tabular-nums">
-                    <span class="font-semibold text-gray-200">{ex.setsCount} {ex.setsCount === 1 ? 'serie' : 'series'}</span>
+                    <span class="font-semibold text-gray-200">{tPlural('common.sets', ex.setsCount)}</span>
                     {ex.deltaLabel && (
                       <span class={`ml-1.5 font-bold ${deltaCls(ex.tone)}`}>{ex.deltaLabel}</span>
                     )}
@@ -175,7 +176,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
                     </span>
                   </div>
                 </div>
-                {ex.note && <p class="text-[11px] text-emerald-300 truncate">Nota: {ex.note}</p>}
+                {ex.note && <p class="text-[11px] text-emerald-300 truncate">{t('modal.sdNotePrefix', { note: ex.note })}</p>}
               </div>
             ))}
           </div>
@@ -184,7 +185,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
 
       <div class="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
         <button type="button" class="btn min-h-[44px]" onClick={onClose}>
-          Cerrar
+          {t('common.close')}
         </button>
         <button
           type="button"
@@ -194,7 +195,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
             onEditSession(detail.id, detail.date, detail.routineKey);
           }}
         >
-          <Icon name="edit" className="h-4 w-4" /> Editar sesión
+          <Icon name="edit" className="h-4 w-4" /> {t('modal.sdEditBtn')}
         </button>
       </div>
     </ModalShell>

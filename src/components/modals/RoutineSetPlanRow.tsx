@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import type { RoutineSetSpec, SetKind } from '../../types';
 import { Icon } from '../common/Icon';
 import { SetTypePopover } from '../workout/SetTypePopover';
@@ -39,13 +40,6 @@ const KIND_BADGE: Record<SetKind, string> = {
   D: 'border-electricBlue/50 text-blue-300 bg-electricBlue/10',
 };
 
-const KIND_SHORT: Record<SetKind, string> = {
-  S: 'Efectiva',
-  W: 'Calentam.',
-  F: 'Al fallo',
-  D: 'Dropset',
-};
-
 const INP_CLS =
   'inp min-h-[44px] sm:min-h-[34px] w-12 px-1 py-0 text-center text-base sm:text-sm font-bold tabular-nums';
 
@@ -71,6 +65,13 @@ export function RoutineSetPlanRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
+  const kindShort: Record<SetKind, string> = {
+    S: t('modal.reKindS'),
+    W: t('modal.reKindW'),
+    F: t('modal.reKindF'),
+    D: t('modal.reKindD'),
+  };
+
   const parseOptInt = (raw: string): number | undefined => {
     const trimmed = raw.trim();
     if (!trimmed) return undefined;
@@ -92,14 +93,14 @@ export function RoutineSetPlanRow({
           type="button"
           aria-haspopup="menu"
           aria-expanded={menuOpen ? 'true' : 'false'}
-          aria-label={`Serie ${index + 1}: ${KIND_SHORT[spec.kind]} (${tagLabel}). Cambiar tipo o añadir dropset`}
+          aria-label={t('modal.reRowKindAria', { n: index + 1, kind: kindShort[spec.kind], tag: tagLabel })}
           class={`flex min-h-[44px] sm:min-h-[34px] min-w-[44px] shrink-0 items-center justify-center rounded-lg border px-1.5 text-xs font-extrabold tabular-nums transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${KIND_BADGE[spec.kind]}`}
           onClick={() => setMenuOpen((o) => !o)}
         >
           {tagLabel}
         </button>
         <span class={`truncate text-xs font-semibold ${spec.kind === 'D' ? 'text-blue-300' : 'text-gray-300'}`}>
-          {KIND_SHORT[spec.kind]}
+          {kindShort[spec.kind]}
         </span>
         {menuOpen && (
           <SetTypePopover
@@ -133,7 +134,7 @@ export function RoutineSetPlanRow({
           max="100"
           inputMode="numeric"
           placeholder={String(defaultReps)}
-          aria-label={`Repeticiones ${rangeMode ? 'mínimas ' : ''}de la serie ${index + 1}`}
+          aria-label={rangeMode ? t('modal.reRowMinRepsAria', { n: index + 1 }) : t('modal.reRowRepsAria', { n: index + 1 })}
           class={INP_CLS}
           value={spec.reps != null ? String(spec.reps) : ''}
           onInput={(e) => {
@@ -150,7 +151,7 @@ export function RoutineSetPlanRow({
               max="100"
               inputMode="numeric"
               placeholder={String(defaultRepsMax ?? defaultReps)}
-              aria-label={`Repeticiones máximas de la serie ${index + 1}`}
+              aria-label={t('modal.reRowMaxRepsAria', { n: index + 1 })}
               class={INP_CLS}
               value={spec.repsMax != null ? String(spec.repsMax) : ''}
               onInput={(e) => {
@@ -163,7 +164,7 @@ export function RoutineSetPlanRow({
         <button
           type="button"
           disabled={!canDelete}
-          aria-label={`Eliminar serie ${index + 1}`}
+          aria-label={t('modal.reRowDeleteAria', { n: index + 1 })}
           class="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-lg text-gray-400 hover:bg-coralRed/10 hover:text-coralRed disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onDelete}
         >

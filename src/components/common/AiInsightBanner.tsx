@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { t } from '../../i18n';
 import type { AiSection } from '../../types';
 import { findAiSection, short, type State } from '../../ui/shared';
 
@@ -32,7 +33,7 @@ export function AiInsightBanner({ state, pattern, aside }: AiInsightBannerProps)
     <section aria-label={sec.title} class={`border-l-2 ${styles.border} pl-4 py-1 space-y-1 max-w-prose ${aside ? 'lg:col-span-7' : ''}`}>
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
         <span class={`font-bold ${styles.title}`}>{sec.title}</span>
-        <span class="text-gray-400 tabular-nums">· Análisis IA ({short(aiDate)})</span>
+        <span class="text-gray-400 tabular-nums">{t('ui.aiInsightMeta', { date: short(aiDate) })}</span>
       </div>
       <p class="text-xs sm:text-sm text-gray-200 leading-relaxed">{sec.text}</p>
     </section>
@@ -61,13 +62,13 @@ interface NoDataCardProps {
 export function NoDataCard({ onGoLog, onImportData }: NoDataCardProps) {
   return (
     <div class="card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm text-gray-300">
-      <p>Aún no hay entrenamientos guardados. Registra tu primera sesión o importa tus datos previos.</p>
+      <p>{t('ui.aiInsightEmpty')}</p>
       <div class="flex shrink-0 flex-wrap gap-2">
         <button type="button" class="btn-primary-sm" onClick={onGoLog}>
-          + Registrar entreno
+          {t('ui.aiInsightLogCta')}
         </button>
         <button type="button" class="btn-sm" onClick={onImportData}>
-          Importar datos
+          {t('ui.aiInsightImportCta')}
         </button>
       </div>
     </div>

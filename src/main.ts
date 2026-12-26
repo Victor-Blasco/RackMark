@@ -510,8 +510,11 @@ function handleRestExpire() {
 }
 
 async function activateDemoMode() {
+  const currentLang = S.settings.language ?? readStoredLanguage();
+  const currentTheme = S.settings.theme ?? 'dark';
+  const resolvedLocale = await applyLanguage(currentLang);
   const { buildDemoDataset } = await import('./lib/demoData');
-  const demo = buildDemoDataset();
+  const demo = buildDemoDataset(resolvedLocale, currentLang);
   S.demoMode = true;
   S.user = undefined;
   S.authReady = true;
@@ -523,14 +526,13 @@ async function activateDemoMode() {
   S.aiJob = undefined;
   S.aiQuota = undefined;
   S.lastSync = undefined;
-  S.settings = demo.settings;
+  S.settings = { ...demo.settings, theme: currentTheme, language: currentLang };
   S.strength = demo.strength;
   S.cardio = demo.cardio;
   S.measures = demo.measures;
   S.wellbeing = demo.wellbeing;
   S.analysis = analyze(S.strength, S.settings, S.measures);
-  applyTheme(S.settings.theme ?? 'dark');
-  await applyLanguage(S.settings.language ?? 'system');
+  applyTheme(currentTheme);
   syncNativeRestTimer(undefined, S.settings, chartAccentColor());
   const u = new URL(location.href);
   if (u.searchParams.get('demo') !== '1') {

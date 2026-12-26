@@ -1,5 +1,6 @@
 import type { Chart, ChartConfiguration } from 'chart.js';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 
 interface ChartCanvasProps {
   /** Configuración de Chart.js a normalizar y dibujar en el lienzo. */
@@ -117,7 +118,7 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
   }, []);
 
   const dsLabels = (config.data?.datasets ?? []).map((d) => d.label).filter(Boolean).join(', ');
-  const resolvedLabel = ariaLabel ?? (dsLabels ? `Gráfica de ${dsLabels}` : 'Gráfica de evolución');
+  const resolvedLabel = ariaLabel ?? (dsLabels ? t('ui.chartAriaNamed', { labels: dsLabels }) : t('ui.chartAriaDefault'));
 
   return (
     <div class="relative h-full w-full">

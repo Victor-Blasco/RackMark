@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
 
@@ -22,11 +23,12 @@ interface ConfirmModalProps {
 export function ConfirmModal({
   title,
   message,
-  confirmLabel = 'Confirmar',
+  confirmLabel,
   danger,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const resolvedConfirmLabel = confirmLabel ?? t('common.confirm');
   return (
     <ModalShell
       id="confirm-modal"
@@ -47,9 +49,9 @@ export function ConfirmModal({
         </div>
       </div>
       <div class="flex justify-end gap-2 border-t border-white/10 pt-3">
-        <button type="button" class="btn" onClick={onCancel}>Cancelar</button>
+        <button type="button" class="btn" onClick={onCancel}>{t('common.cancel')}</button>
         <button type="button" class={danger ? 'btn btn-danger-solid' : 'btn-primary'} onClick={onConfirm}>
-          {confirmLabel}
+          {resolvedConfirmLabel}
         </button>
       </div>
     </ModalShell>

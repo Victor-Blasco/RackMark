@@ -14,8 +14,11 @@ import {
 } from '../src/i18n';
 import en from '../src/i18n/locales/en.json';
 import es from '../src/i18n/locales/es.json';
+import { buildPrompt } from '../src/lib/ai';
+import { describeStatus, judge, type ExSession, type ExStats } from '../src/lib/analysis';
 import { cardioTypeLabel } from '../src/lib/cardioTypes';
 import { sanitizeSettings } from '../src/lib/db';
+import { buildDemoDataset } from '../src/lib/demoData';
 import {
   CATALOG_EXERCISE_EN,
   CATALOG_EXERCISES,
@@ -31,6 +34,7 @@ import { formatDayHeading, formatMonthTitle, getWeekdays } from '../src/store/ad
 import { getPerimOptions } from '../src/store/bodyChartConfigs';
 import { buildCalcViewModel } from '../src/store/calcSelectors';
 import { allExerciseNames, extractTargetWeight } from '../src/store/exerciseCatalog';
+import { buildTourDemoLiveWorkout, buildTourDemoRoutines, getTourSteps } from '../src/store/tourSteps';
 import { getWizardExperiences, getWizardGoals, getWizardTones, goalPhaseName } from '../src/store/wizardSelectors';
 import { fmtDate, short, type State } from '../src/ui/shared';
 
@@ -216,5 +220,84 @@ describe('Block 3 localized selectors and formatters', () => {
     const enVm = buildCalcViewModel(state);
     expect(enVm.ratio).toContain('.');
     expect(enVm.projectionText).toContain('kg/wk');
+  });
+});
+
+describe('Block 4 analysis, AI prompt and tour localization', () => {
+  afterEach(() => {
+    setLocaleSync('es');
+  });
+
+  it('localizes judge and describeStatus with language-independent statusCode', () => {
+    const sessions: ExSession[] = [
+      { date: '2026-10-01', sets: [{ w: 80, r: 10 }, { w: 80, r: 10 }, { w: 80, r: 10 }], top: 80, repsAtTop: 10, volume: 2400, e1rm: 106.7 },
+    ];
+    const target = { name: 'Bench press', sets: 3, reps: 8, repsMax: 10 };
+
+    setLocaleSync('es');
+    const esVerdict = judge(sessions, target);
+    expect(esVerdict.statusCode).toBe('raise_load');
+    expect(esVerdict.status).toBe('Subir carga');
+
+    setLocaleSync('en', en);
+    const enVerdict = judge(sessions, target);
+    expect(enVerdict.statusCode).toBe('raise_load');
+    expect(enVerdict.status).toBe('Increase load');
+    expect(enVerdict.prescription).toContain('Bump to 85 kg');
+
+    const stats: ExStats = {
+      name: 'Bench press',
+      day: 'Push',
+      target,
+      sessions,
+      last: sessions[0],
+      n: 1,
+      maxWeight: 80,
+      maxE1rm: 106.7,
+      statusCode: enVerdict.statusCode,
+      status: enVerdict.status,
+      statusColor: enVerdict.statusColor,
+      prescription: enVerdict.prescription,
+    };
+    expect(describeStatus(stats)).toContain('Applied rule (Increase load)');
+  });
+
+  it('generates English AI prompts for simple and technical tones', () => {
+    const payload = { fase: 'bulk', ejercicios: {} };
+    const simpleEn = buildPrompt(payload, 'simple', 'en');
+    expect(simpleEn).toContain('Weight & physique');
+    expect(simpleEn).toContain('USER DATA:');
+    expect(simpleEn).not.toContain('DATOS DEL USUARIO:');
+
+    const techEn = buildPrompt(payload, 'technical', 'en');
+    expect(techEn).toContain('Body Composition & Energy Balance');
+    expect(techEn).toContain('Write in English with scientific rigor');
+  });
+
+  it('translates tour steps and demo workout exercise names in English', () => {
+    const emptyState = {
+      settings: structuredClone(DEFAULT_SETTINGS),
+      measures: [],
+      analysis: { exercises: new Map() },
+    } as unknown as State;
+    setLocaleSync('en', en);
+    const steps = getTourSteps();
+    expect(steps[0]?.title).toBe('Your Home dashboard');
+    expect(steps.at(-1)?.title).toBe('Settings & replay tour');
+
+    const routines = buildTourDemoRoutines();
+    expect(routines.Push[0]?.name).toBe('Bench press');
+    expect(buildTourDemoLiveWorkout(emptyState).day).toBe('Sample');
+  });
+
+  it('localizes demo dataset and preserves explicit language mode in English', () => {
+    const demo = buildDemoDataset('en', 'en');
+    expect(demo.settings.language).toBe('en');
+    expect(demo.settings.routines.Push[0]?.name).toBe('Bench press');
+    expect(demo.settings.phases.map((p) => p.name)).toEqual(['Lean bulk', 'Cut']);
+    expect(demo.settings.ai?.overview?.sections[0]?.title).toBe('Body');
+    expect(demo.settings.ai?.overview?.sections[1]?.title).toBe('Strength');
+    expect(demo.settings.ai?.byExercise?.['Bench press']?.status).toBe('Consolidating');
+    expect(demo.strength.some((row) => row.ref === 'name:Bench press')).toBe(true);
   });
 });

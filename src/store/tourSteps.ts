@@ -1,3 +1,5 @@
+import { type TranslationKey, getLocale, t } from '../i18n';
+import { CATALOG_EXERCISE_EN } from '../lib/seed';
 import type { LiveWorkout, RoutineEx } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
 import { initLiveWorkout } from './workoutSelectors';
@@ -17,53 +19,72 @@ export interface TourStep {
   demoRoutine?: boolean;
 }
 
-/** Pasos del recorrido de 6 pantallas: 1 bloque visible = 1 idea concreta (divulgación progresiva). */
-export const TOUR_STEPS: ReadonlyArray<TourStep> = [
+const TOUR_STEP_SPECS: ReadonlyArray<
+  Omit<TourStep, 'title' | 'body'> & { titleKey: TranslationKey; bodyKey: TranslationKey }
+> = [
   {
     id: 'home',
-    title: 'Tu panel de Resumen',
-    body: 'Tu punto de partida: aquí verás tu actividad reciente y métricas clave (o los primeros pasos si acabas de empezar).',
+    titleKey: 'tour.homeTitle',
+    bodyKey: 'tour.homeBody',
     selector: '[data-tour="home-main"]',
     resolveTab: () => 'home',
   },
   {
     id: 'train-picker',
-    title: 'Elige tu entrenamiento',
-    body: 'Selecciona la rutina que te toca hoy o inicia un entreno libre. Si entrenaste sin el móvil, más abajo puedes registrar una sesión ya hecha.',
+    titleKey: 'tour.pickerTitle',
+    bodyKey: 'tour.pickerBody',
     selector: '[data-tour="train-picker-list"]',
     resolveTab: () => 'workout',
   },
   {
     id: 'train-live',
-    title: 'Entrenar en vivo',
-    body: 'Ves un ejercicio a la vez para apuntar peso y reps rápido; el descanso arranca al completar una serie y en el menú del ejercicio tienes historial, notas y más opciones.',
+    titleKey: 'tour.liveTitle',
+    bodyKey: 'tour.liveBody',
     selector: '[data-tour="live-active-ex"]',
     resolveTab: () => 'workout',
     demoLive: true,
   },
   {
     id: 'routine',
-    title: 'Tus rutinas',
-    body: 'Aquí ves el progreso de la rutina. Con el lápiz de cada ejercicio personalizas series, reps y descanso, y en el menú de opciones añades ejercicios o creas otra rutina.',
+    titleKey: 'tour.routineTitle',
+    bodyKey: 'tour.routineBody',
     selector: '[data-tour="routine-header"]',
     resolveTab: (state) => routineNames(state.settings)[0] ?? 'plan',
     demoRoutine: true,
   },
   {
     id: 'analytics',
-    title: 'Constancia y sueño',
-    body: 'Consulta tu constancia y pulsa cualquier día del calendario para ver tu sesión o registrar sueño y pasos.',
+    titleKey: 'tour.analyticsTitle',
+    bodyKey: 'tour.analyticsBody',
     selector: '[data-tour="analytics-main"]',
     resolveTab: () => 'adherence',
   },
   {
     id: 'settings',
-    title: 'Ajustes y repetir tutorial',
-    body: 'Vuelve a lanzar este tutorial siempre que quieras desde aquí. Más arriba tienes tu cuenta y el modo oscuro o claro.',
+    titleKey: 'tour.settingsTitle',
+    bodyKey: 'tour.settingsBody',
     selector: '[data-tour="settings-tour"]',
     resolveTab: () => 'settings',
   },
 ];
+
+const resolveTourSteps = (): TourStep[] =>
+  TOUR_STEP_SPECS.map(({ titleKey, bodyKey, ...rest }) => ({
+    ...rest,
+    title: t(titleKey),
+    body: t(bodyKey),
+  }));
+
+/** Pasos del recorrido de 6 pantallas: 1 bloque visible = 1 idea concreta (divulgación progresiva). */
+export const TOUR_STEPS: ReadonlyArray<TourStep> = resolveTourSteps();
+
+/** Devuelve los pasos del tutorial traducidos dinámicamente según el idioma activo. */
+export function getTourSteps(): TourStep[] {
+  return resolveTourSteps();
+}
+
+const demoExerciseName = (esName: string): string =>
+  getLocale() === 'en' ? (CATALOG_EXERCISE_EN[esName] ?? esName) : esName;
 
 /**
  * Construye una rutina de ejemplo efímera en memoria para ilustrar los pasos de rutinas
@@ -73,15 +94,15 @@ export function buildTourDemoRoutines(): Record<string, RoutineEx[]> {
   return {
     Push: [
       {
-        name: 'Press de banca',
+        name: demoExerciseName('Press de banca'),
         sets: 3,
         reps: 8,
         repsMax: 12,
         restSec: 150,
         setPlan: [{ kind: 'W', reps: 12 }, { kind: 'S' }, { kind: 'S' }, { kind: 'F' }],
       },
-      { name: 'Press inclinado con mancuernas', sets: 3, reps: 10, restSec: 120 },
-      { name: 'Elevaciones laterales', sets: 3, reps: 12, repsMax: 15, restSec: 90 },
+      { name: demoExerciseName('Press inclinado con mancuernas'), sets: 3, reps: 10, restSec: 120 },
+      { name: demoExerciseName('Elevaciones laterales con mancuernas'), sets: 3, reps: 12, repsMax: 15, restSec: 90 },
     ],
   };
 }
@@ -100,13 +121,13 @@ export function buildTourDemoLiveWorkout(state: State): LiveWorkout {
   }
   return {
     date: todayIso(),
-    day: 'Ejemplo',
+    day: t('tour.demoDay'),
     startedAt: Date.now(),
     curIdx: 0,
     targetRestSec: 90,
     exercises: [
       {
-        name: 'Press de banca',
+        name: demoExerciseName('Press de banca'),
         done: false,
         note: '',
         sets: [

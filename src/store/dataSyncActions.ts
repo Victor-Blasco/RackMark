@@ -1,3 +1,5 @@
+import { applyLanguage, t, tPlural } from '../i18n';
+import { analyze } from '../lib/analysis';
 import { trackEvent } from '../lib/analytics';
 import {
   exportBackup,
@@ -20,7 +22,6 @@ import {
 } from '../lib/nativeBridge';
 import { importSamsungInWorker } from '../lib/samsungWorkerClient';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
-import { applyLanguage, t } from '../i18n';
 import type { AiTone, CardioRow, DailyWellbeing, LanguageMode, Measure, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState, removeRecords } from './demoSafeStorage';
@@ -280,7 +281,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
     async exportStrengthCsvFile() {
       const S = state();
       if (!S.strength.length) {
-        deps.toast('No hay entrenamientos para exportar.');
+        deps.toast(t('data.errNoWorkoutsExport'));
         return;
       }
       const { exportStrengthCsv } = await import('../lib/exportCsv');
@@ -294,7 +295,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
 
     async syncNativeHealth(source: NativeHealthSource, days = 30, full = false) {
       if (syncInFlight) {
-        deps.toast('Ya hay una sincronización o importación en curso.');
+        deps.toast(t('data.errBusy'));
         return;
       }
       syncInFlight = true;
@@ -303,10 +304,10 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       try {
         const granted = await nativeHealthSync.requestPermissions(source);
         if (!granted) {
-          deps.toast(`Permiso denegado. Puedes conceder acceso en los ajustes de ${sourceLabel}.`);
+          deps.toast(t('data.errPermissionDenied', { source: sourceLabel }));
           return;
         }
-        deps.toast(full ? `Sincronizando últimos 30 días (${sourceLabel})…` : `Buscando cambios en ${sourceLabel}…`);
+        deps.toast(full ? t('data.statusSync30d', { source: sourceLabel }) : t('data.statusSyncChanges', { source: sourceLabel }));
         const payload = await nativeHealthSync.sync(source, days, full);
         const stats = await mergeExternalHealthPayload(S, payload);
         const totalChanged =
@@ -316,20 +317,26 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           stats.wellbeingCount +
           stats.measuresCount;
         if (payload.syncMode === 'incremental' && totalChanged === 0) {
-          deps.toast(`${sourceLabel} al día · sin cambios nuevos.`);
+          deps.toast(t('data.toastUpToDate', { source: sourceLabel }));
           return;
         }
         await deps.reload();
         deps.render();
         deps.queueSync();
         trackEvent('health_sync', { source });
-        const delText = stats.deletedCardioCount > 0 ? `, ${stats.deletedCardioCount} borrados` : '';
-        const modeLabel = payload.syncMode === 'incremental' ? 'cambios aplicados' : 'últimos 30 d';
+        const delText = stats.deletedCardioCount > 0 ? t('data.deletedCardioPart', { n: stats.deletedCardioCount }) : '';
+        const modeLabel = payload.syncMode === 'incremental' ? t('data.modeChanges') : t('data.mode30d');
         deps.toast(
-          `Sincronizado (${modeLabel}): ${stats.cardioCount} cardio${delText}, ${stats.wellbeingCount} días de bienestar y ${stats.measuresCount} medidas.`,
+          t('data.toastSynced', {
+            mode: modeLabel,
+            cardio: stats.cardioCount,
+            deleted: delText,
+            wellbeing: stats.wellbeingCount,
+            measures: stats.measuresCount,
+          }),
         );
       } catch (e) {
-        deps.toast(`No se pudo sincronizar salud: ${humanizeError(e)}`);
+        deps.toast(t('data.errSyncHealth', { error: humanizeError(e) }));
       } finally {
         syncInFlight = false;
       }
@@ -380,12 +387,12 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           deps.queueSync();
           trackEvent('health_sync', { source: syncedSources.join(','), auto: true });
           const parts: string[] = [];
-          if (cardioCount > 0) parts.push(`${cardioCount} cardio`);
-          if (wellbeingCount > 0) parts.push(`${wellbeingCount} bienestar`);
-          if (measuresCount > 0) parts.push(`${measuresCount} medidas`);
-          if (addedStrength > 0) parts.push(`${addedStrength} fuerza`);
-          if (deletedCardioCount > 0) parts.push(`${deletedCardioCount} borrados`);
-          deps.toast(`Salud actualizada: ${parts.join(', ')}.`);
+          if (cardioCount > 0) parts.push(t('data.partCardio', { n: cardioCount }));
+          if (wellbeingCount > 0) parts.push(t('data.partWellbeing', { n: wellbeingCount }));
+          if (measuresCount > 0) parts.push(t('data.partMeasures', { n: measuresCount }));
+          if (addedStrength > 0) parts.push(t('data.partStrength', { n: addedStrength }));
+          if (deletedCardioCount > 0) parts.push(t('data.partDeleted', { n: deletedCardioCount }));
+          deps.toast(t('data.toastAutoUpdated', { parts: parts.join(', ') }));
         }
       } finally {
         syncInFlight = false;
@@ -395,7 +402,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
     async importFiles(kind: 'samsung' | 'measures' | 'backup', fileList: FileList | null) {
       if (!fileList?.length) return;
       if (syncInFlight) {
-        deps.toast('Ya hay una sincronización o importación en curso.');
+        deps.toast(t('data.errBusy'));
         return;
       }
       syncInFlight = true;
@@ -403,7 +410,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       const S = state();
       try {
         if (kind === 'samsung') {
-          deps.toast('Procesando exportación…');
+          deps.toast(t('data.statusProcessingExport'));
           const imp = await importSamsungInWorker(files);
           const before = S.strength.length;
           const stats = await mergeExternalHealthPayload(S, imp);
@@ -416,32 +423,25 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
             .filter((ref) => !ref.startsWith('name:') && !ref.startsWith('type:') && !S.settings.customNames[ref])
             .filter((ref, index, refs) => refs.indexOf(ref) === index);
           const parts = [
-            `${S.strength.length - before} ejercicios nuevos (${imp.strength.length} leídos)`,
-            ...(stats.mergedDays > 0
-              ? [
-                  `${stats.mergedDays} ${stats.mergedDays === 1 ? 'día enriquecido' : 'días enriquecidos'} con pulso/kcal de Samsung sin tocar tus series`,
-                ]
-              : []),
-            `${stats.cardioCount} cardio`,
-            `${stats.wellbeingCount} días de bienestar`,
-            `${stats.customCount} nombres`,
+            t('data.partNewStrength', { added: S.strength.length - before, total: imp.strength.length }),
+            ...(stats.mergedDays > 0 ? [tPlural('data.partMergedDays', stats.mergedDays)] : []),
+            t('data.partCardio', { n: stats.cardioCount }),
+            t('data.partWellbeingDays', { n: stats.wellbeingCount }),
+            t('data.partCustomNames', { n: stats.customCount }),
           ];
-          deps.toast(
-            `Importado: ${parts.join(', ')}.${
-              unresolvedCustomIds.length
-                ? ` Faltan nombres personalizados para ${unresolvedCustomIds.length} ejercicios. Puedes asignarles nombre desde Catálogo de ejercicios o volver a exportar el ZIP completo desde Samsung Health.`
-                : ''
-            }`,
-          );
+          const extra = unresolvedCustomIds.length
+            ? t('data.importUnresolvedExtra', { n: unresolvedCustomIds.length })
+            : '';
+          deps.toast(t('data.toastImported', { parts: parts.join(', '), extra }));
         } else if (kind === 'measures') {
-          if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
+          if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error(t('data.errFileTooLarge'));
           const { parseMeasuresCsv } = await import('../lib/measures');
           const m = parseMeasuresCsv(await files[0].text());
           const sanitized = m.measures
             .map((item) => sanitizeDataRecord('measures', item) as Measure | null)
             .filter((item): item is Measure => Boolean(item && Object.keys(item).length > 1));
           if (!sanitized.length && !Object.keys(m.profile).length) {
-            deps.toast('No se encontraron filas válidas. Usa fecha DD/MM/AAAA o AAAA-MM-DD y columnas como Fecha, Peso, % Grasa o Cintura.');
+            deps.toast(t('data.errNoValidCsvRows'));
             return;
           }
           const merged = mergeMeasuresByDate(S.measures, sanitized);
@@ -456,9 +456,9 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           await deps.reload();
           deps.render();
           deps.queueSync();
-          deps.toast(`Importadas ${merged.length} mediciones.`);
+          deps.toast(t('data.toastMeasuresImported', { n: merged.length }));
         } else if (kind === 'backup') {
-          if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error('Archivo demasiado grande (máx. 50 MB).');
+          if (files[0].size > MAX_SINGLE_FILE_BYTES) throw new Error(t('data.errFileTooLarge'));
           const b = parseBackup(await files[0].text());
           if (S.demoMode) {
             S.strength = b.strength ?? [];
@@ -477,10 +477,10 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
           await deps.reload();
           deps.render();
           deps.queueSync();
-          deps.toast('Copia restaurada.');
+          deps.toast(t('data.toastBackupRestored'));
         }
       } catch (err) {
-        deps.toast(`Error al importar: ${humanizeError(err, 'revisa que el archivo tenga un formato válido.')}`);
+        deps.toast(t('data.errImport', { error: humanizeError(err, t('data.errInvalidImportFormat')) }));
       } finally {
         syncInFlight = false;
       }
@@ -498,7 +498,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       await deps.reload();
       deps.render();
       deps.queueSync();
-      deps.toast('Sesión duplicada eliminada.');
+      deps.toast(t('data.toastDupRemoved'));
     },
 
     wipeAllData: () => void deps.wipeAllData(),
@@ -540,6 +540,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       if ((S.settings.language ?? 'system') === language) return;
       S.settings = { ...S.settings, language };
       await applyLanguage(language);
+      S.analysis = analyze(S.strength, S.settings, S.measures);
       await deps.persist();
       const label = language === 'en'
         ? t('settings.langEn')
