@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'preact/compat';
+import { t } from '../../i18n';
 import { useAppStore } from '../../store/appStore';
 import { activeTabTitle, buildShellCounters, isRoutineTab } from '../../store/navigation';
 import type { State } from '../../ui/shared';
@@ -99,10 +100,10 @@ export function AppShell({ onRestExpire }: AppShellProps) {
             {state.demoMode && (
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs">
                 <span class="text-blue-200">
-                  <strong class="font-bold">Modo demo interactivo</strong> · Datos de ejemplo en memoria (no modifica tu cuenta).
+                  <strong class="font-bold">{t('common.demoBannerTitle')}</strong> · {t('common.demoBannerDesc')}
                 </span>
                 <button type="button" class="btn-sm" onClick={store.exitDemoMode}>
-                  Salir de demo
+                  {t('common.exitDemo')}
                 </button>
               </div>
             )}

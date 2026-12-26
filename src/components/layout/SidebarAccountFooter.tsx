@@ -1,3 +1,4 @@
+import { t } from '../../i18n';
 import { syncStatusInfo } from '../../store/navigation';
 import type { State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -37,7 +38,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
             sizeClass="h-8 w-8 text-xs"
           />
           <div class="min-w-0 flex-1">
-            <p class="truncate text-xs font-bold text-white">{state.user.displayName ?? 'Usuario'}</p>
+            <p class="truncate text-xs font-bold text-white">{state.user.displayName ?? t('common.user')}</p>
             <p class={`truncate text-[10px] ${st.cls}`}>{st.text}</p>
           </div>
           <Icon name="gear" className="h-4 w-4 text-gray-400" />
@@ -55,7 +56,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
               onClick={onCloudLogin}
             >
               <Icon name="login" className="h-4 w-4" />
-              <span class="flex-1 text-left">Iniciar sesión</span>
+              <span class="flex-1 text-left">{t('nav.signIn')}</span>
             </button>
           )}
           <button
@@ -66,7 +67,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
           >
             <Icon name="gear" className="h-4 w-4" />
             <span class="min-w-0 flex-1 text-left">
-              <span class="block">Cuenta y ajustes</span>
+              <span class="block">{t('nav.settings')}</span>
               <span class={`block truncate text-[10px] font-normal ${st.cls}`}>{st.text}</span>
             </span>
           </button>

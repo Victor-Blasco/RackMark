@@ -248,6 +248,18 @@ describe('firestore.rules (emulator)', () => {
         ),
       );
     });
+
+    it('admite language opcional válido (es, en, system) y rechaza valores inválidos', async () => {
+      const db = verifiedDb('alice');
+      const ref = doc(db, 'users/alice/sync/settings');
+
+      for (const language of ['es', 'en', 'system']) {
+        await assertSucceeds(setDoc(ref, validSettingsDoc({ data: { language } })));
+      }
+
+      await assertFails(setDoc(ref, validSettingsDoc({ data: { language: 'fr' } })));
+      await assertFails(setDoc(ref, validSettingsDoc({ data: { language: 123 } })));
+    });
   });
 
   describe('/users/{uid}/buckets/{bucketId}', () => {

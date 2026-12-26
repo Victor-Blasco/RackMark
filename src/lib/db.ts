@@ -423,6 +423,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   if (typeof raw.onboardingCompleted === 'boolean') base.onboardingCompleted = raw.onboardingCompleted;
   if (raw.aiTone === 'simple' || raw.aiTone === 'technical') base.aiTone = raw.aiTone;
   if (raw.theme === 'dark' || raw.theme === 'light' || raw.theme === 'system') base.theme = raw.theme;
+  if (raw.language === 'es' || raw.language === 'en' || raw.language === 'system') base.language = raw.language;
   const ai = sanitizeAiResult(raw.ai);
   if (ai) base.ai = ai;
 

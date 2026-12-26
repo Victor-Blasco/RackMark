@@ -207,14 +207,100 @@ const LEGACY_MUSCLE_ENTRIES: [string, MuscleMap][] = [
   ['Elevaciones de piernas', M('Abdomen')],
 ];
 
+/** Traducción estándar al inglés de los 60 ejercicios del catálogo predeterminado. */
+export const CATALOG_EXERCISE_EN: Record<string, string> = {
+  // Pecho (9)
+  'Press de banca': 'Bench press',
+  'Press inclinado con mancuernas': 'Incline dumbbell press',
+  'Press plano con mancuernas': 'Flat dumbbell press',
+  'Press inclinado en multipower': 'Incline Smith machine press',
+  'Press en máquina': 'Chest press machine',
+  'Aperturas en máquina': 'Pec deck fly',
+  'Cruce de poleas': 'Cable crossover',
+  'Fondos en paralelas': 'Parallel bar dips',
+  Flexiones: 'Push-ups',
+  // Espalda (10)
+  Dominadas: 'Pull-ups',
+  'Jalón al pecho': 'Lat pulldown',
+  'Jalón unilateral': 'Single-arm lat pulldown',
+  'Remo con barra': 'Barbell row',
+  'Remo en polea baja': 'Seated cable row',
+  'Remo en máquina': 'Machine row',
+  'Remo con mancuerna': 'Dumbbell row',
+  'Remo en T': 'T-bar row',
+  'Pullover en polea': 'Cable pullover',
+  'Extensión lumbar': 'Back extension',
+  // Hombros (7)
+  'Press militar': 'Overhead press',
+  'Press de hombros con mancuernas': 'Dumbbell shoulder press',
+  'Press de hombros en máquina': 'Machine shoulder press',
+  'Elevaciones laterales con mancuernas': 'Dumbbell lateral raise',
+  'Elevaciones laterales en polea': 'Cable lateral raise',
+  'Pájaros en máquina': 'Rear delt fly',
+  'Face pull': 'Face pull',
+  // Bíceps (6)
+  'Curl de bíceps con barra': 'Barbell biceps curl',
+  'Curl con mancuernas': 'Dumbbell curl',
+  'Curl martillo': 'Hammer curl',
+  'Curl predicador': 'Preacher curl',
+  'Curl en banco inclinado': 'Incline dumbbell curl',
+  'Curl en polea': 'Cable curl',
+  // Tríceps (5)
+  'Extensión de tríceps en polea': 'Cable triceps pushdown',
+  'Extensión de tríceps con cuerda': 'Rope triceps pushdown',
+  'Extensión de tríceps sobre la cabeza': 'Overhead triceps extension',
+  'Press francés': 'Skull crusher',
+  'Fondos en máquina': 'Dip machine',
+  // Cuádriceps (7)
+  Sentadilla: 'Squat',
+  'Sentadilla hack': 'Hack squat',
+  'Sentadilla en multipower': 'Smith machine squat',
+  'Prensa de piernas': 'Leg press',
+  'Extensión de cuádriceps': 'Leg extension',
+  'Sentadilla búlgara': 'Bulgarian split squat',
+  Zancadas: 'Lunges',
+  // Isquios (5)
+  'Peso muerto convencional': 'Conventional deadlift',
+  'Peso muerto rumano': 'Romanian deadlift',
+  'Peso muerto sumo': 'Sumo deadlift',
+  'Curl femoral sentado': 'Seated leg curl',
+  'Curl femoral tumbado': 'Lying leg curl',
+  // Glúteo (3)
+  'Hip thrust': 'Hip thrust',
+  'Patada de glúteo en polea': 'Cable glute kickback',
+  'Abductores en máquina': 'Hip abductor machine',
+  // Aductores (1)
+  'Aductores en máquina': 'Hip adductor machine',
+  // Gemelos (2)
+  'Elevación de gemelos de pie': 'Standing calf raise',
+  'Elevación de gemelos sentado': 'Seated calf raise',
+  // Abdomen (5)
+  'Crunch en polea': 'Cable crunch',
+  'Crunch en máquina': 'Ab crunch machine',
+  'Elevación de piernas colgado': 'Hanging leg raise',
+  Plancha: 'Plank',
+  'Rueda abdominal': 'Ab wheel rollout',
+};
+
 export const CATALOG_EXERCISES: string[] = CATALOG_ENTRIES.map(([name]) => name);
 
-export const CATALOG_NORM_SET: ReadonlySet<string> = new Set(CATALOG_EXERCISES.map((n) => norm(n)));
+export const CATALOG_EXERCISES_EN: string[] = CATALOG_ENTRIES.map(([name]) => CATALOG_EXERCISE_EN[name] ?? name);
 
-/** Músculo principal (1 serie) y secundarios (0,5 series). Clave = nombre normalizado. */
+/** Devuelve el catálogo de 60 ejercicios en el idioma indicado. */
+export function getCatalogExercises(locale: 'es' | 'en' = 'es'): string[] {
+  return locale === 'en' ? CATALOG_EXERCISES_EN : CATALOG_EXERCISES;
+}
+
+export const CATALOG_NORM_SET: ReadonlySet<string> = new Set([
+  ...CATALOG_EXERCISES.map((n) => norm(n)),
+  ...CATALOG_EXERCISES_EN.map((n) => norm(n)),
+]);
+
+/** Músculo principal (1 serie) y secundarios (0,5 series). Clave = nombre normalizado (ES y EN). */
 export const DEFAULT_MUSCLES: Record<string, MuscleMap> = {
   ...Object.fromEntries(LEGACY_MUSCLE_ENTRIES.map(([name, m]) => [norm(name), m])),
   ...Object.fromEntries(CATALOG_ENTRIES.map(([name, m]) => [norm(name), m])),
+  ...Object.fromEntries(CATALOG_ENTRIES.map(([name, m]) => [norm(CATALOG_EXERCISE_EN[name] ?? name), m])),
 };
 
 export const MUSCLES = ['Pecho', 'Espalda', 'Hombros', 'Bíceps', 'Tríceps', 'Cuádriceps', 'Isquios', 'Glúteo', 'Aductores', 'Gemelos', 'Abdomen'];
@@ -394,6 +480,63 @@ export const ROUTINE_TEMPLATES: Record<string, RoutineTemplate> = {
   },
 };
 
+const TEMPLATE_EN_LABELS: Record<string, { label: string; desc: string }> = {
+  ppl: { label: 'Push / Pull / Legs (PPL)', desc: '3 days: Push, Pull and Legs' },
+  upperLower: { label: 'Upper / Lower (4 days)', desc: 'Upper A, Lower A, Upper B and Lower B' },
+  fullBody: { label: 'Full Body (3 days)', desc: 'Full Body A, B and C' },
+  weider: { label: 'Body-part split (4 days)', desc: 'Chest/Triceps, Back/Biceps, Legs, Shoulders' },
+};
+
+const TEMPLATE_EN_DAY_NAMES: Record<string, string> = {
+  'Torso A': 'Upper A',
+  'Pierna A': 'Lower A',
+  'Torso B': 'Upper B',
+  'Pierna B': 'Lower B',
+  'Pecho y Tríceps': 'Chest & Triceps',
+  'Espalda y Bíceps': 'Back & Biceps',
+  Pierna: 'Legs',
+  Hombro: 'Shoulders',
+};
+
+const TEMPLATE_EN_SUBS: Record<string, string> = {
+  Empuje: 'Push',
+  Tirón: 'Pull',
+  Pierna: 'Legs',
+  Fuerza: 'Strength',
+  Cuádriceps: 'Quads',
+  Hipertrofia: 'Hypertrophy',
+  'Cadena post.': 'Post. chain',
+  'Día 1': 'Day 1',
+  'Día 2': 'Day 2',
+  'Día 3': 'Day 3',
+  'Tren inf.': 'Lower body',
+  Deltoides: 'Delts',
+};
+
+/** Devuelve las plantillas de rutinas con nombres y ejercicios traducidos al idioma indicado. */
+export function getRoutineTemplates(locale: 'es' | 'en' = 'es'): Record<string, RoutineTemplate> {
+  if (locale !== 'en') return ROUTINE_TEMPLATES;
+  const out: Record<string, RoutineTemplate> = {};
+  for (const [id, tpl] of Object.entries(ROUTINE_TEMPLATES)) {
+    const labels = TEMPLATE_EN_LABELS[id];
+    const routines: Settings['routines'] = {};
+    const meta: NonNullable<Settings['routineMeta']> = {};
+    for (const [day, list] of Object.entries(tpl.routines)) {
+      const enDay = TEMPLATE_EN_DAY_NAMES[day] ?? day;
+      routines[enDay] = list.map((ex) => ({ ...ex, name: CATALOG_EXERCISE_EN[ex.name] ?? ex.name }));
+      const m = tpl.meta[day];
+      if (m) meta[enDay] = { ...m, ...(m.sub ? { sub: TEMPLATE_EN_SUBS[m.sub] ?? m.sub } : {}) };
+    }
+    out[id] = {
+      label: labels?.label ?? tpl.label,
+      desc: labels?.desc ?? tpl.desc,
+      routines,
+      meta,
+    };
+  }
+  return out;
+}
+
 export const DEFAULT_LOAD_TYPES: Record<string, LoadType> = {
   dominadas: 'weighted',
   'dominadas con lastre': 'weighted',
@@ -410,6 +553,23 @@ export const DEFAULT_LOAD_TYPES: Record<string, LoadType> = {
   'extensiones lumbares': 'weighted',
   'dominadas asistidas': 'assisted',
   'fondos asistidos': 'assisted',
+  // Equivalentes en inglés (normalizados)
+  'pull ups': 'weighted',
+  'weighted pull ups': 'weighted',
+  'parallel bar dips': 'weighted',
+  dips: 'weighted',
+  'push ups': 'weighted',
+  'hanging leg raise': 'weighted',
+  'leg raises': 'weighted',
+  plank: 'weighted',
+  'ab wheel rollout': 'weighted',
+  'ab wheel': 'weighted',
+  'sit ups': 'weighted',
+  crunches: 'weighted',
+  'back extension': 'weighted',
+  'back extensions': 'weighted',
+  'assisted pull ups': 'assisted',
+  'assisted dips': 'assisted',
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -421,4 +581,5 @@ export const DEFAULT_SETTINGS: Settings = {
   profile: {},
   aiTone: 'simple',
   theme: 'system',
+  language: 'system',
 };

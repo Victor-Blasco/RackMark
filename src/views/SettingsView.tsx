@@ -6,9 +6,16 @@ import { AccountSyncSection } from '../components/settings/AccountSyncSection';
 import { AiPreferencesSection } from '../components/settings/AiPreferencesSection';
 import { AthleteProfileSection } from '../components/settings/AthleteProfileSection';
 import { SettingsRelatedLinks } from '../components/settings/SettingsRelatedLinks';
+import { t } from '../i18n';
 import { useAppStore } from '../store/appStore';
-import { buildSettingsSections, THEME_OPTIONS, type SettingsSecId, type SettingsSectionMeta } from '../store/settingsSelectors';
-import type { AiTone, ThemeMode } from '../types';
+import {
+  buildSettingsSections,
+  getLanguageOptions,
+  getThemeOptions,
+  type SettingsSecId,
+  type SettingsSectionMeta,
+} from '../store/settingsSelectors';
+import type { AiTone, LanguageMode, ThemeMode } from '../types';
 import type { State } from '../ui/shared';
 
 declare const __APP_VERSION__: string | undefined;
@@ -29,6 +36,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
 
   const tone: AiTone = state.settings.aiTone === 'simple' ? 'simple' : 'technical';
   const theme: ThemeMode = state.settings.theme ?? 'dark';
+  const language: LanguageMode = state.settings.language ?? 'system';
   const sections = buildSettingsSections(state, unsynced, tone);
   const activeMobSec = mobSub ? sections.find((s) => s.id === mobSub) : null;
 
@@ -73,12 +81,23 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
 
   const themePicker = (
     <SegmentedControl
-      options={THEME_OPTIONS}
+      options={getThemeOptions()}
       value={theme}
-      ariaLabel="Apariencia de la interfaz"
+      ariaLabel={t('settings.appearanceAria')}
       className="inline-flex w-full sm:w-auto rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1"
       buttonClassName="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-bold"
       onChange={(next) => void dataSync.setThemeWithToast(next)}
+    />
+  );
+
+  const languagePicker = (
+    <SegmentedControl
+      options={getLanguageOptions()}
+      value={language}
+      ariaLabel={t('settings.languageAria')}
+      className="inline-flex w-full sm:w-auto rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1"
+      buttonClassName="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-bold"
+      onChange={(next) => void dataSync.setLanguageWithToast(next)}
     />
   );
 
@@ -99,14 +118,18 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
           <div class="divide-y divide-white/10 border-y border-white/10">
             {sections.map(mobRow)}
             <div class="py-3 space-y-2">
-              <p class="text-sm font-bold text-white">Apariencia</p>
+              <p class="text-sm font-bold text-white">{t('settings.appearance')}</p>
               {themePicker}
+            </div>
+            <div class="py-3 space-y-2">
+              <p class="text-sm font-bold text-white">{t('settings.language')}</p>
+              {languagePicker}
             </div>
           </div>
         ) : (
           <div class="space-y-4">
             <button type="button" class="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-blue-300" onClick={() => setMobSub(null)}>
-              <Icon name="caretLeft" className="h-4 w-4" /> Cuenta y ajustes
+              <Icon name="caretLeft" className="h-4 w-4" /> {t('nav.settings')}
             </button>
             <h2 class="text-base font-extrabold text-white">{activeMobSec.title}</h2>
             {renderBody(activeMobSec.id)}
@@ -134,10 +157,17 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
         })}
         <div class="flex items-center justify-between gap-4 py-4">
           <div>
-            <h2 class="font-bold text-white">Apariencia</h2>
-            <p class="text-xs text-gray-400 mt-0.5">Modo oscuro, claro o automático según tu dispositivo.</p>
+            <h2 class="font-bold text-white">{t('settings.appearance')}</h2>
+            <p class="text-xs text-gray-400 mt-0.5">{t('settings.appearanceDesc')}</p>
           </div>
           {themePicker}
+        </div>
+        <div class="flex items-center justify-between gap-4 py-4">
+          <div>
+            <h2 class="font-bold text-white">{t('settings.language')}</h2>
+            <p class="text-xs text-gray-400 mt-0.5">{t('settings.languageDesc')}</p>
+          </div>
+          {languagePicker}
         </div>
       </div>
 
@@ -145,15 +175,15 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
         <>
           <div data-tour="settings-tour" class="max-w-3xl flex flex-wrap items-center justify-between gap-4 py-4 border-b border-white/10">
             <div>
-              <h2 class="font-bold text-white">Tutorial guiado</h2>
-              <p class="text-xs text-gray-400 mt-0.5">Recorre las pantallas principales paso a paso cuando quieras.</p>
+              <h2 class="font-bold text-white">{t('settings.tourTitle')}</h2>
+              <p class="text-xs text-gray-400 mt-0.5">{t('settings.tourDesc')}</p>
             </div>
             <button
               type="button"
               class="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white hover:border-electricBlue/50 hover:text-electricBlue transition-colors"
               onClick={() => tour.start()}
             >
-              Ver tutorial
+              {t('settings.tourCta')}
             </button>
           </div>
           <footer class="pt-5 max-w-3xl flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
@@ -167,14 +197,14 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
               rel="noopener noreferrer"
               class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
-              Novedades (Changelog)
+              {t('settings.changelog')}
             </a>
             <span aria-hidden="true">·</span>
             <a
               href="/?landing=1"
               class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
-              Inicio
+              {t('settings.landing')}
             </a>
             <span aria-hidden="true">·</span>
             <a
@@ -183,7 +213,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
               rel="noopener noreferrer"
               class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
-              Privacidad
+              {t('settings.privacy')}
             </a>
           </footer>
         </>

@@ -1,3 +1,4 @@
+import { t, type TranslationKey } from '../i18n';
 import type { Analysis } from '../lib/analysis';
 import type { AiQuotaStatus } from '../lib/aiQuota';
 import type { CloudUser } from '../lib/firebase';
@@ -25,6 +26,11 @@ export const RANGES: { key: RangeKey; label: string; days?: number }[] = [
   { key: 'Todo', label: 'Todo' },
   { key: 'Custom', label: 'Fechas' },
 ];
+
+/** Devuelve la lista de rangos de fecha con etiquetas traducidas al idioma activo. */
+export function getRanges(): { key: RangeKey; label: string; days?: number }[] {
+  return RANGES.map((r) => ({ ...r, label: t(`range.${r.key}` as TranslationKey) }));
+}
 
 export interface WorkoutSummary {
   sessionId?: string;
@@ -174,35 +180,35 @@ export type ActiveModal =
   | { type: 'volumeDetail'; muscle: string; weekStart: string }
   | { type: 'workoutSummary'; summary: WorkoutSummary };
 
-const ERROR_PATTERNS: [RegExp, string][] = [
-  [/auth\/permission-denied-on-the-service/i, 'Firebase ha denegado la petición desde este origen (revisa los referentes permitidos de la API key).'],
-  [/permission-denied|insufficient permissions/i, 'Sin permisos en la nube. Cierra sesión y vuelve a entrar con tu cuenta verificada.'],
-  [/offline|network-request-failed|unavailable|failed to fetch|load failed/i, 'Sin conexión estable. Tus datos están a salvo en el dispositivo y se sincronizarán al volver la red.'],
-  [/popup-closed-by-user|cancelled-popup-request/i, 'Se cerró la ventana antes de completar el inicio de sesión.'],
-  [/popup-blocked/i, 'El navegador bloqueó la ventana emergente. Permite popups e inténtalo de nuevo.'],
-  [/quota-exceeded|resource-exhausted|\b429\b/i, 'Límite temporal de peticiones alcanzado. Espera unos minutos y vuelve a intentarlo.'],
-  [/auth\/invalid-credential|auth\/wrong-password|auth\/user-not-found/i, 'Correo o contraseña incorrectos.'],
-  [/auth\/invalid-email/i, 'El formato del correo electrónico no es válido.'],
-  [/auth\/email-already-in-use/i, 'Ya existe una cuenta con ese correo. Prueba a iniciar sesión o recuperar la contraseña.'],
-  [/auth\/weak-password/i, 'La contraseña debe tener al menos 6 caracteres.'],
-  [/auth\/too-many-requests/i, 'Demasiados intentos seguidos. Espera unos minutos antes de volver a intentarlo.'],
-  [/unauthenticated|auth\/|user-token-expired|requires-recent-login/i, 'Tu sesión ha caducado. Vuelve a iniciar sesión.'],
-  [/invalid zip|corrupt|unexpected eof/i, 'El archivo ZIP está dañado o incompleto. Vuelve a exportarlo desde Samsung Health.'],
+const ERROR_PATTERNS: [RegExp, TranslationKey][] = [
+  [/auth\/permission-denied-on-the-service/i, 'error.originDenied'],
+  [/permission-denied|insufficient permissions/i, 'error.permissionDenied'],
+  [/offline|network-request-failed|unavailable|failed to fetch|load failed/i, 'error.offline'],
+  [/popup-closed-by-user|cancelled-popup-request/i, 'error.popupClosed'],
+  [/popup-blocked/i, 'error.popupBlocked'],
+  [/quota-exceeded|resource-exhausted|\b429\b/i, 'error.rateLimit'],
+  [/auth\/invalid-credential|auth\/wrong-password|auth\/user-not-found/i, 'error.invalidCredential'],
+  [/auth\/invalid-email/i, 'error.invalidEmail'],
+  [/auth\/email-already-in-use/i, 'error.emailInUse'],
+  [/auth\/weak-password/i, 'error.weakPassword'],
+  [/auth\/too-many-requests/i, 'error.tooManyRequests'],
+  [/unauthenticated|auth\/|user-token-expired|requires-recent-login/i, 'error.sessionExpired'],
+  [/invalid zip|corrupt|unexpected eof/i, 'error.invalidZip'],
 ];
 
 /**
- * Traduce errores técnicos internos (Firebase, red, ZIP/CSV) a mensajes claros y accionables en español.
+ * Traduce errores técnicos internos (Firebase, red, ZIP/CSV) a mensajes claros y accionables en el idioma activo.
  *
  * @param err - Excepción o mensaje técnico original.
  * @param fallback - Texto seguro si el error viene vacío o en jerga de SDK.
  * @returns Mensaje comprensible para el usuario final.
  */
-export function humanizeError(err: unknown, fallback = 'No se pudo completar la operación.'): string {
+export function humanizeError(err: unknown, fallback?: string): string {
   const msg = (typeof err === 'string' ? err : err instanceof Error ? err.message : '').trim();
-  for (const [pattern, label] of ERROR_PATTERNS) {
-    if (pattern.test(msg)) return label;
+  for (const [pattern, key] of ERROR_PATTERNS) {
+    if (pattern.test(msg)) return t(key);
   }
-  if (!msg || /FirebaseError|firestore\/|indexedDB/i.test(msg)) return fallback;
+  if (!msg || /FirebaseError|firestore\/|indexedDB/i.test(msg)) return fallback ?? t('error.generic');
   return msg;
 }
 

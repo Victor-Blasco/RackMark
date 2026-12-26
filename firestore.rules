@@ -30,6 +30,7 @@ service cloud.firestore {
     //       - aiTone: string (optional, in ['simple', 'technical'])
     //       - ai: map (keys in ['date', 'tone', 'summary', 'overview', 'byExercise']; date required string <= 32 matching YYYY-MM-DD, byExercise required map size <= 500, tone optional in ['simple', 'technical'], summary optional string <= 20000 or null, overview optional map <= 20 or null)
     //       - theme: string (optional, in ['dark', 'light', 'system'])
+    //       - language: string (optional, in ['es', 'en', 'system'])
     //   - updatedAt: number (required, 0 <= val <= request.time + 24h) - client epoch ms
     //   - wipedAt: number (optional, 0 <= val <= request.time + 24h) - client epoch ms of cloud wipe
     //
@@ -139,7 +140,7 @@ service cloud.firestore {
         && d.keys().hasOnly([
           'routines', 'routineMeta', 'profile', 'customNames', 'refNames',
           'aliases', 'muscles', 'loadTypes', 'notes', 'hiddenExercises', 'phases',
-          'onboardingCompleted', 'aiTone', 'ai', 'theme'
+          'onboardingCompleted', 'aiTone', 'ai', 'theme', 'language'
         ])
         // Dynamic routine keys and nested RoutineEx lists (including repsMax, setPlan) cannot be iterated in CEL without risking the 1,000-expression limit; sanitized client-side
         && (!('routines' in d) || isValidRoutines(d.routines))
@@ -157,7 +158,8 @@ service cloud.firestore {
         && (!('onboardingCompleted' in d) || d.onboardingCompleted is bool)
         && (!('aiTone' in d) || (d.aiTone is string && d.aiTone in ['simple', 'technical']))
         && (!('ai' in d) || isValidAiResult(d.ai))
-        && (!('theme' in d) || (d.theme is string && d.theme in ['dark', 'light', 'system']));
+        && (!('theme' in d) || (d.theme is string && d.theme in ['dark', 'light', 'system']))
+        && (!('language' in d) || (d.language is string && d.language in ['es', 'en', 'system']));
     }
 
     function isValidSyncSettings(docData) {

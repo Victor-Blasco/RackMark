@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
+import { t } from '../../i18n';
 import {
   ANALYTICS_IDS,
-  ANALYTICS_TABS,
   SYSTEM_IDS,
-  SYSTEM_TABS,
+  getAnalyticsTabs,
+  getSystemTabs,
   isRoutineTab,
   mobileHeaderTitle,
   syncStatusInfo,
@@ -66,14 +67,14 @@ export function MobileHeader({
   const routineBarRef = useScrollFade<HTMLDivElement>([rNames.length, state.tab, state.planTab]);
 
   const subTabs = inAnalyticsBar
-    ? ANALYTICS_TABS.map((a) => ({
+    ? getAnalyticsTabs().map((a) => ({
         id: a.id,
-        label: a.label === 'Calculadoras' ? 'Calc.' : a.label,
+        label: a.id === 'calc' ? t('nav.calcShort') : a.label,
       }))
     : inSystem
-      ? SYSTEM_TABS
+      ? getSystemTabs()
       : null;
-  const subLabel = inAnalyticsBar ? 'Vistas de análisis' : 'Cuenta y datos';
+  const subLabel = inAnalyticsBar ? t('nav.analyticsViews') : t('nav.accountData');
   const hasSubBar = inRoutineBar || Boolean(subTabs);
   const hidePromotedTitle = !hasSubBar && collapsibleTitle && !titlePromoted;
   const headerRef = useRef<HTMLElement>(null);
@@ -115,18 +116,18 @@ export function MobileHeader({
           <button
             type="button"
             disabled={state.syncing}
-            aria-label="Iniciar sesión o crear cuenta"
-            title="Iniciar sesión o crear cuenta"
+            aria-label={t('nav.signInOrCreate')}
+            title={t('nav.signInOrCreate')}
             class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onCloudLogin}
           >
             <Icon name="login" className="h-3.5 w-3.5" />
-            <span>Cuenta</span>
+            <span>{t('common.account')}</span>
           </button>
         )}
         <button
           type="button"
-          aria-label="Cuenta y ajustes"
+          aria-label={t('nav.settings')}
           aria-current={inSystem ? 'page' : undefined}
           class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`}
           onClick={() => onSelectTab('settings')}
@@ -164,7 +165,7 @@ export function MobileHeader({
           <div
             ref={routineBarRef}
             role="tablist"
-            aria-label="Rutinas"
+            aria-label={t('nav.routines')}
             class="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto no-scrollbar scroll-fade-auto px-2"
           >
             {rNames.length === 0 ? (
@@ -175,7 +176,7 @@ export function MobileHeader({
                 class={`${SUBTAB_BASE} shrink-0 px-2.5 ${subtabCls(state.tab === 'plan' && state.planTab === 'routines')}`}
                 onClick={() => (onSelectPlanTab ? onSelectPlanTab('routines') : onSelectTab('plan'))}
               >
-                <span>Mis rutinas</span>
+                <span>{t('nav.myRoutines')}</span>
               </button>
             ) : rNames.map((id, idx) => (
               <button
@@ -197,15 +198,15 @@ export function MobileHeader({
               class={`${SUBTAB_BASE} shrink-0 px-2.5 ${subtabCls(inPlanGroup && state.planTab !== 'routines' && !(rNames.length === 0 && !state.planTab))}`}
               onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}
             >
-              <span>Planificar</span>
+              <span>{t('nav.planAction')}</span>
               {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
             </button>
           </div>
           {onNewRoutine && (
             <button
               type="button"
-              aria-label="Nueva rutina"
-              title="Nueva rutina"
+              aria-label={t('nav.newRoutine')}
+              title={t('nav.newRoutine')}
               class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-blue-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onNewRoutine}
             >

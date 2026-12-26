@@ -20,7 +20,8 @@ import {
 } from '../lib/nativeBridge';
 import { importSamsungInWorker } from '../lib/samsungWorkerClient';
 import { markBucketUpserts, markSettingsDirty } from '../lib/syncMeta';
-import type { AiTone, CardioRow, DailyWellbeing, Measure, ThemeMode } from '../types';
+import { applyLanguage, t } from '../i18n';
+import type { AiTone, CardioRow, DailyWellbeing, LanguageMode, Measure, ThemeMode } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { persistRecords, persistSettingsState, removeRecords } from './demoSafeStorage';
 import { humanizeError } from './types';
@@ -518,7 +519,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       if (S.settings.aiTone === tone) return;
       S.settings = { ...S.settings, aiTone: tone };
       await deps.persist();
-      deps.toast(`Nivel de IA: ${tone === 'simple' ? 'Sencillo y generalista' : 'Técnico y detallado'}.`);
+      deps.toast(t('settings.aiToneToast', { label: tone === 'simple' ? t('settings.aiSimple') : t('settings.aiTechnical') }));
     },
 
     async setThemeWithToast(theme: ThemeMode) {
@@ -526,8 +527,26 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
       if ((S.settings.theme ?? 'dark') === theme) return;
       S.settings = { ...S.settings, theme };
       await deps.persist();
-      const label = theme === 'light' ? 'Claro' : theme === 'system' ? 'Preferencia del sistema' : 'Oscuro';
-      deps.toast(`Apariencia: ${label}.`);
+      const label = theme === 'light'
+        ? t('settings.themeLight')
+        : theme === 'system'
+          ? t('settings.themeSystemLong')
+          : t('settings.themeDark');
+      deps.toast(t('settings.themeToast', { label }));
+    },
+
+    async setLanguageWithToast(language: LanguageMode) {
+      const S = state();
+      if ((S.settings.language ?? 'system') === language) return;
+      S.settings = { ...S.settings, language };
+      await applyLanguage(language);
+      await deps.persist();
+      const label = language === 'en'
+        ? t('settings.langEn')
+        : language === 'system'
+          ? t('settings.langSystemLong')
+          : t('settings.langEs');
+      deps.toast(t('settings.languageToast', { label }));
     },
   };
 }

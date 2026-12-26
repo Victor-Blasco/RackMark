@@ -1,4 +1,5 @@
-import type { AiTone, ThemeMode } from '../types';
+import { t } from '../i18n';
+import type { AiTone, LanguageMode, ThemeMode } from '../types';
 import type { State } from '../ui/shared';
 
 export type SettingsSecId = 'account' | 'profile' | 'ai' | 'data';
@@ -10,17 +11,36 @@ export interface SettingsSectionMeta {
   titleCls?: string;
 }
 
+/** Opciones de apariencia resueltas dinámicamente en el idioma activo. */
+export function getThemeOptions(): ReadonlyArray<{ id: ThemeMode; label: string }> {
+  return [
+    { id: 'dark', label: t('settings.themeDark') },
+    { id: 'light', label: t('settings.themeLight') },
+    { id: 'system', label: t('settings.themeSystem') },
+  ];
+}
+
+/** Opciones de idioma resueltas dinámicamente en el idioma activo. */
+export function getLanguageOptions(): ReadonlyArray<{ id: LanguageMode; label: string }> {
+  return [
+    { id: 'es', label: t('settings.langEs') },
+    { id: 'en', label: t('settings.langEn') },
+    { id: 'system', label: t('settings.langSystem') },
+  ];
+}
+
 export const THEME_OPTIONS: ReadonlyArray<{ id: ThemeMode; label: string }> = [
   { id: 'dark', label: 'Oscuro' },
   { id: 'light', label: 'Claro' },
   { id: 'system', label: 'Sistema' },
 ];
 
-const GOAL_LABELS: Record<string, string> = {
-  bulk: 'Ganar músculo',
-  cut: 'Definición',
-  recomp: 'Recomposición',
-  strength: 'Fuerza máxima',
+const goalLabel = (goal: string): string => {
+  if (goal === 'bulk') return t('settings.goalBulk');
+  if (goal === 'cut') return t('settings.goalCut');
+  if (goal === 'recomp') return t('settings.goalRecomp');
+  if (goal === 'strength') return t('settings.goalStrength');
+  return goal;
 };
 
 /**
@@ -40,24 +60,27 @@ export function buildSettingsSections(
   const quota = state.user?.emailVerified ? state.aiQuota : undefined;
 
   const accountSummary = !state.user
-    ? 'Sin sesión iniciada · modo local'
+    ? t('settings.accountLocal')
     : !state.user.emailVerified
-      ? `${state.user.email ?? 'Cuenta'} · Verifica tu correo`
-      : `${state.user.displayName ?? state.user.email ?? 'Conectado'} · ${unsynced ? 'Pendiente' : 'Sincronizado'}`;
+      ? t('settings.accountVerify', { email: state.user.email ?? t('common.account') })
+      : unsynced
+        ? t('settings.accountPending', { name: state.user.displayName ?? state.user.email ?? t('common.connected') })
+        : t('settings.accountSynced', { name: state.user.displayName ?? state.user.email ?? t('common.connected') });
 
   const profileSummary = [
-    p.sex === 'mujer' ? 'Mujer' : p.sex === 'hombre' ? 'Hombre' : p.sex,
-    p.age ? `${p.age} años` : null,
+    p.sex === 'mujer' ? t('common.sexFemale') : p.sex === 'hombre' ? t('common.sexMale') : p.sex,
+    p.age ? t('common.yearsOld', { n: p.age }) : null,
     p.height ? `${p.height} cm` : null,
-    p.goal ? GOAL_LABELS[p.goal] ?? p.goal : null,
-  ].filter(Boolean).join(' · ') || 'Sin completar';
+    p.goal ? goalLabel(p.goal) : null,
+  ].filter(Boolean).join(' · ') || t('settings.profileEmpty');
 
-  const aiSummary = `${tone === 'simple' ? 'Sencillo y generalista' : 'Técnico y detallado'}${quota ? ` · ${quota.used}/${quota.limit} hoy` : ''}`;
+  const toneLabel = tone === 'simple' ? t('settings.aiSimple') : t('settings.aiTechnical');
+  const aiSummary = `${toneLabel}${quota ? ` · ${t('settings.aiQuotaToday', { used: quota.used, limit: quota.limit })}` : ''}`;
 
   return [
-    { id: 'account', title: 'Cuenta y sincronización', summary: accountSummary },
-    { id: 'profile', title: 'Perfil del atleta', summary: profileSummary },
-    { id: 'ai', title: 'Preferencias del Coach IA', summary: aiSummary },
-    { id: 'data', title: 'Accesos relacionados', summary: 'Datos, rutinas y privacidad', titleCls: 'text-sm font-bold text-white' },
+    { id: 'account', title: t('settings.secAccount'), summary: accountSummary },
+    { id: 'profile', title: t('settings.secProfile'), summary: profileSummary },
+    { id: 'ai', title: t('settings.secAi'), summary: aiSummary },
+    { id: 'data', title: t('settings.secData'), summary: t('settings.secDataSummary'), titleCls: 'text-sm font-bold text-white' },
   ];
 }

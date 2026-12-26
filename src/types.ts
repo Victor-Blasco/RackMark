@@ -141,6 +141,7 @@ export interface RoutineEx {
 export interface MuscleMap { p: string; s: string[] }
 export type AiTone = 'simple' | 'technical';
 export type ThemeMode = 'dark' | 'light' | 'system';
+export type LanguageMode = 'es' | 'en' | 'system';
 export type LoadType = 'external' | 'weighted' | 'assisted';
 export interface AiEntry { status?: string; prescription?: string; biomech?: string }
 export interface AiSection {
@@ -215,5 +216,6 @@ export interface Settings {
   onboardingCompleted?: boolean;
   aiTone?: AiTone;
   theme?: ThemeMode;
+  language?: LanguageMode;
   ai?: AiResult;
 }

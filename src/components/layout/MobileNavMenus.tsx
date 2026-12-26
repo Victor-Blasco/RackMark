@@ -1,7 +1,8 @@
 import type { RefObject } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
-import { ANALYTICS_TABS } from '../../store/navigation';
+import { t } from '../../i18n';
+import { getAnalyticsTabs } from '../../store/navigation';
 import type { DayPickerRoutineItem } from '../../store/workoutSelectors';
 import { routineColor, routineNames, type PlanTab, type State } from '../../ui/shared';
 import { Icon } from '../common/Icon';
@@ -80,7 +81,7 @@ export function MobileTrainQuickMenu({
       ref={popoverRef}
       popover="auto"
       role="menu"
-      aria-label="Opciones para entrenar"
+      aria-label={t('nav.trainOptionsAria')}
       style={popoverStyle}
       onKeyDown={(e) => handleMenuKeyDown(e, popoverRef.current)}
       class="popover-floating bnav-grow-in pointer-events-auto z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-electricBlue/35 bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1.5"
@@ -102,10 +103,10 @@ export function MobileTrainQuickMenu({
                 class="h-2 w-2 shrink-0 rounded-full"
                 style={{ backgroundColor: suggestedItem.color }}
               />
-              <span class="truncate">Empezar {suggestedItem.day}</span>
+              <span class="truncate">{t('nav.startRoutine', { name: suggestedItem.day })}</span>
             </span>
             <span class="block text-xs text-gray-300 tabular-nums">
-              {suggestedItem.exerciseCount} ej. · {suggestedItem.totalSets} series · en vivo
+              {t('nav.startRoutineMeta', { exercises: suggestedItem.exerciseCount, sets: suggestedItem.totalSets })}
             </span>
           </span>
           <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
@@ -122,8 +123,8 @@ export function MobileTrainQuickMenu({
           }}
         >
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-extrabold text-white">Configurar mi plan</span>
-            <span class="block text-xs text-gray-300">Plantilla recomendada en 1 min</span>
+            <span class="block text-sm font-extrabold text-white">{t('nav.setupPlan')}</span>
+            <span class="block text-xs text-gray-300">{t('nav.setupPlanDesc')}</span>
           </span>
           <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
         </button>
@@ -139,8 +140,8 @@ export function MobileTrainQuickMenu({
       >
         <Icon name="plus" className="h-4 w-4 shrink-0 text-gray-400" />
         <span>
-          <span class="block leading-tight">Entreno libre</span>
-          <span class="block text-xs font-normal text-gray-400">Añade ejercicios sobre la marcha</span>
+          <span class="block leading-tight">{t('nav.freeWorkoutTitle')}</span>
+          <span class="block text-xs font-normal text-gray-400">{t('nav.freeWorkoutDesc')}</span>
         </span>
       </button>
       <button
@@ -154,8 +155,8 @@ export function MobileTrainQuickMenu({
       >
         <Icon name="edit" className="h-4 w-4 shrink-0 text-gray-400" />
         <span>
-          <span class="block leading-tight">Registrar hecho</span>
-          <span class="block text-xs font-normal text-gray-400">Sin temporizador invasivo</span>
+          <span class="block leading-tight">{t('nav.log')}</span>
+          <span class="block text-xs font-normal text-gray-400">{t('nav.logCompletedDesc')}</span>
         </span>
       </button>
       {hasMultipleRoutines && (
@@ -168,7 +169,7 @@ export function MobileTrainQuickMenu({
             onOpenAll();
           }}
         >
-          Elegir otra rutina
+          {t('nav.pickAnotherRoutine')}
         </button>
       )}
     </div>
@@ -227,13 +228,13 @@ export function MobileTabShortcutMenu({
       ref={popoverRef}
       popover="auto"
       role="menu"
-      aria-label={kind === 'routines' ? 'Atajos de rutinas' : 'Atajos de análisis'}
+      aria-label={kind === 'routines' ? t('nav.shortcutsRoutinesAria') : t('nav.shortcutsAnalyticsAria')}
       style={popoverStyle}
       onKeyDown={(e) => handleMenuKeyDown(e, popoverRef.current)}
       class="popover-floating bnav-grow-in pointer-events-auto z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-white/15 bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1"
     >
       <p class="px-2.5 pb-1 text-xs font-bold uppercase tracking-wide text-gray-400">
-        {kind === 'routines' ? 'Atajos · Rutinas' : 'Atajos · Análisis'}
+        {kind === 'routines' ? t('nav.shortcutsRoutinesTitle') : t('nav.shortcutsAnalyticsTitle')}
       </p>
       {kind === 'routines' ? (
         <>
@@ -267,22 +268,22 @@ export function MobileTabShortcutMenu({
             }}
           >
             <Icon name="calendar" className="h-4 w-4 shrink-0" />
-            <span>Planificar</span>
+            <span>{t('nav.planAction')}</span>
           </button>
         </>
       ) : (
-        ANALYTICS_TABS.map((t) => (
+        getAnalyticsTabs().map((tItem) => (
           <button
-            key={t.id}
+            key={tItem.id}
             type="button"
             role="menuitem"
             class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => {
               onClose();
-              onSelectTab(t.id);
+              onSelectTab(tItem.id);
             }}
           >
-            <span>{t.label}</span>
+            <span>{tItem.label}</span>
           </button>
         ))
       )}

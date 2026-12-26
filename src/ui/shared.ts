@@ -1,3 +1,4 @@
+import { getLocale, t } from '../i18n';
 import type { ExStats } from '../lib/analysis';
 import { daysAgoIso, diffIsoDays, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, ROUTINE_COLORS, todayIso } from '../lib/seed';
 import type { AiEntry, AiResult, AiSection, Settings } from '../types';
@@ -31,11 +32,20 @@ export function rangeCutoff(r: RangeKey): string | null {
 
 const safeDateSlice = (d: string, a: number, b: number) => d.replace(/[<>&"']/g, '').slice(a, b);
 
-/** Formatea una fecha ISO (`YYYY-MM-DD`) a `DD/MM/YYYY`. */
-export const fmtDate = (d: string) => `${safeDateSlice(d, 8, 10)}/${safeDateSlice(d, 5, 7)}/${safeDateSlice(d, 0, 4)}`;
+/** Formatea una fecha ISO (`YYYY-MM-DD`) según el idioma activo (`DD/MM/YYYY` o `MM/DD/YYYY`). */
+export const fmtDate = (d: string) => {
+  const y = safeDateSlice(d, 0, 4);
+  const m = safeDateSlice(d, 5, 7);
+  const day = safeDateSlice(d, 8, 10);
+  return getLocale() === 'en' ? `${m}/${day}/${y}` : `${day}/${m}/${y}`;
+};
 
-/** Formatea una fecha ISO (`YYYY-MM-DD`) a formato corto `DD/MM`. */
-export const short = (d: string) => `${safeDateSlice(d, 8, 10)}/${safeDateSlice(d, 5, 7)}`;
+/** Formatea una fecha ISO (`YYYY-MM-DD`) a formato corto (`DD/MM` o `MM/DD`). */
+export const short = (d: string) => {
+  const m = safeDateSlice(d, 5, 7);
+  const day = safeDateSlice(d, 8, 10);
+  return getLocale() === 'en' ? `${m}/${day}` : `${day}/${m}`;
+};
 
 const cleanIso = (v?: string) => {
   const t = v?.trim();
@@ -54,15 +64,16 @@ export function resolveRange(S: State, scope: string, fallback: RangeKey = '1M')
     const label = from && to
       ? `${short(from)}–${short(to)}`
       : from
-        ? `desde ${short(from)}`
+        ? t('common.from', { date: short(from) })
         : to
-          ? `hasta ${short(to)}`
-          : 'personalizado';
+          ? t('common.to', { date: short(to) })
+          : t('common.custom');
     return { key, from, to, label, days };
   }
   const from = rangeCutoff(key);
   const days = RANGES.find((x) => x.key === key)?.days;
-  return { key, from, to: null, label: key, days };
+  const label = t(`range.${key}` as `range.${Exclude<RangeKey, 'Custom'>}`);
+  return { key, from, to: null, label, days };
 }
 
 /** Comprueba si una fecha ISO (`YYYY-MM-DD`) cae dentro del rango especificado. */

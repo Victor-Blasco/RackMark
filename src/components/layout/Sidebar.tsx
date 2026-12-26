@@ -1,4 +1,5 @@
-import { ANALYTICS_TABS } from '../../store/navigation';
+import { t } from '../../i18n';
+import { getAnalyticsTabs } from '../../store/navigation';
 import { routineColor, routineNames, type PlanTab, type State } from '../../ui/shared';
 import { AppLogo } from '../common/AppLogo';
 import { Icon } from '../common/Icon';
@@ -36,7 +37,7 @@ export function Sidebar({
   const activePlanTab = state.planTab ?? 'exercises';
 
   return (
-    <aside aria-label="Navegación de escritorio" class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-borderDark/80 bg-navDark">
+    <aside aria-label={t('nav.desktopAria')} class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col border-r border-borderDark/80 bg-navDark">
       <div class="flex items-center gap-3 border-b border-borderDark/80 px-4 py-4">
         <AppLogo className="h-8 w-8 shrink-0" />
         <div class="min-w-0">
@@ -46,11 +47,11 @@ export function Sidebar({
 
       <nav class="flex-1 space-y-3.5 overflow-y-auto px-3 py-3">
         <div>
-          <p class="nav-sec-lbl">Entrenar</p>
+          <p class="nav-sec-lbl">{t('nav.train')}</p>
           <div class="space-y-1">
             <button type="button" aria-current={state.tab === 'workout' ? 'page' : undefined} class={`nav-item ${state.tab === 'workout' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('workout')}>
               <Icon name="play" className="h-4 w-4" />
-              <span class="flex-1 text-left">Iniciar entreno</span>
+              <span class="flex-1 text-left">{t('nav.workoutShort')}</span>
               <RestTimerBadge restUntil={restUntil} targetRestSec={targetRestSec} className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-white" />
               {liveCount > 0 && (
                 <span class="inline-flex items-center gap-1 rounded-full bg-emeraldGreen/25 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
@@ -61,22 +62,22 @@ export function Sidebar({
             </button>
             <button type="button" aria-current={state.tab === 'log' ? 'page' : undefined} class={`nav-item ${state.tab === 'log' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('log')}>
               <Icon name="edit" className="h-4 w-4" />
-              <span class="flex-1 text-left">Registrar hecho</span>
+              <span class="flex-1 text-left">{t('nav.log')}</span>
               {draftCount > 0 && <span class="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-gray-200 tabular-nums">{draftCount}</span>}
             </button>
           </div>
         </div>
 
         <div>
-          <p class="nav-sec-lbl">General</p>
+          <p class="nav-sec-lbl">{t('nav.general')}</p>
           <button type="button" aria-current={state.tab === 'home' ? 'page' : undefined} class={`nav-item ${state.tab === 'home' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('home')}>
             <Icon name="home" className="h-4 w-4" />
-            <span>Resumen</span>
+            <span>{t('nav.home')}</span>
           </button>
         </div>
 
         <div>
-          <p class="nav-sec-lbl">Rutinas</p>
+          <p class="nav-sec-lbl">{t('nav.routines')}</p>
           <div class="space-y-1">
             {routineNames(state.settings).map((id, idx) => {
               const active = state.tab === id;
@@ -94,12 +95,12 @@ export function Sidebar({
             {onNewRoutine && (
               <button type="button" class="nav-item text-gray-300" onClick={onNewRoutine}>
                 <Icon name="plus" className="h-4 w-4" />
-                <span>Nueva rutina</span>
+                <span>{t('nav.newRoutine')}</span>
               </button>
             )}
             <button type="button" aria-current={state.tab === 'plan' && activePlanTab === 'exercises' ? 'page' : undefined} class={`nav-item ${state.tab === 'plan' && activePlanTab === 'exercises' ? 'nav-item-on' : ''}`} onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}>
               <Icon name="barbell" className="h-4 w-4" />
-              <span class="flex-1 truncate text-left">Ejercicios</span>
+              <span class="flex-1 truncate text-left">{t('nav.exercises')}</span>
               {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
             </button>
             <button
@@ -109,15 +110,15 @@ export function Sidebar({
               onClick={() => (onSelectPlanTab ? onSelectPlanTab('phases') : onSelectTab('phases'))}
             >
               <Icon name="calendar" className="h-4 w-4" />
-              <span>Fases</span>
+              <span>{t('nav.phases')}</span>
             </button>
           </div>
         </div>
 
         <div>
-          <p class="nav-sec-lbl">Análisis y métricas</p>
+          <p class="nav-sec-lbl">{t('nav.analyticsMetrics')}</p>
           <div class="space-y-1">
-            {ANALYTICS_TABS.map((a) => {
+            {getAnalyticsTabs().map((a) => {
               const active = state.tab === a.id;
               return (
                 <button
@@ -136,11 +137,11 @@ export function Sidebar({
         </div>
 
         <div>
-          <p class="nav-sec-lbl">Datos y herramientas</p>
+          <p class="nav-sec-lbl">{t('nav.dataTools')}</p>
           <div class="space-y-1">
             <button type="button" aria-current={state.tab === 'data' ? 'page' : undefined} class={`nav-item ${state.tab === 'data' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('data')}>
               <Icon name="upload" className="h-4 w-4" />
-              <span>Datos y copias</span>
+              <span>{t('nav.dataBackups')}</span>
             </button>
           </div>
         </div>

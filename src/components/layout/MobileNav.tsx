@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { t } from '../../i18n';
 import { ANALYTICS_IDS, isRoutineTab } from '../../store/navigation';
 import { buildDayPickerItems } from '../../store/workoutSelectors';
 import type { DayName } from '../../types';
@@ -147,7 +148,7 @@ export function MobileBottomNav({
     <>
       <div class="fixed inset-x-0 bottom-0 z-30 pointer-events-none px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden">
         <nav
-        aria-label="Navegación principal móvil"
+        aria-label={t('nav.mobileAria')}
         data-compact={compact ? 'true' : 'false'}
         class="bnav-bar pointer-events-auto mx-auto max-w-lg rounded-2xl border border-borderDark bg-navDark px-1.5 py-1 shadow-xl shadow-black/35"
       >
@@ -161,7 +162,7 @@ export function MobileBottomNav({
             <span class="bnav-icon-slot inline-flex">
               <Icon key={popState.group === 'home' ? `h-${popState.tick}` : undefined} name="home" className={iconCls('home')} />
             </span>
-            <span class="bnav-label">Resumen</span>
+            <span class="bnav-label">{t('nav.home')}</span>
           </button>
 
           <button
@@ -183,7 +184,7 @@ export function MobileBottomNav({
               <Icon key={popState.group === 'routines' ? `r-${popState.tick}` : undefined} name="barbell" className={iconCls('routines')} />
               {unmappedCount > 0 && <span class="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-amberGold ring-2 ring-navDark" />}
             </span>
-            <span class="bnav-label">Rutinas</span>
+            <span class="bnav-label">{t('nav.routines')}</span>
           </button>
 
           <button
@@ -212,7 +213,7 @@ export function MobileBottomNav({
                 menuOpen={trainMenuOpen}
               />
             </span>
-            <span class={`bnav-label ${inTrain ? 'text-blue-300' : 'text-gray-200'}`}>Entrenar</span>
+            <span class={`bnav-label ${inTrain ? 'text-blue-300' : 'text-gray-200'}`}>{t('nav.train')}</span>
           </button>
 
           <button
@@ -231,7 +232,7 @@ export function MobileBottomNav({
             <span class="bnav-icon-slot inline-flex">
               <Icon key={popState.group === 'analytics' ? `a-${popState.tick}` : undefined} name="chart" className={iconCls('analytics')} />
             </span>
-            <span class="bnav-label">Análisis</span>
+            <span class="bnav-label">{t('nav.analytics')}</span>
           </button>
         </div>
         </nav>

@@ -419,6 +419,14 @@ describe('cloud sync helpers', () => {
       ...DEFAULT_SETTINGS,
       theme: 'dark',
     })).toBe(true);
+    expect(hasCustomSettings({
+      ...DEFAULT_SETTINGS,
+      language: 'en',
+    })).toBe(true);
+    expect(hasCustomSettings({
+      ...DEFAULT_SETTINGS,
+      language: 'es',
+    })).toBe(true);
   });
 
   it('fusiona hiddenExercises sin duplicados en mergeSyncSettings', () => {
@@ -611,7 +619,7 @@ describe('cloud sync helpers', () => {
       lastSyncAt: 1000,
     });
     fakeRemoteDocs.set('users/u1/sync/settings', {
-      data: { ...structuredClone(DEFAULT_SETTINGS), theme: 'light' },
+      data: { ...structuredClone(DEFAULT_SETTINGS), theme: 'light', language: 'en' },
       updatedAt: 4000,
       wipedAt: 4000,
     });
@@ -621,6 +629,7 @@ describe('cloud sync helpers', () => {
     expect(report.settingsDirection).toBe('pulled');
     expect(await getAll('strength')).toEqual([]);
     expect((await loadSettings()).theme).toBe('light');
+    expect((await loadSettings()).language).toBe('en');
     expect(loadSyncMeta().remoteUpdated.settings).toBe(4000);
   });
 

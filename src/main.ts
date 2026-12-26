@@ -31,6 +31,7 @@ import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
 import { humanizeError, routineNames, type State } from './ui/shared';
+import { applyLanguage, readStoredLanguage, t } from './i18n';
 import { applyTheme, chartAccentColor, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
@@ -82,6 +83,7 @@ let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
 let liveInactivityMonitor: LiveInactivityMonitor | undefined;
 const root = document.getElementById('app')!;
 initThemeListener(() => S.settings?.theme ?? 'system', () => render());
+void applyLanguage(readStoredLanguage()).then(() => render());
 
 function downloadBrowserFile(name: string, data: string, type: string): void {
   const url = URL.createObjectURL(new Blob([data], { type }));
@@ -118,6 +120,7 @@ async function reload() {
     S.wellbeing = await getAll<DailyWellbeing>('wellbeing');
   }
   applyTheme(S.settings.theme ?? 'dark');
+  await applyLanguage(S.settings.language ?? 'system');
   S.strength = [...S.strength].sort((a, b) => a.ts - b.ts);
   S.cardio = [...S.cardio].sort((a, b) => a.ts - b.ts);
   S.measures = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
@@ -211,6 +214,7 @@ function render() {
 async function persist() {
   S.settings = sanitizeSettings(S.settings);
   applyTheme(S.settings.theme ?? 'dark');
+  await applyLanguage(S.settings.language ?? 'system');
   if (!S.demoMode) {
     await saveSettings(S.settings);
     markSettingsDirty();
@@ -268,7 +272,7 @@ async function saveNoteModal(exName: string, rawNote: string) {
   S.settings = { ...S.settings, notes: nextNotes };
   if (S.activeModal?.type === 'note') S.activeModal = null;
   await persist();
-  toast(val ? `Nota guardada para ${exName}` : `Nota eliminada de ${exName}`);
+  toast(val ? t('common.noteSaved', { name: exName }) : t('common.noteDeleted', { name: exName }));
 }
 
 async function saveSessionNote(sessionId: string, rawNote: string) {
@@ -281,7 +285,7 @@ async function saveSessionNote(sessionId: string, rawNote: string) {
   await persistRecords(S, 'strength', [{ ...first, note: nextNote }]);
   await reload();
   syncCtrl.queueSync();
-  toast('Nota de sesión guardada.');
+  toast(t('common.sessionNoteSaved'));
 }
 
 const workoutLaunch = createWorkoutLaunchActions({
@@ -526,6 +530,7 @@ async function activateDemoMode() {
   S.wellbeing = demo.wellbeing;
   S.analysis = analyze(S.strength, S.settings, S.measures);
   applyTheme(S.settings.theme ?? 'dark');
+  await applyLanguage(S.settings.language ?? 'system');
   syncNativeRestTimer(undefined, S.settings, chartAccentColor());
   const u = new URL(location.href);
   if (u.searchParams.get('demo') !== '1') {
@@ -567,7 +572,7 @@ function RootShell() {
     reloadSwUpdate: () => {
       swUpdatePending = false;
       renderChrome();
-      void updateSW(true).catch((e) => toast(`No se pudo actualizar la app: ${humanizeError(e)}`));
+      void updateSW(true).catch((e) => toast(t('common.appUpdateError', { error: humanizeError(e) })));
     },
     openFixedNote,
     openSessionDetail: (sessionId: string) => {
@@ -609,7 +614,7 @@ initSortableLists(root, async (scope, from, to) => {
     if (scope === 'log') logActions.reorderExercises(from, to);
     else if (scope.startsWith('rt:')) await planActions.reorderRoutineRows(scope.slice(3), from, to);
   } catch (e) {
-    toast(`No se pudo guardar el orden: ${humanizeError(e)}`);
+    toast(t('common.saveOrderError', { error: humanizeError(e) }));
   }
 });
 
@@ -664,6 +669,6 @@ if (isDemoUrl()) {
     })
     .catch((e) => {
       renderChrome();
-      toast(`No se pudieron cargar los datos locales: ${humanizeError(e)}`);
+      toast(t('common.loadLocalError', { error: humanizeError(e) }));
     });
 }

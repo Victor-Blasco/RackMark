@@ -218,6 +218,7 @@ export function hasCustomSettings(s: Settings): boolean {
       Object.keys(s.loadTypes ?? {}).length > 0 ||
       (s.hiddenExercises?.length ?? 0) > 0 ||
       Boolean(s.theme && s.theme !== 'system') ||
+      Boolean(s.language && s.language !== 'system') ||
       JSON.stringify(s.routines) !== JSON.stringify(DEFAULT_SETTINGS.routines) ||
       JSON.stringify(s.routineMeta ?? {}) !== JSON.stringify(DEFAULT_SETTINGS.routineMeta ?? {}),
   );

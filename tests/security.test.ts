@@ -186,6 +186,11 @@ describe('security hardening', () => {
     expect(sanitizeSettings({ theme: 'system' }).theme).toBe('system');
     expect(sanitizeSettings({ theme: 'neon-invalid' }).theme).toBe('system');
 
+    expect(sanitizeSettings({ language: 'es' }).language).toBe('es');
+    expect(sanitizeSettings({ language: 'en' }).language).toBe('en');
+    expect(sanitizeSettings({ language: 'system' }).language).toBe('system');
+    expect(sanitizeSettings({ language: 'fr-invalid' }).language).toBe('system');
+
     const freqSanitized = sanitizeSettings({
       routineMeta: {
         Push: { color: '#A855F7', freq: 2 },
