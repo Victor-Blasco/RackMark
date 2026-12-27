@@ -65,9 +65,11 @@ export function HomeHeroStrip({
         subtitle={hasFilter ? t('home.subtitleRange', { range: bounds.label }) : t('home.subtitle')}
         collapsibleMobileTitle
         mobileLeft={
-          <span class="text-xs font-medium text-gray-400 tabular-nums">
-            {activitySummary}{phase ? ` · ${phase.name}` : ''}
-          </span>
+          phase ? (
+            <span class="text-xs font-medium text-ink-muted">
+              {phase.name}
+            </span>
+          ) : undefined
         }
         right={
           <RangePicker
@@ -104,9 +106,11 @@ export function HomeHeroStrip({
               <div class="text-lg sm:text-xl font-extrabold text-ink">
                 {lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')}
               </div>
-              <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-                {activitySummary}{phase ? ` · ${phase.name}` : ''}
-              </p>
+              {phase && (
+                <p class="hidden lg:block text-xs sm:text-sm font-normal text-ink-muted">
+                  {phase.name}
+                </p>
+              )}
             </div>
           </button>
         ) : (
@@ -127,9 +131,11 @@ export function HomeHeroStrip({
               <div class="text-lg sm:text-xl font-extrabold text-ink">
                 {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}
               </div>
-              <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
-                {activitySummary}{phase ? ` · ${phase.name}` : ''}
-              </p>
+              {phase && (
+                <p class="hidden lg:block text-xs sm:text-sm font-normal text-ink-muted">
+                  {phase.name}
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -138,9 +144,11 @@ export function HomeHeroStrip({
             value={sessionsThisWeek}
             max={targetDaysPerWeek}
             label={`${sessionsThisWeek}/${targetDaysPerWeek}`}
+            sublabel={t('home.daysUnit')}
+            title={activitySummary}
             ariaLabel={t('home.weekRingAria', { done: sessionsThisWeek, target: targetDaysPerWeek })}
             tone={sessionsThisWeek >= targetDaysPerWeek ? 'emerald' : 'accent'}
-            size={44}
+            size={52}
             thickness={4}
           />
           <button type="button" class="btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm" onClick={onStartWorkout}>

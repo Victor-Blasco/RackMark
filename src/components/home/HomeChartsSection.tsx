@@ -53,15 +53,15 @@ export function HomeChartsSection({
 }: HomeChartsSectionProps) {
   return (
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-5 border-b border-line">
-      <div class="min-w-0 space-y-2 pb-4 border-b border-line lg:pb-0 lg:border-b-0">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
+      <div class="min-w-0 flex flex-col gap-2 pb-4 border-b border-line lg:pb-0 lg:border-b-0">
+        <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
+          <div class="min-w-0">
             <h2 class="text-base font-bold text-ink">{t('home.chartsLoadTitle')}</h2>
             <p class="text-xs text-gray-400">{t('home.chartsLoadSub')}</p>
           </div>
           <button
             type="button"
-            class="inp inline-flex w-full sm:w-auto max-w-full sm:max-w-[260px] items-center justify-between gap-2 text-left"
+            class="inp inline-flex w-full sm:w-auto max-w-full sm:max-w-[260px] shrink-0 items-center justify-between gap-2 text-left"
             aria-label={t('home.selectExAria', { name: selectedEx ?? t('home.pickExEllipsis') })}
             onClick={onOpenPicker}
           >
@@ -69,47 +69,51 @@ export function HomeChartsSection({
             <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
           </button>
         </div>
-        {(exVerdict || (canShowExTrend && onToggleExTrend)) && (
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            {exVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{exVerdict}</p> : <span />}
-            {canShowExTrend && onToggleExTrend && (
-              <TrendToggleButton
-                active={showExTrend}
-                onToggle={onToggleExTrend}
-                ariaLabel={t('home.trendLoadAria')}
-              />
-            )}
-          </div>
-        )}
-        {exChartCfg ? (
-          <div class="chart-box"><ChartCanvas id="c-home-ex" config={exChartCfg} /></div>
-        ) : (
-          <p class="py-12 text-center text-sm text-gray-400">{t('home.noExSessionsRange', { range: rangeLabel })}</p>
-        )}
+        <div class="space-y-2 lg:mt-auto">
+          {(exVerdict || (canShowExTrend && onToggleExTrend)) && (
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              {exVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{exVerdict}</p> : <span />}
+              {canShowExTrend && onToggleExTrend && (
+                <TrendToggleButton
+                  active={showExTrend}
+                  onToggle={onToggleExTrend}
+                  ariaLabel={t('home.trendLoadAria')}
+                />
+              )}
+            </div>
+          )}
+          {exChartCfg ? (
+            <div class="chart-box"><ChartCanvas id="c-home-ex" config={exChartCfg} /></div>
+          ) : (
+            <p class="py-12 text-center text-sm text-gray-400">{t('home.noExSessionsRange', { range: rangeLabel })}</p>
+          )}
+        </div>
       </div>
 
-      <div class="min-w-0 space-y-2">
+      <div class="min-w-0 flex flex-col gap-2">
         <div>
           <h2 class="text-base font-bold text-ink">{t('home.chartsBodyTitle')}</h2>
           <p class="text-xs text-gray-400">{t('home.chartsBodySub', { range: rangeLabel })}</p>
         </div>
-        {(bodyVerdict || (canShowBodyTrend && onToggleBodyTrend)) && (
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            {bodyVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{bodyVerdict}</p> : <span />}
-            {canShowBodyTrend && onToggleBodyTrend && (
-              <TrendToggleButton
-                active={showBodyTrend}
-                onToggle={onToggleBodyTrend}
-                ariaLabel={t('home.trendBodyAria')}
-              />
-            )}
-          </div>
-        )}
-        {bodyChartCfg ? (
-          <div class="chart-box"><ChartCanvas id="c-home-body" config={bodyChartCfg} /></div>
-        ) : (
-          <p class="py-12 text-center text-sm text-gray-400">{t('home.noBodyRange', { range: rangeLabel })}</p>
-        )}
+        <div class="space-y-2 lg:mt-auto">
+          {(bodyVerdict || (canShowBodyTrend && onToggleBodyTrend)) && (
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              {bodyVerdict ? <p class="text-xs font-semibold text-gray-200 num-col">{bodyVerdict}</p> : <span />}
+              {canShowBodyTrend && onToggleBodyTrend && (
+                <TrendToggleButton
+                  active={showBodyTrend}
+                  onToggle={onToggleBodyTrend}
+                  ariaLabel={t('home.trendBodyAria')}
+                />
+              )}
+            </div>
+          )}
+          {bodyChartCfg ? (
+            <div class="chart-box"><ChartCanvas id="c-home-body" config={bodyChartCfg} /></div>
+          ) : (
+            <p class="py-12 text-center text-sm text-gray-400">{t('home.noBodyRange', { range: rangeLabel })}</p>
+          )}
+        </div>
       </div>
     </section>
   );

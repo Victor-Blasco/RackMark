@@ -4,6 +4,7 @@ import { MUSCLES } from '../../lib/seed';
 import type { ExerciseMapItem } from '../../store/planSelectors';
 import type { ExerciseTrait } from '../../types';
 import { Icon } from '../common/Icon';
+import { ListboxSelect } from '../common/ListboxSelect';
 
 interface PlanExerciseMapEditorProps {
   /** Datos actuales del ejercicio editado. */
@@ -12,6 +13,8 @@ interface PlanExerciseMapEditorProps {
   idx: number;
   /** Indica si el acordeón padre está abierto (para restablecer el borrador). */
   open: boolean;
+  /** Omite borde superior y padding lateral cuando vive embebido en el panel detalle de escritorio. */
+  embedded?: boolean;
   /** Mantiene el desplegable abierto bajo el nuevo nombre tras renombrar. */
   onRenamed?: (newName: string) => void;
   /** Persiste el renombrado en catálogo, rutinas e historial. */
@@ -27,10 +30,11 @@ interface PlanExerciseMapEditorProps {
 }
 
 const CHIP_BASE = 'inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+const MUSCLE_OPTIONS = MUSCLES.map((m) => ({ id: m, label: m }));
 
-/** Formulario desplegable de edición de nombre, músculos y eliminación de un ejercicio. */
+/** Formulario desplegable o embebido de edición de nombre, músculos y eliminación de un ejercicio. */
 export function PlanExerciseMapEditor({
-  item, idx, open, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary, onSetTrait,
+  item, idx, open, embedded = false, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary, onSetTrait,
 }: PlanExerciseMapEditorProps) {
   const [draftName, setDraftName] = useState(item.name);
   const [renameErr, setRenameErr] = useState('');
@@ -65,8 +69,10 @@ export function PlanExerciseMapEditor({
     try { await onDelete(item.name); } finally { setBusy(false); }
   };
 
+  const primaryOptions = MUSCLE_OPTIONS.map((opt) => ({ id: opt.id, label: tMuscle(opt.label) }));
+
   return (
-    <div id={`ex-map-panel-${idx}`} class="space-y-3 border-t border-line px-1 pb-3.5 pt-2.5">
+    <div id={`ex-map-panel-${idx}`} class={embedded ? 'space-y-4' : 'space-y-3 border-t border-line px-1 pb-3.5 pt-2.5'}>
       {onRename && (
         <div class="space-y-1.5">
           <label class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400" for={`ex-rename-${idx}`}>{t('plan.exerciseNameLabel')}</label>
@@ -90,11 +96,14 @@ export function PlanExerciseMapEditor({
 
       <div class="space-y-1.5">
         <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('plan.primaryMuscleLabel')}</span>
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label={t('plan.primaryMuscleAria', { name: item.name })}>
-          {MUSCLES.map((m) => (
-            <button key={m} type="button" aria-pressed={item.primary === m ? 'true' : 'false'} class={`${CHIP_BASE} ${item.primary === m ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong hover:text-ink'}`} onClick={() => onChangePrimary?.(item.name, m)}>{tMuscle(m)}</button>
-          ))}
-        </div>
+        <ListboxSelect
+          options={primaryOptions}
+          value={item.primary}
+          placeholder={t('plan.noPrimaryMuscle')}
+          ariaLabel={t('plan.primaryMuscleAria', { name: item.name })}
+          className="w-full sm:w-64"
+          onChange={(m) => onChangePrimary?.(item.name, m)}
+        />
       </div>
 
       <div class="space-y-1.5">

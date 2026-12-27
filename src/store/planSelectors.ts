@@ -32,6 +32,7 @@ export interface ExerciseMapItem {
   secondaryText: string;
   isTimed: boolean;
   isUnilateral: boolean;
+  inUse: boolean;
 }
 
 /** Devuelve la frecuencia semanal configurada para una rutina (`0..7`, por defecto `1`). */
@@ -179,14 +180,21 @@ export function getPlanCatalogData(
   return { targetRoutine, countText: `${matches.length}/${names.length}`, totalMatches: matches.length, items };
 }
 
+function getInUseExerciseSet(state: State, names: string[]): Set<string> {
+  const activeRoutineNames = new Set(Object.values(state.settings.routines).flat().map((i) => i.name).filter(Boolean));
+  const customNorms = new Set(Object.values(state.settings.customNames).map((n) => norm(n)).filter(Boolean));
+  return new Set(
+    names.filter(
+      (n) => activeRoutineNames.has(n) || customNorms.has(norm(n)) || state.analysis.exercises.has(n) || !musclesOf(n, state.settings),
+    ),
+  );
+}
+
 function getExerciseMapCandidates(state: State): string[] {
   const names = allExerciseNames(state);
   if (state.showAllExerciseMap) return names;
-  const activeRoutineNames = new Set(Object.values(state.settings.routines).flat().map((i) => i.name).filter(Boolean));
-  const customNorms = new Set(Object.values(state.settings.customNames).map((n) => norm(n)).filter(Boolean));
-  return names.filter(
-    (n) => activeRoutineNames.has(n) || customNorms.has(norm(n)) || state.analysis.exercises.has(n) || !musclesOf(n, state.settings),
-  );
+  const inUseSet = getInUseExerciseSet(state, names);
+  return names.filter((n) => inUseSet.has(n));
 }
 
 /**
@@ -213,17 +221,23 @@ export function getExerciseMapFacets(state: State): Array<{ name: string; count:
 }
 
 /**
- * Prepara la lista filtrada de ejercicios y sus músculos asignados (máximo 60 visibles).
+ * Prepara la lista filtrada completa de ejercicios y sus músculos asignados para paginación.
  *
  * @param state - Estado global de la aplicación.
- * @returns Contador descriptivo y lista de ejercicios listos para editar.
+ * @returns Contador descriptivo, totales de alcance y lista de ejercicios listos para editar.
  */
-export function getExerciseMapData(state: State): { countText: string; items: ExerciseMapItem[] } {
+export function getExerciseMapData(state: State): {
+  countText: string;
+  inUseCount: number;
+  totalCount: number;
+  items: ExerciseMapItem[];
+} {
   const names = allExerciseNames(state);
+  const inUseSet = getInUseExerciseSet(state, names);
   const q = normalizeSelectionText(state.exerciseMapSearch ?? '');
   const tokens = q ? q.split(/\s+/) : [];
   const muscle = state.exerciseMapMuscle ?? '';
-  const candidates = getExerciseMapCandidates(state);
+  const candidates = state.showAllExerciseMap ? names : names.filter((n) => inUseSet.has(n));
   const matches = candidates
     .filter((name) => {
       const m = musclesOf(name, state.settings);
@@ -236,7 +250,7 @@ export function getExerciseMapData(state: State): { countText: string; items: Ex
       return bMapped - aMapped || a.localeCompare(b, getLocale());
     });
 
-  const items: ExerciseMapItem[] = matches.slice(0, 60).map((name) => {
+  const items: ExerciseMapItem[] = matches.map((name) => {
     const m = musclesOf(name, state.settings);
     const secondary = m?.s ?? [];
     const traits = exerciseTraitsOf(name, state.settings);
@@ -247,14 +261,17 @@ export function getExerciseMapData(state: State): { countText: string; items: Ex
       secondaryText: secondary.join(', '),
       isTimed: traits.tracking === 'time',
       isUnilateral: traits.unilateral,
+      inUse: inUseSet.has(name),
     };
   });
   return {
     countText: t('plan.mapCountText', {
-      visible: Math.min(matches.length, 60),
+      visible: matches.length,
       matches: matches.length,
       total: names.length,
     }),
+    inUseCount: inUseSet.size,
+    totalCount: names.length,
     items,
   };
 }

@@ -7,6 +7,9 @@ import { FileDropzone } from '../src/components/common/FileDropzone';
 import { paginateItems, Pagination } from '../src/components/common/Pagination';
 import { ProgressRing } from '../src/components/common/ProgressRing';
 import { Toggletip } from '../src/components/common/Toggletip';
+import { PlanExerciseMapEditor } from '../src/components/plan/PlanExerciseMapEditor';
+import { PlanExerciseMapList } from '../src/components/plan/PlanExerciseMapList';
+import type { ExerciseMapItem } from '../src/store/planSelectors';
 
 let container: HTMLDivElement;
 
@@ -132,6 +135,28 @@ describe('ProgressRing', () => {
     const visualLabel = container.querySelector('span[aria-hidden="true"]');
     expect(visualLabel?.textContent).toBe('3/4');
   });
+
+  it('muestra sublabel apilado dentro del anillo y lo incluye en aria-valuetext y title', () => {
+    act(() => {
+      render(
+        <ProgressRing
+          value={3}
+          max={4}
+          label="3/4"
+          sublabel="días"
+          title="Esta semana: 3/4 días"
+          ariaLabel="Objetivo semanal: 3 de 4 días completados"
+        />,
+        container,
+      );
+    });
+    const wrapper = container.firstElementChild as HTMLDivElement;
+    expect(wrapper.getAttribute('title')).toBe('Esta semana: 3/4 días');
+    const prog = container.querySelector('progress') as HTMLProgressElement;
+    expect(prog.getAttribute('aria-valuetext')).toBe('3/4 días');
+    const visualLabel = container.querySelector('span[aria-hidden="true"]');
+    expect(visualLabel?.textContent).toBe('3/4días');
+  });
 });
 
 describe('FileDropzone', () => {
@@ -153,5 +178,69 @@ describe('FileDropzone', () => {
     const prog = container.querySelector('progress');
     expect(prog).not.toBeNull();
     expect(prog?.hasAttribute('value')).toBe(false);
+  });
+});
+
+describe('PlanExerciseMapList & PlanExerciseMapEditor', () => {
+  const makeItems = (n: number): ExerciseMapItem[] =>
+    Array.from({ length: n }, (_, i) => ({
+      name: `Ejercicio ${i + 1}`,
+      primary: i % 2 === 0 ? 'Pecho' : 'Espalda',
+      secondary: [],
+      secondaryText: '',
+      isTimed: false,
+      isUnilateral: false,
+      inUse: i < 3,
+    }));
+
+  it('pagina 15 ejercicios (12 en página 1), cambia a página 2 y actualiza el panel detalle al seleccionar', () => {
+    const items = makeItems(15);
+    act(() => {
+      render(<PlanExerciseMapList items={items} showInUseBadge />, container);
+    });
+    const page1Options = container.querySelectorAll('[role="listbox"] [role="option"]');
+    expect(page1Options).toHaveLength(12);
+    expect(container.querySelector('h3')?.textContent).toBe('Ejercicio 1');
+
+    act(() => {
+      (page1Options[1] as HTMLButtonElement).click();
+    });
+    expect(container.querySelector('h3')?.textContent).toBe('Ejercicio 2');
+
+    const page2Btn = [...container.querySelectorAll('nav button')].find((b) => b.textContent === '2') as HTMLButtonElement;
+    act(() => {
+      page2Btn.click();
+    });
+    const page2Options = container.querySelectorAll('[role="listbox"] [role="option"]');
+    expect(page2Options).toHaveLength(3);
+    expect(container.querySelector('h3')?.textContent).toBe('Ejercicio 13');
+  });
+
+  it('cambia el músculo principal mediante ListboxSelect', () => {
+    const onChangePrimary = vi.fn();
+    const item = makeItems(1)[0];
+    act(() => {
+      render(
+        <PlanExerciseMapEditor
+          embedded
+          item={item}
+          idx={0}
+          open
+          onChangePrimary={onChangePrimary}
+        />,
+        container,
+      );
+    });
+    const trigger = container.querySelector('button[aria-haspopup="listbox"]') as HTMLButtonElement;
+    expect(trigger).not.toBeNull();
+    act(() => {
+      trigger.click();
+    });
+    const opt = [...container.querySelectorAll('[role="option"]')].find((b) => b.textContent?.includes('Espalda')) as HTMLButtonElement;
+    expect(opt).not.toBeUndefined();
+    act(() => {
+      opt.click();
+    });
+    expect(onChangePrimary).toHaveBeenCalledWith('Ejercicio 1', 'Espalda');
   });
 });

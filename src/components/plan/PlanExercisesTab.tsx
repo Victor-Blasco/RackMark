@@ -1,12 +1,16 @@
+import { useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { t, tMuscle } from '../../i18n';
 import type { PlanActions } from '../../store/planActions';
 import { getExerciseMapData, getExerciseMapFacets } from '../../store/planSelectors';
 import { fmtDate, type State } from '../../ui/shared';
 import { SearchInput } from '../common/SearchInput';
+import { SegmentedControl } from '../common/SegmentedControl';
 import { ViewHeader } from '../common/ViewHeader';
 import { PlanExerciseMapList } from './PlanExerciseMapList';
 import { PlanMergeSection } from './PlanMergeSection';
+
+type QuickFilter = 'none' | 'unassigned' | 'timed' | 'unilateral';
 
 interface PlanExercisesTabProps {
   /** Estado global con ejercicios, alias y mapa muscular. */
@@ -21,12 +25,43 @@ interface PlanExercisesTabProps {
  * Pestaña `Ejercicios y músculos` dentro de Plan: mapeo de importados, fusiones y grupos musculares.
  */
 export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabProps) {
+  const [quickFilter, setQuickFilter] = useState<QuickFilter>('none');
   const unmappedCount = state.analysis.unmapped.length;
   const hiddenCount = state.settings.hiddenExercises?.length ?? 0;
   const mapRes = getExerciseMapData(state);
   const facets = getExerciseMapFacets(state);
   const facetsRef = useScrollFade([facets.length]);
   const [subLead, subTail = ''] = t('plan.exercisesSubtitle', { count: '\0' }).split('\0');
+
+  const unassignedCount = mapRes.items.filter((i) => !i.primary).length;
+  const timedCount = mapRes.items.filter((i) => i.isTimed).length;
+  const unilateralCount = mapRes.items.filter((i) => i.isUnilateral).length;
+
+  const activeQuick =
+    (quickFilter === 'unassigned' && unassignedCount > 0)
+    || (quickFilter === 'timed' && timedCount > 0)
+    || (quickFilter === 'unilateral' && unilateralCount > 0)
+      ? quickFilter
+      : 'none';
+
+  const visibleItems = activeQuick === 'unassigned'
+    ? mapRes.items.filter((i) => !i.primary)
+    : activeQuick === 'timed'
+      ? mapRes.items.filter((i) => i.isTimed)
+      : activeQuick === 'unilateral'
+        ? mapRes.items.filter((i) => i.isUnilateral)
+        : mapRes.items;
+
+  const scopeValue = state.showAllExerciseMap ? 'all' : 'inUse';
+  const hasQuickFilters = unassignedCount > 0 || timedCount > 0 || unilateralCount > 0;
+  const hasActiveFilters = Boolean(state.exerciseMapSearch?.trim() || state.exerciseMapMuscle || activeQuick !== 'none');
+  const resetKey = `${scopeValue}|${state.exerciseMapSearch ?? ''}|${state.exerciseMapMuscle ?? ''}|${activeQuick}`;
+
+  const clearFilters = () => {
+    actions.clearExerciseMapSearch();
+    actions.setExerciseMapMuscle(undefined);
+    setQuickFilter('none');
+  };
 
   return (
     <>
@@ -76,9 +111,26 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
                     {t('plan.restoreDefaults', { n: hiddenCount })}
                   </button>
                 )}
-                <button type="button" class="btn-sm" onClick={actions.toggleExerciseMapAll}>
-                  {state.showAllExerciseMap ? t('plan.inUseOnly') : t('plan.showFullCatalog')}
-                </button>
+                <SegmentedControl
+                  value={scopeValue}
+                  ariaLabel={t('plan.scopeAria')}
+                  variant="subtle"
+                  options={[
+                    {
+                      id: 'inUse',
+                      label: t('plan.scopeInUse'),
+                      badge: <span class="tabular-nums text-[11px] opacity-80">{mapRes.inUseCount}</span>,
+                    },
+                    {
+                      id: 'all',
+                      label: t('plan.scopeAll'),
+                      badge: <span class="tabular-nums text-[11px] opacity-80">{allNames.length}</span>,
+                    },
+                  ]}
+                  onChange={(next) => {
+                    if ((next === 'all') !== Boolean(state.showAllExerciseMap)) actions.toggleExerciseMapAll();
+                  }}
+                />
                 <button type="button" class="btn-primary-sm" onClick={() => actions.openExerciseModal()}>
                   {t('plan.newExerciseCta')}
                 </button>
@@ -99,16 +151,49 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
               onClear={actions.clearExerciseMapSearch}
             />
           </div>
-          {facets.length > 0 && (
+          {(facets.length > 0 || hasQuickFilters) && (
             <div ref={facetsRef} class="flex gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto sm:flex-wrap pb-1" role="group" aria-label={t('plan.filterMuscleAria')}>
               <button
                 type="button"
-                aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'}
-                class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
-                onClick={() => actions.setExerciseMapMuscle(undefined)}
+                aria-pressed={!state.exerciseMapMuscle && activeQuick === 'none' ? 'true' : 'false'}
+                class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle && activeQuick === 'none' ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
+                onClick={() => {
+                  actions.setExerciseMapMuscle(undefined);
+                  setQuickFilter('none');
+                }}
               >
                 {t('plan.filterAll')}
               </button>
+              {unassignedCount > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={activeQuick === 'unassigned' ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${activeQuick === 'unassigned' ? 'border-amberGold/50 bg-amberGold/15 text-warning' : 'border-line text-gray-400 hover:text-ink'}`}
+                  onClick={() => setQuickFilter((cur) => (cur === 'unassigned' ? 'none' : 'unassigned'))}
+                >
+                  {t('plan.filterUnassigned')} <span class="tabular-nums text-[11px]">{unassignedCount}</span>
+                </button>
+              )}
+              {timedCount > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={activeQuick === 'timed' ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${activeQuick === 'timed' ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
+                  onClick={() => setQuickFilter((cur) => (cur === 'timed' ? 'none' : 'timed'))}
+                >
+                  {t('plan.filterTimed')} <span class="tabular-nums text-[11px]">{timedCount}</span>
+                </button>
+              )}
+              {unilateralCount > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={activeQuick === 'unilateral' ? 'true' : 'false'}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${activeQuick === 'unilateral' ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
+                  onClick={() => setQuickFilter((cur) => (cur === 'unilateral' ? 'none' : 'unilateral'))}
+                >
+                  {t('plan.filterUnilateral')} <span class="tabular-nums text-[11px]">{unilateralCount}</span>
+                </button>
+              )}
               {facets.map((f) => (
                 <button
                   key={f.name}
@@ -126,7 +211,11 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
 
         <div id="exercise-map-results">
           <PlanExerciseMapList
-            items={mapRes.items}
+            items={visibleItems}
+            resetKey={resetKey}
+            showInUseBadge={Boolean(state.showAllExerciseMap)}
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
             onRename={(oldName, newName) => actions.renameExercise(oldName, newName)}
             onDelete={(ex) => actions.deleteExercise(ex)}
             onChangePrimary={(ex, p) => void actions.changePrimaryMuscle(ex, p)}

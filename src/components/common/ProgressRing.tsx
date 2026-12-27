@@ -5,6 +5,10 @@ interface ProgressRingProps {
   max: number;
   /** Texto corto centrado dentro del anillo (p. ej. `3/4`). */
   label: string;
+  /** Unidad o etiqueta secundaria bajo el valor principal (p. ej. `días`). */
+  sublabel?: string;
+  /** Tooltip nativo opcional en el contenedor del anillo. */
+  title?: string;
   /** Nombre accesible descriptivo del `<progress>`. */
   ariaLabel: string;
   /** Diámetro exterior en píxeles. */
@@ -23,6 +27,8 @@ export function ProgressRing({
   value,
   max,
   label,
+  sublabel,
+  title,
   ariaLabel,
   size = 44,
   thickness = 4,
@@ -34,13 +40,13 @@ export function ProgressRing({
   const fill = tone === 'emerald' ? 'rgb(var(--c-emerald))' : 'rgb(var(--c-accent))';
 
   return (
-    <div class="relative inline-grid shrink-0 place-items-center">
+    <div class="relative inline-grid shrink-0 place-items-center" title={title}>
       <progress
         class="rm-progress-ring"
         value={pct}
         max={100}
         aria-label={ariaLabel}
-        aria-valuetext={label}
+        aria-valuetext={sublabel ? `${label} ${sublabel}` : label}
         style={{
           width: `${size}px`,
           height: `${size}px`,
@@ -51,9 +57,20 @@ export function ProgressRing({
       />
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute text-[11px] font-extrabold leading-none tabular-nums text-ink"
+        class={
+          sublabel
+            ? 'pointer-events-none absolute flex flex-col items-center justify-center leading-none'
+            : 'pointer-events-none absolute text-[11px] font-extrabold leading-none tabular-nums text-ink'
+        }
       >
-        {label}
+        {sublabel ? (
+          <>
+            <span class="text-[11px] font-extrabold leading-none tabular-nums text-ink">{label}</span>
+            <span class="mt-0.5 text-[9px] font-semibold leading-none text-ink-muted">{sublabel}</span>
+          </>
+        ) : (
+          label
+        )}
       </span>
     </div>
   );
