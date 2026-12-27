@@ -47,10 +47,15 @@ export function HomeHeroStrip({
   onChangeFrom,
   onChangeTo,
 }: HomeHeroStripProps) {
-  const { lastS, hasFilter, bounds, nextRoutine, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
+  const { lastS, hasFilter, bounds, nextRoutine, trainingStatus, sessionsThisWeek, targetDaysPerWeek, phase, lastDayHex, lastBadge, mWeight, wDelta, wDeltaCls, mBf, bfDelta, mMuscle, mWaist, fourthMetric } = vm;
   const activitySummary = t('home.thisWeek', { done: sessionsThisWeek, target: targetDaysPerWeek });
   const nextDayLabel = nextRoutine ? tDayName(nextRoutine) : undefined;
   const startLabel = hasActiveWorkout ? t('home.continueWorkout') : nextDayLabel ? t('home.startNamed', { day: nextDayLabel }) : t('nav.workoutShort');
+  const statusNode = trainingStatus ? (
+    <span class={`font-semibold ${trainingStatus.tone === 'emerald' ? 'text-emerald-300' : 'text-blue-300'}`}>
+      · {trainingStatus.label}
+    </span>
+  ) : null;
 
   return (
     <section data-tour="home-main" class="pb-5 border-b border-white/10 space-y-4">
@@ -93,9 +98,7 @@ export function HomeHeroStrip({
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
                 <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
                 <span>· {fmtDate(lastS.date)}</span>
-                {nextDayLabel && (
-                  <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
-                )}
+                {statusNode}
               </div>
               <div class="text-lg sm:text-xl font-extrabold text-white">
                 {lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')}
@@ -118,9 +121,7 @@ export function HomeHeroStrip({
               <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-gray-400 tabular-nums">
                 <span class="font-semibold uppercase tracking-wider">{t('home.lastWorkout')}</span>
                 <span>· {lastS ? fmtDate(lastS.date) : hasFilter ? t('home.noSessionsRange', { range: bounds.label }) : t('home.noSessions')}</span>
-                {nextDayLabel && (
-                  <span class="font-semibold text-emerald-300">· {t('home.todaySuggested', { day: nextDayLabel })}</span>
-                )}
+                {statusNode}
               </div>
               <div class="text-lg sm:text-xl font-extrabold text-white">
                 {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}

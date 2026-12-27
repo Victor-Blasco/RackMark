@@ -15,10 +15,11 @@ import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncM
 import { AppShell } from './components/layout/AppShell';
 import { createAnalyticsActions } from './store/analyticsActions';
 import { AppStoreProvider, type AppStoreValue } from './store/appStore';
+import { BACK_EVENT, createBackNavigationStack } from './store/backNavigation';
 import { createDataSyncActions } from './store/dataSyncActions';
 import { persistRecords } from './store/demoSafeStorage';
 import { createLogWorkoutActions } from './store/logActions';
-import { ANALYTICS_IDS, FIXED_TAB_IDS, isRoutineTab, isValidTab } from './store/navigation';
+import { ANALYTICS_IDS, FIXED_TAB_IDS, activeTabTitle, isRoutineTab, isValidTab } from './store/navigation';
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
@@ -81,6 +82,10 @@ const saveLiveSafe = (w?: LiveWorkout) => {
 let lastRoutine: DayName = 'Push';
 let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
 let liveInactivityMonitor: LiveInactivityMonitor | undefined;
+const backStack = createBackNavigationStack(S.tab);
+let browserDepth = 0;
+let ignorePopCount = 0;
+let historyBootstrapped = false;
 const root = document.getElementById('app')!;
 initThemeListener(() => S.settings?.theme ?? 'system', () => render());
 void applyLanguage(readStoredLanguage()).then(() => render());
@@ -94,8 +99,11 @@ function downloadBrowserFile(name: string, data: string, type: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function setTab(tab: string) {
-  const nextTab = isValidTab(S, tab) ? tab : 'home';
+function syncDocumentTitle() {
+  document.title = S.tab === 'home' ? 'RackMark' : `${activeTabTitle(S)} · RackMark`;
+}
+
+function applyTabState(nextTab: string, syncHash: boolean) {
   if (S.tab && S.tab !== nextTab && S.tab !== 'log') S.prevTab = S.tab;
   S.tab = nextTab;
   if (S.tab === 'plan' && !S.planTab && routineNames(S.settings).length === 0) {
@@ -103,10 +111,109 @@ function setTab(tab: string) {
   }
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   if (ANALYTICS_IDS.has(S.tab)) lastAnalytics = S.tab;
-  const encoded = encodeURIComponent(S.tab);
-  if (location.hash.slice(1) !== encoded && location.hash.slice(1) !== S.tab) {
-    history.replaceState(null, '', `#${encoded}`);
+  syncDocumentTitle();
+  if (syncHash) {
+    const encoded = encodeURIComponent(S.tab);
+    if (location.hash.slice(1) !== encoded && location.hash.slice(1) !== S.tab) {
+      history.replaceState({ rmNav: true, depth: browserDepth, tab: S.tab }, '', `#${encoded}`);
+    }
   }
+}
+
+function setTab(tab: string, opts?: { recordHistory?: boolean }) {
+  const nextTab = isValidTab(S, tab) ? tab : 'home';
+  const prevTab = S.tab;
+  if (opts?.recordHistory === false) {
+    applyTabState(nextTab, isNativeAndroid());
+    return;
+  }
+  if (isNativeAndroid()) {
+    if (nextTab !== prevTab) backStack.push(nextTab);
+    applyTabState(nextTab, true);
+    return;
+  }
+  if (nextTab === 'home') {
+    backStack.push('home');
+    applyTabState('home', false);
+    if (browserDepth > 0) {
+      const steps = browserDepth;
+      browserDepth = 0;
+      ignorePopCount++;
+      history.go(-steps);
+    } else {
+      history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
+    }
+    return;
+  }
+  if (nextTab !== prevTab) {
+    backStack.push(nextTab);
+    browserDepth += 1;
+    applyTabState(nextTab, false);
+    history.pushState({ rmNav: true, depth: browserDepth, tab: nextTab }, '', `#${encodeURIComponent(nextTab)}`);
+    return;
+  }
+  applyTabState(nextTab, false);
+}
+
+function syncInitialHistory() {
+  if (historyBootstrapped) return;
+  historyBootstrapped = true;
+  syncDocumentTitle();
+  const encoded = encodeURIComponent(S.tab);
+  if (isNativeAndroid()) {
+    browserDepth = 0;
+    backStack.syncToTab(S.tab);
+    history.replaceState(null, '', `#${encoded}`);
+    return;
+  }
+  backStack.syncToTab(S.tab);
+  if (S.tab === 'home') {
+    browserDepth = 0;
+    history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
+  } else {
+    history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
+    browserDepth = 1;
+    history.pushState({ rmNav: true, depth: 1, tab: S.tab }, '', `#${encoded}`);
+  }
+}
+
+function tryCloseTopOverlay(): boolean {
+  const openPopover = document.querySelector('[popover]:popover-open') as (HTMLElement & { hidePopover?: () => void }) | null;
+  if (openPopover && typeof openPopover.hidePopover === 'function') {
+    try {
+      openPopover.hidePopover();
+      return true;
+    } catch {
+      /* continúa con el siguiente overlay */
+    }
+  }
+  const backEv = new CustomEvent(BACK_EVENT, { cancelable: true });
+  if (!window.dispatchEvent(backEv)) return true;
+
+  if (S.activeModal) {
+    if (S.activeModal.type === 'confirm') resolveConfirm(false);
+    else if (S.activeModal.type === 'workoutSummary') closeWorkoutSummary();
+    else if (S.activeModal.type === 'wizard') {
+      if (S.activeModal.draft.step > 1) wizardActions.back();
+      else wizardActions.skip();
+    } else closeModal();
+    return true;
+  }
+  if (S.tour) {
+    tourActions.skip();
+    return true;
+  }
+  if (S.tab === 'workout' && S.liveWorkout) {
+    if (S.liveWorkout.pickerMode) {
+      liveActions.closePicker();
+      return true;
+    }
+    if (S.liveWorkout.exMenuOpen) {
+      liveActions.toggleMenu();
+      return true;
+    }
+  }
+  return false;
 }
 
 async function reload() {
@@ -205,6 +312,7 @@ function renderChrome() {
 }
 
 function render() {
+  syncDocumentTitle();
   renderChrome();
   if (S.activeModal?.type === 'wizard' && S.activeModal.draft.anim) {
     S.activeModal = { type: 'wizard', draft: { ...S.activeModal.draft, anim: undefined } };
@@ -372,10 +480,7 @@ const liveActions = createLiveWorkoutActions({
     liveInactivityMonitor?.sync();
   },
   reload,
-  setTab: (tab) => {
-    setTab(tab);
-    render();
-  },
+  setTab: navigateTab,
   queueSync: () => syncCtrl.queueSync(),
   toast,
   askConfirm,
@@ -512,8 +617,8 @@ const dataSyncActions = createDataSyncActions({
   cloudDeleteAccount: syncCtrl.cloudDeleteAccount,
 });
 
-function navigateTab(tab: string) {
-  setTab(tab);
+function navigateTab(tab: string, opts?: { recordHistory?: boolean }) {
+  setTab(tab, opts);
   if (S.tab === 'settings' && !S.demoMode) {
     void syncCtrl.initAuth();
   }
@@ -615,10 +720,39 @@ function RootShell() {
 
 initKeyboardNav(root);
 
+(window as Window & { __rackmarkHandleBack?: () => boolean }).__rackmarkHandleBack = () => {
+  if (tryCloseTopOverlay()) return true;
+  const prev = backStack.pop();
+  if (prev !== null) {
+    navigateTab(prev, { recordHistory: false });
+    return true;
+  }
+  if (S.tab !== 'home') {
+    navigateTab('home', { recordHistory: false });
+    return true;
+  }
+  return false;
+};
+
+if (!isNativeAndroid()) {
+  window.addEventListener('popstate', (ev) => {
+    if (ignorePopCount > 0) {
+      ignorePopCount--;
+      return;
+    }
+    const st = ev.state as { rmNav?: boolean; depth?: number; tab?: string } | null;
+    const raw = st?.rmNav && typeof st.tab === 'string' ? st.tab : initialTab();
+    const next = isValidTab(S, raw) ? raw : 'home';
+    browserDepth = st?.rmNav && typeof st.depth === 'number' ? Math.max(0, st.depth) : next === 'home' ? 0 : 1;
+    backStack.syncToTab(next);
+    if (next !== S.tab) navigateTab(next, { recordHistory: false });
+  });
+}
+
 window.addEventListener('hashchange', () => {
   const raw = initialTab();
   const next = isValidTab(S, raw) ? raw : 'home';
-  if (next !== S.tab) navigateTab(next);
+  if (next !== S.tab) navigateTab(next, { recordHistory: false });
 });
 
 window.addEventListener('online', () => {
@@ -669,11 +803,12 @@ function scheduleAutoHealthSync(): void {
 }
 
 if (isDemoUrl()) {
-  void activateDemoMode();
+  void activateDemoMode().then(() => syncInitialHistory());
 } else {
   reload()
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
+      syncInitialHistory();
       render();
       syncNativeRestTimer(S.liveWorkout, S.settings, chartAccentColor());
       liveInactivityMonitor?.checkNow();

@@ -24,7 +24,7 @@ export function HomeView({ state: propState }: HomeViewProps) {
   const [showBodyTrend, setShowBodyTrend] = useState(false);
   const vm = useMemo(
     () => buildHomeViewModel(state),
-    [state.strength, state.cardio, state.measures, state.wellbeing, state.settings, state.analysis, state.sel, state.ranges, state.customRanges],
+    [state.strength, state.cardio, state.measures, state.wellbeing, state.settings, state.analysis, state.sel, state.ranges, state.customRanges, state.liveWorkout],
   );
   const canShowExTrend = useMemo(() => {
     const found = vm.cur ? state.analysis.exercises.get(vm.cur) : undefined;

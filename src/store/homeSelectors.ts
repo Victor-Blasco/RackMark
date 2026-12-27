@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { t, tDayName } from '../i18n';
 import { currentPhase, isoWeekStart } from '../lib/analysis';
 import { daysAgoIso, diffIsoDays } from '../lib/seed';
 import type { AiTone, DayName, Measure } from '../types';
@@ -109,6 +109,88 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
   return { lbl: t('home.pulseRange', { range: scopeLbl }), val, sub, cls: 'text-cyan-300' };
 }
 
+/** Estado contextual de entrenamiento mostrado en la cabecera de `Resumen`. */
+export interface TrainingStatus {
+  kind: 'active' | 'trained_and_goal_met' | 'trained_today' | 'weekly_goal_met' | 'due_today' | 'next_up';
+  label: string;
+  tone: 'emerald' | 'accent';
+}
+
+/** Parámetros para calcular el estado de entrenamiento actual del usuario. */
+export interface TrainingStatusInput {
+  today: string;
+  weekStart: string;
+  sessionsThisWeek: number;
+  targetDaysPerWeek: number;
+  trainedToday: boolean;
+  activeWorkoutDay?: string;
+  nextRoutine?: DayName;
+}
+
+/**
+ * Resuelve el estado contextual de entrenamiento sin afirmar siempre «Hoy te toca»
+ * cuando ya se entrenó hoy, se completó el objetivo semanal o aún hay margen en la semana.
+ *
+ * @param input - Datos temporales, objetivo semanal y sesión activa o siguiente.
+ * @returns Estado tipado con etiqueta localizada y tono visual, o `undefined` si no hay rutinas.
+ */
+export function resolveTrainingStatus(input: TrainingStatusInput): TrainingStatus | undefined {
+  const {
+    today,
+    weekStart,
+    sessionsThisWeek,
+    targetDaysPerWeek,
+    trainedToday,
+    activeWorkoutDay,
+    nextRoutine,
+  } = input;
+
+  if (activeWorkoutDay) {
+    return {
+      kind: 'active',
+      label: t('home.statusActive', { day: tDayName(activeWorkoutDay) }),
+      tone: 'accent',
+    };
+  }
+  const goalMet = sessionsThisWeek >= targetDaysPerWeek;
+  if (trainedToday && goalMet) {
+    return {
+      kind: 'trained_and_goal_met',
+      label: t('home.statusTrainedGoalMet'),
+      tone: 'emerald',
+    };
+  }
+  if (trainedToday) {
+    return {
+      kind: 'trained_today',
+      label: nextRoutine ? t('home.statusTrainedNext', { day: tDayName(nextRoutine) }) : t('home.statusTrainedToday'),
+      tone: 'emerald',
+    };
+  }
+  if (goalMet) {
+    return {
+      kind: 'weekly_goal_met',
+      label: nextRoutine ? t('home.statusGoalMetNext', { day: tDayName(nextRoutine) }) : t('home.statusGoalMet'),
+      tone: 'emerald',
+    };
+  }
+  const daysLeftInWeek = Math.max(1, 7 - diffIsoDays(weekStart, today));
+  const sessionsRemaining = Math.max(0, targetDaysPerWeek - sessionsThisWeek);
+  if (sessionsRemaining >= daysLeftInWeek) {
+    return {
+      kind: 'due_today',
+      label: nextRoutine ? t('home.statusDueToday', { day: tDayName(nextRoutine) }) : t('home.statusDueTodayNoRoutine'),
+      tone: 'emerald',
+    };
+  }
+  if (!nextRoutine) return undefined;
+  return {
+    kind: 'next_up',
+    label: t('home.statusNextUp', { day: tDayName(nextRoutine) }),
+    tone: 'accent',
+  };
+}
+
 /** Construye todos los KPIs, series de gráficas y tabla de cargas para `<HomeView />`. */
 export function buildHomeViewModel(state: State) {
   const isOnboarding = !state.strength.length && !state.cardio.length;
@@ -133,9 +215,20 @@ export function buildHomeViewModel(state: State) {
   const cur = state.sel.home && state.analysis.exercises.has(state.sel.home) ? state.sel.home : ex[0]?.name;
   const routines = routineNames(state.settings);
   const nextRoutine = suggestedNextRoutine(state, routines);
-  const weekStart = isoWeekStart(todayIso());
+  const today = todayIso();
+  const weekStart = isoWeekStart(today);
   const sessionsThisWeek = new Set(sessAll.filter((s) => s.date >= weekStart).map((s) => s.date)).size;
   const targetDaysPerWeek = state.settings.profile.daysPerWeek ?? Math.max(3, routines.length || 3);
+  const trainedToday = sessAll.some((s) => s.date === today);
+  const trainingStatus = resolveTrainingStatus({
+    today,
+    weekStart,
+    sessionsThisWeek,
+    targetDaysPerWeek,
+    trainedToday,
+    activeWorkoutDay: state.liveWorkout?.day,
+    nextRoutine,
+  });
   const rows = routines.flatMap((d, idx) =>
     (state.analysis.byDay[d] ?? []).map((e) => {
       const filtered = filterExByRange(e, bounds);
@@ -161,6 +254,8 @@ export function buildHomeViewModel(state: State) {
     nextRoutine,
     sessionsThisWeek,
     targetDaysPerWeek,
+    trainedToday,
+    trainingStatus,
     phase,
     lastDayHex: lastS?.day ? routineColor(lastS.day, state.settings, Math.max(0, routines.indexOf(lastS.day))) : CHART_COLORS.blue,
     lastBadge: lastS ? routineShort(lastS.day ?? t('home.sessionFallback')) : '—',

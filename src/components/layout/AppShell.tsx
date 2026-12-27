@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'preact/compat';
+import { useCloseWatcher } from '../../hooks/useCloseWatcher';
 import { t } from '../../i18n';
 import { useAppStore } from '../../store/appStore';
 import { activeTabTitle, buildShellCounters, isRoutineTab } from '../../store/navigation';
@@ -52,6 +53,7 @@ function renderActiveView(state: State) {
 export function AppShell({ onRestExpire }: AppShellProps) {
   const store = useAppStore();
   const { state } = store;
+  useCloseWatcher(Boolean(state.tour), () => store.tour.skip());
 
   const { liveCount, draftCount } = buildShellCounters(state);
   const restUntil = state.liveWorkout?.restUntil;

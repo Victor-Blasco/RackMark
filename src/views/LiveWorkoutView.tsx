@@ -11,6 +11,7 @@ import { RestTimerBar } from '../components/workout/RestTimerBar';
 import { RoutineDayPicker } from '../components/workout/RoutineDayPicker';
 import { findAnalyzedExercise } from '../lib/analysis';
 import { isNativeAndroid } from '../lib/nativeBridge';
+import { useCloseWatcher } from '../hooks/useCloseWatcher';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useAppStore } from '../store/appStore';
 import { buildDayPickerItems, buildLiveWorkoutViewModel } from '../store/workoutSelectors';
@@ -33,6 +34,8 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const [inspectEx, setInspectEx] = useState<string | null>(null);
   const pickerOpen = Boolean(live?.pickerMode);
   useWakeLock(Boolean(live && !isNativeAndroid()));
+  useCloseWatcher(pickerOpen, () => actions.closePicker());
+  useCloseWatcher(Boolean(live?.exMenuOpen), () => actions.toggleMenu());
 
   useEffect(() => {
     if (!live || !pickerOpen) setInspectEx(null);

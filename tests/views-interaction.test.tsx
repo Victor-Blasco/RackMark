@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MobileBottomNav } from '../src/components/layout/MobileNav';
 import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { analyze } from '../src/lib/analysis';
+import { todayIso } from '../src/lib/seed';
 import { AppStoreProvider } from '../src/store/appStore';
+import { BACK_EVENT } from '../src/store/backNavigation';
 import type { LiveWorkoutActions } from '../src/store/workoutActions';
 import type { LogWorkoutActions } from '../src/store/logActions';
 import type { AnalyticsActions } from '../src/store/analyticsActions';
@@ -17,6 +19,7 @@ import { DataView } from '../src/views/DataView';
 import { HomeView } from '../src/views/HomeView';
 import { LiveWorkoutView } from '../src/views/LiveWorkoutView';
 import { LogWorkoutView } from '../src/views/LogWorkoutView';
+import { SettingsView } from '../src/views/SettingsView';
 import { VolumeView } from '../src/views/VolumeView';
 import { makeTestState } from './helpers/makeState';
 import { makeTestStore } from './helpers/makeStore';
@@ -493,5 +496,58 @@ describe('Views interaction tests (happy-dom)', () => {
     expect(routinesBtn.getAttribute('data-pressing')).toBe('true');
     fireEvent.pointerUp(routinesBtn);
     expect(routinesBtn.getAttribute('data-pressing')).toBeNull();
+  });
+
+  it('HomeView refleja "Entrenado hoy" en lugar de "Hoy te toca" cuando ya existe sesión hoy', () => {
+    const today = todayIso();
+    const settings = makeTestState().settings;
+    settings.profile = { ...settings.profile, daysPerWeek: 4 };
+    const strength = [
+      {
+        id: 's-today',
+        sessionId: 'sess-today',
+        ts: Date.now(),
+        date: today,
+        day: 'Push',
+        ref: 'name:Press de banca',
+        sets: [{ w: 80, r: 8 }],
+      },
+    ];
+    const state = makeTestState({
+      strength,
+      settings,
+      analysis: analyze(strength, settings),
+    });
+    const store = makeTestStore(state);
+    const { getByText, queryByText } = render(
+      <AppStoreProvider value={store}>
+        <HomeView state={state} />
+      </AppStoreProvider>,
+    );
+
+    expect(getByText(/Entrenado hoy/i)).toBeTruthy();
+    expect(queryByText(/Hoy te toca/i)).toBeNull();
+  });
+
+  it('SettingsView cierra la subpantalla móvil al recibir el evento cancelable rackmark:back', () => {
+    const state = makeTestState();
+    const store = makeTestStore(state);
+    const { getAllByRole, queryByRole } = render(
+      <AppStoreProvider value={store}>
+        <SettingsView state={state} />
+      </AppStoreProvider>,
+    );
+
+    const profileBtn = getAllByRole('button', { name: /Perfil del atleta/i })[0];
+    fireEvent.click(profileBtn);
+    expect(queryByRole('button', { name: /Cuenta y ajustes/i })).toBeTruthy();
+
+    const ev = new CustomEvent(BACK_EVENT, { cancelable: true });
+    let notCanceled = true;
+    act(() => {
+      notCanceled = window.dispatchEvent(ev);
+    });
+    expect(notCanceled).toBe(false);
+    expect(queryByRole('button', { name: /Cuenta y ajustes/i })).toBeNull();
   });
 });

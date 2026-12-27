@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { Collapsible } from '../components/common/Collapsible';
 import { Icon } from '../components/common/Icon';
 import { SegmentedControl } from '../components/common/SegmentedControl';
@@ -7,7 +7,9 @@ import { AiPreferencesSection } from '../components/settings/AiPreferencesSectio
 import { AthleteProfileSection } from '../components/settings/AthleteProfileSection';
 import { SettingsRelatedLinks } from '../components/settings/SettingsRelatedLinks';
 import { t } from '../i18n';
+import { useCloseWatcher } from '../hooks/useCloseWatcher';
 import { useAppStore } from '../store/appStore';
+import { BACK_EVENT } from '../store/backNavigation';
 import {
   buildSettingsSections,
   getLanguageOptions,
@@ -33,6 +35,17 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
   const state = propState ?? storeState;
   const [openPc, setOpenPc] = useState<SettingsSecId | null>(null);
   const [mobSub, setMobSub] = useState<SettingsSecId | null>(null);
+  useCloseWatcher(Boolean(mobSub), () => setMobSub(null));
+
+  useEffect(() => {
+    if (!mobSub || typeof window === 'undefined') return;
+    const handleBack = (e: Event) => {
+      e.preventDefault();
+      setMobSub(null);
+    };
+    window.addEventListener(BACK_EVENT, handleBack);
+    return () => window.removeEventListener(BACK_EVENT, handleBack);
+  }, [mobSub]);
 
   const tone: AiTone = state.settings.aiTone === 'simple' ? 'simple' : 'technical';
   const theme: ThemeMode = state.settings.theme ?? 'dark';

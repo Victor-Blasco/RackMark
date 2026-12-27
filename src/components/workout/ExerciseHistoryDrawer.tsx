@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getIntlLocale, getLocale, t, tMuscle, tPlural } from '../../i18n';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
 import { musclesOf, type ExStats } from '../../lib/analysis';
+import { BACK_EVENT } from '../../store/backNavigation';
 import type { Settings } from '../../types';
 import { CHART_COLORS } from '../../ui/palette';
 import { linearTrendSeries, r1, short } from '../../ui/shared';
@@ -152,11 +153,18 @@ export function ExerciseHistoryDrawer({
     const handleClose = () => {
       if (openRef.current) onCloseRef.current();
     };
+    const handleBack = (e: Event) => {
+      if (!openRef.current) return;
+      e.preventDefault();
+      onCloseRef.current();
+    };
     el.addEventListener('cancel', handleCancel);
     el.addEventListener('close', handleClose);
+    window.addEventListener(BACK_EVENT, handleBack);
     return () => {
       el.removeEventListener('cancel', handleCancel);
       el.removeEventListener('close', handleClose);
+      window.removeEventListener(BACK_EVENT, handleBack);
       if (el.open) {
         if (typeof el.close === 'function') el.close();
         else el.removeAttribute('open');
