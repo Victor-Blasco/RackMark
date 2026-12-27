@@ -56,6 +56,7 @@ export function initLogDraft(
         w: s.w,
         r: s.r,
         done: s.r > 0,
+        ...(s.rL != null && s.rR != null ? { rL: s.rL, rR: s.rR } : {}),
         ...(s.rir != null ? { rir: s.rir } : {}),
         ...(s.restSec != null ? { restSec: s.restSec } : {}),
         ...(s.kind ? { kind: s.kind } : {}),

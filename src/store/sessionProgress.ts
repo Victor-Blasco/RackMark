@@ -18,11 +18,12 @@ export interface ExerciseProgressDelta {
   maxReps?: number;
 }
 
-/** Formatea una lista compacta de series (`3×8 · 82,5 kg`, `80×8 · 82,5×8` o `3×45s`). */
+/** Formatea una lista compacta de series (`3×8 · 82,5 kg`, `20×10/8` o `3×45s`). */
 export function formatSetsSummary(sets: SetRec[], loadType: LoadType, isTimed = false): string {
   const visible = workSetsOrAll(sets);
   if (!visible.length) return '';
-  const allSame = visible.every((s) => s.w === visible[0].w && s.r === visible[0].r);
+  const hasAsym = (s: SetRec) => s.rL != null && s.rR != null && s.rL !== s.rR;
+  const allSame = visible.every((s) => s.w === visible[0].w && s.r === visible[0].r && !hasAsym(s));
   const suffix = loadType === 'weighted' ? ' +BW' : loadType === 'assisted' ? ' −BW' : '';
   if (allSame) {
     if (isTimed) {
@@ -32,7 +33,9 @@ export function formatSetsSummary(sets: SetRec[], loadType: LoadType, isTimed = 
     }
     return `${visible.length}×${visible[0].r} · ${r1(visible[0].w)} kg${suffix}`;
   }
-  return visible.map((s) => `${s.kind === 'D' ? 'D ' : ''}${formatSetValue(s.w, s.r, isTimed, r1)}`).join(' · ');
+  return visible
+    .map((s) => `${s.kind === 'D' ? 'D ' : ''}${formatSetValue(s.w, s.r, isTimed, r1, { rL: s.rL, rR: s.rR })}`)
+    .join(' · ');
 }
 
 /** Calcula si un ejercicio logró PR histórico y su delta frente a la sesión inmediatamente anterior. */

@@ -30,6 +30,8 @@ interface SetRowProps {
   isTimed?: boolean;
   /** Muestra los campos secundarios de RIR y descanso real. */
   showDetails: boolean;
+  /** Muestra los campos desplegables Izquierda / Derecha para ejercicios unilaterales. */
+  showSides?: boolean;
   /** Ajusta el peso sumando o restando un delta. */
   onStepWeight: (delta: number) => void;
   /** Actualiza el peso al escribir o confirmar al perder foco. */
@@ -38,6 +40,8 @@ interface SetRowProps {
   onStepReps: (delta: number) => void;
   /** Actualiza las repeticiones al escribir o confirmar al perder foco. */
   onRepsChange: (raw: string, finalize: boolean) => void;
+  /** Actualiza el desglose opcional por lado (`rL` / `rR`). */
+  onSideRepsChange?: (side: 'rL' | 'rR', raw: string) => void;
   /** Alterna el estado completado de la serie. */
   onToggleDone: () => void;
   /** Actualiza el valor de RIR de la serie. */
@@ -72,10 +76,12 @@ export function SetRow({
   weightStep = 2.5,
   isTimed = false,
   showDetails,
+  showSides = false,
   onStepWeight,
   onWeightChange,
   onStepReps,
   onRepsChange,
+  onSideRepsChange,
   onToggleDone,
   onRirChange,
   onRestChange,
@@ -118,7 +124,7 @@ export function SetRow({
         <div class="mb-1 flex items-center justify-between px-0 text-[11px] text-gray-400 tabular-nums">
           <span>
             {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
-            {formatSetValue(prevSet.w, prevSet.r, isTimed, r1)}
+            {formatSetValue(prevSet.w, prevSet.r, isTimed, r1, { rL: prevSet.rL, rR: prevSet.rR })}
           </span>
         </div>
       )}
@@ -206,6 +212,51 @@ export function SetRow({
           </span>
         </button>
       </div>
+
+      {onSideRepsChange && (
+        <Collapsible open={showSides} keepMounted>
+          <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-1 text-xs text-gray-400">
+            <label class="inline-flex items-center gap-2">
+              <span>{t('workout.sideLeftShort')}</span>
+              <input
+                name={`set-${n}-left`}
+                autoComplete="off"
+                class={`${EXTRA_INP} w-14`}
+                type="number"
+                step="1"
+                min="0"
+                max={isTimed ? 3600 : 200}
+                inputMode="numeric"
+                enterKeyHint="next"
+                value={s.rL ?? ''}
+                placeholder={String(s.r || '')}
+                aria-label={t('workout.sideLeftAria', { n })}
+                onInput={(e) => onSideRepsChange('rL', e.currentTarget.value)}
+              />
+              {isTimed && <span>s</span>}
+            </label>
+            <label class="inline-flex items-center gap-2">
+              <span>{t('workout.sideRightShort')}</span>
+              <input
+                name={`set-${n}-right`}
+                autoComplete="off"
+                class={`${EXTRA_INP} w-14`}
+                type="number"
+                step="1"
+                min="0"
+                max={isTimed ? 3600 : 200}
+                inputMode="numeric"
+                enterKeyHint="done"
+                value={s.rR ?? ''}
+                placeholder={String(s.r || '')}
+                aria-label={t('workout.sideRightAria', { n })}
+                onInput={(e) => onSideRepsChange('rR', e.currentTarget.value)}
+              />
+              {isTimed && <span>s</span>}
+            </label>
+          </div>
+        </Collapsible>
+      )}
 
       <Collapsible open={showDetails} keepMounted>
         <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-1 text-xs text-gray-400">

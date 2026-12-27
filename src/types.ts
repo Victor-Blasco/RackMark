@@ -2,7 +2,7 @@ export type DayName = string;
 
 export type SetKind = 'W' | 'S' | 'F' | 'D';
 
-export interface SetRec { w: number; r: number; done?: boolean; restSec?: number; rir?: number; kind?: SetKind }
+export interface SetRec { w: number; r: number; rL?: number; rR?: number; done?: boolean; restSec?: number; rir?: number; kind?: SetKind }
 
 /** Una fila de fuerza de Samsung Health = un ejercicio dentro de una sesión. */
 export interface StrengthRow {

@@ -485,13 +485,24 @@ function sanitizeStrengthRow(r: unknown): StrengthRow | null {
     if (!isObj(s)) return [];
     const w = fin(s.w);
     const reps = fin(s.r);
+    const rL = fin(s.rL);
+    const rR = fin(s.rR);
     const restSec = fin(s.restSec);
     const rir = fin(s.rir);
     const kind = s.kind === 'W' || s.kind === 'F' || s.kind === 'D' ? (s.kind as 'W' | 'F' | 'D') : undefined;
+    const validSides =
+      rL !== undefined &&
+      rR !== undefined &&
+      rL >= 0 &&
+      rL <= 3600 &&
+      rR >= 0 &&
+      rR <= 3600 &&
+      Math.round(rL) !== Math.round(rR);
     return w !== undefined && w >= 0 && reps !== undefined && reps > 0
       ? [{
           w,
           r: reps,
+          ...(validSides ? { rL: Math.round(rL), rR: Math.round(rR) } : {}),
           ...(restSec !== undefined && restSec >= 0 && restSec <= 1800 ? { restSec: Math.round(restSec) } : {}),
           ...(rir !== undefined && rir >= 0 && rir <= 10 ? { rir: Math.round(rir) } : {}),
           ...(kind ? { kind } : {}),

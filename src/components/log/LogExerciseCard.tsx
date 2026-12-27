@@ -90,6 +90,7 @@ export function LogExerciseCard({
             onWeightChange={(si, raw, fin) => actions.updateWeight(ei, si, raw, fin)}
             onStepReps={(si, d) => actions.stepReps(ei, si, d)}
             onRepsChange={(si, raw, fin) => actions.updateReps(ei, si, raw, fin)}
+            onSideRepsChange={(si, side, raw) => actions.updateSideReps(ei, si, side, raw)}
             onToggleDone={(si) => actions.toggleSet(ei, si)}
             onRirChange={(si, raw) => actions.updateRir(ei, si, raw)}
             onRestChange={(si, raw) => actions.updateRest(ei, si, raw)}

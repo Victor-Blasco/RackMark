@@ -37,6 +37,8 @@ interface WorkoutSetsSectionProps {
   onStepReps: (si: number, delta: number) => void;
   /** Actualiza las repeticiones al escribir o confirmar al perder foco. */
   onRepsChange: (si: number, raw: string, finalize: boolean) => void;
+  /** Actualiza el desglose opcional por lado (`rL` / `rR`) en ejercicios unilaterales. */
+  onSideRepsChange?: (si: number, side: 'rL' | 'rR', raw: string) => void;
   /** Alterna el estado completado de la serie. */
   onToggleDone: (si: number) => void;
   /** Actualiza el valor de RIR de la serie. */
@@ -77,6 +79,7 @@ export function WorkoutSetsSection({
   onWeightChange,
   onStepReps,
   onRepsChange,
+  onSideRepsChange,
   onToggleDone,
   onRirChange,
   onRestChange,
@@ -87,6 +90,7 @@ export function WorkoutSetsSection({
   onUpdateNote,
 }: WorkoutSetsSectionProps) {
   const [showDetails, setShowDetails] = useState(false);
+  const [showSides, setShowSides] = useState(() => Boolean(isUnilateral && sets.some((s) => s.rL != null || s.rR != null)));
   const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
   const [weightStep, setWeightStep] = useState(() => getExerciseWeightStep(exName));
   const [savedNote, setSavedNote] = useState(note);
@@ -127,8 +131,13 @@ export function WorkoutSetsSection({
   }, [exName]);
 
   useEffect(() => {
+    if (!isUnilateral) setShowSides(false);
+  }, [isUnilateral]);
+
+  useEffect(() => {
     if (!resetOnExerciseChange) return;
     setShowDetails(false);
+    setShowSides(Boolean(isUnilateral && sets.some((s) => s.rL != null || s.rR != null)));
     setNoteOpen(Boolean(note.trim()));
     setNoteFeedback(null);
   }, [exName, resetOnExerciseChange]);
@@ -153,6 +162,7 @@ export function WorkoutSetsSection({
   };
 
   const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
+  const sidesCount = sets.filter((s) => s.rL != null && s.rR != null && s.rL !== s.rR).length;
   const hasNote = Boolean(savedNote.trim());
   const hasNoteChange = draftNote.trim() !== savedNote.trim();
   const rowMeta = sets.map((s, si) => {
@@ -229,10 +239,12 @@ export function WorkoutSetsSection({
                 weightStep={weightStep}
                 isTimed={isTimed}
                 showDetails={showDetails}
+                showSides={Boolean(isUnilateral && showSides && onSideRepsChange)}
                 onStepWeight={(d) => onStepWeight(si, d)}
                 onWeightChange={(raw, fin) => onWeightChange(si, raw, fin)}
                 onStepReps={(d) => onStepReps(si, d)}
                 onRepsChange={(raw, fin) => onRepsChange(si, raw, fin)}
+                onSideRepsChange={onSideRepsChange ? (side, raw) => onSideRepsChange(si, side, raw) : undefined}
                 onToggleDone={() => onToggleDone(si)}
                 onRirChange={(raw) => onRirChange(si, raw)}
                 onRestChange={(raw) => onRestChange(si, raw)}
@@ -297,6 +309,11 @@ export function WorkoutSetsSection({
         <Collapsible open={showDetails} keepMounted>
           <p class="px-0 pt-2 text-[11px] text-gray-400">{t('workout.rirHint')}</p>
         </Collapsible>
+        {isUnilateral && onSideRepsChange && (
+          <Collapsible open={showSides} keepMounted>
+            <p class="px-0 pt-2 text-[11px] text-gray-400">{t('workout.sidesHint')}</p>
+          </Collapsible>
+        )}
       </div>
 
       <div class="space-y-3">
@@ -320,7 +337,18 @@ export function WorkoutSetsSection({
               </button>
             )}
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            {isUnilateral && onSideRepsChange && (
+              <button
+                type="button"
+                aria-expanded={showSides ? 'true' : 'false'}
+                title={t('workout.sidesTitle')}
+                class={`${PILL_BTN} tabular-nums ${showSides ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-300 hover:text-ink'}`}
+                onClick={() => setShowSides((v) => !v)}
+              >
+                {t('workout.sidesToggle')}{sidesCount > 0 ? ` · ${sidesCount}` : ''}
+              </button>
+            )}
             <button
               type="button"
               aria-expanded={showDetails ? 'true' : 'false'}

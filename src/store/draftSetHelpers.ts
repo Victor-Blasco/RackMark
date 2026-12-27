@@ -130,6 +130,27 @@ export function setOptionalSetInt(set: SetRec, key: 'rir' | 'restSec', raw: stri
   return { ...set, [key]: val };
 }
 
+/**
+ * Actualiza el desglose opcional por lado (`rL` / `rR`) de una serie unilateral.
+ * Si ambos lados están definidos, sincroniza `r = Math.min(rL, rR)` (lado limitante).
+ */
+export function setOptionalSideReps(set: SetRec, side: 'rL' | 'rR', raw: string, max = 3600): SetRec {
+  const val = clampOptionalInt(raw, max, 0);
+  const nextL = side === 'rL' ? val : set.rL;
+  const nextR = side === 'rR' ? val : set.rR;
+  const { rL: _oldL, rR: _oldR, ...base } = set;
+  if (nextL == null && nextR == null) return base;
+  const withSides: SetRec = {
+    ...base,
+    ...(nextL != null ? { rL: nextL } : {}),
+    ...(nextR != null ? { rR: nextR } : {}),
+  };
+  if (nextL != null && nextR != null) {
+    withSides.r = Math.min(nextL, nextR);
+  }
+  return withSides;
+}
+
 /** Solicita confirmación si el borrador histórico tiene cambios sin guardar y se va a cambiar de sesión. */
 export async function confirmSwitchLogDraft(
   cur: LogDraft | undefined,

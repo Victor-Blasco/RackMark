@@ -1,15 +1,17 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { analyze, formatDurationSec, isTimedExercise, isUnilateralExercise } from '../src/lib/analysis';
-import { getAll, sanitizeSettings, wipeAll } from '../src/lib/db';
+import { analyze, formatDurationSec, formatSetValue, isTimedExercise, isUnilateralExercise } from '../src/lib/analysis';
+import { getAll, parseBackup, sanitizeSettings, wipeAll } from '../src/lib/db';
 import { formatRoutineTargetBadge } from '../src/lib/routineTarget';
 import { hasCustomSettings, mergeSyncSettings } from '../src/lib/sync';
 import { clearSyncMeta } from '../src/lib/syncMeta';
 import { createAnalyticsActions } from '../src/store/analyticsActions';
 import { createCatalogMapActions } from '../src/store/catalogMapActions';
+import { setOptionalSideReps } from '../src/store/draftSetHelpers';
 import { resolveTrainingStatus } from '../src/store/homeSelectors';
 import { buildRecordsViewModel } from '../src/store/recordsSelectors';
-import { buildWorkoutSummary } from '../src/store/sessionPersistence';
+import { buildWorkoutSummary, persistCompletedSession } from '../src/store/sessionPersistence';
+import { formatSetsSummary } from '../src/store/sessionProgress';
 import {
   formatRoutineWeekdays,
   suggestedNextRoutine,
@@ -259,6 +261,79 @@ describe('buildRecordsViewModel (PR wall & timeline)', () => {
     expect(ranged.timeline.map((t) => `${t.date}:${t.kind}`)).toEqual([
       '2026-11-20:weight',
       '2026-11-15:time',
+    ]);
+  });
+});
+
+describe('Unilateral side split (rL / rR)', () => {
+  it('sincroniza r con min(rL, rR), formatea asimetrías y persiste solo cuando difieren', async () => {
+    const withL = setOptionalSideReps({ w: 20, r: 10 }, 'rL', '10');
+    expect(withL).toEqual({ w: 20, r: 10, rL: 10 });
+    const asym = setOptionalSideReps(withL, 'rR', '8');
+    expect(asym).toEqual({ w: 20, r: 8, rL: 10, rR: 8 });
+    const sym = setOptionalSideReps(asym, 'rR', '10');
+    expect(sym).toEqual({ w: 20, r: 10, rL: 10, rR: 10 });
+
+    expect(formatSetValue(20, 8, false, String, { rL: 10, rR: 8 })).toBe('20×10/8');
+    expect(formatSetValue(20, 10, false, String, { rL: 10, rR: 10 })).toBe('20×10');
+    expect(formatSetValue(0, 35, true, String, { rL: 45, rR: 35 })).toBe('45s/35s');
+    expect(formatSetsSummary([{ w: 20, r: 8, rL: 10, rR: 8 }, { w: 20, r: 8, rL: 10, rR: 8 }], 'external')).toBe(
+      '20×10/8 · 20×10/8',
+    );
+
+    const state = makeTestState();
+    const saved = await persistCompletedSession(
+      state,
+      {
+        sessionId: 's-uni',
+        day: 'Libre',
+        date: '2026-12-20',
+        exercises: [
+          {
+            name: 'Zancadas',
+            done: true,
+            note: '',
+            sets: [
+              { w: 20, r: 8, rL: 10, rR: 8, done: true },
+              { w: 20, r: 10, rL: 10, rR: 10, done: true },
+            ],
+          },
+        ],
+      },
+      () => {},
+    );
+    expect(saved).toBe(1);
+    const stored = await getAll<StrengthRow>('strength');
+    expect(stored[0].sets).toEqual([
+      { w: 20, r: 8, rL: 10, rR: 8 },
+      { w: 20, r: 10 },
+    ]);
+
+    const parsed = parseBackup(
+      JSON.stringify({
+        version: 1,
+        exportedAt: '2026-12-20T12:00:00Z',
+        strength: [
+          {
+            id: 'b1',
+            sessionId: 's1',
+            ts: 1,
+            date: '2026-12-20',
+            ref: 'name:Zancadas',
+            sets: [
+              { w: 20, r: 8, rL: 10, rR: 8 },
+              { w: 20, r: 10, rL: 10, rR: 10 },
+            ],
+          },
+        ],
+        cardio: [],
+        measures: [],
+        settings: makePplSettings(),
+      }),
+    );
+    expect(parsed.strength[0].sets).toEqual([
+      { w: 20, r: 8, rL: 10, rR: 8 },
+      { w: 20, r: 10 },
     ]);
   });
 });

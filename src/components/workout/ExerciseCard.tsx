@@ -218,6 +218,7 @@ export function ExerciseCard({
         onWeightChange={(si, raw, fin) => actions.updateWeight(curIdx, si, raw, fin)}
         onStepReps={(si, d) => actions.stepReps(curIdx, si, d)}
         onRepsChange={(si, raw, fin) => actions.updateReps(curIdx, si, raw, fin)}
+        onSideRepsChange={(si, side, raw) => actions.updateSideReps(curIdx, si, side, raw)}
         onToggleDone={(si) => actions.toggleSet(curIdx, si)}
         onRirChange={(si, raw) => actions.updateRir(curIdx, si, raw)}
         onRestChange={(si, raw) => actions.updateRest(curIdx, si, raw)}

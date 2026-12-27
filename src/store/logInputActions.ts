@@ -1,6 +1,6 @@
 import { parseDecimal } from '../lib/seed';
 import type { LogDraft, LogExDraft, SetRec } from '../types';
-import { isCompletedSet, setOptionalSetInt } from './draftSetHelpers';
+import { isCompletedSet, setOptionalSetInt, setOptionalSideReps } from './draftSetHelpers';
 
 export const mapDraftEx = (
   draft: LogDraft,
@@ -73,7 +73,7 @@ export function createLogInputActions(
       const s = draft.exercises[ei]?.sets[si];
       if (!s || !Number.isFinite(delta)) return;
       const nextR = Math.max(0, s.r + delta);
-      commitDraft(mapDraftSet(draft, ei, si, (set) => ({ ...set, r: nextR, done: nextR > 0 })));
+      commitDraft(mapDraftSet(draft, ei, si, ({ rL: _l, rR: _r, ...set }) => ({ ...set, r: nextR, done: nextR > 0 })));
     },
 
     updateReps(ei: number, si: number, raw: string, finalize = false) {
@@ -84,9 +84,18 @@ export function createLogInputActions(
       if (!trimmed && !finalize) return;
       const nextR = Math.max(0, parseInt(trimmed, 10) || 0);
       const nextDone = nextR > 0;
-      const nextDraft = mapDraftSet(draft, ei, si, (set) => ({ ...set, r: nextR, done: nextDone }));
+      const nextDraft = mapDraftSet(draft, ei, si, ({ rL: _l, rR: _r, ...set }) => ({ ...set, r: nextR, done: nextDone }));
       if (finalize || Boolean(s.done) !== nextDone || nextDone) commitDraft(nextDraft);
       else saveDraftOnly(nextDraft);
+    },
+
+    updateSideReps(ei: number, si: number, side: 'rL' | 'rR', raw: string) {
+      const draft = ensureDraft();
+      if (!draft.exercises[ei]?.sets[si]) return;
+      commitDraft(mapDraftSet(draft, ei, si, (set) => {
+        const next = setOptionalSideReps(set, side, raw);
+        return next.rL != null && next.rR != null ? { ...next, done: next.r > 0 } : next;
+      }));
     },
 
     updateRest: (ei: number, si: number, raw: string) => setOptionalIntField(ei, si, raw, 'restSec', 1800),

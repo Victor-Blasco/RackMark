@@ -2,7 +2,7 @@ import type { ChartConfiguration, Plugin } from 'chart.js';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getIntlLocale, getLocale, t, tMuscle, tPlural } from '../../i18n';
 import { useDrawerDrag } from '../../hooks/useDrawerDrag';
-import { musclesOf, type ExStats } from '../../lib/analysis';
+import { formatSetValue, isTimedExercise, musclesOf, type ExStats } from '../../lib/analysis';
 import { BACK_EVENT } from '../../store/backNavigation';
 import type { Settings } from '../../types';
 import { CHART_COLORS } from '../../ui/palette';
@@ -245,6 +245,7 @@ export function ExerciseHistoryDrawer({
     [locale],
   );
   const muscles = settings ? musclesOf(exName, settings) : null;
+  const isTimed = settings ? isTimedExercise(exName, settings) : false;
   const sessions = hist?.sessions ?? [];
   const bestVolume = useMemo(
     () => (sessions.length ? Math.max(...sessions.map((s) => Math.round(s.volume))) : null),
@@ -540,7 +541,7 @@ export function ExerciseHistoryDrawer({
                         <span class="tabular-nums font-semibold text-accent-text">{t('workout.drawerMetric1rm')} {r1(sess.e1rm)} kg</span>
                       </div>
                       <p class="text-xs text-gray-300 tabular-nums">
-                        {sess.sets.map((s) => `${s.kind && s.kind !== 'S' ? `${s.kind} ` : ''}${s.w}×${s.r}`).join(' · ')}
+                        {sess.sets.map((s) => `${s.kind && s.kind !== 'S' ? `${s.kind} ` : ''}${formatSetValue(s.w, s.r, isTimed, r1, { rL: s.rL, rR: s.rR })}`).join(' · ')}
                       </p>
                       {sess.note && <p class="text-[11px] text-positive">{t('workout.drawerNotePrefix', { note: sess.note })}</p>}
                     </div>

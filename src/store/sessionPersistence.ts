@@ -42,13 +42,24 @@ export async function persistCompletedSession(
     const ex = opts.exercises[i];
     const sets = ex.sets
       .filter(isCompletedSet)
-      .map((s) => ({
-        w: Math.max(0, Number(s.w) || 0),
-        r: Math.max(1, Math.round(Number(s.r) || 0)),
-        ...(s.restSec != null && Number.isFinite(s.restSec) && s.restSec >= 0 ? { restSec: Math.round(s.restSec) } : {}),
-        ...(s.rir != null && Number.isFinite(s.rir) && s.rir >= 0 && s.rir <= 10 ? { rir: Math.round(s.rir) } : {}),
-        ...(s.kind === 'W' || s.kind === 'F' || s.kind === 'D' ? { kind: s.kind } : {}),
-      }));
+      .map((s) => {
+        const hasAsymSides =
+          s.rL != null &&
+          s.rR != null &&
+          Number.isFinite(s.rL) &&
+          Number.isFinite(s.rR) &&
+          s.rL >= 0 &&
+          s.rR >= 0 &&
+          Math.round(s.rL) !== Math.round(s.rR);
+        return {
+          w: Math.max(0, Number(s.w) || 0),
+          r: Math.max(1, Math.round(Number(s.r) || 0)),
+          ...(hasAsymSides ? { rL: Math.round(s.rL!), rR: Math.round(s.rR!) } : {}),
+          ...(s.restSec != null && Number.isFinite(s.restSec) && s.restSec >= 0 ? { restSec: Math.round(s.restSec) } : {}),
+          ...(s.rir != null && Number.isFinite(s.rir) && s.rir >= 0 && s.rir <= 10 ? { rir: Math.round(s.rir) } : {}),
+          ...(s.kind === 'W' || s.kind === 'F' || s.kind === 'D' ? { kind: s.kind } : {}),
+        };
+      });
     if (!sets.length) continue;
     const durMin = ex.meta?.durMin ?? opts.defaultDurPerEx;
     const slug = norm(ex.name) || encodeURIComponent(ex.name.trim()).replace(/%/g, '').slice(0, 24) || 'ex';

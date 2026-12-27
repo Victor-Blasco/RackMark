@@ -170,4 +170,45 @@ describe('Block 1 UI interactions (happy-dom)', () => {
     fireEvent.click(stopBtn);
     expect(onRepsChange).toHaveBeenCalledWith(0, '12', true);
   });
+
+  it('WorkoutSetsSection unilateral despliega Izq / Der, propaga onSideRepsChange y muestra Ant asimétrico', () => {
+    const onSideRepsChange = vi.fn();
+    const { getByRole, getByText } = render(
+      <WorkoutSetsSection
+        exName="Zancadas"
+        sets={[{ w: 20, r: 10, done: false }]}
+        prevSets={[{ w: 20, r: 8, rL: 10, rR: 8 }]}
+        note=""
+        loadType="external"
+        isUnilateral
+        targetRestSec={90}
+        onStepWeight={() => {}}
+        onWeightChange={() => {}}
+        onStepReps={() => {}}
+        onRepsChange={() => {}}
+        onSideRepsChange={onSideRepsChange}
+        onToggleDone={() => {}}
+        onRirChange={() => {}}
+        onRestChange={() => {}}
+        onSelectKind={() => {}}
+        onAddDrop={() => {}}
+        onRemoveSet={() => {}}
+        onAddSet={() => {}}
+        onUpdateNote={() => {}}
+      />,
+    );
+
+    expect(getByText(/20×10\/8/)).toBeTruthy();
+    const toggle = getByRole('button', { name: /Izq \/ Der/i });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    const leftInp = getByRole('spinbutton', { name: /Lado izquierdo serie 1/i });
+    const rightInp = getByRole('spinbutton', { name: /Lado derecho serie 1/i });
+    fireEvent.input(leftInp, { target: { value: '10' } });
+    fireEvent.input(rightInp, { target: { value: '8' } });
+    expect(onSideRepsChange).toHaveBeenNthCalledWith(1, 0, 'rL', '10');
+    expect(onSideRepsChange).toHaveBeenNthCalledWith(2, 0, 'rR', '8');
+  });
 });

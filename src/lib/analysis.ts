@@ -25,22 +25,31 @@ export function formatDurationSec(sec: number): string {
   return rem ? `${m}m ${rem}s` : `${m}m`;
 }
 
-/** Formatea un par peso/reps o peso/segundos de una serie (`80×8`, `0×45s`, `10×30s`). */
+/** Formatea un par peso/reps o peso/segundos de una serie (`80×8`, `20×10/8`, `45s`, `45s/35s`). */
 export function formatSetValue(
   w: number,
   r: number,
   isTimed = false,
   fmtNum: (n: number) => string = (n) => String(n),
+  sides?: { rL?: number; rR?: number },
 ): string {
-  return isTimed ? (w > 0 ? `${fmtNum(w)}×${formatDurationSec(r)}` : formatDurationSec(r)) : `${fmtNum(w)}×${r}`;
+  const hasAsym = sides?.rL != null && sides?.rR != null && sides.rL !== sides.rR;
+  if (isTimed) {
+    const tLabel = hasAsym
+      ? `${formatDurationSec(sides.rL!)}/${formatDurationSec(sides.rR!)}`
+      : formatDurationSec(r);
+    return w > 0 ? `${fmtNum(w)}×${tLabel}` : tLabel;
+  }
+  const rLabel = hasAsym ? `${sides.rL}/${sides.rR}` : `${r}`;
+  return `${fmtNum(w)}×${rLabel}`;
 }
 
-/** Formatea las series de trabajo como texto compacto (`80×8 · 82,5×6` o `45s · 60s`). */
+/** Formatea las series de trabajo como texto compacto (`80×8 · 82,5×6`, `20×10/8` o `45s · 60s`). */
 export const formatWorkSetsText = (
   sets: SetRec[],
   fmtNum: (n: number) => string = (n) => String(n),
   isTimed = false,
-) => workSetsOrAll(sets).map((s) => formatSetValue(s.w, s.r, isTimed, fmtNum)).join(' · ');
+) => workSetsOrAll(sets).map((s) => formatSetValue(s.w, s.r, isTimed, fmtNum, { rL: s.rL, rR: s.rR })).join(' · ');
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 export function resolveName(ref: string, s: Settings): string {

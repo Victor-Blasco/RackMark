@@ -1,6 +1,6 @@
 import { parseDecimal } from '../lib/seed';
 import type { LiveWorkout, LogExDraft, SetRec } from '../types';
-import { fillZeroPendingWorkSets, isCompletedSet, setOptionalSetInt } from './draftSetHelpers';
+import { fillZeroPendingWorkSets, isCompletedSet, setOptionalSetInt, setOptionalSideReps } from './draftSetHelpers';
 
 export const mapExercise = (live: LiveWorkout, ei: number, updater: (ex: LogExDraft) => LogExDraft): LiveWorkout => ({
   ...live,
@@ -65,7 +65,7 @@ export function createWorkoutSetInputs(
       if (!trimmed && !finalize) return;
       const nextR = Math.max(0, parseInt(trimmed, 10) || 0);
       const nextDone = nextR === 0 ? false : Boolean(s.done);
-      const nextLive = mapSet(live, ei, si, (set) => ({ ...set, r: nextR, done: nextDone }));
+      const nextLive = mapSet(live, ei, si, ({ rL: _l, rR: _r, ...set }) => ({ ...set, r: nextR, done: nextDone }));
       if (finalize || Boolean(s.done) !== nextDone || nextDone) commit(nextLive);
       else saveOnly(nextLive);
     },
@@ -75,7 +75,16 @@ export function createWorkoutSetInputs(
       const s = live?.exercises[ei]?.sets[si];
       if (!live || !s || !Number.isFinite(delta)) return;
       const nextR = Math.max(0, Math.round(s.r + delta));
-      commit(mapSet(live, ei, si, (set) => ({ ...set, r: nextR, done: nextR === 0 ? false : Boolean(set.done) })));
+      commit(mapSet(live, ei, si, ({ rL: _l, rR: _r, ...set }) => ({ ...set, r: nextR, done: nextR === 0 ? false : Boolean(set.done) })));
+    },
+
+    updateSideReps(ei: number, si: number, side: 'rL' | 'rR', raw: string) {
+      const live = getLive();
+      if (!live?.exercises[ei]?.sets[si]) return;
+      commit(mapSet(live, ei, si, (set) => {
+        const next = setOptionalSideReps(set, side, raw);
+        return next.r === 0 ? { ...next, done: false } : next;
+      }));
     },
 
     updateRir: (ei: number, si: number, raw: string) => updateOptionalInt(ei, si, raw, 'rir', 10),
