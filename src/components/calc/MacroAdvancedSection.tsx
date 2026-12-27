@@ -54,7 +54,7 @@ export function MacroAdvancedSection({
   ];
 
   return (
-    <div class="space-y-4 rounded-xl border border-white/10 bg-white/[0.02] p-3.5">
+    <div class="space-y-4 rounded-xl border border-line bg-subtle p-3.5">
       <label class="block">
         <span class="lbl">{t('calc.estBf')}</span>
         <input
@@ -77,7 +77,7 @@ export function MacroAdvancedSection({
             <label key={s.id} for={s.id} class="block space-y-1.5">
               <div class="flex items-baseline justify-between gap-2">
                 <span class="lbl mb-0">{s.label}</span>
-                <span class="tabular-nums text-sm font-extrabold text-white">{r1(val)} g/kg</span>
+                <span class="tabular-nums text-sm font-extrabold text-ink">{r1(val)} g/kg</span>
               </div>
               <div class="flex min-h-[44px] items-center">
                 <input
@@ -111,7 +111,7 @@ export function MacroAdvancedSection({
           options={MEAL_OPTIONS}
           value={cMeals}
           ariaLabel={t('calc.mealCountAria')}
-          className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1"
+          className="inline-flex rounded-xl border border-line bg-gray-900/70 p-1"
           buttonClassName="min-h-[44px] min-w-[44px] px-3.5 sm:px-4 text-sm font-bold"
           onChange={(val) => onUpdateField('meals', val)}
         />

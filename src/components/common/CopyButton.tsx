@@ -87,10 +87,10 @@ export function CopyButton({ getText, label, ariaLabel, className = '' }: CopyBu
   const iconName = status === 'copied' ? 'check' : status === 'failed' ? 'warn' : 'copy';
   const toneCls =
     status === 'copied'
-      ? 'border-emeraldGreen/50 text-emerald-300'
+      ? 'border-emeraldGreen/50 text-positive'
       : status === 'failed'
-        ? 'border-coralRed/50 text-rose-300'
-        : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white';
+        ? 'border-coralRed/50 text-danger'
+        : 'border-line text-gray-300 hover:border-line-strong hover:text-ink';
   const visibleText =
     status === 'copied' ? t('ui.copied') : status === 'failed' ? t('ui.copyFailed') : label;
 
@@ -102,7 +102,7 @@ export function CopyButton({ getText, label, ariaLabel, className = '' }: CopyBu
         title={label ? undefined : (ariaLabel ?? t('ui.copy'))}
         data-copied={status === 'copied' ? '' : undefined}
         data-failed={status === 'failed' ? '' : undefined}
-        class={`inline-flex ${label ? 'min-h-[44px] sm:min-h-[34px] gap-1.5 px-2.5' : 'min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] justify-center px-2'} items-center rounded-xl border bg-white/[0.03] text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${toneCls} ${className}`}
+        class={`inline-flex ${label ? 'min-h-[44px] sm:min-h-[34px] gap-1.5 px-2.5' : 'min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] justify-center px-2'} items-center rounded-xl border bg-subtle text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${toneCls} ${className}`}
         onClick={() => void handleCopy()}
       >
         <Icon name={iconName} className="h-3.5 w-3.5 shrink-0" />

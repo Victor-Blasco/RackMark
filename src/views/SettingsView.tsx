@@ -97,7 +97,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
       options={getThemeOptions()}
       value={theme}
       ariaLabel={t('settings.appearanceAria')}
-      className="inline-flex w-full sm:w-auto rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1"
+      className="inline-flex w-full sm:w-auto rounded-xl border border-line bg-gray-950/60 p-1 gap-1"
       buttonClassName="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-bold"
       onChange={(next) => void dataSync.setThemeWithToast(next)}
     />
@@ -108,7 +108,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
       options={getLanguageOptions()}
       value={language}
       ariaLabel={t('settings.languageAria')}
-      className="inline-flex w-full sm:w-auto rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1"
+      className="inline-flex w-full sm:w-auto rounded-xl border border-line bg-gray-950/60 p-1 gap-1"
       buttonClassName="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 text-xs font-bold"
       onChange={(next) => void dataSync.setLanguageWithToast(next)}
     />
@@ -117,7 +117,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
   const mobRow = (s: SettingsSectionMeta) => (
     <button key={s.id} type="button" class="flex min-h-[56px] w-full items-center justify-between gap-3 py-3 text-left" onClick={() => setMobSub(s.id)}>
       <div class="min-w-0">
-        <p class="text-sm font-bold text-white">{s.title}</p>
+        <p class="text-sm font-bold text-ink">{s.title}</p>
         <p class="truncate text-xs text-gray-400 tabular-nums">{s.summary}</p>
       </div>
       <Icon name="caretRight" className="h-4 w-4 shrink-0 text-gray-400" />
@@ -128,36 +128,36 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
     <div>
       <div class="lg:hidden space-y-3">
         {!activeMobSec ? (
-          <div class="divide-y divide-white/10 border-y border-white/10">
+          <div class="divide-y divide-line border-y border-line">
             {sections.map(mobRow)}
             <div class="py-3 space-y-2">
-              <p class="text-sm font-bold text-white">{t('settings.appearance')}</p>
+              <p class="text-sm font-bold text-ink">{t('settings.appearance')}</p>
               {themePicker}
             </div>
             <div class="py-3 space-y-2">
-              <p class="text-sm font-bold text-white">{t('settings.language')}</p>
+              <p class="text-sm font-bold text-ink">{t('settings.language')}</p>
               {languagePicker}
             </div>
           </div>
         ) : (
           <div class="space-y-4">
-            <button type="button" class="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-blue-300" onClick={() => setMobSub(null)}>
+            <button type="button" class="inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-accent-text" onClick={() => setMobSub(null)}>
               <Icon name="caretLeft" className="h-4 w-4" /> {t('nav.settings')}
             </button>
-            <h2 class="text-base font-extrabold text-white">{activeMobSec.title}</h2>
+            <h2 class="text-base font-extrabold text-ink">{activeMobSec.title}</h2>
             {renderBody(activeMobSec.id)}
           </div>
         )}
       </div>
 
-      <div class="hidden lg:block max-w-3xl divide-y divide-white/10 border-y border-white/10">
+      <div class="hidden lg:block max-w-3xl divide-y divide-line border-y border-line">
         {sections.map((s) => {
           const isOpen = openPc === s.id;
           return (
             <div key={s.id}>
               <button type="button" aria-expanded={isOpen ? 'true' : 'false'} class="flex w-full items-center justify-between gap-4 py-4 text-left" onClick={() => setOpenPc((cur) => (cur === s.id ? null : s.id))}>
                 <div class="min-w-0">
-                  <h2 class={s.titleCls ?? 'font-bold text-white'}>{s.title}</h2>
+                  <h2 class={s.titleCls ?? 'font-bold text-ink'}>{s.title}</h2>
                   <p class="truncate text-xs text-gray-400 mt-0.5 tabular-nums">{s.summary}</p>
                 </div>
                 <Icon name={isOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
@@ -170,14 +170,14 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
         })}
         <div class="flex items-center justify-between gap-4 py-4">
           <div>
-            <h2 class="font-bold text-white">{t('settings.appearance')}</h2>
+            <h2 class="font-bold text-ink">{t('settings.appearance')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">{t('settings.appearanceDesc')}</p>
           </div>
           {themePicker}
         </div>
         <div class="flex items-center justify-between gap-4 py-4">
           <div>
-            <h2 class="font-bold text-white">{t('settings.language')}</h2>
+            <h2 class="font-bold text-ink">{t('settings.language')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">{t('settings.languageDesc')}</p>
           </div>
           {languagePicker}
@@ -186,9 +186,9 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
 
       {!activeMobSec && (
         <>
-          <div data-tour="settings-tour" class="max-w-3xl flex flex-wrap items-center justify-between gap-4 py-4 border-b border-white/10">
+          <div data-tour="settings-tour" class="max-w-3xl flex flex-wrap items-center justify-between gap-4 py-4 border-b border-line">
             <div>
-              <h2 class="font-bold text-white">{t('settings.tourTitle')}</h2>
+              <h2 class="font-bold text-ink">{t('settings.tourTitle')}</h2>
               <p class="text-xs text-gray-400 mt-0.5">{t('settings.tourDesc')}</p>
             </div>
             <button
@@ -208,14 +208,14 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
               href="https://github.com/Victor-Blasco/RackMark/releases"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
               {t('settings.changelog')}
             </a>
             <span aria-hidden="true">·</span>
             <a
               href="/?landing=1"
-              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
               {t('settings.landing')}
             </a>
@@ -224,7 +224,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
               href="/privacidad.html"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/25 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+              class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
             >
               {t('settings.privacy')}
             </a>

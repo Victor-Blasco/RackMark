@@ -41,7 +41,7 @@ const SUBTAB_BASE =
 
 const subtabCls = (active: boolean) =>
   active
-    ? 'text-white font-bold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-electricBlue'
+    ? 'text-ink font-bold after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-electricBlue'
     : 'text-gray-400 hover:text-gray-200';
 
 /** Cabecera fija superior en móvil con título de sección, estado de sync y subpestañas planas. */
@@ -105,7 +105,7 @@ export function MobileHeader({
         <div
           class={`min-w-0 transition-[opacity,transform] duration-200 motion-reduce:transition-none ${hidePromotedTitle ? 'opacity-0 translate-y-1.5 pointer-events-none' : 'opacity-100 translate-y-0'}`}
         >
-          <p class="truncate text-base sm:text-lg font-extrabold leading-tight text-white">{mobileHeaderTitle(state)}</p>
+          <p class="truncate text-base sm:text-lg font-extrabold leading-tight text-ink">{mobileHeaderTitle(state)}</p>
         </div>
       </div>
       <div class="flex shrink-0 items-center gap-2">
@@ -119,7 +119,7 @@ export function MobileHeader({
             disabled={state.syncing}
             aria-label={t('nav.signInOrCreate')}
             title={t('nav.signInOrCreate')}
-            class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-blue-300 transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex h-11 items-center gap-1.5 rounded-xl border border-electricBlue/40 bg-electricBlue/15 px-3 text-xs font-bold text-accent-text transition-colors hover:bg-electricBlue/25 active:scale-[0.98] motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onCloudLogin}
           >
             <Icon name="login" className="h-3.5 w-3.5" />
@@ -130,7 +130,7 @@ export function MobileHeader({
           type="button"
           aria-label={t('nav.settings')}
           aria-current={inSystem ? 'page' : undefined}
-          class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-white'}`}
+          class={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${inSystem ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-borderDark bg-gray-900/80 text-gray-400 hover:text-ink'}`}
           onClick={() => onSelectTab('settings')}
         >
           <Icon name="gear" className="h-5 w-5" />
@@ -162,7 +162,7 @@ export function MobileHeader({
         ) : headerTopRow}
 
         {inRoutineBar && (
-          <div class="-mx-4 flex items-center border-t border-white/[0.06] px-2">
+          <div class="-mx-4 flex items-center border-t border-line px-2">
           <div
             ref={routineBarRef}
             role="tablist"
@@ -200,7 +200,7 @@ export function MobileHeader({
               onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}
             >
               <span>{t('nav.planAction')}</span>
-              {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
+              {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-warning">{unmappedCount}</span>}
             </button>
           </div>
           {onNewRoutine && (
@@ -208,7 +208,7 @@ export function MobileHeader({
               type="button"
               aria-label={t('nav.newRoutine')}
               title={t('nav.newRoutine')}
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-blue-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-accent-text transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onNewRoutine}
             >
               <Icon name="plus" className="h-4 w-4" />
@@ -223,7 +223,7 @@ export function MobileHeader({
             ref={analyticsBarRef}
             role="tablist"
             aria-label={subLabel}
-            class="-mx-4 flex items-center gap-0.5 overflow-x-auto no-scrollbar scroll-fade-auto border-t border-white/[0.06] px-2"
+            class="-mx-4 flex items-center gap-0.5 overflow-x-auto no-scrollbar scroll-fade-auto border-t border-line px-2"
           >
             {subTabs.map((t) => {
               const active = state.tab === t.id;
@@ -245,7 +245,7 @@ export function MobileHeader({
           <div
             role="tablist"
             aria-label={subLabel}
-            class="-mx-4 grid grid-cols-2 border-t border-white/[0.06] px-2"
+            class="-mx-4 grid grid-cols-2 border-t border-line px-2"
           >
             {subTabs.map((t) => {
               const active = state.tab === t.id;

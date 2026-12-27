@@ -52,7 +52,7 @@ export function LogSessionHeader({
   onSelectDay,
 }: LogSessionHeaderProps) {
   return (
-    <div class="space-y-3 pb-4 border-b border-white/10">
+    <div class="space-y-3 pb-4 border-b border-line">
       <div class="flex items-center justify-between gap-2">
         <button type="button" class="btn min-h-[44px] sm:min-h-[34px] py-1.5 text-sm shrink-0" aria-label={t('log.backAria')} onClick={onDiscard}>
           <Icon name="caretLeft" className="h-4 w-4" /> {t('common.back')}
@@ -61,7 +61,7 @@ export function LogSessionHeader({
 
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-[200px] flex-1">
-          <h1 class="text-lg font-extrabold text-white">{t('log.title')}</h1>
+          <h1 class="text-lg font-extrabold text-ink">{t('log.title')}</h1>
           <p class="text-xs text-gray-400 mt-0.5">{t('log.subtitle')}</p>
           <p id="logCountSummary" class="mt-0.5 text-xs sm:text-sm text-gray-300 tabular-nums">
             {doneExCount}/{tPlural('workout.exercises', exerciseCount)} ·{' '}
@@ -109,7 +109,7 @@ export function LogSessionHeader({
                 key={d}
                 type="button"
                 aria-pressed={on ? 'true' : 'false'}
-                class={`tab inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 ${on ? 'tab-on text-white' : ''}`}
+                class={`tab inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 ${on ? 'tab-on text-ink' : ''}`}
                 style={on && d !== 'Libre' ? { borderColor: col } : undefined}
                 onClick={() => onSelectDay(d)}
               >

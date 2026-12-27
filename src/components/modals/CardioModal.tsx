@@ -91,13 +91,13 @@ export function CardioModal({ existing, initialDate, onSave, onDelete, onClose }
     <ModalShell
       id="cardio-modal"
       labelledBy="cardioModalTitle"
-      panelClass="max-w-md border-white/10"
+      panelClass="max-w-md border-line"
       onClose={onClose}
     >
       <form class="p-5 space-y-4" onSubmit={handleSubmit}>
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 id="cardioModalTitle" class="text-base font-extrabold text-white">
+            <h2 id="cardioModalTitle" class="text-base font-extrabold text-ink">
               {existing ? t('cardio.modalEditTitle') : t('cardio.modalNewTitle')}
             </h2>
             <p class="text-xs text-gray-400">{t('cardio.modalSub')}</p>
@@ -108,7 +108,7 @@ export function CardioModal({ existing, initialDate, onSave, onDelete, onClose }
         </div>
 
         {error && (
-          <p id="cardio-error" role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+          <p id="cardio-error" role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">
             {error}
           </p>
         )}
@@ -198,7 +198,7 @@ export function CardioModal({ existing, initialDate, onSave, onDelete, onClose }
           </label>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           {existing && onDelete ? (
             <button
               type="button"

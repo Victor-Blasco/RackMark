@@ -32,15 +32,15 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
   const unmappedPreview = unmapped.slice(0, 3).map((u) => u.exercise).join(', ');
 
   const card = (
-    <div class="rounded-2xl border border-white/10 bg-cardDark p-4 space-y-3">
+    <div class="rounded-2xl border border-line bg-cardDark p-4 space-y-3">
       <div class="flex items-baseline justify-between gap-2">
-        <h2 class="text-sm font-bold text-white">{t('plan.simTitle')}</h2>
+        <h2 class="text-sm font-bold text-ink">{t('plan.simTitle')}</h2>
         <span class="tabular-nums text-xs font-semibold text-gray-400">
           {tPlural('plan.simSummary', totalPlannedSets, { days: totalWeeklySessions })}
         </span>
       </div>
       <p class="text-[11px] text-gray-400">
-        {t('plan.simLegendLead')}<span class="text-coralRed">↓ &lt;{minSets}</span> · <span class="text-emeraldGreen">✓ {minSets}–{maxSets}</span> · <span class="text-amberGold">↑ &gt;{maxSets}</span>
+        {t('plan.simLegendLead')}<span class="text-danger">↓ &lt;{minSets}</span> · <span class="text-positive">✓ {minSets}–{maxSets}</span> · <span class="text-warning">↑ &gt;{maxSets}</span>
         {isLightPlan && t('plan.simLightSuffix')}{t('plan.simLegendTail')}
       </p>
 
@@ -55,17 +55,17 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
       />
 
       {unmapped.length > 0 && (
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs text-amber-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-warning">
           <p class="min-w-0 flex-1 leading-snug">
             {tPlural('plan.unmappedCount', unmapped.length, { preview: unmappedPreview, ellipsis: unmapped.length > 3 ? '…' : '' })}
           </p>
-          <button type="button" class="text-xs font-bold text-amberGold underline underline-offset-4 hover:text-amber-200 shrink-0" onClick={handleCatalog}>
+          <button type="button" class="text-xs font-bold text-warning underline underline-offset-4 hover:text-warning shrink-0" onClick={handleCatalog}>
             {t('plan.assignMuscle')}
           </button>
         </div>
       )}
 
-      <div class="space-y-1 border-t border-white/10 pt-2.5">
+      <div class="space-y-1 border-t border-line pt-2.5">
         {MUSCLES.map((m) => {
           const v = volMap.get(m) ?? 0;
           const items = byMuscle.get(m) ?? [];
@@ -74,12 +74,12 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
           const textCol = v === 0
             ? 'text-gray-400'
             : v < mRange.min
-              ? mRange.isAccessory ? 'text-gray-300' : 'text-coralRed'
+              ? mRange.isAccessory ? 'text-gray-300' : 'text-danger'
               : v <= mRange.max
-                ? 'text-emeraldGreen'
-                : 'text-amberGold';
+                ? 'text-positive'
+                : 'text-warning';
           const barCol = v === 0
-            ? 'bg-white/10'
+            ? 'bg-subtle-hover'
             : v < mRange.min
               ? mRange.isAccessory ? 'bg-gray-400' : 'bg-coralRed'
               : v <= mRange.max
@@ -95,11 +95,11 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
               <button
                 type="button"
                 aria-expanded={isOpen ? 'true' : 'false'}
-                class="grid w-full min-h-[44px] sm:min-h-[30px] grid-cols-[96px_1fr_auto] items-center gap-2 rounded-lg px-1 -mx-1 text-left text-xs hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="grid w-full min-h-[44px] sm:min-h-[30px] grid-cols-[96px_1fr_auto] items-center gap-2 rounded-lg px-1 -mx-1 text-left text-xs hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => setOpenMuscle(isOpen ? null : m)}
               >
                 <span class="truncate text-gray-200">{muscleLabel}</span>
-                <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-subtle-hover">
                   <div class={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-out motion-reduce:transition-none ${barCol}`} style={{ transform: `scaleX(${pct / 100})` }} />
                 </div>
                 <span class="inline-flex items-center gap-1 tabular-nums font-bold">
@@ -108,7 +108,7 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
                 </span>
               </button>
               <Collapsible open={isOpen}>
-                <div class="mb-1.5 mt-0.5 space-y-1 border-l border-white/10 pl-2.5 text-[11px] text-gray-300">
+                <div class="mb-1.5 mt-0.5 space-y-1 border-l border-line pl-2.5 text-[11px] text-gray-300">
                   {items.length === 0 ? (
                     <p class="py-0.5 text-gray-400">{t('plan.noActiveExForMuscle', { muscle: muscleLabel })}</p>
                   ) : (
@@ -119,7 +119,7 @@ export function PlanSidebarWidgets({ state, inline = false }: PlanSidebarWidgets
                           {it.exercise}
                           {it.factor < 1 && <span class="text-gray-400">{t('plan.secondaryCredit')}</span>}
                         </span>
-                        <span class="shrink-0 tabular-nums font-semibold text-white">{r1(it.effective)}</span>
+                        <span class="shrink-0 tabular-nums font-semibold text-ink">{r1(it.effective)}</span>
                       </div>
                     ))
                   )}

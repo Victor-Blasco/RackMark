@@ -20,7 +20,7 @@ export function buildAiReportViewModel(state: State) {
       kind: 'section' as const,
       label: aiStepLabel(s.title),
       dot: s.verdict === 'good' ? 'bg-emeraldGreen' : s.verdict === 'warning' ? 'bg-coralRed' : 'bg-electricBlue',
-      titleColor: s.verdict === 'good' ? 'text-emerald-300' : s.verdict === 'warning' ? 'text-rose-300' : 'text-blue-300',
+      titleColor: s.verdict === 'good' ? 'text-positive' : s.verdict === 'warning' ? 'text-danger' : 'text-accent-text',
       title: s.title,
       text: s.text,
     })),

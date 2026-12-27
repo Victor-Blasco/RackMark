@@ -35,7 +35,7 @@ export function CalcView({ state: propState }: CalcViewProps) {
           ariaLabel={t('calc.chooseCalcAria')}
           options={calcToolOptions}
           value={activeTool}
-          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-white/10 bg-gray-900/70 p-1"
+          className="grid w-full grid-cols-2 gap-1 rounded-xl border border-line bg-gray-900/70 p-1"
           buttonClassName="min-h-[44px] px-2 py-1.5 text-xs font-bold"
           onChange={setActiveTool}
         />

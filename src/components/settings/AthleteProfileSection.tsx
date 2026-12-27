@@ -30,7 +30,7 @@ const DAY_OPTIONS: ReadonlyArray<SegmentedOption<string>> = WIZARD_DAYS_OPTIONS.
   label: String(d),
 }));
 
-const SEGMENTED_CONTAINER = 'grid rounded-xl border border-white/10 bg-gray-950/60 p-1 gap-1';
+const SEGMENTED_CONTAINER = 'grid rounded-xl border border-line bg-gray-950/60 p-1 gap-1';
 const SEGMENTED_BUTTON = 'min-h-[44px] sm:min-h-[34px] px-2 py-1.5 text-xs font-bold';
 
 /**
@@ -72,7 +72,7 @@ export function AthleteProfileSection({
       {!hideTitle && (
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 class="font-bold text-white">{t('settings.secProfile')}</h2>
+            <h2 class="font-bold text-ink">{t('settings.secProfile')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
               {t('settings.profileDesc')}
             </p>
@@ -166,7 +166,7 @@ export function AthleteProfileSection({
       </div>
 
       {hideTitle && (
-        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
           <p class="text-xs text-gray-400">{t('settings.profileDesc')}</p>
           <button type="button" class="btn-sm btn-accent" onClick={onOpenWizard}>
             {t('settings.profileWizardBtn')}

@@ -72,14 +72,14 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
     <section class="space-y-3 cv-below-fold">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-1">
-          <h2 class="text-base font-bold text-white">{t('home.progressTitle')}</h2>
+          <h2 class="text-base font-bold text-ink">{t('home.progressTitle')}</h2>
           <Toggletip label={t('home.legendAria')} panelClass="w-80 sm:w-96 max-w-[calc(100vw-24px)]">
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {statusLegend.map((item) => (
                 <div key={item.label} class="flex items-start gap-2">
                   <span class={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
                   <p class="text-gray-300 leading-relaxed">
-                    <strong class="text-white">{item.label}:</strong> {item.desc}
+                    <strong class="text-ink">{item.label}:</strong> {item.desc}
                   </p>
                 </div>
               ))}
@@ -93,7 +93,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
               value={activeFilter}
               ariaLabel={t('home.filterAria')}
               variant="subtle"
-              className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"
+              className="inline-flex rounded-xl border border-line bg-gray-950/60 p-1 text-xs"
               buttonClassName="min-h-[44px] sm:min-h-[32px] px-2.5 py-1 tabular-nums"
               onChange={setFilter}
             />
@@ -105,29 +105,29 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
       </div>
 
       {rows.length === 0 ? (
-        <div class="border-t border-white/10 py-6 text-center space-y-2">
+        <div class="border-t border-line py-6 text-center space-y-2">
           <p class="text-sm text-gray-400">{t('home.emptyProgress')}</p>
           <button type="button" class="btn-sm btn-accent" onClick={onGoLog}>{t('home.logFirstWorkoutCta')}</button>
         </div>
       ) : (
         <>
-          <div class="md:hidden divide-y divide-white/10">
+          <div class="md:hidden divide-y divide-line">
             {visibleRows.map(({ d, c, e, aiStatus }) => (
               <button
                 key={`${d}|${e.name}`}
                 type="button"
-                class="w-full text-left py-3 space-y-1.5 px-1 -mx-1 hover:bg-white/[0.03] active:bg-white/[0.06] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="w-full text-left py-3 space-y-1.5 px-1 -mx-1 hover:bg-subtle active:bg-subtle-hover transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onOpenDetail(d, e.name)}
               >
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
-                    <span class="inline-flex min-w-[3rem] max-w-[6.5rem] shrink-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-white">
+                    <span class="inline-flex min-w-[3rem] max-w-[6.5rem] shrink-0 items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-ink">
                       <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
                       <span class="truncate">{tDayName(d)}</span>
                     </span>
-                    <span class="truncate text-[15px] font-semibold text-white" title={e.name}>{e.name}</span>
+                    <span class="truncate text-[15px] font-semibold text-ink" title={e.name}>{e.name}</span>
                   </div>
-                  <span class="shrink-0 rounded-md bg-white/[0.06] px-2 py-0.5 tabular-nums text-[13px] font-semibold text-gray-200">
+                  <span class="shrink-0 rounded-md bg-subtle-hover px-2 py-0.5 tabular-nums text-[13px] font-semibold text-gray-200">
                     {e.target ? `${e.target.sets}×${e.target.reps}` : '—'}
                   </span>
                 </div>
@@ -142,25 +142,25 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
           <div class="hidden md:block overflow-x-auto">
             <table class="table-fixed w-full text-left text-sm">
               <caption class="sr-only">{t('home.tableCaption')}</caption>
-              <thead class="text-xs uppercase text-gray-400 border-b border-white/15">
+              <thead class="text-xs uppercase text-gray-400 border-b border-line-strong">
                 <tr>
                   <th scope="col" class="w-[40%] py-2.5 pr-3">{t('home.colExercise')}</th>
                   <th scope="col" class="w-[34%] pr-3">{t('home.colLastSession')}</th>
                   <th scope="col" class="w-[26%]">{t('home.colStatus')}</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-white/10">
+              <tbody class="divide-y divide-line">
                 {visibleRows.map(({ d, c, e, aiStatus }) => {
                   const setsTxt = e.last ? formatWorkSetsText(e.last.sets) : '';
                   return (
                     <tr
                       key={`${d}|${e.name}`}
-                      class="hover:bg-white/[0.03] transition-colors"
+                      class="hover:bg-subtle transition-colors"
                     >
                       <td class="py-3 pr-3">
                         <button
                           type="button"
-                          class="block w-full truncate text-left font-semibold text-white hover:text-blue-300 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                          class="block w-full truncate text-left font-semibold text-ink hover:text-accent-text rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                           title={e.name}
                           onClick={() => onOpenDetail(d, e.name)}
                         >
@@ -168,7 +168,7 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
                         </button>
                         <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-gray-400 tabular-nums">
                           <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c }} aria-hidden="true" />
-                          <span class="font-bold text-white">{tDayName(d)}</span>
+                          <span class="font-bold text-ink">{tDayName(d)}</span>
                           {e.target ? <span>· {t('home.objShort', { target: `${e.target.sets}×${e.target.reps}` })}</span> : null}
                         </div>
                       </td>

@@ -23,9 +23,9 @@ export function LogAddExerciseSection({
 }: LogAddExerciseSectionProps) {
   const suggestionsRef = useScrollFade([quickSuggestions.length]);
   return (
-    <section id="log-add-section" class="space-y-3 pt-4 border-t border-white/10">
+    <section id="log-add-section" class="space-y-3 pt-4 border-t border-line">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 class="text-sm font-bold text-white">{t('log.addSectionTitle')}</h2>
+        <h2 class="text-sm font-bold text-ink">{t('log.addSectionTitle')}</h2>
         <button type="button" class="btn-primary min-h-[44px] w-full sm:w-auto tabular-nums" onClick={onOpenPicker}>
           {t('log.addBtnCount', { n: availableCount })}
         </button>

@@ -129,7 +129,7 @@ export function AccountSyncSection({
     return (
       <div class="flex flex-col justify-between gap-4">
         <div class="space-y-1.5">
-          {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
+          {!hideTitle && <h2 class="font-bold text-ink">{t('settings.secAccount')}</h2>}
           <p class="text-xs text-gray-400 leading-relaxed">
             {t('settings.accountSignedOutDesc')}
           </p>
@@ -150,7 +150,7 @@ export function AccountSyncSection({
     <div class="rounded-2xl border border-coralRed/30 p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p class="font-bold text-coralRed">{t('settings.dangerTitle')}</p>
+          <p class="font-bold text-danger">{t('settings.dangerTitle')}</p>
           <p class="text-xs text-gray-300 mt-0.5">{t('settings.dangerDeleteAccountDesc')}</p>
         </div>
         <button type="button" class="btn btn-danger" disabled={state.syncing} onClick={onDeleteAccount}>
@@ -195,7 +195,7 @@ export function AccountSyncSection({
           )}
         </div>
       )}
-      {avatarError && <p class="mt-1 text-xs text-rose-300">{avatarError}</p>}
+      {avatarError && <p class="mt-1 text-xs text-danger">{avatarError}</p>}
     </>
   );
 
@@ -212,17 +212,17 @@ export function AccountSyncSection({
             onImgErrorChange={setGooglePhotoFailed}
           />
           <div class="min-w-0 flex-1">
-            {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
+            {!hideTitle && <h2 class="font-bold text-ink">{t('settings.secAccount')}</h2>}
             <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? t('settings.emailAccountFallback')}</p>
             <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
-            <p class="text-xs mt-1 text-amberGold">{t('sync.verifyEmail')}</p>
+            <p class="text-xs mt-1 text-warning">{t('sync.verifyEmail')}</p>
             {avatarActions}
           </div>
         </div>
-        <p class="rounded-xl border border-amberGold/30 bg-amberGold/10 px-3 py-2.5 text-xs text-amber-200 leading-relaxed">
+        <p class="rounded-xl border border-amberGold/30 bg-amberGold/10 px-3 py-2.5 text-xs text-warning leading-relaxed">
           {t('settings.verifyEmailDesc')}
         </p>
-        <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
+        <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
           <button type="button" class="btn-primary min-h-[44px]" disabled={state.syncing} onClick={onCheckVerified}>
             {t('settings.verifyCheckBtn')}
           </button>
@@ -250,14 +250,14 @@ export function AccountSyncSection({
           onImgErrorChange={setGooglePhotoFailed}
         />
         <div class="min-w-0 flex-1">
-          {!hideTitle && <h2 class="font-bold text-white">{t('settings.secAccount')}</h2>}
+          {!hideTitle && <h2 class="font-bold text-ink">{t('settings.secAccount')}</h2>}
           <p class="text-sm text-gray-200 truncate mt-0.5">{state.user.displayName ?? t('settings.emailAccountFallback')}</p>
           <p class="text-xs text-gray-400 truncate">{state.user.email ?? ''}</p>
-          <p class={`text-xs mt-1 ${state.syncJob?.status === 'error' ? 'text-rose-300' : 'text-emerald-400'}`}>{syncStatus}</p>
+          <p class={`text-xs mt-1 ${state.syncJob?.status === 'error' ? 'text-danger' : 'text-positive'}`}>{syncStatus}</p>
           {avatarActions}
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
+      <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
         <button type="button" class="btn min-h-[44px]" disabled={state.syncing} onClick={onSync}>
           <span key={state.syncing ? 'syncing' : 'idle'} class="state-swap-in inline-flex items-center gap-1.5">
             <Icon name="refresh" className={`h-4 w-4 ${state.syncing ? 'animate-spin motion-reduce:animate-none' : ''}`} />

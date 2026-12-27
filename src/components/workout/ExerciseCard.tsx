@@ -72,10 +72,10 @@ export function ExerciseCard({
       <div class="space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white leading-tight">
+            <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-ink leading-tight">
               <span>{ex.name}</span>
               {ctx.isUnilateral && (
-                <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-300">
+                <span class="rounded border border-line-strong px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-300">
                   {t('workout.unilateralShort')}
                 </span>
               )}
@@ -85,13 +85,13 @@ export function ExerciseCard({
               {ctx.lastRef}
             </p>
             {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (
-              <p class="mt-0.5 text-[11px] text-blue-300 tabular-nums">
+              <p class="mt-0.5 text-[11px] text-accent-text tabular-nums">
                 {t('workout.realLoad', { load: r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg)), bw: r1(ctx.bodyWeightKg) })}
               </p>
             )}
           </div>
           <div class="relative flex shrink-0 items-center gap-2">
-            <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
+            <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-positive' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{tPlural('common.sets', ex.sets.length)}
             </span>
             <button
@@ -102,7 +102,7 @@ export function ExerciseCard({
               aria-label={t('workout.restChipAria', { time: fmtMMSS(targetRestSec) })}
               title={t('workout.restPopoverTitle')}
               style={{ touchAction: 'manipulation' }}
-              class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2 text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${restOpen ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white'}`}
+              class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2 text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${restOpen ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-300 hover:border-line-strong hover:text-ink'}`}
               onClick={() => {
                 setMenuOpen(false);
                 setRestOpen((o) => !o);
@@ -133,7 +133,7 @@ export function ExerciseCard({
                 type="button"
                 aria-label={t('workout.historyPrsAria', { name: ex.name, n: ctx.hist.n })}
                 title={t('workout.historyPrsTitle', { n: ctx.hist.n })}
-                class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-blue-300 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-accent-text active:bg-subtle-hover sm:hover:bg-subtle sm:hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => setHistoryOpen(true)}
               >
                 <Icon name="chart" className="h-4 w-4" />
@@ -145,7 +145,7 @@ export function ExerciseCard({
               aria-haspopup="menu"
               aria-expanded={menuOpen ? 'true' : 'false'}
               aria-label={t('workout.optionsAria', { name: ex.name })}
-              class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 active:bg-white/10 sm:hover:bg-white/5 sm:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 active:bg-subtle-hover sm:hover:bg-subtle sm:hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Icon name="dotsVertical" className="h-4 w-4" />
@@ -184,11 +184,11 @@ export function ExerciseCard({
             onClick={() => actions.selectExercise(supersetPartner.idx)}
           >
             <span class="flex min-w-0 items-center gap-2 text-xs">
-              <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-              <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">{t('workout.superset')}</span>
-              <span class="truncate font-semibold text-white">{supersetPartner.name}</span>
+              <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-accent-text" />
+              <span class="shrink-0 font-bold uppercase tracking-wide text-accent-text">{t('workout.superset')}</span>
+              <span class="truncate font-semibold text-ink">{supersetPartner.name}</span>
             </span>
-            <span class="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-blue-200">
+            <span class="flex shrink-0 items-center gap-1 text-xs font-bold tabular-nums text-accent-text">
               <span>{supersetPartner.doneInEx}/{supersetPartner.totalSets}</span>
               <span>{t('workout.switch')}</span>
               <Icon name="caretRight" className="h-3.5 w-3.5" />

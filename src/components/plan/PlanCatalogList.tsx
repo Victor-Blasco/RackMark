@@ -70,7 +70,7 @@ export function PlanCatalogList({
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="truncate text-sm font-medium text-gray-100" title={item.name}>{item.name}</span>
                 {added && (
-                  <span class="shrink-0 rounded-full bg-emeraldGreen/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <span class="shrink-0 rounded-full bg-emeraldGreen/15 px-2 py-0.5 text-[10px] font-bold text-positive">
                     {resolvedAddedLabel}
                   </span>
                 )}

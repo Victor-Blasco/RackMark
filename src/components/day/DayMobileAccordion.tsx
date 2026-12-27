@@ -48,7 +48,7 @@ export function DayMobileAccordion({
             ? t('day.summaryPending', { target: formatRoutineTargetBadge(x.target) })
             : t('day.summaryEmptyRange', { range: rangeLabel });
         return (
-          <div key={x.name} class={`collapsible-inner rounded-2xl border ${open ? 'border-electricBlue/60' : 'border-white/10'} bg-cardDark overflow-hidden`}>
+          <div key={x.name} class={`collapsible-inner rounded-2xl border ${open ? 'border-electricBlue/60' : 'border-line'} bg-cardDark overflow-hidden`}>
             <div class="p-3.5 flex items-center justify-between gap-1.5">
               <button
                 type="button"
@@ -58,7 +58,7 @@ export function DayMobileAccordion({
                 onClick={() => onSelectEx(open ? '__closed__' : x.name)}
               >
                 <div class="min-w-0 space-y-0.5">
-                  <p class="min-h-[2.75em] text-sm font-bold leading-snug text-white line-clamp-2 break-words" title={x.name}>{x.name}</p>
+                  <p class="min-h-[2.75em] text-sm font-bold leading-snug text-ink line-clamp-2 break-words" title={x.name}>{x.name}</p>
                   <p class="text-[13px] font-medium text-gray-300 tabular-nums truncate">{summary}</p>
                 </div>
                 <span class={`shrink-0 inline-flex items-center gap-1 text-[11px] font-bold ${st.text}`} title={advice?.status ?? x.status}>
@@ -76,7 +76,7 @@ export function DayMobileAccordion({
                         type="button"
                         aria-label={t('day.editInRoutineAria', { name: x.name })}
                         title={t('day.editInRoutineTitle')}
-                        class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                        class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                         onClick={(e) => {
                           e.stopPropagation();
                           onEditRoutineEx(rIdx);
@@ -90,7 +90,7 @@ export function DayMobileAccordion({
                   <button
                     type="button"
                     aria-label={t('day.addToRoutineAria', { name: x.name })}
-                    class="inline-flex min-h-[44px] items-center rounded-xl border border-electricBlue/40 bg-electricBlue/10 px-2.5 text-xs font-semibold text-electricBlue hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="inline-flex min-h-[44px] items-center rounded-xl border border-electricBlue/40 bg-electricBlue/10 px-2.5 text-xs font-semibold text-accent-text hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={() => onAddToRoutine(x.name)}
                   >
                     {t('day.addShort')}
@@ -101,10 +101,10 @@ export function DayMobileAccordion({
                   aria-expanded={open ? 'true' : 'false'}
                   aria-controls={`day-mob-panel-${idx}`}
                   aria-label={open ? t('day.collapseAria', { name: x.name }) : t('day.expandAria', { name: x.name })}
-                  class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="flex min-h-[44px] min-w-[44px] h-11 w-11 items-center justify-center rounded-lg text-gray-400 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => onSelectEx(open ? '__closed__' : x.name)}
                 >
-                  <Icon name="caretDown" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180 text-white' : ''}`} />
+                  <Icon name="caretDown" className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${open ? 'rotate-180 text-ink' : ''}`} />
                 </button>
               </div>
             </div>

@@ -19,9 +19,9 @@ interface PrevCompletedBannerProps {
 }
 
 const TONE_CLS: Record<ExerciseCompletionSummary['tone'], string> = {
-  emerald: 'text-emeraldGreen',
-  amber: 'text-amberGold',
-  blue: 'text-blue-300',
+  emerald: 'text-positive',
+  amber: 'text-warning',
+  blue: 'text-accent-text',
 };
 
 /** Pop-up flotante con resumen y comparativa que se cierra automáticamente a los 5 segundos. */
@@ -48,17 +48,17 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
     >
       <div class="flex items-start justify-between gap-2">
         <div role="status" aria-live="polite" class="flex min-w-0 items-center gap-2">
-          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraldGreen/20 text-emeraldGreen">
+          <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emeraldGreen/20 text-positive">
             <Icon name="check" className="h-4 w-4" />
           </span>
           <div class="min-w-0">
-            <p class="truncate text-sm font-extrabold text-white">{t('workout.completedBannerTitle', { name: prevName })}</p>
+            <p class="truncate text-sm font-extrabold text-ink">{t('workout.completedBannerTitle', { name: prevName })}</p>
             <p class="text-[11px] text-gray-400">{t('workout.autoHide5s')}</p>
           </div>
         </div>
         <button
           type="button"
-          class="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg text-gray-300 hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           aria-label={t('workout.closeSummaryAria')}
           onClick={onDismiss}
         >
@@ -67,7 +67,7 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
       </div>
 
       {summary && (
-        <div class="space-y-1 rounded-xl bg-white/[0.04] px-3 py-2 text-xs">
+        <div class="space-y-1 rounded-xl bg-subtle px-3 py-2 text-xs">
           <p class="text-gray-200 num-col">
             {t('workout.summaryLine', {
               sets: tPlural('common.sets', summary.setsCount),
@@ -86,7 +86,7 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
         </button>
         <button
           type="button"
-          class="min-h-[44px] sm:min-h-[36px] flex-1 rounded-xl border border-emeraldGreen/40 px-3 text-xs font-bold text-emerald-200 hover:bg-emeraldGreen/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="min-h-[44px] sm:min-h-[36px] flex-1 rounded-xl border border-emeraldGreen/40 px-3 text-xs font-bold text-positive hover:bg-emeraldGreen/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onAddExtraSet}
         >
           {t('workout.addExtraSet')}
@@ -114,7 +114,7 @@ export function AllDoneBanner({ doneExCount, doneSetsCount, elapsedLabel, onSave
   return (
     <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 p-4 rounded-r-xl space-y-3">
       <div>
-        <h2 class="text-sm font-extrabold text-emerald-200">{t('workout.allDoneTitle')}</h2>
+        <h2 class="text-sm font-extrabold text-positive">{t('workout.allDoneTitle')}</h2>
         <p class="text-xs text-gray-300 tabular-nums">
           {tPlural('workout.exercises', doneExCount)} · {tPlural('common.sets', doneSetsCount)} · {elapsedLabel}
         </p>

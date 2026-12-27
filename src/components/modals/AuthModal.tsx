@@ -64,11 +64,11 @@ export function AuthModal({
   const copy = headerCopy[mode];
 
   return (
-    <ModalShell id="auth-modal" labelledBy="authModalTitle" panelClass="max-w-md border-white/10" onClose={onClose}>
+    <ModalShell id="auth-modal" labelledBy="authModalTitle" panelClass="max-w-md border-line" onClose={onClose}>
       <div class="p-5 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div class="min-w-0">
-            <h2 id="authModalTitle" class="text-base font-extrabold text-white">
+            <h2 id="authModalTitle" class="text-base font-extrabold text-ink">
               {demoMode ? t('modal.authDemoTitle') : copy.title}
             </h2>
             <p class="text-xs text-gray-400 mt-0.5 leading-relaxed">
@@ -81,7 +81,7 @@ export function AuthModal({
         </div>
 
         {demoMode ? (
-          <div class="space-y-3 border-t border-white/10 pt-3">
+          <div class="space-y-3 border-t border-line pt-3">
             <p class="text-xs text-gray-300 leading-relaxed">
               {t('modal.authDemoBody')}
             </p>
@@ -104,12 +104,12 @@ export function AuthModal({
         ) : (
           <>
             {mode !== 'reset' && (
-              <div role="tablist" aria-label={t('modal.authModeAria')} class="grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
+              <div role="tablist" aria-label={t('modal.authModeAria')} class="grid grid-cols-2 gap-1 rounded-xl border border-line bg-subtle p-1">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={mode === 'login' ? 'true' : 'false'}
-                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'login' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
+                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'login' ? 'bg-electricBlue text-accent-fg' : 'text-gray-300 hover:text-ink'}`}
                   onClick={() => setMode('login')}
                 >
                   {t('nav.signIn')}
@@ -118,7 +118,7 @@ export function AuthModal({
                   type="button"
                   role="tab"
                   aria-selected={mode === 'signup' ? 'true' : 'false'}
-                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'signup' ? 'bg-electricBlue text-accentFg' : 'text-gray-300 hover:text-white'}`}
+                  class={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${mode === 'signup' ? 'bg-electricBlue text-accent-fg' : 'text-gray-300 hover:text-ink'}`}
                   onClick={() => setMode('signup')}
                 >
                   {t('settings.createAccount')}
@@ -126,7 +126,7 @@ export function AuthModal({
               </div>
             )}
 
-            <p class="text-xs text-emerald-300 leading-relaxed">
+            <p class="text-xs text-positive leading-relaxed">
               {t('modal.authLocalUploadNote')}
             </p>
 
@@ -163,7 +163,7 @@ export function AuthModal({
                   href="/privacidad.html"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-white/30 underline-offset-2 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+                  class="inline-flex min-h-[44px] sm:min-h-0 items-center underline decoration-line-strong underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
                 >
                   {t('modal.authPrivacyLink')}
                 </a>

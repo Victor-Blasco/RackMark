@@ -223,7 +223,7 @@ export function MobileBottomNav({
                 menuOpen={trainMenuOpen}
               />
             </span>
-            <span class={`bnav-label ${inTrain ? 'text-blue-300' : 'text-gray-200'}`}>{t('nav.train')}</span>
+            <span class={`bnav-label ${inTrain ? 'text-accent-text' : 'text-gray-200'}`}>{t('nav.train')}</span>
           </button>
 
           <button

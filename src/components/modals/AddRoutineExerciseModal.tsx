@@ -63,12 +63,12 @@ export function AddRoutineExerciseModal({
       scrollInside={false}
       avoidInputAutoFocusOnTouch
       wrapperClass="pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-3 sm:p-4"
-      panelClass="max-w-xl border-white/10 max-h-[72dvh] sm:max-h-[80dvh]"
+      panelClass="max-w-xl border-line max-h-[72dvh] sm:max-h-[80dvh]"
       onClose={onClose}
     >
-      <div class="shrink-0 flex items-start justify-between gap-2 border-b border-white/10 px-4 pt-3.5 pb-2.5 sm:px-5">
+      <div class="shrink-0 flex items-start justify-between gap-2 border-b border-line px-4 pt-3.5 pb-2.5 sm:px-5">
         <div class="min-w-0">
-          <h2 id="addRoutineExTitle" class="text-base font-extrabold text-white truncate">{title ?? t('modal.addExTitle', { routine })}</h2>
+          <h2 id="addRoutineExTitle" class="text-base font-extrabold text-ink truncate">{title ?? t('modal.addExTitle', { routine })}</h2>
           <p class="text-xs text-gray-400">
             <span class="tabular-nums">{countLabel ?? tPlural('modal.addExCount', sourceNames.length)}</span>
             {' · '}
@@ -81,7 +81,7 @@ export function AddRoutineExerciseModal({
       </div>
 
       <div class="flex flex-1 min-h-0 flex-col-reverse sm:flex-col">
-        <div class="shrink-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-white/10 bg-modalDark px-4 py-2.5 sm:px-5">
+        <div class="shrink-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-line bg-modalDark px-4 py-2.5 sm:px-5">
           <SearchInput
             id="planExSearch"
             value={query}
@@ -97,7 +97,7 @@ export function AddRoutineExerciseModal({
             <button
               type="button"
               aria-pressed={selectedMuscles.length === 0}
-              class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selectedMuscles.length === 0 ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selectedMuscles.length === 0 ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-400 hover:text-ink'}`}
               onClick={() => { setExtraLimit(0); setSelectedMuscles([]); }}
             >
               {t('modal.addExAll')}
@@ -109,7 +109,7 @@ export function AddRoutineExerciseModal({
                   key={m}
                   type="button"
                   aria-pressed={active}
-                  class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
+                  class={`min-h-[44px] sm:min-h-[32px] shrink-0 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong'}`}
                   onClick={() => toggleMuscle(m)}
                 >
                   {tMuscle(m)}
@@ -119,7 +119,7 @@ export function AddRoutineExerciseModal({
           </div>
         </div>
 
-        <div id="planCatalogList" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 divide-y divide-white/[0.06]">
+        <div id="planCatalogList" class="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 divide-y divide-line">
           <PlanCatalogList
             items={catalog.items}
             targetRoutine={routine}
@@ -138,7 +138,7 @@ export function AddRoutineExerciseModal({
         </div>
       </div>
 
-      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-5">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-line bg-modalDark px-4 py-3 sm:px-5">
         {onCreateExercise && (
           <div class="flex flex-wrap items-center gap-2">
             <span class="hidden sm:inline text-xs text-gray-400">{t('modal.addExNotFound')}</span>

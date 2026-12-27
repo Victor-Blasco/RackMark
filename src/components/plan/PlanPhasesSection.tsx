@@ -30,20 +30,20 @@ export function PlanPhasesSection({ phases, onAddPhase, onDeletePhase }: PlanPha
   return (
     <div class="space-y-4">
       <div>
-        <h2 class="text-sm font-bold text-white">{t('plan.phasesTitle')}</h2>
+        <h2 class="text-sm font-bold text-ink">{t('plan.phasesTitle')}</h2>
         <p class="text-xs text-gray-400">{t('plan.phasesDesc')}</p>
       </div>
       {sorted.length === 0 ? (
         <p class="text-xs text-gray-400">{t('plan.phasesEmpty')}</p>
       ) : (
-        <div class="divide-y divide-white/10 border-y border-white/10">
+        <div class="divide-y divide-line border-y border-line">
           {sorted.map((p, i) => (
             <div key={`${p.name}-${p.start}`} class="flex items-center justify-between gap-3 py-2.5 text-sm">
               <div class="min-w-0">
-                <b class="text-white">{p.name}</b>{' '}
+                <b class="text-ink">{p.name}</b>{' '}
                 <span class="tabular-nums text-gray-400">{t('plan.phaseFromDate', { date: fmtDate(p.start) })}</span>
               </div>
-              <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" aria-label={t('plan.deletePhaseAria', { name: p.name })} onClick={() => void onDeletePhase(i)}>
+              <button type="button" class="icon-btn text-danger hover:bg-coralRed/10" aria-label={t('plan.deletePhaseAria', { name: p.name })} onClick={() => void onDeletePhase(i)}>
                 <Icon name="close" className="h-3.5 w-3.5" />
               </button>
             </div>

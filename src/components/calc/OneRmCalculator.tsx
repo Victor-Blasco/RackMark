@@ -74,15 +74,15 @@ export function OneRmCalculator({
   };
 
   return (
-    <div class="lg:border-l lg:border-white/10 lg:pl-6 space-y-3">
+    <div class="lg:border-l lg:border-line lg:pl-6 space-y-3">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <h2 class="font-bold text-white">{t('calc.oneRmTitle')}</h2>
+          <h2 class="font-bold text-ink">{t('calc.oneRmTitle')}</h2>
           <p class="text-xs text-gray-400 mt-0.5">
             {t('calc.oneRmDesc')}
           </p>
           {usingSampleStrength && (
-            <p class="text-xs text-amberGold mt-0.5">{t('calc.oneRmSample')}</p>
+            <p class="text-xs text-warning mt-0.5">{t('calc.oneRmSample')}</p>
           )}
         </div>
         <CopyButton getText={buildCopyText} ariaLabel={t('calc.copyOneRmAria')} />
@@ -125,14 +125,14 @@ export function OneRmCalculator({
         </label>
       </div>
 
-      <div id="calcOut" class="grid grid-cols-3 divide-x divide-white/10 border-t border-b border-white/10 py-3 text-center">
+      <div id="calcOut" class="grid grid-cols-3 divide-x divide-line border-t border-b border-line py-3 text-center">
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('calc.estOneRm')}</span>
-          <span class="tabular-nums text-lg sm:text-xl font-extrabold text-electricBlue">{r1(oneRm)} kg</span>
+          <span class="tabular-nums text-lg sm:text-xl font-extrabold text-accent-text">{r1(oneRm)} kg</span>
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('calc.withRir')}</span>
-          <span class="tabular-nums text-lg sm:text-xl font-extrabold text-emeraldGreen">{r1(oneRmRir)} kg</span>
+          <span class="tabular-nums text-lg sm:text-xl font-extrabold text-positive">{r1(oneRmRir)} kg</span>
         </div>
         <div class="px-2">
           <span class="inline-flex items-center justify-center gap-0.5 text-[11px] text-gray-400">
@@ -141,15 +141,15 @@ export function OneRmCalculator({
               {t('calc.strengthBwLegend')}
             </Toggletip>
           </span>
-          <span class="tabular-nums block text-lg sm:text-xl font-extrabold text-amberGold">{ratio}×</span>
+          <span class="tabular-nums block text-lg sm:text-xl font-extrabold text-warning">{ratio}×</span>
         </div>
       </div>
 
-      <div id="calcZones" class="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-white/10 pb-3 text-sm tabular-nums sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-white/10 sm:text-center">
+      <div id="calcZones" class="grid grid-cols-2 gap-x-4 gap-y-2 border-b border-line pb-3 text-sm tabular-nums sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-line sm:text-center">
         {zones.map((z) => (
           <div key={z.pctLabel} class="py-1 sm:px-2">
             <span class="block text-[11px] text-gray-400">{z.pctLabel}</span>
-            <b class="text-white">{z.weightLabel}</b>
+            <b class="text-ink">{z.weightLabel}</b>
           </div>
         ))}
       </div>

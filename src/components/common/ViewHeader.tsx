@@ -26,12 +26,12 @@ export function ViewHeader({
 }: ViewHeaderProps) {
   const showCompactMobile = collapsibleMobileTitle || hideMobileTitle;
   const headingCls = collapsibleMobileTitle
-    ? 'text-2xl lg:text-lg font-extrabold tracking-tight text-white'
+    ? 'text-2xl lg:text-lg font-extrabold tracking-tight text-ink'
     : hideMobileTitle
-      ? 'sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white'
-      : 'text-lg font-extrabold text-white';
+      ? 'sr-only lg:not-sr-only lg:block text-lg font-extrabold text-ink'
+      : 'text-lg font-extrabold text-ink';
   return (
-    <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-white/10 lg:pb-4">
+    <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-line lg:pb-4">
       <div class="min-w-[140px] flex-1">
         <h1 class={headingCls}>
           {title}

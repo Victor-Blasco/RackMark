@@ -66,13 +66,13 @@ export function OnboardingHome({
       <header class="flex flex-wrap items-start justify-between gap-3">
         <div class="space-y-1">
           {onboarded ? (
-            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emeraldGreen">
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-positive">
               <Icon name="check" className="h-3.5 w-3.5" /> {t('home.onbConfigured')}
             </span>
           ) : (
-            <span class="text-xs font-semibold uppercase tracking-wider text-blue-300">{t('home.onbFirstSteps')}</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-accent-text">{t('home.onbFirstSteps')}</span>
           )}
-          <h2 class="text-xl sm:text-2xl font-extrabold text-white">
+          <h2 class="text-xl sm:text-2xl font-extrabold text-ink">
             {onboarded ? t('home.onbTitleReady') : t('home.onbTitleNew')}
           </h2>
           <p class="text-sm text-gray-300">
@@ -86,9 +86,9 @@ export function OnboardingHome({
         )}
       </header>
 
-      <div class="border-y border-white/10 py-5 space-y-4">
+      <div class="border-y border-line py-5 space-y-4">
         <div class="space-y-1">
-          <p class="text-sm font-bold text-white">
+          <p class="text-sm font-bold text-ink">
             {onboarded ? t('home.onbReadyQuestion') : t('home.onbStartFast')}
           </p>
           {onboarded && planParts.length > 0 && (
@@ -96,7 +96,7 @@ export function OnboardingHome({
           )}
           {onboarded && firstRoutine ? (
             <div class="space-y-0.5 pt-1">
-              <p class="flex items-center gap-2 text-xs font-semibold text-white tabular-nums">
+              <p class="flex items-center gap-2 text-xs font-semibold text-ink tabular-nums">
                 <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: routineColor(firstRoutine, state.settings, firstRoutineIdx) }} aria-hidden="true" />
                 <span>{t('home.onbNext', { day: tDayName(firstRoutine) })}</span>
                 <span class="text-gray-400">· {tPlural('workout.exercises', firstRoutineExs.length)}</span>
@@ -165,14 +165,14 @@ export function OnboardingHome({
         )}
 
         {!onboarded && (
-          <ol class="divide-y divide-white/[0.06] border-t border-white/10 pt-2" aria-label={t('home.onbFirstSteps')}>
+          <ol class="divide-y divide-line border-t border-line pt-2" aria-label={t('home.onbFirstSteps')}>
             {steps.map((step, i) => (
               <li key={step.title} class="flex items-start gap-3 py-2.5">
-                <span class={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${step.done ? 'bg-emeraldGreen/20 text-emeraldGreen' : 'border border-white/15 text-gray-400'}`}>
+                <span class={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums ${step.done ? 'bg-emeraldGreen/20 text-positive' : 'border border-line-strong text-gray-400'}`}>
                   {step.done ? <Icon name="check" className="h-3 w-3" /> : i + 1}
                 </span>
                 <div class="min-w-0">
-                  <p class={`text-xs font-bold ${step.done ? 'text-gray-300' : 'text-white'}`}>{step.title}</p>
+                  <p class={`text-xs font-bold ${step.done ? 'text-gray-300' : 'text-ink'}`}>{step.title}</p>
                   <p class="text-[11px] text-gray-400">{step.desc}</p>
                 </div>
               </li>
@@ -185,11 +185,11 @@ export function OnboardingHome({
             type="button"
             aria-expanded={moreOpen ? 'true' : 'false'}
             aria-controls="onboarding-more-panel"
-            class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-3 py-2 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => setMoreOpen((v) => !v)}
           >
             <span class="min-w-0">
-              <span class="block text-xs font-bold text-white">{t('home.onbMoreTitle')}</span>
+              <span class="block text-xs font-bold text-ink">{t('home.onbMoreTitle')}</span>
               <span class="block truncate text-[11px] text-gray-400">
                 {t('home.onbMoreSub')}
               </span>
@@ -227,7 +227,7 @@ export function OnboardingHome({
       {onStartTour && (
         <button
           type="button"
-          class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-300 underline underline-offset-4 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-lg text-xs font-semibold text-gray-300 underline underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onStartTour}
         >
           {t('home.onbTour')}

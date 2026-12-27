@@ -98,12 +98,34 @@ La interfaz emplea tokens CSS dinámicos (`--c-*` en canales RGB en `src/style.c
 | `--c-accent-fg` | `#0A0D0E` *(texto oscuro)* | `#FFFFFF` *(texto blanco)* | Texto e iconos sobre botones/badges sólidos de acento (`bg-electricBlue`, `.btn-primary`) |
 | `emeraldGreen` (`--c-emerald`) | `#22C55E` | `#16A34A` | Deltas positivos reales (`+kg`, `+reps`, PR, adherencia) y serie completada |
 | `amberGold` (`--c-amber`) | `#F59E0B` | `#D97706` | Consolidación intermedia, precaución o temporizador de aviso |
-| `coralRed` (`--c-coral`) | `#F43F5E` | `#E11D48` | Error, acción destructiva, estancamiento o déficit crítico (`text-rose-300` en oscuro) |
+| `coralRed` (`--c-coral`) | `#F43F5E` | `#E11D48` | Error, acción destructiva, estancamiento o déficit crítico (`text-danger` en texto) |
+
+#### Tokens semánticos de texto, superficies sutiles y divisores (`WCAG 2.1 AA`)
+
+| Token Tailwind | Oscuro (`dark`) | Claro (`light`) | Uso canónico |
+| :--- | :--- | :--- | :--- |
+| `ink` (`--c-ink`) | `#F7FAFB` | `#0F171A` | Texto principal, títulos e inputs (reemplaza `text-white`) |
+| `ink-muted` (`--c-ink-muted`) | `#94A3A8` | `#4B5E65` | Texto secundario/metadatos (contraste mínimo `gray-400`) |
+| `ink-dark` (`--c-ink-dark`) | `#0A0D0E` | `#0A0D0E` | Texto oscuro sobre fondos sólidos brillantes (`bg-emeraldGreen`, `bg-amberGold`) |
+| `accent-text` (`--c-accent-text`) | `#5EEAD4` | `#115E59` | Texto de acento, enlaces y pestañas activas |
+| `accent-fg` (`--c-accent-fg`) | `#0A0D0E` | `#FFFFFF` | Texto e iconos sobre `bg-electricBlue`, `.btn-primary` |
+| `accent-hover` (`--c-accent-hover`) | `#5EEAD4` | `#115E59` | Estado hover de botones primarios sólidos |
+| `positive` (`--c-positive`) | `#6EE7B7` | `#0A5C2E` | Texto de progreso positivo, PR o serie completada |
+| `warning` (`--c-warning`) | `#FCD34D` | `#92400E` | Texto de advertencia, consolidación o pausa |
+| `danger` (`--c-danger`) | `#FDA4AF` | `#BE123C` | Texto de error, alerta o acción destructiva |
+| `danger-solid` (`--c-danger-solid`) | `#E11D48` | `#E11D48` | Fondo sólido destructivo (`.btn-danger-solid`, `swipe-action-danger`, con `text-white`) |
+| `danger-solid-hover` (`--c-danger-solid-hover`) | `#BE123C` | `#BE123C` | Hover de acciones destructivas sólidas |
+| `info` (`--c-info`) | `#67E8F9` | `#0E7490` | Métricas fisiológicas informativas (p. ej. pulso medio/máximo) |
+| `subtle` (`--c-subtle`) | `rgba(255,255,255,0.045)` | `rgba(15,23,26,0.045)` | Superficies sutiles (reemplaza `bg-white/[0.02..0.04]`, `bg-white/5`) |
+| `subtle-hover` (`--c-subtle-hover`) | `rgba(255,255,255,0.09)` | `rgba(15,23,26,0.085)` | Hover sutil / fondos tenues (`bg-white/[0.05..0.06]`, `bg-white/10`) |
+| `subtle-active` (`--c-subtle-active`) | `rgba(255,255,255,0.15)` | `#FFFFFF` | Estado activo elevado en segmented controls y badges neutros |
+| `line` (`--c-line`) | `rgba(255,255,255,0.10)` | `rgba(15,23,26,0.11)` | Divisores y bordes sutiles (`border-white/10`, `divide-white/10`) |
+| `line-strong` (`--c-line-strong`) | `rgba(255,255,255,0.22)` | `rgba(15,23,26,0.24)` | Bordes enfatizados, hover de bordes y subrayados |
 
 - **Paleta de rutinas (`ROUTINE_COLORS` en `src/lib/seed.ts`):** `['#A855F7', '#3B82F6', '#10B981', '#F59E0B', '#06B6D4', '#6366F1', '#14B8A6', '#84CC16']`.
 - **Paleta multi-serie en gráficas corporales (`PAL` en `src/store/bodyChartConfigs.ts`):** `['#2DD4BF', '#22C55E', '#F59E0B', '#A78BFA', '#38BDF8', '#94A3A8']`.
 
-> **Regla de tokens:** Prohibido introducir códigos hexadecimales literales en clases Tailwind de `src/`. Usar únicamente los tokens semánticos definidos en `tailwind.config.js` y bordes `border-borderDark` / `border-white/10` / `border-white/15` (adaptados automáticamente en `html[data-theme="light"]`).
+> **Regla de tokens:** Prohibido introducir códigos hexadecimales literales en clases Tailwind de `src/`, parches manuales `html[data-theme='light']` en `src/style.css` o clases pensadas solo para fondo oscuro (`text-white` fuera de `danger-solid`, `bg-white/*`, `border-white/*`, `divide-white/*`, `text-emerald-*`, `text-amber-*`, `text-rose-*`, `text-cyan-*`, `text-blue-*`). Usar únicamente los tokens semánticos definidos en `tailwind.config.js` y `src/style.css`.
 
 ### 3.2 Semántica de Color y Reserva Estricta de `coralRed`
 
@@ -130,7 +152,7 @@ El ruido visual en móvil proviene de encerrar cada fila, input y cabecera dentr
 
 - **Tipografía base:** `Inter Variable` (`@fontsource-variable/inter`) con `antialiased` en `<body>` y pila monoespaciada para datos técnicos cuando corresponda.
 - **Estabilidad numérica (`.num-col` / `tabular-nums`):** Obligatorio en pesos, repeticiones, tiempos de descanso, volúmenes, series completadas, porcentajes y celdas numéricas de tabla.
-- **Ratios y contraste mínimo (WCAG 2.1 AA):** Todo texto normal debe alcanzar **`>= 4,5:1`** (y texto grande/iconografía activa **`>= 3:1`**). Usar como mínimo **`text-gray-400`** (`#94A3A8` en oscuro, `#4B5E65` en claro) para metadatos, subtítulos e instrucciones secundarias. **Prohibido introducir `text-gray-500`**. En botones/badges con fondo acento brillante en oscuro (`#2DD4BF`), usar texto oscuro (`#0A0D0E` vía `--c-accent-fg`).
+- **Ratios y contraste mínimo (WCAG 2.1 AA):** Todo texto normal debe alcanzar **`>= 4,5:1`** (y texto grande/iconografía activa **`>= 3:1`**). Usar **`text-ink`** para texto principal, **`text-ink-muted`** (o mínimo `text-gray-400`: `#94A3A8` en oscuro, `#4B5E65` en claro) para metadatos e instrucciones secundarias, y **`text-positive` / `text-warning` / `text-danger` / `text-info` / `text-accent-text`** para estados semánticos. **Prohibido introducir `text-gray-500`**. En botones/badges con fondo acento (`bg-electricBlue`), usar **`text-accent-fg`**; en fondos sólidos `bg-emeraldGreen` / `bg-amberGold`, usar **`text-ink-dark`**; en `bg-danger-solid`, usar **`text-white`**.
 
 ### 3.5 Controles (`src/style.css`) y Prohibición de Nuevos `!important`
 

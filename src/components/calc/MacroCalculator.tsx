@@ -64,8 +64,8 @@ export function MacroCalculator({
     <div class="min-w-0 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 class="font-bold text-white">{t('calc.plannerTitle')}</h2>
-          <p class={`text-xs mt-0.5 ${usingSampleMeasures && !hasBodyOverride ? 'text-amberGold' : 'text-gray-400'}`}>
+          <h2 class="font-bold text-ink">{t('calc.plannerTitle')}</h2>
+          <p class={`text-xs mt-0.5 ${usingSampleMeasures && !hasBodyOverride ? 'text-warning' : 'text-gray-400'}`}>
             {hasBodyOverride
               ? t('calc.simTemp', { val: r1(w) })
               : usingSampleMeasures
@@ -101,11 +101,11 @@ export function MacroCalculator({
           type="button"
           aria-expanded={advancedOpen ? 'true' : 'false'}
           aria-controls="calc-advanced-panel"
-          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-3 py-2 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => setAdvancedOpen((v) => !v)}
         >
           <span class="min-w-0">
-            <span class="block text-xs font-bold text-white">{t('calc.advancedTitle')}</span>
+            <span class="block text-xs font-bold text-ink">{t('calc.advancedTitle')}</span>
             <span class="block truncate text-[11px] text-gray-400">{t('calc.advancedSub')}</span>
           </span>
           <Icon name={advancedOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />

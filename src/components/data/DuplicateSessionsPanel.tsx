@@ -18,7 +18,7 @@ export function DuplicateSessionsPanel({ groups, onKeepSession }: DuplicateSessi
   return (
     <section class="rounded-2xl border border-amberGold/40 bg-amberGold/5 p-4 space-y-3" aria-label={t('data.dupAria')}>
       <div>
-        <h2 class="text-sm font-bold text-amberGold">
+        <h2 class="text-sm font-bold text-warning">
           {tPlural('data.dupTitle', groups.length)}
         </h2>
         <p class="text-xs text-gray-300 mt-0.5">
@@ -26,10 +26,10 @@ export function DuplicateSessionsPanel({ groups, onKeepSession }: DuplicateSessi
         </p>
       </div>
 
-      <div class="divide-y divide-white/10">
+      <div class="divide-y divide-line">
         {groups.map((g) => (
           <div key={g.key} class="py-3 space-y-2">
-            <div class="text-xs font-bold text-white">
+            <div class="text-xs font-bold text-ink">
               {tDayName(g.day)} · <span class="tabular-nums text-gray-300">{fmtDate(g.date)}</span>
             </div>
             <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -40,9 +40,9 @@ export function DuplicateSessionsPanel({ groups, onKeepSession }: DuplicateSessi
                   s.kcal != null ? `${s.kcal} kcal` : null,
                 ].filter(Boolean).join(' · ');
                 return (
-                  <div key={s.id} class="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-bgDark/60 px-3 py-2">
+                  <div key={s.id} class="flex items-center justify-between gap-2 rounded-xl border border-line bg-bgDark/60 px-3 py-2">
                     <div class="min-w-0">
-                      <div class="text-xs font-bold text-white tabular-nums">
+                      <div class="text-xs font-bold text-ink tabular-nums">
                         {t('data.dupMeta', { ex: s.exerciseCount, sets: s.sets })}
                       </div>
                       <div class="text-[11px] text-gray-400 tabular-nums truncate">
@@ -51,7 +51,7 @@ export function DuplicateSessionsPanel({ groups, onKeepSession }: DuplicateSessi
                     </div>
                     <button
                       type="button"
-                      class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-electricBlue/50 text-blue-300 hover:border-electricBlue"
+                      class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-electricBlue/50 text-accent-text hover:border-electricBlue"
                       onClick={() => onKeepSession(g.sessions, s.id)}
                     >
                       {t('data.dupKeepBtn')}

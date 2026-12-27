@@ -24,7 +24,7 @@ export function WellbeingModal({ initialDate, wellbeing, onSave, onDelete, onClo
       id="wellbeing-modal"
       labelledBy="wellbeingModalTitle"
       scrollInside={false}
-      panelClass="max-w-lg border-white/10"
+      panelClass="max-w-lg border-line"
       onClose={onClose}
     >
       <WellbeingForm

@@ -42,7 +42,7 @@ export function RestTimerBar({
         data-rest-state={mode}
         class={`border-l-4 rounded-r-xl overflow-hidden ${isPaused ? 'border-amberGold bg-amberGold/10' : 'border-electricBlue bg-electricBlue/10'}`}
       >
-        <div class="h-1 w-full bg-white/10 overflow-hidden" aria-hidden="true">
+        <div class="h-1 w-full bg-subtle-hover overflow-hidden" aria-hidden="true">
           <div
             class={`h-full w-full origin-left transition-transform duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
             style={{ transform: `scaleX(${pct / 100})` }}
@@ -51,10 +51,10 @@ export function RestTimerBar({
         <div class="p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-white">{fmtMMSS(remSec)}</span>
+              <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-ink">{fmtMMSS(remSec)}</span>
               <span
                 key={mode}
-                class={`state-swap-in text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-amberGold' : 'text-blue-300'}`}
+                class={`state-swap-in text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-warning' : 'text-accent-text'}`}
               >
                 {isPaused ? t('workout.restPaused') : t('workout.restActive')}
               </span>
@@ -87,7 +87,7 @@ export function RestTimerBar({
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-full bg-emeraldGreen" aria-hidden="true" />
-            <span class="text-sm font-bold text-emerald-300">{t('workout.restDone')}</span>
+            <span class="text-sm font-bold text-positive">{t('workout.restDone')}</span>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" class="btn min-h-[44px] px-3 text-xs tabular-nums" onClick={() => onStart?.(restSec)}>{t('workout.restRepeat', { time: fmtMMSS(restSec) })}</button>

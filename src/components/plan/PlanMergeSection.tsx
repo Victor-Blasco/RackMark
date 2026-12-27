@@ -37,7 +37,7 @@ export function PlanMergeSection({
     : [];
 
   return (
-    <div class="border-t border-white/10 pt-2">
+    <div class="border-t border-line pt-2">
       <button
         type="button"
         aria-expanded={open ? 'true' : 'false'}
@@ -45,7 +45,7 @@ export function PlanMergeSection({
         onClick={() => setOpen((v) => !v)}
       >
         <div class="min-w-0">
-          <h2 class="font-bold text-white">{t('plan.mergeTitle')}</h2>
+          <h2 class="font-bold text-ink">{t('plan.mergeTitle')}</h2>
           <p class="text-xs text-gray-400">
             {t('plan.mergeDesc', { suffix: mergeSuffix })}
           </p>
@@ -63,7 +63,7 @@ export function PlanMergeSection({
               aria-label={t('plan.mergeFromAria', { suffix: mergeFrom ? `: ${mergeFrom}` : '' })}
               onClick={() => onOpenPicker('from')}
             >
-              <span class={`truncate ${mergeFrom ? 'font-semibold text-white' : 'text-gray-400'}`}>
+              <span class={`truncate ${mergeFrom ? 'font-semibold text-ink' : 'text-gray-400'}`}>
                 {mergeFrom || t('plan.mergeFromPlaceholder')}
               </span>
               <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
@@ -76,7 +76,7 @@ export function PlanMergeSection({
               aria-label={t('plan.mergeToAria', { suffix: mergeTo ? `: ${mergeTo}` : '' })}
               onClick={() => onOpenPicker('to')}
             >
-              <span class={`truncate ${mergeTo ? 'font-semibold text-white' : 'text-gray-400'}`}>
+              <span class={`truncate ${mergeTo ? 'font-semibold text-ink' : 'text-gray-400'}`}>
                 {mergeTo || t('plan.mergeToPlaceholder')}
               </span>
               <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
@@ -91,10 +91,10 @@ export function PlanMergeSection({
               {warningParts.map((part, idx) => {
                 if (part === '__MERGE_FROM__') {
                   fromHits += 1;
-                  return <b key={idx} class={fromHits > 1 ? 'text-coralRed' : 'text-white'}>{mergeFrom}</b>;
+                  return <b key={idx} class={fromHits > 1 ? 'text-danger' : 'text-ink'}>{mergeFrom}</b>;
                 }
                 if (part === '__MERGE_TO__') {
-                  return <b key={idx} class="text-white">{mergeTo}</b>;
+                  return <b key={idx} class="text-ink">{mergeTo}</b>;
                 }
                 return part;
               })}
@@ -102,11 +102,11 @@ export function PlanMergeSection({
           )}
 
           {aliasEntries.length > 0 && (
-            <div class="border-t border-white/10 pt-2">
+            <div class="border-t border-line pt-2">
               <button
                 type="button"
                 aria-expanded={aliasesOpen ? 'true' : 'false'}
-                class="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-gray-300 hover:text-white"
+                class="flex min-h-[44px] items-center gap-2 text-xs font-semibold text-gray-300 hover:text-ink"
                 onClick={() => setAliasesOpen((v) => !v)}
               >
                 <Icon name={aliasesOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5 text-gray-400" />
@@ -117,7 +117,7 @@ export function PlanMergeSection({
                   {aliasEntries.map(([a, b]) => (
                     <div key={a} class="flex items-center gap-2 text-xs text-gray-400">
                       <span>{a} → {b}</span>
-                      <button type="button" class="icon-btn text-coralRed hover:bg-coralRed/10" aria-label={t('plan.undoMergeAria', { name: a })} onClick={() => onUnmerge(a)}>
+                      <button type="button" class="icon-btn text-danger hover:bg-coralRed/10" aria-label={t('plan.undoMergeAria', { name: a })} onClick={() => onUnmerge(a)}>
                         <Icon name="close" className="h-3.5 w-3.5" />
                       </button>
                     </div>

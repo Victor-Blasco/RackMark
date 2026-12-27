@@ -36,10 +36,10 @@ interface RoutineSetPlanRowProps {
 }
 
 const KIND_BADGE: Record<SetKind, string> = {
-  S: 'border-white/20 text-gray-200 bg-white/[0.04]',
-  W: 'border-amberGold/50 text-amberGold bg-amberGold/10',
-  F: 'border-coralRed/50 text-rose-300 bg-coralRed/10',
-  D: 'border-electricBlue/50 text-blue-300 bg-electricBlue/10',
+  S: 'border-line-strong text-gray-200 bg-subtle',
+  W: 'border-amberGold/50 text-warning bg-amberGold/10',
+  F: 'border-coralRed/50 text-danger bg-coralRed/10',
+  D: 'border-electricBlue/50 text-accent-text bg-electricBlue/10',
 };
 
 const INP_CLS =
@@ -103,7 +103,7 @@ export function RoutineSetPlanRow({
         >
           {tagLabel}
         </button>
-        <span class={`truncate text-xs font-semibold ${spec.kind === 'D' ? 'text-blue-300' : 'text-gray-300'}`}>
+        <span class={`truncate text-xs font-semibold ${spec.kind === 'D' ? 'text-accent-text' : 'text-gray-300'}`}>
           {kindShort[spec.kind]}
         </span>
         {menuOpen && (
@@ -173,7 +173,7 @@ export function RoutineSetPlanRow({
           type="button"
           disabled={!canDelete}
           aria-label={t('modal.reRowDeleteAria', { n: index + 1 })}
-          class="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-lg text-gray-400 hover:bg-coralRed/10 hover:text-coralRed disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-lg text-gray-400 hover:bg-coralRed/10 hover:text-danger disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onDelete}
         >
           <Icon name="close" className="h-4 w-4" />

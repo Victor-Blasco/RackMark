@@ -126,7 +126,7 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
       {!ready && (
         <div
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 flex items-end justify-between gap-2 border-b border-white/10 px-4 pb-6 pt-4"
+          class="pointer-events-none absolute inset-0 flex items-end justify-between gap-2 border-b border-line px-4 pb-6 pt-4"
         >
           {CHART_SKEL_BARS.map((h, i) => (
             <div key={i} class={`skeleton-fill flex-1 rounded-t-md ${h}`} />

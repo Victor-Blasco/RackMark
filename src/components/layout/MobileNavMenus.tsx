@@ -97,7 +97,7 @@ export function MobileTrainQuickMenu({
           }}
         >
           <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-1.5 text-sm font-extrabold text-white">
+            <span class="flex items-center gap-1.5 text-sm font-extrabold text-ink">
               <span
                 aria-hidden="true"
                 class="h-2 w-2 shrink-0 rounded-full"
@@ -109,7 +109,7 @@ export function MobileTrainQuickMenu({
               {t('nav.startRoutineMeta', { exercises: suggestedItem.exerciseCount, sets: suggestedItem.totalSets })}
             </span>
           </span>
-          <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
+          <Icon name="play" className="h-4 w-4 shrink-0 text-accent-text" />
         </button>
       )}
       {!suggestedItem && onOpenWizard && (
@@ -123,16 +123,16 @@ export function MobileTrainQuickMenu({
           }}
         >
           <span class="min-w-0 flex-1">
-            <span class="block text-sm font-extrabold text-white">{t('nav.setupPlan')}</span>
+            <span class="block text-sm font-extrabold text-ink">{t('nav.setupPlan')}</span>
             <span class="block text-xs text-gray-300">{t('nav.setupPlanDesc')}</span>
           </span>
-          <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
+          <Icon name="play" className="h-4 w-4 shrink-0 text-accent-text" />
         </button>
       )}
       <button
         type="button"
         role="menuitem"
-        class="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+        class="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
         onClick={() => {
           onClose();
           onStartRoutine('Libre');
@@ -147,7 +147,7 @@ export function MobileTrainQuickMenu({
       <button
         type="button"
         role="menuitem"
-        class="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+        class="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
         onClick={() => {
           onClose();
           onGoLog();
@@ -163,7 +163,7 @@ export function MobileTrainQuickMenu({
         <button
           type="button"
           role="menuitem"
-          class="flex w-full min-h-[44px] items-center justify-center rounded-xl border-t border-white/[0.06] pt-1 text-xs font-semibold text-gray-400 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex w-full min-h-[44px] items-center justify-center rounded-xl border-t border-line pt-1 text-xs font-semibold text-gray-400 transition-colors hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => {
             onClose();
             onOpenAll();
@@ -231,7 +231,7 @@ export function MobileTabShortcutMenu({
       aria-label={kind === 'routines' ? t('nav.shortcutsRoutinesAria') : t('nav.shortcutsAnalyticsAria')}
       style={popoverStyle}
       onKeyDown={(e) => handleMenuKeyDown(e, popoverRef.current)}
-      class="popover-floating bnav-grow-in pointer-events-auto z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-white/15 bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1"
+      class="popover-floating bnav-grow-in pointer-events-auto z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl border border-line-strong bg-floatDark p-2 shadow-2xl shadow-black/45 space-y-1"
     >
       <p class="px-2.5 pb-1 text-xs font-bold uppercase tracking-wide text-gray-400">
         {kind === 'routines' ? t('nav.shortcutsRoutinesTitle') : t('nav.shortcutsAnalyticsTitle')}
@@ -243,7 +243,7 @@ export function MobileTabShortcutMenu({
               key={name}
               type="button"
               role="menuitem"
-              class="flex w-full min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex w-full min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => {
                 onClose();
                 onSelectTab(name);
@@ -260,7 +260,7 @@ export function MobileTabShortcutMenu({
           <button
             type="button"
             role="menuitem"
-            class="flex w-full min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-blue-300 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex w-full min-h-[44px] items-center gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-accent-text transition-colors hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => {
               onClose();
               if (onSelectPlanTab) onSelectPlanTab('exercises');
@@ -277,7 +277,7 @@ export function MobileTabShortcutMenu({
             key={tItem.id}
             type="button"
             role="menuitem"
-            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl px-2.5 text-left text-sm font-semibold text-gray-100 transition-colors hover:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => {
               onClose();
               onSelectTab(tItem.id);

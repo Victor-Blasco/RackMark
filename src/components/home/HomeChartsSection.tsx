@@ -52,11 +52,11 @@ export function HomeChartsSection({
   onOpenPicker,
 }: HomeChartsSectionProps) {
   return (
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-5 border-b border-white/10">
-      <div class="min-w-0 space-y-2 pb-4 border-b border-white/10 lg:pb-0 lg:border-b-0">
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-5 border-b border-line">
+      <div class="min-w-0 space-y-2 pb-4 border-b border-line lg:pb-0 lg:border-b-0">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-white">{t('home.chartsLoadTitle')}</h2>
+            <h2 class="text-base font-bold text-ink">{t('home.chartsLoadTitle')}</h2>
             <p class="text-xs text-gray-400">{t('home.chartsLoadSub')}</p>
           </div>
           <button
@@ -65,7 +65,7 @@ export function HomeChartsSection({
             aria-label={t('home.selectExAria', { name: selectedEx ?? t('home.pickExEllipsis') })}
             onClick={onOpenPicker}
           >
-            <span class="truncate font-semibold text-white">{selectedEx ?? t('home.pickExPlaceholder')}</span>
+            <span class="truncate font-semibold text-ink">{selectedEx ?? t('home.pickExPlaceholder')}</span>
             <Icon name="caretDown" className="h-3.5 w-3.5 shrink-0 text-gray-400" />
           </button>
         </div>
@@ -90,7 +90,7 @@ export function HomeChartsSection({
 
       <div class="min-w-0 space-y-2">
         <div>
-          <h2 class="text-base font-bold text-white">{t('home.chartsBodyTitle')}</h2>
+          <h2 class="text-base font-bold text-ink">{t('home.chartsBodyTitle')}</h2>
           <p class="text-xs text-gray-400">{t('home.chartsBodySub', { range: rangeLabel })}</p>
         </div>
         {(bodyVerdict || (canShowBodyTrend && onToggleBodyTrend)) && (

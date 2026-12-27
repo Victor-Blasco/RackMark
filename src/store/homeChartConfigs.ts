@@ -17,10 +17,10 @@ import { chartAccentColor, chartAccentMutedColor, chartNeutralMutedColor } from 
 import { buildCompChartConfig } from './bodyChartConfigs';
 
 export const STATUS_STYLE: Record<ExStats['statusColor'], { dot: string; text: string; glyph: string }> = {
-  emeraldGreen: { dot: 'bg-emeraldGreen', text: 'text-emerald-300', glyph: '↑' },
-  electricBlue: { dot: 'bg-electricBlue', text: 'text-blue-300', glyph: '★' },
-  amberGold: { dot: 'bg-amberGold', text: 'text-amber-300', glyph: '=' },
-  coralRed: { dot: 'bg-coralRed', text: 'text-rose-300', glyph: '↓' },
+  emeraldGreen: { dot: 'bg-emeraldGreen', text: 'text-positive', glyph: '↑' },
+  electricBlue: { dot: 'bg-electricBlue', text: 'text-accent-text', glyph: '★' },
+  amberGold: { dot: 'bg-amberGold', text: 'text-warning', glyph: '=' },
+  coralRed: { dot: 'bg-coralRed', text: 'text-danger', glyph: '↓' },
   gray: { dot: 'bg-gray-500', text: 'text-gray-400', glyph: '—' },
 };
 

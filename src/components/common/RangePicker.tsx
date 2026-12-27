@@ -51,13 +51,13 @@ export function RangePicker({
         options={rangeOptions}
         value={active}
         ariaLabel={t('ui.rangePickerAria')}
-        className="hidden sm:inline-flex flex-wrap rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-0.5"
+        className="hidden sm:inline-flex flex-wrap rounded-xl border border-line bg-gray-900/70 p-1 gap-0.5"
         buttonClassName="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-0 px-2.5 py-1 text-xs"
         onChange={(key) => onSelectRange?.(key)}
       />
 
       <Collapsible open={active === 'Custom'} className="basis-full">
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 rounded-xl border border-white/10 bg-gray-900/70 p-2.5 text-xs">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 rounded-xl border border-line bg-gray-900/70 p-2.5 text-xs">
           <label class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-1.5 min-w-0 text-gray-400">
             <span>{t('ui.dateFrom')}</span>
             <DateInput

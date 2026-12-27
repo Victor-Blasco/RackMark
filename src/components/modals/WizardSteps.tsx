@@ -33,10 +33,10 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
                 key={g.id}
                 type="button"
                 aria-pressed={active ? 'true' : 'false'}
-                class={`min-h-[44px] rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
+                class={`min-h-[44px] rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-line bg-subtle hover:border-line-strong'}`}
                 onClick={() => onPatch({ goal: g.id })}
               >
-                <div class="text-sm font-bold text-white">{g.label}</div>
+                <div class="text-sm font-bold text-ink">{g.label}</div>
                 <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{g.desc}</p>
               </button>
             );
@@ -54,7 +54,7 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
                 key={e.id}
                 type="button"
                 aria-pressed={active ? 'true' : 'false'}
-                class={`min-h-[44px] rounded-xl border px-2.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25'}`}
+                class={`min-h-[44px] rounded-xl border px-2.5 py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-ink' : 'border-line bg-subtle text-gray-300 hover:border-line-strong'}`}
                 onClick={() =>
                   onPatch({
                     experience: e.id,
@@ -81,7 +81,7 @@ export function WizardStep1({ draft, onPatch }: WizardStepProps) {
                 key={d}
                 type="button"
                 aria-pressed={active ? 'true' : 'false'}
-                class={`min-h-[44px] rounded-xl border px-2 py-2 text-center tabular-nums text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25'}`}
+                class={`min-h-[44px] rounded-xl border px-2 py-2 text-center tabular-nums text-xs sm:text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-ink' : 'border-line bg-subtle text-gray-300 hover:border-line-strong'}`}
                 onClick={() => onPatch({ daysPerWeek: d, ...(draft.templateKey !== 'keep' ? { templateKey: recommendTemplate(d, draft.experience) } : {}) })}
               >
                 {t('modal.wizDaysOption', { n: d })}

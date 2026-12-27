@@ -39,16 +39,16 @@ export function ConfirmModal({
     >
       <div class="flex items-start gap-3">
         {danger && (
-          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coralRed/15 text-coralRed">
+          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-coralRed/15 text-danger">
             <Icon name="warn" className="h-5 w-5" />
           </div>
         )}
         <div class="min-w-0 flex-1">
-          <h2 id="confirmModalTitle" class="text-base font-extrabold text-white">{title}</h2>
+          <h2 id="confirmModalTitle" class="text-base font-extrabold text-ink">{title}</h2>
           <p id="confirmModalDesc" class="mt-1 text-sm text-gray-300 leading-relaxed">{message}</p>
         </div>
       </div>
-      <div class="flex justify-end gap-2 border-t border-white/10 pt-3">
+      <div class="flex justify-end gap-2 border-t border-line pt-3">
         <button type="button" class="btn" onClick={onCancel}>{t('common.cancel')}</button>
         <button type="button" class={danger ? 'btn btn-danger-solid' : 'btn-primary'} onClick={onConfirm}>
           {resolvedConfirmLabel}

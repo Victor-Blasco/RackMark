@@ -69,7 +69,7 @@ export function FileDropzone({
       class={`rounded-xl border border-dashed p-3.5 transition-colors space-y-2.5 ${
         dragging
           ? 'border-electricBlue bg-electricBlue/10'
-          : 'border-white/15 bg-white/[0.02]'
+          : 'border-line-strong bg-subtle'
       }`}
       onDragEnter={(e) => {
         if (busy) return;
@@ -123,7 +123,7 @@ export function FileDropzone({
         <div class="space-y-1.5 pt-1">
           {fileMeta && <p class="truncate text-xs font-semibold text-gray-200">{fileMeta}</p>}
           <progress class="rm-progress block h-1.5 w-full" aria-label={busyLabel} />
-          <p role="status" aria-live="polite" class="text-xs text-blue-300">
+          <p role="status" aria-live="polite" class="text-xs text-accent-text">
             {statusText ?? busyLabel}
           </p>
         </div>

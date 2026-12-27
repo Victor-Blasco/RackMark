@@ -62,7 +62,7 @@ interface ExerciseCardMenuProps {
 }
 
 const MENU_ITEM =
-  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 const noop = () => {};
 
@@ -159,30 +159,30 @@ export function ExerciseCardMenu({
       aria-label={t('workout.actionsAria', { name: exName })}
       style={popoverStyle}
       onKeyDown={onMenuKeyDown}
-      class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-white/15 bg-modalDark p-1.5 shadow-2xl space-y-0.5"
+      class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-line-strong bg-modalDark p-1.5 shadow-2xl space-y-0.5"
     >
       {onOpenHistory && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenHistory}>
-          <Icon name="chart" className="h-3.5 w-3.5 text-emerald-300" /> {t('workout.historyCount', { n: historyCount })}
+          <Icon name="chart" className="h-3.5 w-3.5 text-positive" /> {t('workout.historyCount', { n: historyCount })}
         </button>
       )}
       {onStartRest && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onStartRest}>
-          <Icon name="play" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.startRest', { time: fmtMMSS(targetRestSec) })}
+          <Icon name="play" className="h-3.5 w-3.5 text-accent-text" /> {t('workout.startRest', { time: fmtMMSS(targetRestSec) })}
         </button>
       )}
       {onAddWarmup && (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onAddWarmup}>
-          <Icon name="plus" className="h-3.5 w-3.5 text-amberGold" /> {t('workout.addWarmup')}
+          <Icon name="plus" className="h-3.5 w-3.5 text-warning" /> {t('workout.addWarmup')}
         </button>
       )}
       {supersetPartner ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={onUnlinkSuperset}>
-          <Icon name="close" className="h-3.5 w-3.5 text-rose-300" /> {t('workout.unlinkSuperset')}
+          <Icon name="close" className="h-3.5 w-3.5 text-danger" /> {t('workout.unlinkSuperset')}
         </button>
       ) : supersetCandidates.length === 0 && openSupersetPicker ? (
         <button type="button" role="menuitem" class={MENU_ITEM} onClick={openSupersetPicker}>
-          <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.linkSuperset')}
+          <Icon name="refresh" className="h-3.5 w-3.5 text-accent-text" /> {t('workout.linkSuperset')}
         </button>
       ) : supersetCandidates.length > 0 ? (
         <div>
@@ -194,18 +194,18 @@ export function ExerciseCardMenu({
             onClick={() => setSsOpen((o) => !o)}
           >
             <span class="flex items-center gap-2">
-              <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.linkSuperset')}
+              <Icon name="refresh" className="h-3.5 w-3.5 text-accent-text" /> {t('workout.linkSuperset')}
             </span>
             <Icon name={ssOpen ? 'caretUp' : 'caretDown'} className="h-3.5 w-3.5 text-gray-400" />
           </button>
           {ssOpen && (
-            <div class="mt-0.5 ml-2 border-l border-white/10 pl-1.5 space-y-0.5 max-h-44 overflow-y-auto">
+            <div class="mt-0.5 ml-2 border-l border-line pl-1.5 space-y-0.5 max-h-44 overflow-y-auto">
               {supersetCandidates.map((cand) => (
                 <button
                   key={`${cand.idx}-${cand.name}`}
                   type="button"
                   role="menuitem"
-                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center justify-between gap-2 rounded-md px-2 text-left text-xs font-medium text-gray-200 hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => onLinkSuperset?.(cand.idx)}
                 >
                   <span class="truncate">{cand.name}</span>
@@ -216,7 +216,7 @@ export function ExerciseCardMenu({
                 <button
                   type="button"
                   role="menuitem"
-                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-blue-300 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-1.5 rounded-md px-2 text-left text-xs font-semibold text-accent-text hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={openSupersetPicker}
                 >
                   <Icon name="plus" className="h-3.5 w-3.5 shrink-0" /> {t('workout.addNewSuperset')}
@@ -229,17 +229,17 @@ export function ExerciseCardMenu({
       {onOpenPicker && (
         <>
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('swap')}>
-            <Icon name="refresh" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.swapEx')}
+            <Icon name="refresh" className="h-3.5 w-3.5 text-accent-text" /> {t('workout.swapEx')}
           </button>
           <button type="button" role="menuitem" class={MENU_ITEM} onClick={() => onOpenPicker('add')}>
-            <Icon name="plus" className="h-3.5 w-3.5 text-blue-300" /> {t('workout.addEx')}
+            <Icon name="plus" className="h-3.5 w-3.5 text-accent-text" /> {t('workout.addEx')}
           </button>
         </>
       )}
       <button type="button" role="menuitem" class={MENU_ITEM} onClick={onOpenFixedNote}>
         <Icon name="note" className="h-3.5 w-3.5 text-gray-400" /> {t('workout.myNotesAlways')}
       </button>
-      <div class="border-t border-white/10 pt-1.5 mt-1 px-1.5 pb-1">
+      <div class="border-t border-line pt-1.5 mt-1 px-1.5 pb-1">
         <span class="block text-[10px] font-semibold uppercase tracking-wide text-gray-400 mb-1">{t('workout.loadType')}</span>
         <div class="grid grid-cols-3 gap-1" role="group" aria-label={t('workout.loadTypeAria', { name: exName })}>
           {loadOpts.map((opt) => (
@@ -248,7 +248,7 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitemradio"
               aria-checked={loadType === opt.id ? 'true' : 'false'}
-              class={`min-h-[44px] rounded-lg border px-1 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] rounded-lg border px-1 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${loadType === opt.id ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
               onClick={() => onSetLoadType(opt.id)}
             >
               {opt.label}
@@ -261,7 +261,7 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitemcheckbox"
               aria-checked={isTimed ? 'true' : 'false'}
-              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
               onClick={() => onSetTrait({ tracking: isTimed ? 'reps' : 'time' })}
             >
               {t('workout.traitTimed')}
@@ -270,7 +270,7 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitemcheckbox"
               aria-checked={isUnilateral ? 'true' : 'false'}
-              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
               onClick={() => onSetTrait({ unilateral: !isUnilateral })}
             >
               {t('workout.traitUnilateral')}
@@ -279,7 +279,7 @@ export function ExerciseCardMenu({
         )}
       </div>
       {(onMoveUp || onMoveDown || onRemoveExercise) && (
-        <div class="border-t border-white/10 pt-1 mt-1 space-y-0.5">
+        <div class="border-t border-line pt-1 mt-1 space-y-0.5">
           {onMoveUp && (
             <button
               type="button"
@@ -309,10 +309,10 @@ export function ExerciseCardMenu({
               type="button"
               role="menuitem"
               aria-label={t('workout.removeAria', { name: exName })}
-              class={`${MENU_ITEM} text-rose-300 hover:bg-coralRed/10`}
+              class={`${MENU_ITEM} text-danger hover:bg-coralRed/10`}
               onClick={onRemoveExercise}
             >
-              <Icon name="trash" className="h-3.5 w-3.5 text-rose-300" /> {t('workout.removeFromSession')}
+              <Icon name="trash" className="h-3.5 w-3.5 text-danger" /> {t('workout.removeFromSession')}
             </button>
           )}
         </div>

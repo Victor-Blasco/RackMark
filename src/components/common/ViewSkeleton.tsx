@@ -48,12 +48,12 @@ export function ViewSkeleton({ tab }: ViewSkeletonProps) {
                 </div>
               ))}
             </div>
-            <div class="chart-box flex items-end gap-3 border-y border-white/10 px-4 pb-6 pt-4">
+            <div class="chart-box flex items-end gap-3 border-y border-line px-4 pb-6 pt-4">
               {BAR_HEIGHTS.map((h, i) => (
                 <div key={i} class={`skeleton-fill flex-1 rounded-t-md ${h}`} />
               ))}
             </div>
-            <div class="divide-y divide-white/10 border-b border-white/10">
+            <div class="divide-y divide-line border-b border-line">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} class="flex items-center justify-between gap-4 py-3">
                   <div class="skeleton-fill h-4 w-32 rounded" />
@@ -69,7 +69,7 @@ export function ViewSkeleton({ tab }: ViewSkeletonProps) {
                 <div key={i} class="skeleton-fill h-9 w-24 rounded-xl" />
               ))}
             </div>
-            <div class="divide-y divide-white/10 border-y border-white/10">
+            <div class="divide-y divide-line border-y border-line">
               {[0, 1, 2, 3, 4].map((i) => (
                 <div key={i} class="flex items-center justify-between gap-4 py-3.5">
                   <div class="space-y-1.5 min-w-0 flex-1">

@@ -89,7 +89,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         : 'border text-gray-100 font-bold'
       : phase
         ? isSel
-          ? 'text-white font-semibold'
+          ? 'text-ink font-semibold'
           : 'text-gray-200 font-medium'
         : 'text-gray-300';
 
@@ -112,7 +112,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
           style={bandStyle}
         >
           <span
-            class={`flex h-9 w-9 items-center justify-center rounded-full text-xs sm:text-sm tabular-nums transition-transform ${circleCls} ${c.isToday ? 'ring-1 ring-white/40' : ''}`}
+            class={`flex h-9 w-9 items-center justify-center rounded-full text-xs sm:text-sm tabular-nums transition-transform ${circleCls} ${c.isToday ? 'ring-1 ring-ink/40' : ''}`}
             style={circleStyle}
           >
             {c.dayNum}
@@ -140,7 +140,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
                   aria-selected={on ? 'true' : 'false'}
                   onClick={() => setSelectedId(b.id)}
                   onKeyDown={(e) => onTabKeyDown(e, idx)}
-                  class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${on ? 'border-white/30 bg-cardDark text-white' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                  class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${on ? 'border-line-strong bg-cardDark text-ink' : 'border-line text-gray-400 hover:text-ink'}`}
                 >
                   <span class="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} aria-hidden="true" />
                   <span>{b.name}</span>
@@ -151,14 +151,14 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
         }
       />
 
-      <div class="pb-4 border-b border-white/10 space-y-3">
+      <div class="pb-4 border-b border-line space-y-3">
         <div class="hidden lg:flex items-center justify-between gap-2">
           <span class="text-xs text-gray-400">{t('plan.phaseCalendarHint')}</span>
           <div class="flex items-center gap-1">
-            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx <= 0} aria-label={t('plan.phasePrevMonthAria')} onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}>
+            <button type="button" class="icon-btn border border-line bg-subtle" disabled={monthIdx <= 0} aria-label={t('plan.phasePrevMonthAria')} onClick={() => setMonthIdx((i) => Math.max(0, i - 1))}>
               <Icon name="caretLeft" className="h-4 w-4" />
             </button>
-            <button type="button" class="icon-btn border border-white/10 bg-white/[0.03]" disabled={monthIdx >= vm.months.length - 1} aria-label={t('plan.phaseNextMonthAria')} onClick={() => setMonthIdx((i) => Math.min(vm.months.length - 1, i + 1))}>
+            <button type="button" class="icon-btn border border-line bg-subtle" disabled={monthIdx >= vm.months.length - 1} aria-label={t('plan.phaseNextMonthAria')} onClick={() => setMonthIdx((i) => Math.min(vm.months.length - 1, i + 1))}>
               <Icon name="caretRight" className="h-4 w-4" />
             </button>
           </div>
@@ -186,15 +186,15 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
       <PhaseKpiRow vm={vm} />
 
       {(vm.lifts.length > 0 || managePhases) && (
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 pt-4 border-t border-white/10 items-start">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 pt-4 border-t border-line items-start">
           <div class={managePhases ? 'lg:col-span-6 space-y-2' : 'lg:col-span-12 space-y-2'}>
-            <h2 class="text-sm font-bold text-white">{t('plan.progressInPhase', { name: vm.active.name })}</h2>
+            <h2 class="text-sm font-bold text-ink">{t('plan.progressInPhase', { name: vm.active.name })}</h2>
             {vm.lifts.length > 0 ? (
-              <div class="divide-y divide-white/10 border-y border-white/10">
+              <div class="divide-y divide-line border-y border-line">
                 {vm.lifts.map((l) => (
                   <div key={l.name} class="flex items-center justify-between gap-4 py-2.5 text-xs sm:text-sm">
                     <span class="text-gray-200 truncate">{l.name}</span>
-                    <span class={`shrink-0 tabular-nums font-bold ${l.deltaPct > 1 ? 'text-emerald-300' : l.deltaPct < -1 ? 'text-rose-300' : 'text-gray-300'}`}>{l.label}</span>
+                    <span class={`shrink-0 tabular-nums font-bold ${l.deltaPct > 1 ? 'text-positive' : l.deltaPct < -1 ? 'text-danger' : 'text-gray-300'}`}>{l.label}</span>
                   </div>
                 ))}
               </div>
@@ -203,7 +203,7 @@ export function PhaseAnalyticsPanel({ state, managePhases }: PhaseAnalyticsPanel
             )}
           </div>
           {managePhases && (
-            <div class="lg:col-span-6 lg:border-l lg:border-white/10 lg:pl-6">
+            <div class="lg:col-span-6 lg:border-l lg:border-line lg:pl-6">
               {managePhases}
             </div>
           )}

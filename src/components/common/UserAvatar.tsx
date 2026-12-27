@@ -63,7 +63,7 @@ export function UserAvatar({
         src={activeSrc}
         alt={t('ui.avatarAlt', { name: label })}
         referrerPolicy="no-referrer"
-        class={`shrink-0 rounded-full object-cover border border-white/10 ${sizeClass}`}
+        class={`shrink-0 rounded-full object-cover border border-line ${sizeClass}`}
         onError={() => {
           if (customSrc) {
             setCustomSrc(null);
@@ -79,7 +79,7 @@ export function UserAvatar({
   if (tone === 'amber') {
     return (
       <div
-        class={`flex shrink-0 items-center justify-center rounded-full bg-amberGold/20 border border-amberGold/40 font-extrabold text-amber-300 ${sizeClass}`}
+        class={`flex shrink-0 items-center justify-center rounded-full bg-amberGold/20 border border-amberGold/40 font-extrabold text-warning ${sizeClass}`}
         aria-hidden="true"
       >
         {initial}
@@ -89,8 +89,7 @@ export function UserAvatar({
 
   return (
     <div
-      class={`flex shrink-0 items-center justify-center rounded-full bg-electricBlue font-extrabold shadow-sm ${sizeClass}`}
-      style={{ color: 'rgb(var(--c-accent-fg))' }}
+      class={`flex shrink-0 items-center justify-center rounded-full bg-electricBlue font-extrabold text-accent-fg shadow-sm ${sizeClass}`}
       aria-hidden="true"
     >
       {initial}

@@ -16,9 +16,9 @@ interface SessionDetailModalProps {
 
 const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString(getIntlLocale())} kg`;
 const deltaCls = (tone?: 'up' | 'flat' | 'down' | 'new'): string => {
-  if (tone === 'up') return 'text-emerald-400';
-  if (tone === 'down') return 'text-amber-400';
-  if (tone === 'new') return 'text-blue-300';
+  if (tone === 'up') return 'text-positive';
+  if (tone === 'down') return 'text-warning';
+  if (tone === 'new') return 'text-accent-text';
   return 'text-gray-400';
 };
 
@@ -41,16 +41,16 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
     <ModalShell
       id="session-detail-modal"
       labelledBy="sessionDetailTitle"
-      panelClass="max-w-lg border-white/10 p-4 sm:p-5 space-y-4"
+      panelClass="max-w-lg border-line p-4 sm:p-5 space-y-4"
       onClose={onClose}
     >
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <div class="flex items-center gap-2 min-w-0">
             <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: detail.color }} aria-hidden="true" />
-            <h2 id="sessionDetailTitle" class="truncate text-lg font-extrabold text-white">{tDayName(detail.day)}</h2>
+            <h2 id="sessionDetailTitle" class="truncate text-lg font-extrabold text-ink">{tDayName(detail.day)}</h2>
             {detail.prCount > 0 && (
-              <span class="shrink-0 rounded-md bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300 tabular-nums">
+              <span class="shrink-0 rounded-md bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-positive tabular-nums">
                 {detail.prCount} {detail.prCount === 1 ? 'PR' : 'PRs'}
               </span>
             )}
@@ -65,17 +65,17 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
         </button>
       </div>
 
-      <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
+      <div class="grid grid-cols-3 divide-x divide-line border-y border-line py-3 text-center">
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.sdTotalSets')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-white">{detail.totalSets}</span>
+          <span class="tabular-nums text-lg font-extrabold text-ink">{detail.totalSets}</span>
           {detail.prevSetsDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaCls(detail.prevSetsDelta.tone)}`}>{detail.prevSetsDelta.label}</span>
           )}
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{showRepsKpi ? t('modal.sdTotalReps') : t('modal.sdTonnage')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-blue-300">
+          <span class="tabular-nums text-lg font-extrabold text-accent-text">
             {showRepsKpi ? `${detail.totalReps} reps` : fmtKg(detail.totalTonnageKg)}
           </span>
           {detail.prevTonnageDelta && (
@@ -84,9 +84,9 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.sdExercises')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-white">{detail.exerciseCount}</span>
+          <span class="tabular-nums text-lg font-extrabold text-ink">{detail.exerciseCount}</span>
           {detail.improvedCount > 0 && (
-            <span class="block text-[11px] text-emerald-400 tabular-nums">
+            <span class="block text-[11px] text-positive tabular-nums">
               {tPlural('modal.sdImproved', detail.improvedCount)}
             </span>
           )}
@@ -101,7 +101,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
               {detail.hasRoutinePlan ? t('modal.sdLegendPlan') : t('modal.sdLegendBase')}
             </span>
           </div>
-          <div class="divide-y divide-white/10">
+          <div class="divide-y divide-line">
             {detail.muscles.map((m) => {
               const hasPlanTarget = m.plannedSets != null && m.plannedSets > 0;
               const showBar = hasPlanTarget || !detail.hasRoutinePlan;
@@ -112,23 +112,23 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
               return (
                 <div key={m.muscle} class="py-2 space-y-1.5">
                   <div class="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
-                    <span class="font-semibold text-white truncate">{tMuscle(m.muscle)}</span>
+                    <span class="font-semibold text-ink truncate">{tMuscle(m.muscle)}</span>
                     <span class="shrink-0 tabular-nums text-xs text-gray-300">
-                      <strong class="text-white">{r1(m.effectiveSets)}</strong>
+                      <strong class="text-ink">{r1(m.effectiveSets)}</strong>
                       {hasPlanTarget ? ` / ${r1(m.plannedSets!)} ` : ' '}
                       {tPlural('modal.sdEffSet', hasPlanTarget ? 2 : m.effectiveSets)}
                       {detail.hasRoutinePlan && !hasPlanTarget && <span class="text-gray-400">{t('modal.sdExtraSuffix')}</span>}
                       {m.tonnageKg > 0 && (
                         <>
                           {' · '}
-                          <span class="text-blue-300 font-semibold">{fmtKg(m.tonnageKg)}</span>
+                          <span class="text-accent-text font-semibold">{fmtKg(m.tonnageKg)}</span>
                           {m.pctTonnage > 0 && <span class="text-gray-400"> ({m.pctTonnage}%)</span>}
                         </>
                       )}
                     </span>
                   </div>
                   {showBar && (
-                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                    <div class="h-1.5 w-full overflow-hidden rounded-full bg-subtle-hover" aria-hidden="true">
                       <div
                         class={`h-full rounded-full ${metGoal ? 'bg-emeraldGreen' : 'bg-electricBlue'}`}
                         style={{ width: `${barPct}%` }}
@@ -143,12 +143,12 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
       )}
 
       {detail.exercises.length > 0 && (
-        <section aria-label={t('modal.sdExercisesAria')} class="space-y-1.5 border-t border-white/10 pt-3">
+        <section aria-label={t('modal.sdExercisesAria')} class="space-y-1.5 border-t border-line pt-3">
           <div class="flex items-baseline justify-between gap-2">
             <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">{t('modal.sdExercises')}</h3>
             <span class="text-[11px] text-gray-400">{t('modal.sdVsPrev')}</span>
           </div>
-          <div class="divide-y divide-white/[0.06] max-h-56 overflow-y-auto pr-3">
+          <div class="divide-y divide-line max-h-56 overflow-y-auto pr-3">
             {detail.exercises.map((ex, idx) => (
               <div key={`${ex.name}-${idx}`} class="py-2 text-xs space-y-0.5">
                 <div class="flex items-baseline justify-between gap-3">
@@ -156,7 +156,7 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="truncate font-semibold text-gray-100">{ex.name}</span>
                       {ex.isPr && (
-                        <span class="shrink-0 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                        <span class="shrink-0 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-positive">
                           PR
                         </span>
                       )}
@@ -176,14 +176,14 @@ export function SessionDetailModal({ detail, onEditSession, onClose }: SessionDe
                     </span>
                   </div>
                 </div>
-                {ex.note && <p class="text-[11px] text-emerald-300 truncate">{t('modal.sdNotePrefix', { note: ex.note })}</p>}
+                {ex.note && <p class="text-[11px] text-positive truncate">{t('modal.sdNotePrefix', { note: ex.note })}</p>}
               </div>
             ))}
           </div>
         </section>
       )}
 
-      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-white/10 pt-3">
+      <div class="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-3">
         <button type="button" class="btn min-h-[44px]" onClick={onClose}>
           {t('common.close')}
         </button>

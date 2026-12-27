@@ -64,10 +64,10 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
       )}
 
       {tab === 'routines' && routines.length > 0 && (
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 lg:border-b-0 lg:pb-0">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-line lg:border-b-0 lg:pb-0">
           <button
             type="button"
-            class="inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => setTab(isRoutineTab(state, lastRoutine) ? lastRoutine : routines[0])}
           >
             {t('plan.backToRoutines')}
@@ -76,8 +76,8 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
       )}
 
       {tab === 'routines' && (
-        <div class="sr-only lg:not-sr-only lg:block pb-4 border-b border-white/10">
-          <h1 class="text-lg font-extrabold text-white">{meta.title}</h1>
+        <div class="sr-only lg:not-sr-only lg:block pb-4 border-b border-line">
+          <h1 class="text-lg font-extrabold text-ink">{meta.title}</h1>
           <p class="text-xs text-gray-400">{meta.desc}</p>
         </div>
       )}
@@ -91,7 +91,7 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
         />
       ) : (
         <div class="space-y-4">
-          <div class="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center space-y-4">
+          <div class="rounded-2xl border border-dashed border-line px-4 py-8 text-center space-y-4">
             <p class="text-sm text-gray-300">
               {routines.length === 0
                 ? t('plan.emptyRoutines')
@@ -120,13 +120,13 @@ export function PlanView({ state: propState, forcedTab }: PlanViewProps) {
                 <button
                   key={key}
                   type="button"
-                  class="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-left hover:border-electricBlue/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  class="rounded-xl border border-line bg-subtle p-3 text-left hover:border-electricBlue/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                   onClick={() => {
                     setTplOpen(false);
                     void actions.applyTemplate(key);
                   }}
                 >
-                  <div class="text-xs font-bold text-white">{tpl.label}</div>
+                  <div class="text-xs font-bold text-ink">{tpl.label}</div>
                   <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{tpl.desc}</p>
                 </button>
               ))}

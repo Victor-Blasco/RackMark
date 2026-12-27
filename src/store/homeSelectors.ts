@@ -97,7 +97,7 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
       lbl: t('home.measuresRange', { range: rangeLabel }),
       val: String(ms.length),
       sub: ms[ms.length - 1] ? ` · ${t('home.lastShort', { date: short(ms[ms.length - 1].date) })}` : '',
-      cls: 'text-blue-300',
+      cls: 'text-accent-text',
     };
   }
   const scopeLbl = hasFilter ? rangeLabel : '7d';
@@ -105,12 +105,12 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
   const stepsMain = mean(wScope.map((w) => w.steps));
   if (sleepMain != null || stepsMain != null) {
     const stepsText = stepsMain != null ? ` · ${stepsMain >= 1000 ? `${r1(stepsMain / 1000)}k` : Math.round(stepsMain)}` : '';
-    return { lbl: t('home.sleepSteps'), val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-blue-300' };
+    return { lbl: t('home.sleepSteps'), val: sleepMain != null ? `${r1(sleepMain)} h` : '—', sub: stepsText, cls: 'text-accent-text' };
   }
   const rhrMain = mean(wScope.map((w) => w.rhr));
   const val = rhrMain != null ? `${Math.round(rhrMain)} ${t('common.bpm')}` : hrForce != null ? `${Math.round(hrForce)} ${t('common.bpm')}` : '—';
   const sub = hrForce != null && rhrMain != null ? ` · ${t('home.strengthPulse', { hr: Math.round(hrForce) })}` : '';
-  return { lbl: t('home.pulseRange', { range: scopeLbl }), val, sub, cls: 'text-cyan-300' };
+  return { lbl: t('home.pulseRange', { range: scopeLbl }), val, sub, cls: 'text-info' };
 }
 
 /** Estado contextual de entrenamiento mostrado en la cabecera de `Resumen`. */
@@ -272,7 +272,7 @@ export function buildHomeViewModel(state: State) {
     mMuscle,
     mWaist,
     wDelta: delta(mWeight.val, mWeight.prev, ''),
-    wDeltaCls: mWeight.val != null && mWeight.prev != null ? weightDeltaColor(mWeight.val - mWeight.prev, phase?.name) : 'text-emerald-400',
+    wDeltaCls: mWeight.val != null && mWeight.prev != null ? weightDeltaColor(mWeight.val - mWeight.prev, phase?.name) : 'text-positive',
     bfDelta: delta(mBf.val, mBf.prev, '%'),
     lastS,
     activeDays,

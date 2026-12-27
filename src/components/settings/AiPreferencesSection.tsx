@@ -21,7 +21,7 @@ interface AiPreferencesSectionProps {
   hideTitle?: boolean;
 }
 
-const STATUS_LOCKED_CLS = 'border-amberGold/40 bg-amberGold/10 text-amber-300';
+const STATUS_LOCKED_CLS = 'border-amberGold/40 bg-amberGold/10 text-warning';
 const TONE_BTN_BASE =
   'rounded-xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
@@ -59,7 +59,7 @@ export function AiPreferencesSection({
         <div class="flex flex-wrap items-center justify-between gap-2">
           {!hideTitle ? (
             <div>
-              <h2 class="font-bold text-white">{t('settings.secAi')}</h2>
+              <h2 class="font-bold text-ink">{t('settings.secAi')}</h2>
               <p class="text-xs text-gray-400 mt-0.5">
                 {t('settings.aiDesc')}
               </p>
@@ -82,7 +82,7 @@ export function AiPreferencesSection({
           const active = tone === opt.id;
           const cardCls = active
             ? 'border-electricBlue bg-electricBlue/15'
-            : 'border-white/10 bg-gray-900/50 hover:border-white/25';
+            : 'border-line bg-gray-900/50 hover:border-line-strong';
           return (
             <button
               key={opt.id}
@@ -92,10 +92,9 @@ export function AiPreferencesSection({
               onClick={() => onChangeTone(opt.id)}
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-bold text-white">{opt.title}</span>
+                <span class="text-sm font-bold text-ink">{opt.title}</span>
                 <span
-                  class={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-electricBlue' : 'bg-gray-800 text-gray-400'}`}
-                  style={active ? { color: 'rgb(var(--c-accent-fg))' } : undefined}
+                  class={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-electricBlue text-accent-fg' : 'bg-gray-800 text-ink-muted'}`}
                 >
                   {active ? t('settings.aiActive') : t('settings.aiSelect')}
                 </span>
@@ -108,7 +107,7 @@ export function AiPreferencesSection({
 
       <AiJobStatusBanner job={state.aiJob} onRetry={onRetryAi} onDismiss={onDismissAi} />
 
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/5 pt-3 text-xs text-gray-400">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-gray-400">
         <div class="space-y-0.5">
           {ai ? (
             <p>
@@ -121,7 +120,7 @@ export function AiPreferencesSection({
             <p>{t('settings.aiEmptyReport')}</p>
           )}
           {quota && (
-            <p class={`tabular-nums ${quotaExhausted ? 'text-amberGold font-semibold' : 'text-gray-400'}`}>
+            <p class={`tabular-nums ${quotaExhausted ? 'text-warning font-semibold' : 'text-gray-400'}`}>
               {t('settings.aiReportsToday', { used: quota.used, limit: quota.limit })}
             </p>
           )}

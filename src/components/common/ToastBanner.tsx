@@ -39,7 +39,7 @@ export function ToastBanner({ toasts, message, action, onDismiss }: ToastBannerP
           {item.action && (
             <button
               type="button"
-              class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border border-electricBlue/50 bg-electricBlue/20 px-3 text-xs font-bold text-blue-200 hover:bg-electricBlue/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border border-electricBlue/50 bg-electricBlue/20 px-3 text-xs font-bold text-accent-text hover:bg-electricBlue/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={item.action.onAction}
             >
               {item.action.label}
@@ -49,7 +49,7 @@ export function ToastBanner({ toasts, message, action, onDismiss }: ToastBannerP
             <button
               type="button"
               aria-label={t('ui.dismissToastAria')}
-              class="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-subtle-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => onDismiss(item.id)}
             >
               <Icon name="close" className="h-3.5 w-3.5" />
@@ -87,14 +87,14 @@ export function SwUpdateBanner({ visible, hasActiveToasts = false, onDismiss, on
       <div class="flex shrink-0 items-center gap-1.5">
         <button
           type="button"
-          class="min-h-[44px] sm:min-h-[36px] rounded-lg px-2.5 text-xs font-semibold text-gray-300 hover:bg-white/10 hover:text-white"
+          class="min-h-[44px] sm:min-h-[36px] rounded-lg px-2.5 text-xs font-semibold text-gray-300 hover:bg-subtle-hover hover:text-ink"
           onClick={onDismiss}
         >
           {t('ui.later')}
         </button>
         <button
           type="button"
-          class="min-h-[44px] sm:min-h-[36px] rounded-lg bg-electricBlue px-3 text-xs font-bold text-white hover:bg-blue-500"
+          class="min-h-[44px] sm:min-h-[36px] rounded-lg bg-electricBlue px-3 text-xs font-bold text-accent-fg hover:bg-accent-hover"
           onClick={onReload}
         >
           {t('ui.updateNow')}

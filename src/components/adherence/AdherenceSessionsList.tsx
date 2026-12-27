@@ -64,7 +64,7 @@ export function AdherenceSessionsList({
   if (!sessions.length) {
     return (
       <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
-        <h2 class="font-bold text-white tabular-nums">{t('adherence.recentEmptyTitle')}</h2>
+        <h2 class="font-bold text-ink tabular-nums">{t('adherence.recentEmptyTitle')}</h2>
         <p class="text-xs text-gray-400">{t('adherence.recentEmptySub', { range: rangeLabel })}</p>
       </section>
     );
@@ -84,11 +84,11 @@ export function AdherenceSessionsList({
     <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex flex-wrap items-center gap-2">
-          <h2 class="font-bold text-white tabular-nums">{t('adherence.recentTitle', { n: filtered.length })}</h2>
+          <h2 class="font-bold text-ink tabular-nums">{t('adherence.recentTitle', { n: filtered.length })}</h2>
           {weekFilter && (
             <button
               type="button"
-              class="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 rounded-full border border-electricBlue/50 bg-electricBlue/15 px-3 py-1 text-xs font-semibold text-blue-200 hover:bg-electricBlue/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="min-h-[44px] sm:min-h-[30px] inline-flex items-center gap-1.5 rounded-full border border-electricBlue/50 bg-electricBlue/15 px-3 py-1 text-xs font-semibold text-accent-text hover:bg-electricBlue/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onClearWeekFilter}
             >
               <span>{t('adherence.weekFilterBadge', { date: short(weekFilter) })}</span>
@@ -100,8 +100,8 @@ export function AdherenceSessionsList({
           {filters.map((f) => {
             const checked = f.id === activeFilter;
             const cls = checked
-              ? 'border-electricBlue bg-electricBlue/20 text-blue-200'
-              : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white';
+              ? 'border-electricBlue bg-electricBlue/20 text-accent-text'
+              : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong hover:text-ink';
             return (
               <button
                 key={f.id}
@@ -125,7 +125,7 @@ export function AdherenceSessionsList({
 
       {shown.length > 0 ? (
         <>
-          <div class="divide-y divide-white/10">
+          <div class="divide-y divide-line">
             {shown.map((item) => (
               <AdherenceSessionRow
                 key={`${item.kind}-${item.id}`}

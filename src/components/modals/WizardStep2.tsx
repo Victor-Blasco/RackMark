@@ -50,12 +50,12 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
                 key={k}
                 type="button"
                 aria-pressed={active ? 'true' : 'false'}
-                class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
+                class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-line bg-subtle hover:border-line-strong'}`}
                 onClick={() => onPatch({ templateKey: k })}
               >
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-white">{tpl.label}</span>
-                  {isRec && <span class="shrink-0 whitespace-nowrap rounded-full bg-emeraldGreen/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">{t('modal.wizRecommended')}</span>}
+                  <span class="text-sm font-bold text-ink">{tpl.label}</span>
+                  {isRec && <span class="shrink-0 whitespace-nowrap rounded-full bg-emeraldGreen/20 px-2 py-0.5 text-[10px] font-bold text-positive">{t('modal.wizRecommended')}</span>}
                 </div>
                 <p class="mt-0.5 text-[11px] text-gray-400">{tpl.desc}</p>
               </button>
@@ -66,7 +66,7 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
           <button
             type="button"
             aria-pressed={draft.templateKey === 'keep' ? 'true' : 'false'}
-            class={`w-full min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${draft.templateKey === 'keep' ? 'border-electricBlue bg-electricBlue/15 text-white' : 'border-white/10 bg-white/[0.02] text-gray-400 hover:border-white/25 hover:text-gray-200'}`}
+            class={`w-full min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${draft.templateKey === 'keep' ? 'border-electricBlue bg-electricBlue/15 text-ink' : 'border-line bg-subtle text-gray-400 hover:border-line-strong hover:text-gray-200'}`}
             onClick={() => onPatch({ templateKey: 'keep' })}
           >
             {t('modal.wizKeepRoutines')}
@@ -75,23 +75,23 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
           <button
             type="button"
             aria-pressed={draft.templateKey === 'none' ? 'true' : 'false'}
-            class={`w-full min-h-[44px] rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${draft.templateKey === 'none' ? 'border-electricBlue bg-electricBlue/15 text-white' : 'border-white/10 bg-white/[0.02] text-gray-300 hover:border-white/25 hover:text-white'}`}
+            class={`w-full min-h-[44px] rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${draft.templateKey === 'none' ? 'border-electricBlue bg-electricBlue/15 text-ink' : 'border-line bg-subtle text-gray-300 hover:border-line-strong hover:text-ink'}`}
             onClick={() => onPatch({ templateKey: 'none' })}
           >
-            <div class="text-xs font-bold text-white">{t('modal.wizEmptyTitle')}</div>
+            <div class="text-xs font-bold text-ink">{t('modal.wizEmptyTitle')}</div>
             <p class="mt-0.5 text-[11px] text-gray-400">{t('modal.wizEmptySub')}</p>
           </button>
         )}
       </div>
 
       {draft.templateKey === 'none' && (
-        <p class="border-t border-white/10 pt-3 text-xs text-gray-400">
+        <p class="border-t border-line pt-3 text-xs text-gray-400">
           {t('modal.wizEmptyNote')}
         </p>
       )}
 
       {selectedTpl && activePreviewDay && (
-        <div class="border-t border-white/10 pt-3 space-y-2.5">
+        <div class="border-t border-line pt-3 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t('modal.wizPreviewTitle')}</span>
             {tplDays.length !== draft.daysPerWeek && (
@@ -107,7 +107,7 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
                   key={day}
                   type="button"
                   aria-pressed={active ? 'true' : 'false'}
-                  class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white'}`}
+                  class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-ink' : 'border-line bg-subtle text-gray-300 hover:border-line-strong hover:text-ink'}`}
                   onClick={() => setPreviewDay(day)}
                 >
                   <span>{day}</span>
@@ -116,7 +116,7 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
               );
             })}
           </div>
-          <ul class="divide-y divide-white/[0.06] border-t border-white/[0.06]" aria-label={t('modal.wizExercisesAria', { day: activePreviewDay })}>
+          <ul class="divide-y divide-line border-t border-line" aria-label={t('modal.wizExercisesAria', { day: activePreviewDay })}>
             {previewExercises.map((ex) => (
               <li key={ex.name} class="flex items-center justify-between gap-3 py-1.5 text-xs">
                 <span class="truncate text-gray-200">{ex.name}</span>
@@ -127,16 +127,16 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
         </div>
       )}
 
-      <div class="border-t border-white/10 pt-3">
+      <div class="border-t border-line pt-3">
         <button
           type="button"
           aria-expanded={detailsOpen ? 'true' : 'false'}
           aria-controls="wizard-optional-details"
-          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2 text-left transition-colors hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-line bg-subtle px-3 py-2 text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => setExtrasOpen((v) => !v)}
         >
           <span class="min-w-0">
-            <span class="block text-xs font-bold text-white">{t('modal.wizOptionalTitle')}</span>
+            <span class="block text-xs font-bold text-ink">{t('modal.wizOptionalTitle')}</span>
             <span class="block truncate text-[11px] text-gray-400">{t('modal.wizOptionalSub', { tone: toneLabel })}</span>
           </span>
           <Icon name={detailsOpen ? 'caretUp' : 'caretDown'} className="h-4 w-4 shrink-0 text-gray-400" />
@@ -154,7 +154,7 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
                       key={sex}
                       type="button"
                       aria-pressed={active ? 'true' : 'false'}
-                      class={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25'}`}
+                      class={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-ink' : 'border-line bg-subtle text-gray-300 hover:border-line-strong'}`}
                       onClick={() => onPatch({ sex: active ? '' : sex })}
                     >
                       {sex === 'hombre' ? t('common.sexMale') : t('common.sexFemale')}
@@ -190,7 +190,7 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
               </label>
             </div>
 
-            <div class="border-t border-white/10 pt-3">
+            <div class="border-t border-line pt-3">
               <span class="lbl">{t('modal.wizAiToneLabel')}</span>
               <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="group" aria-label={t('modal.wizAiToneLabel')}>
                 {tones.map((tone) => {
@@ -200,10 +200,10 @@ export function WizardStep2({ draft, showKeep = true, hasRoutines = true, onPatc
                       key={tone.id}
                       type="button"
                       aria-pressed={active ? 'true' : 'false'}
-                      class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 bg-white/[0.03] hover:border-white/25'}`}
+                      class={`min-h-[44px] rounded-xl border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15' : 'border-line bg-subtle hover:border-line-strong'}`}
                       onClick={() => onPatch({ aiTone: tone.id })}
                     >
-                      <div class="text-sm font-bold text-white">{tone.label}</div>
+                      <div class="text-sm font-bold text-ink">{tone.label}</div>
                       <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{tone.desc}</p>
                     </button>
                   );

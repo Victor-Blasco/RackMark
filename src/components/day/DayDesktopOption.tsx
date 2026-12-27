@@ -48,7 +48,7 @@ export function DayDesktopOption({
 
   return (
     <div
-      class={`group w-full px-4 py-3.5 transition-colors space-y-1.5 first:rounded-t-2xl last:rounded-b-2xl ${sel ? 'bg-electricBlue/10 shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'hover:bg-white/[0.03]'}`}
+      class={`group w-full px-4 py-3.5 transition-colors space-y-1.5 first:rounded-t-2xl last:rounded-b-2xl ${sel ? 'bg-electricBlue/10 shadow-[inset_3px_0_0_rgb(var(--c-accent))]' : 'hover:bg-subtle'}`}
     >
       <div
         id={`day-opt-${idx}`}
@@ -60,7 +60,7 @@ export function DayDesktopOption({
         onKeyDown={onKeyDown}
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="min-h-[2.75em] text-sm font-bold leading-snug text-white line-clamp-2 break-words" title={x.name}>{x.name}</span>
+          <span class="min-h-[2.75em] text-sm font-bold leading-snug text-ink line-clamp-2 break-words" title={x.name}>{x.name}</span>
           <span class={`inline-flex shrink-0 items-center gap-1 text-[11px] font-bold ${st.text}`} title={advice?.status ?? x.status}>
             <span class={`h-2 w-2 rounded-full ${st.dot}`} aria-hidden="true" />
             <span aria-hidden="true">{st.glyph}</span>
@@ -79,7 +79,7 @@ export function DayDesktopOption({
                 type="button"
                 aria-label={t('day.editInRoutineAria', { name: x.name })}
                 title={t('day.editInRoutineTitle')}
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 opacity-75 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 opacity-75 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={(e) => {
                   e.stopPropagation();
                   onEditRoutineEx(rIdx);
@@ -96,7 +96,7 @@ export function DayDesktopOption({
               <button
                 type="button"
                 aria-label={t('day.addToRoutineAria', { name: x.name })}
-                class="min-h-[44px] sm:min-h-[30px] rounded-lg border border-electricBlue/40 bg-electricBlue/10 px-2.5 py-1 text-xs font-semibold text-electricBlue hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="min-h-[44px] sm:min-h-[30px] rounded-lg border border-electricBlue/40 bg-electricBlue/10 px-2.5 py-1 text-xs font-semibold text-accent-text hover:bg-electricBlue/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onAddToRoutine(x.name)}
               >
                 {t('day.addShort')}

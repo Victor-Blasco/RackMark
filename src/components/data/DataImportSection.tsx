@@ -86,9 +86,9 @@ export function DataImportSection({
   return (
     <>
       {isAndroid && onSyncNativeHealth && (
-        <div class="space-y-3 pb-5 border-b border-white/10">
+        <div class="space-y-3 pb-5 border-b border-line">
           <div>
-            <h2 class="font-bold text-white">{t('data.nativeSyncTitle')}</h2>
+            <h2 class="font-bold text-ink">{t('data.nativeSyncTitle')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
               {t('data.nativeSyncDesc')}
             </p>
@@ -164,7 +164,7 @@ export function DataImportSection({
             </p>
           ) : null}
           {nativeStatus && !nativeStatus.healthConnectAvailable && (
-            <p class="text-xs text-amber-300">
+            <p class="text-xs text-warning">
               {nativeStatus.healthConnectUpdateRequired
                 ? t('data.hcUpdateRequired')
                 : t('data.hcUnavailable')}
@@ -173,10 +173,10 @@ export function DataImportSection({
         </div>
       )}
 
-      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-white/10">
-        <div class="space-y-3 pb-5 border-b border-white/10 xl:pb-0 xl:border-b-0 xl:border-r xl:border-white/10 xl:pr-6">
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-2 pb-5 border-b border-line">
+        <div class="space-y-3 pb-5 border-b border-line xl:pb-0 xl:border-b-0 xl:border-r xl:border-line xl:pr-6">
           <div>
-            <h2 class="font-bold text-white">{t('data.samsungTitle')}</h2>
+            <h2 class="font-bold text-ink">{t('data.samsungTitle')}</h2>
             <p class="text-xs text-gray-400 mt-0.5">
               {t('data.samsungDesc')}
             </p>
@@ -202,8 +202,8 @@ export function DataImportSection({
         <div class="space-y-3">
           <div>
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-bold text-white">{t('data.measuresTitle')}</h2>
-              <button type="button" class="inline-flex min-h-[44px] sm:min-h-0 items-center text-xs font-semibold text-blue-300 hover:text-white shrink-0" onClick={onGoBody}>
+              <h2 class="font-bold text-ink">{t('data.measuresTitle')}</h2>
+              <button type="button" class="inline-flex min-h-[44px] sm:min-h-0 items-center text-xs font-semibold text-accent-text hover:text-ink shrink-0" onClick={onGoBody}>
                 {t('data.goBodyArrow')}
               </button>
             </div>
@@ -229,9 +229,9 @@ export function DataImportSection({
         </div>
       </div>
 
-      <div class="space-y-4 pb-5 border-b border-white/10">
+      <div class="space-y-4 pb-5 border-b border-line">
         <div>
-          <h2 class="font-bold text-white">{t('data.backupTitle')}</h2>
+          <h2 class="font-bold text-ink">{t('data.backupTitle')}</h2>
           <p class="text-xs text-gray-400 mt-0.5">
             {t('data.backupDesc')}
           </p>

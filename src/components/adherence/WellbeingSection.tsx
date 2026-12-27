@@ -83,10 +83,10 @@ export function WellbeingSection({
     : null;
 
   return (
-    <section class="space-y-4 pb-5 border-b border-white/10">
+    <section class="space-y-4 pb-5 border-b border-line">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="font-bold text-white">{t('adherence.wellTitle')}</h2>
+          <h2 class="font-bold text-ink">{t('adherence.wellTitle')}</h2>
           <p class="text-xs text-gray-400">{t('adherence.wellSubtitle')}</p>
         </div>
         <button
@@ -98,10 +98,10 @@ export function WellbeingSection({
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 pb-4 border-b border-white/10">
+      <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 pb-4 border-b border-line">
         <div>
           <span class="block text-xs text-gray-400">{t('adherence.avgSleepTitle', { range: rangeLabel })}</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">
+          <span class="tabular-nums text-xl font-extrabold text-ink">
             {wellStats.avgSleepHours != null ? `${r1(wellStats.avgSleepHours)} h` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
@@ -112,7 +112,7 @@ export function WellbeingSection({
         </div>
         <div>
           <span class="block text-xs text-gray-400">{t('adherence.usualSchedule')}</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">
+          <span class="tabular-nums text-xl font-extrabold text-ink">
             {wellStats.avgBedTime && wellStats.avgWakeTime ? `${wellStats.avgBedTime} → ${wellStats.avgWakeTime}` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
@@ -123,7 +123,7 @@ export function WellbeingSection({
         </div>
         <div>
           <span class="block text-xs text-gray-400">{t('adherence.dailyStepsTitle')}</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">
+          <span class="tabular-nums text-xl font-extrabold text-ink">
             {wellStats.avgSteps != null ? wellStats.avgSteps.toLocaleString(getIntlLocale()) : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
@@ -134,7 +134,7 @@ export function WellbeingSection({
         </div>
         <div>
           <span class="block text-xs text-gray-400">{t('adherence.recoveryPulse')}</span>
-          <span class="tabular-nums text-xl font-extrabold text-white">
+          <span class="tabular-nums text-xl font-extrabold text-ink">
             {hasEnergy ? `${wellStats.avgEnergyScore}/100` : hasRhr ? `${wellStats.avgRhr} ${t('common.bpm')}` : '—'}
           </span>
           <span class="block text-xs tabular-nums text-gray-400">
@@ -153,7 +153,7 @@ export function WellbeingSection({
         <div class="min-w-0 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="font-bold text-white">
+              <h3 class="font-bold text-ink">
                 {hasEnergy
                   ? t('adherence.chartSleepEnergy', { range: rangeLabel })
                   : hasRhr
@@ -180,7 +180,7 @@ export function WellbeingSection({
                 value={sleepMode}
                 ariaLabel={t('adherence.sleepModeAria')}
                 variant="subtle"
-                className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs"
+                className="inline-flex rounded-xl border border-line bg-gray-950/60 p-1 text-xs"
                 buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                 onChange={setSleepMode}
               />
@@ -191,7 +191,7 @@ export function WellbeingSection({
               <ChartCanvas id={sleepMode === 'schedule' && sleepScheduleChartCfg ? 'c-well-schedule' : 'c-well-sleep'} config={activeSleepCfg} />
             </div>
           ) : (
-            <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <div class="rounded-xl border border-dashed border-line min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">{t('adherence.emptySleepRange', { range: rangeLabel })}</p>
               <p class="text-xs text-gray-400">{t('adherence.emptySleepSub')}</p>
             </div>
@@ -199,11 +199,11 @@ export function WellbeingSection({
         </div>
         <div class="min-w-0 space-y-2">
           <div>
-            <h3 class="font-bold text-white">{t('adherence.chartStepsTitle', { range: rangeLabel })}</h3>
+            <h3 class="font-bold text-ink">{t('adherence.chartStepsTitle', { range: rangeLabel })}</h3>
             <p aria-live="polite" class="min-h-[20px] text-xs text-gray-400 mt-0.5 tabular-nums">
               {activeStepPoint ? (
                 <>
-                  <span class="font-semibold text-white">
+                  <span class="font-semibold text-ink">
                     {t('adherence.stepsActive', {
                       label: activeStepPoint.label,
                       steps: activeStepPoint.steps.toLocaleString(getIntlLocale()),
@@ -212,7 +212,7 @@ export function WellbeingSection({
                   {stepDelta != null && (
                     <>
                       {' '}
-                      <span class={stepDelta >= 0 ? 'text-emeraldGreen font-semibold' : 'text-gray-400'}>
+                      <span class={stepDelta >= 0 ? 'text-positive font-semibold' : 'text-gray-400'}>
                         {t('adherence.stepsVsAvg', {
                           delta: `${stepDelta >= 0 ? '+' : ''}${stepDelta.toLocaleString(getIntlLocale())}`,
                         })}
@@ -230,7 +230,7 @@ export function WellbeingSection({
           {interactiveStepsCfg ? (
             <div class="chart-box"><ChartCanvas id="c-well-steps" config={interactiveStepsCfg} /></div>
           ) : (
-            <div class="rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <div class="rounded-xl border border-dashed border-line min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">{t('adherence.emptyStepsRange', { range: rangeLabel })}</p>
               <p class="text-xs text-gray-400">{t('adherence.emptyStepsSub')}</p>
             </div>

@@ -19,7 +19,7 @@ export function RecordsList({ records, onOpenHistory }: RecordsListProps) {
   }
 
   return (
-    <ul class="divide-y divide-white/10 border-y border-white/10">
+    <ul class="divide-y divide-line border-y border-line">
       {records.map((rec) => {
         const primaryMetric = rec.isTimed
           ? rec.bestWeight > 0
@@ -47,14 +47,14 @@ export function RecordsList({ records, onOpenHistory }: RecordsListProps) {
           <li key={rec.name}>
             <button
               type="button"
-              class="flex w-full min-h-[56px] items-center justify-between gap-2 py-3 px-0 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex w-full min-h-[56px] items-center justify-between gap-2 py-3 px-0 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => onOpenHistory(rec.name)}
             >
               <span class="min-w-0 flex-1 space-y-1">
                 <span class="flex flex-wrap items-center gap-2">
-                  <span class="truncate text-sm font-bold text-white">{rec.name}</span>
+                  <span class="truncate text-sm font-bold text-ink">{rec.name}</span>
                   {rec.isUnilateral && (
-                    <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">
+                    <span class="rounded border border-line-strong px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">
                       {t('workout.unilateralShort')}
                     </span>
                   )}
@@ -65,7 +65,7 @@ export function RecordsList({ records, onOpenHistory }: RecordsListProps) {
                 </span>
               </span>
               <span class="shrink-0 text-right tabular-nums">
-                <span class="block text-sm font-extrabold text-white">{primaryMetric}</span>
+                <span class="block text-sm font-extrabold text-ink">{primaryMetric}</span>
                 <span class="block text-[11px] text-gray-400">
                   {subMetric || primaryLabel}
                 </span>

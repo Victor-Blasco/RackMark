@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({
   ariaLabel,
   role = 'group',
   variant = 'accent',
-  className = 'inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-0.5',
+  className = 'inline-flex rounded-xl border border-line bg-gray-900/70 p-1 gap-0.5',
   buttonClassName = 'min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs',
   onChange,
 }: SegmentedControlProps<T>) {
@@ -49,11 +49,11 @@ export function SegmentedControl<T extends string>({
       {options.map((opt) => {
         const active = opt.id === value;
         const activeCls = variant === 'subtle'
-          ? 'bg-white/15 text-white shadow-sm ring-1 ring-white/10'
-          : 'bg-electricBlue text-white';
+          ? 'bg-subtle-active text-ink shadow-sm ring-1 ring-line'
+          : 'bg-electricBlue text-accent-fg';
         const idleCls = variant === 'subtle'
           ? 'text-gray-400 hover:text-gray-200'
-          : 'text-gray-400 hover:text-white';
+          : 'text-gray-400 hover:text-ink';
         const stateProps = itemRole === 'tab'
           ? { 'aria-selected': active ? ('true' as const) : ('false' as const) }
           : itemRole === 'radio'

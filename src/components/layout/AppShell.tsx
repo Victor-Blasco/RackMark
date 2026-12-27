@@ -103,7 +103,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
           <main id="main-content" tabIndex={-1} class="w-full space-y-4 px-4 py-3 pb-28 sm:p-5 lg:px-7 lg:py-6 xl:px-10 lg:pb-10 focus:outline-none">
             {state.demoMode && (
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs">
-                <span class="text-blue-200">
+                <span class="text-accent-text">
                   <strong class="font-bold">{t('common.demoBannerTitle')}</strong> · {t('common.demoBannerDesc')}
                 </span>
                 <button type="button" class="btn-sm" onClick={store.exitDemoMode}>
@@ -112,7 +112,7 @@ export function AppShell({ onRestExpire }: AppShellProps) {
               </div>
             )}
             {(['calc', 'settings'].includes(state.tab) || (state.tab === 'home' && !state.strength.length && !state.cardio.length)) && (
-              <h1 class="sr-only lg:not-sr-only lg:block text-lg font-extrabold text-white">{activeTabTitle(state)}</h1>
+              <h1 class="sr-only lg:not-sr-only lg:block text-lg font-extrabold text-ink">{activeTabTitle(state)}</h1>
             )}
             <Suspense fallback={<ViewSkeleton tab={state.tab} />}>
               {renderActiveView(state)}

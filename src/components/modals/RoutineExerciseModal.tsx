@@ -129,14 +129,14 @@ export function RoutineExerciseModal({
       id="rx-modal"
       labelledBy="rxModalTitle"
       scrollInside={false}
-      panelClass="max-w-md border-white/10"
+      panelClass="max-w-md border-line"
       onClose={onClose}
     >
       <form id="f-routine-exercise" class="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
-        <div class="flex items-start justify-between gap-2 border-b border-white/10 px-5 py-4">
+        <div class="flex items-start justify-between gap-2 border-b border-line px-5 py-4">
           <div class="min-w-0">
             <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t('modal.reSubtitle', { day: tDayName(day), idx: rowIdx + 1, total: totalRows })}</p>
-            <h2 id="rxModalTitle" class="mt-0.5 truncate text-base font-extrabold text-white">{exercise.name}</h2>
+            <h2 id="rxModalTitle" class="mt-0.5 truncate text-base font-extrabold text-ink">{exercise.name}</h2>
           </div>
           <button type="button" aria-label={t('modal.closeAria')} class="icon-btn shrink-0" onClick={onClose}>
             <Icon name="close" className="h-4 w-4" />
@@ -144,8 +144,8 @@ export function RoutineExerciseModal({
         </div>
 
         {error && (
-          <div class="shrink-0 border-b border-white/10 px-5 py-2.5">
-            <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+          <div class="shrink-0 border-b border-line px-5 py-2.5">
+            <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">
               {error}
             </p>
           </div>
@@ -249,7 +249,7 @@ export function RoutineExerciseModal({
             </div>
           </div>
 
-          <div class="border-t border-white/10 pt-4 space-y-2">
+          <div class="border-t border-line pt-4 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">{t('modal.reSetsTitle', { n: setRows.length })}</h3>
@@ -272,7 +272,7 @@ export function RoutineExerciseModal({
               </button>
             </div>
 
-            <div class="divide-y divide-white/10 border-y border-white/10">
+            <div class="divide-y divide-line border-y border-line">
               {setRows.map((spec, idx) => (
                 <RoutineSetPlanRow
                   key={spec._key}
@@ -317,7 +317,7 @@ export function RoutineExerciseModal({
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
             <div class="flex items-center gap-1.5">
               <button
                 type="button"
@@ -348,7 +348,7 @@ export function RoutineExerciseModal({
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 border-t border-white/10 px-5 py-3">
+        <div class="flex items-center justify-end gap-2 border-t border-line px-5 py-3">
           <button type="button" class="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary">
             <Icon name="save" className="h-4 w-4" /> {t('common.save')}

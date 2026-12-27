@@ -113,11 +113,11 @@ export function Toggletip({
         : 'origin-top-left';
 
   const baseTriggerCls = buttonText
-    ? 'inline-flex min-h-[44px] sm:min-h-[28px] items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-0.5 text-xs font-semibold text-gray-300 transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue'
+    ? 'inline-flex min-h-[44px] sm:min-h-[28px] items-center gap-1 rounded-lg border border-line bg-subtle px-2 py-0.5 text-xs font-semibold text-gray-300 transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue'
     : 'inline-flex h-11 w-11 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
   const iconStateCls = isExpanded
-    ? 'bg-white/10 text-white'
-    : 'text-gray-400 hover:bg-white/5 hover:text-white';
+    ? 'bg-subtle-hover text-ink'
+    : 'text-gray-400 hover:bg-subtle hover:text-ink';
 
   return (
     <>
@@ -128,7 +128,7 @@ export function Toggletip({
         title={label}
         aria-expanded={isExpanded ? 'true' : 'false'}
         aria-controls={isExpanded ? tipId : undefined}
-        class={`${baseTriggerCls} ${buttonText ? (isExpanded ? 'border-white/25 text-white' : '') : iconStateCls} ${triggerClass}`}
+        class={`${baseTriggerCls} ${buttonText ? (isExpanded ? 'border-line-strong text-ink' : '') : iconStateCls} ${triggerClass}`}
         onClick={toggle}
       >
         <Icon name="info" className={buttonText ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'} />
@@ -142,14 +142,14 @@ export function Toggletip({
           role="tooltip"
           style={popoverStyle}
           onKeyDown={handleKeyDown}
-          class={`popover-floating ${originCls} ${closing ? 'popover-out' : 'popover-in'} z-50 ${panelClass} rounded-2xl border border-white/15 bg-cardDark p-3.5 text-xs text-gray-200 shadow-2xl space-y-2`}
+          class={`popover-floating ${originCls} ${closing ? 'popover-out' : 'popover-in'} z-50 ${panelClass} rounded-2xl border border-line-strong bg-cardDark p-3.5 text-xs text-gray-200 shadow-2xl space-y-2`}
         >
           <div class="flex items-start justify-between gap-2">
-            <span class="font-bold text-white leading-snug">{title ?? label}</span>
+            <span class="font-bold text-ink leading-snug">{title ?? label}</span>
             <button
               type="button"
               aria-label={t('ui.closeInfoAria')}
-              class="inline-flex h-7 w-7 -mr-1.5 -mt-1.5 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="inline-flex h-7 w-7 -mr-1.5 -mt-1.5 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:bg-subtle-hover hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={handleCloseClick}
             >
               <Icon name="close" className="h-3.5 w-3.5" />

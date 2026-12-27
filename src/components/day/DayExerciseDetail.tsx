@@ -60,16 +60,16 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const prescLabel = aiAdvice?.prescription && aiDate ? t('day.prescNextAi', { date: short(aiDate) }) : t('day.prescNext');
   const maxVol = e.n ? Math.round(Math.max(...e.sessions.map((s) => s.volume))) : 0;
   const kpis = [
-    { lbl: t('day.kpiMaxWeight'), val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-white' },
-    { lbl: t('day.kpiMaxVolDay'), val: e.n ? `${maxVol.toLocaleString(getIntlLocale())} kg` : '—', cls: 'text-white' },
-    { lbl: t('day.kpiAvgHr'), val: e.avgHr ? `${e.avgHr} ${t('common.bpm')}` : '—', cls: 'text-cyan-300' },
+    { lbl: t('day.kpiMaxWeight'), val: e.n ? `${r1(e.maxWeight)} kg` : '—', cls: 'text-ink' },
+    { lbl: t('day.kpiMaxVolDay'), val: e.n ? `${maxVol.toLocaleString(getIntlLocale())} kg` : '—', cls: 'text-ink' },
+    { lbl: t('day.kpiAvgHr'), val: e.avgHr ? `${e.avgHr} ${t('common.bpm')}` : '—', cls: 'text-info' },
   ];
 
   return (
-    <div class={embedded ? 'border-t border-white/10 bg-embedDark p-4 space-y-4' : 'rounded-2xl border border-white/10 bg-cardDark p-4 sm:p-5 space-y-5'}>
+    <div class={embedded ? 'border-t border-line bg-embedDark p-4 space-y-4' : 'rounded-2xl border border-line bg-cardDark p-4 sm:p-5 space-y-5'}>
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
-          {!embedded && <h2 class="text-lg font-extrabold text-white">{e.name}</h2>}
+          {!embedded && <h2 class="text-lg font-extrabold text-ink">{e.name}</h2>}
           <div class={`flex flex-wrap items-center gap-x-2 gap-y-1 ${embedded ? '' : 'mt-1'}`}>
             <StatusInline stats={e} aiStatus={aiAdvice?.status} />
             <Toggletip label={t('day.statusInfoAria')} triggerClass="-my-2">
@@ -85,11 +85,11 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
       </div>
 
       <div class="border-l-2 border-emeraldGreen pl-3.5 py-0.5">
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">{prescLabel}</p>
+        <p class="text-xs font-semibold uppercase tracking-wider text-positive">{prescLabel}</p>
         <p class="mt-1 text-sm sm:text-[15px] text-gray-100 leading-relaxed">{aiAdvice?.prescription ?? e.prescription}</p>
       </div>
 
-      <div class="grid grid-cols-3 gap-3 border-y border-white/5 py-3">
+      <div class="grid grid-cols-3 gap-3 border-y border-line py-3">
         {kpis.map((k) => (
           <div key={k.lbl}>
             <span class="block text-xs text-gray-400">{k.lbl}</span>
@@ -115,22 +115,22 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
       </div>
 
       {e.last?.note && (
-        <p class="flex items-start gap-2 text-xs sm:text-sm text-amberGold">
+        <p class="flex items-start gap-2 text-xs sm:text-sm text-warning">
           <Icon name="note" className="h-4 w-4 mt-0.5" />
           <span>{t('day.lastSessionNote', { note: e.last.note })}</span>
         </p>
       )}
       {userNote && (
-        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-white">{t('day.myNotes')}:</span> {userNote}</p>
+        <p class="text-xs sm:text-sm text-gray-200 leading-relaxed"><span class="font-semibold text-ink">{t('day.myNotes')}:</span> {userNote}</p>
       )}
       {aiBiomech && aiBiomech !== userNote && (
         <p class="text-xs sm:text-sm text-gray-300 leading-relaxed"><span class="font-semibold text-gray-200">{t('day.techTip')}</span> {aiBiomech}</p>
       )}
 
       {recent.length > 0 && (
-        <div class="space-y-2 pt-2 border-t border-white/10">
+        <div class="space-y-2 pt-2 border-t border-line">
           <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">{t('day.recentSessions')}</p>
-          <div class="divide-y divide-white/10">
+          <div class="divide-y divide-line">
             {recent.map((x) => {
               const hasTel = x.avgHr != null || x.durMin != null;
               return (
@@ -142,13 +142,13 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
                   <span class="font-semibold text-gray-100 tabular-nums">{formatWorkSetsText(x.sets)}</span>
                   {hasAnyTelemetry && (
                     <span class={`col-span-2 sm:col-span-1 text-[13px] text-gray-400 tabular-nums sm:text-right ${hasTel ? '' : 'hidden sm:block'}`}>
-                      {x.avgHr ? <span class="text-cyan-300">{Math.round(x.avgHr)}{x.maxHr ? `/${Math.round(x.maxHr)}` : ''} {t('common.bpm')}</span> : null}
+                      {x.avgHr ? <span class="text-info">{Math.round(x.avgHr)}{x.maxHr ? `/${Math.round(x.maxHr)}` : ''} {t('common.bpm')}</span> : null}
                       {x.avgHr && x.durMin ? ' · ' : ''}
                       {x.durMin ? `${Math.round(x.durMin)}m` : ''}
                       {!hasTel && <span class="text-gray-400/60" aria-hidden="true">—</span>}
                     </span>
                   )}
-                  {x.note && <span class="col-span-full text-xs text-amberGold">{x.note}</span>}
+                  {x.note && <span class="col-span-full text-xs text-warning">{x.note}</span>}
                 </div>
               );
             })}

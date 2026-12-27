@@ -352,13 +352,13 @@ export function ExerciseHistoryDrawer({
     >
       <div
         ref={sheetRef}
-        class={`relative z-10 ${sheetAnimCls} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-white/15 bg-modalDark shadow-2xl`}
+        class={`relative z-10 ${sheetAnimCls} flex w-full max-h-[85dvh] lg:max-h-none lg:h-full lg:w-[420px] flex-col rounded-t-2xl lg:rounded-none border-t lg:border-t-0 lg:border-l border-line-strong bg-modalDark shadow-2xl`}
         onAnimationEnd={(e) => {
           if (e.target === e.currentTarget && open) setEntered(true);
         }}
       >
         <div
-          class="shrink-0 select-none border-b border-white/10 lg:border-b-0"
+          class="shrink-0 select-none border-b border-line lg:border-b-0"
           style={{ touchAction: 'none' }}
           {...dragHandlers}
         >
@@ -367,11 +367,11 @@ export function ExerciseHistoryDrawer({
             data-testid="drawer-drag-handle"
             class="flex cursor-grab active:cursor-grabbing justify-center pt-3 pb-1.5 lg:hidden"
           >
-            <span class="h-1 w-10 rounded-full bg-white/25" />
+            <span class="h-1 w-10 rounded-full bg-ink/25" />
           </div>
-          <div class="flex items-start justify-between gap-2 lg:border-b lg:border-white/10 p-4 sm:p-5 pb-3 pt-1 lg:pt-4">
+          <div class="flex items-start justify-between gap-2 lg:border-b lg:border-line p-4 sm:p-5 pb-3 pt-1 lg:pt-4">
             <div class="min-w-0">
-              <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-white truncate">{exName}</h2>
+              <h2 id="exerciseHistoryTitle" class="text-base font-extrabold text-ink truncate">{exName}</h2>
               <p class="text-xs text-gray-400 truncate">
                 {muscles
                   ? t('workout.drawerMuscles', {
@@ -391,7 +391,7 @@ export function ExerciseHistoryDrawer({
         <div
           role="tablist"
           aria-label={t('workout.drawerTabsAria')}
-          class="grid grid-cols-3 border-b border-white/10 px-4 sm:px-5"
+          class="grid grid-cols-3 border-b border-line px-4 sm:px-5"
           onKeyDown={(e) => {
             const keys: DrawerTab[] = ['resumen', 'historial', 'notas'];
             const idx = keys.indexOf(tab);
@@ -423,7 +423,7 @@ export function ExerciseHistoryDrawer({
                 tabIndex={active ? 0 : -1}
                 aria-selected={active ? 'true' : 'false'}
                 aria-controls={`ex-sheet-panel-${key}`}
-                class={`min-h-[44px] sm:min-h-[38px] border-b-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue text-blue-300' : 'border-transparent text-gray-400 hover:text-white'}`}
+                class={`min-h-[44px] sm:min-h-[38px] border-b-2 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue text-accent-text' : 'border-transparent text-gray-400 hover:text-ink'}`}
                 onClick={() => setTab(key)}
               >
                 {label}
@@ -459,7 +459,7 @@ export function ExerciseHistoryDrawer({
                           key={m.key}
                           type="button"
                           aria-pressed={active ? 'true' : 'false'}
-                          class={`min-h-[44px] sm:min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/15 text-gray-300 hover:text-white'}`}
+                          class={`min-h-[44px] sm:min-h-[34px] rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line-strong text-gray-300 hover:text-ink'}`}
                           onClick={() => setMetric(m.key)}
                         >
                           {m.label}
@@ -475,7 +475,7 @@ export function ExerciseHistoryDrawer({
                           key={r.key}
                           type="button"
                           aria-pressed={range === r.key ? 'true' : 'false'}
-                          class={`min-h-[44px] sm:min-h-[34px] min-w-[52px] rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${range === r.key ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/15 text-gray-300 hover:text-white'}`}
+                          class={`min-h-[44px] sm:min-h-[34px] min-w-[52px] rounded-full border px-3 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${range === r.key ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line-strong text-gray-300 hover:text-ink'}`}
                           onClick={() => setRange(r.key)}
                         >
                           {r.label}
@@ -492,7 +492,7 @@ export function ExerciseHistoryDrawer({
                   </div>
 
                   {chartConfig && (
-                    <div class="h-56 sm:h-64 w-full shrink-0 overflow-hidden border-b border-white/10 pb-3">
+                    <div class="h-56 sm:h-64 w-full shrink-0 overflow-hidden border-b border-line pb-3">
                       {entered && (
                         <ChartCanvas
                           config={chartConfig}
@@ -505,19 +505,19 @@ export function ExerciseHistoryDrawer({
 
                   <div class="space-y-1">
                     <h3 class="text-[11px] font-bold uppercase tracking-wide text-gray-400">{t('workout.drawerPrsTitle')}</h3>
-                    <div class="divide-y divide-white/10 border-y border-white/10 text-xs">
+                    <div class="divide-y divide-line border-y border-line text-xs">
                       <div class="flex items-center justify-between py-2.5">
                         <span class="text-gray-300">{t('workout.drawerBestWeight')}</span>
-                        <span class="tabular-nums font-extrabold text-white">{r1(hist.maxWeight)} kg</span>
+                        <span class="tabular-nums font-extrabold text-ink">{r1(hist.maxWeight)} kg</span>
                       </div>
                       <div class="flex items-center justify-between py-2.5">
                         <span class="text-gray-300" title={t('workout.drawerBest1rmTitle')}>{t('workout.drawerBest1rm')}</span>
-                        <span class="tabular-nums font-extrabold text-emerald-300">{r1(hist.maxE1rm)} kg</span>
+                        <span class="tabular-nums font-extrabold text-positive">{r1(hist.maxE1rm)} kg</span>
                       </div>
                       {bestVolume != null && (
                         <div class="flex items-center justify-between py-2.5">
                           <span class="text-gray-300">{t('workout.drawerBestVol')}</span>
-                          <span class="tabular-nums font-extrabold text-white">{bestVolume.toLocaleString(getIntlLocale())} kg</span>
+                          <span class="tabular-nums font-extrabold text-ink">{bestVolume.toLocaleString(getIntlLocale())} kg</span>
                         </div>
                       )}
                     </div>
@@ -532,17 +532,17 @@ export function ExerciseHistoryDrawer({
               {!hist || recent.length === 0 ? (
                 <p class="text-xs text-gray-400 py-4">{t('workout.drawerEmpty')}</p>
               ) : (
-                <div class="divide-y divide-white/10">
+                <div class="divide-y divide-line">
                   {recent.map((sess, idx) => (
                     <div key={`${sess.date}-${idx}`} class="py-2.5 space-y-1">
                       <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-white">{short(sess.date)}</span>
-                        <span class="tabular-nums font-semibold text-blue-300">{t('workout.drawerMetric1rm')} {r1(sess.e1rm)} kg</span>
+                        <span class="font-bold text-ink">{short(sess.date)}</span>
+                        <span class="tabular-nums font-semibold text-accent-text">{t('workout.drawerMetric1rm')} {r1(sess.e1rm)} kg</span>
                       </div>
                       <p class="text-xs text-gray-300 tabular-nums">
                         {sess.sets.map((s) => `${s.kind && s.kind !== 'S' ? `${s.kind} ` : ''}${s.w}×${s.r}`).join(' · ')}
                       </p>
-                      {sess.note && <p class="text-[11px] text-emerald-300">{t('workout.drawerNotePrefix', { note: sess.note })}</p>}
+                      {sess.note && <p class="text-[11px] text-positive">{t('workout.drawerNotePrefix', { note: sess.note })}</p>}
                     </div>
                   ))}
                 </div>
@@ -555,7 +555,7 @@ export function ExerciseHistoryDrawer({
               {cleanNote ? (
                 <div class="space-y-2">
                   <p class="text-[11px] font-bold uppercase tracking-wide text-gray-400">{t('workout.drawerFixedNoteTitle')}</p>
-                  <p class="border-y border-white/10 py-3 text-sm text-gray-200 whitespace-pre-wrap">{cleanNote}</p>
+                  <p class="border-y border-line py-3 text-sm text-gray-200 whitespace-pre-wrap">{cleanNote}</p>
                 </div>
               ) : (
                 <p class="text-xs text-gray-400 py-2">
@@ -572,7 +572,7 @@ export function ExerciseHistoryDrawer({
         </div>
 
         {actionLabel && onAction && (
-          <div class="border-t border-white/10 p-4 sm:px-5 sheet-safe-pb">
+          <div class="border-t border-line p-4 sm:px-5 sheet-safe-pb">
             <button type="button" class="btn-primary min-h-[44px] w-full" onClick={onAction}>
               {actionLabel}
             </button>

@@ -13,9 +13,9 @@ interface AiInsightBannerProps {
 }
 
 const VERDICT_STYLES: Record<AiSection['verdict'], { border: string; title: string }> = {
-  warning: { border: 'border-coralRed', title: 'text-rose-300' },
-  good: { border: 'border-emeraldGreen', title: 'text-emerald-300' },
-  neutral: { border: 'border-electricBlue', title: 'text-blue-300' },
+  warning: { border: 'border-coralRed', title: 'text-danger' },
+  good: { border: 'border-emeraldGreen', title: 'text-positive' },
+  neutral: { border: 'border-electricBlue', title: 'text-accent-text' },
 };
 
 /**
@@ -25,7 +25,7 @@ export function AiInsightBanner({ state, pattern, aside }: AiInsightBannerProps)
   const sec = findAiSection(state, pattern);
   const aiDate = state.settings.ai?.date;
   if (!sec || !aiDate) {
-    return aside ? <div class="pb-5 border-b border-white/10">{aside}</div> : null;
+    return aside ? <div class="pb-5 border-b border-line">{aside}</div> : null;
   }
 
   const styles = VERDICT_STYLES[sec.verdict];
@@ -42,9 +42,9 @@ export function AiInsightBanner({ state, pattern, aside }: AiInsightBannerProps)
   if (!aside) return callout;
 
   return (
-    <div class="grid grid-cols-1 gap-5 pb-5 border-b border-white/10 lg:grid-cols-12 lg:items-start">
+    <div class="grid grid-cols-1 gap-5 pb-5 border-b border-line lg:grid-cols-12 lg:items-start">
       {callout}
-      <div class="lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6">{aside}</div>
+      <div class="lg:col-span-5 lg:border-l lg:border-line lg:pl-6">{aside}</div>
     </div>
   );
 }

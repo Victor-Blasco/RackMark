@@ -43,7 +43,7 @@ export function LogExerciseCard({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [expanded, setExpanded] = useState(ei === 0);
 
-  const borderCls = ctx.allDoneInEx ? 'border-emeraldGreen/50' : ctx.doneInEx > 0 ? 'border-electricBlue/50' : 'border-white/10';
+  const borderCls = ctx.allDoneInEx ? 'border-emeraldGreen/50' : ctx.doneInEx > 0 ? 'border-electricBlue/50' : 'border-line';
   const targetRestSec = ctx.tgt?.restSec ?? 90;
 
   return (

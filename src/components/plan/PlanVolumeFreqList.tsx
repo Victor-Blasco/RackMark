@@ -23,10 +23,10 @@ interface PlanVolumeFreqListProps {
 }
 
 const STEP_BTN_CLS =
-  'inline-flex min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-sm font-bold text-gray-200 transition-all duration-150 hover:border-white/25 hover:text-white active:scale-95 disabled:opacity-35 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'inline-flex min-h-[44px] min-w-[44px] sm:min-h-[30px] sm:min-w-[30px] items-center justify-center rounded-lg border border-line bg-subtle text-sm font-bold text-gray-200 transition-all duration-150 hover:border-line-strong hover:text-ink active:scale-95 disabled:opacity-35 disabled:pointer-events-none motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 const SYNC_BTN_CLS =
-  'inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] font-semibold text-gray-200 hover:border-electricBlue/50 hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded-md border border-line bg-subtle px-2 py-1 text-[11px] font-semibold text-gray-200 hover:border-electricBlue/50 hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /**
  * Selector de frecuencia semanal por rutina (`0×..7×`) mediante stepper táctil.
@@ -66,7 +66,7 @@ export function PlanVolumeFreqList({
                 type="button" class={STEP_BTN_CLS} disabled={freq <= 0}
                 aria-label={t('plan.decFreqAria', { name: d })} onClick={() => onChangeFreq(d, freq - 1)}
               >−</button>
-              <span class="min-w-[2.25rem] text-center tabular-nums font-bold text-white" aria-live="polite">
+              <span class="min-w-[2.25rem] text-center tabular-nums font-bold text-ink" aria-live="polite">
                 {freq}×
               </span>
               <button
@@ -78,7 +78,7 @@ export function PlanVolumeFreqList({
         );
       })}
       {mismatch && (
-        <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-amber-200">
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-warning">
           <span>{t('plan.profileDaysShort', { n: profileDays })}</span>
           {onDistributeProfileDays && (
             <button type="button" class={SYNC_BTN_CLS} onClick={onDistributeProfileDays}>
@@ -96,11 +96,11 @@ export function PlanVolumeFreqList({
   );
 
   return (
-    <div class="border-t border-white/10 pt-2.5 space-y-1.5">
+    <div class="border-t border-line pt-2.5 space-y-1.5">
       {collapsible ? (
         <button
           type="button"
-          class="flex w-full min-h-[44px] sm:min-h-[32px] items-center justify-between gap-2 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+          class="flex w-full min-h-[44px] sm:min-h-[32px] items-center justify-between gap-2 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
           aria-expanded={open ? 'true' : 'false'}
           onClick={() => setOpen((v) => !v)}
         >

@@ -81,10 +81,10 @@ export function MeasureForm(props: MeasureFormProps) {
           .catch(() => setError(t('body.saveError')));
       }}
     >
-      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
+      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-line p-4 sm:p-5">
         <div class="min-w-0 space-y-1">
           <div class="flex flex-wrap items-center gap-2">
-            <h2 id="measureModalTitle" class="text-base font-extrabold text-white">
+            <h2 id="measureModalTitle" class="text-base font-extrabold text-ink">
               {currentEntry ? t('body.modalEditTitle', { date: fmtDate(activeDate) }) : t('body.modalAddTitle')}
             </h2>
             {currentEntry && activeDate !== today && (
@@ -104,7 +104,7 @@ export function MeasureForm(props: MeasureFormProps) {
 
       <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
         {error && (
-          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">
             {error}
           </p>
         )}
@@ -160,7 +160,7 @@ export function MeasureForm(props: MeasureFormProps) {
         </Collapsible>
       </div>
 
-      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
+      <div class="flex shrink-0 items-center justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">
         <button type="button" class="btn min-h-[44px]" onClick={onClose}>
           {t('common.cancel')}
         </button>

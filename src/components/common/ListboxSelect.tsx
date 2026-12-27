@@ -149,7 +149,7 @@ export function ListboxSelect<T extends string>({
         aria-label={ariaLabel.toLowerCase().includes(activeLabel.toLowerCase()) ? ariaLabel : `${ariaLabel}: ${activeLabel}`}
         aria-haspopup="listbox"
         aria-expanded={open && !closing ? 'true' : 'false'}
-        class={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-gray-900/70 px-3 py-1.5 text-xs font-bold text-gray-100 transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${className}`}
+        class={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-line bg-gray-900/70 px-3 py-1.5 text-xs font-bold text-gray-100 transition-colors hover:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${className}`}
         onClick={toggle}
       >
         {icon && <Icon name={icon} className="h-3.5 w-3.5 text-gray-400" />}
@@ -166,7 +166,7 @@ export function ListboxSelect<T extends string>({
           aria-label={ariaLabel}
           style={popoverStyle}
           onKeyDown={onListboxKeyDown}
-          class={`popover-floating ${align === 'end' ? 'origin-top-right' : 'origin-top-left'} ${closing ? 'popover-out' : 'popover-in'} z-50 w-64 max-w-[calc(100vw-2rem)] ${options.length > 7 ? 'max-h-72 overflow-y-auto' : ''} rounded-2xl border border-white/15 bg-cardDark p-1.5 shadow-2xl`}
+          class={`popover-floating ${align === 'end' ? 'origin-top-right' : 'origin-top-left'} ${closing ? 'popover-out' : 'popover-in'} z-50 w-64 max-w-[calc(100vw-2rem)] ${options.length > 7 ? 'max-h-72 overflow-y-auto' : ''} rounded-2xl border border-line-strong bg-cardDark p-1.5 shadow-2xl`}
         >
           {options.map((o) => {
             const selected = o.id === value;
@@ -176,11 +176,11 @@ export function ListboxSelect<T extends string>({
                 type="button"
                 role="option"
                 aria-selected={selected ? 'true' : 'false'}
-                class={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selected ? 'bg-electricBlue/15 text-blue-300 font-bold' : 'text-gray-200 hover:bg-white/5'}`}
+                class={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${selected ? 'bg-electricBlue/15 text-accent-text font-bold' : 'text-gray-200 hover:bg-subtle'}`}
                 onClick={() => choose(o.id)}
               >
                 <span>{o.label}</span>
-                {selected && <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-electricBlue" />}
+                {selected && <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-accent-text" />}
               </button>
             );
           })}

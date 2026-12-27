@@ -100,9 +100,9 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
 
   return (
     <form id="f-wellbeing" class="flex min-h-0 flex-1 flex-col" onSubmit={(e) => void handleSubmit(e)}>
-      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-white/10 p-4 sm:p-5">
+      <div class="flex shrink-0 items-start justify-between gap-2 border-b border-line p-4 sm:p-5">
         <div class="min-w-0">
-          <h2 id="wellbeingModalTitle" class="text-base font-extrabold text-white">
+          <h2 id="wellbeingModalTitle" class="text-base font-extrabold text-ink">
             {existing ? t('adherence.wbEditTitle') : t('adherence.wbAddTitle')}
           </h2>
           <p class="text-xs text-gray-400">{t('adherence.wbSubtitle')}</p>
@@ -114,7 +114,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
 
       <div class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
         {error && (
-          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">
+          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">
             {error}
           </p>
         )}
@@ -189,7 +189,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
         </div>
 
         {extraOpen && (
-          <div id="wb-extra-fields" class="space-y-2 pt-2 border-t border-white/10">
+          <div id="wb-extra-fields" class="space-y-2 pt-2 border-t border-line">
             <p class="text-xs text-gray-400">
               {t('adherence.wbRhrHint')}
             </p>
@@ -212,7 +212,7 @@ export function WellbeingForm({ initialDate, wellbeing, onSave, onDelete, onCanc
         )}
       </div>
 
-      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:px-5">
         <div>
           {existing && (
             <button

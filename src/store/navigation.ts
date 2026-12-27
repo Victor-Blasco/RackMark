@@ -155,17 +155,17 @@ export function syncStatusInfo(
       cls: 'text-gray-400',
     };
   }
-  if (!state.user.emailVerified) return { kind: 'verify', text: t('sync.verifyEmail'), cls: 'text-amberGold' };
-  if (state.syncing) return { kind: 'syncing', text: t('sync.syncing'), cls: 'text-blue-300' };
-  if (state.syncJob?.status === 'error') return { kind: 'error', text: t('sync.errorRetrying'), cls: 'text-rose-300' };
-  if (state.syncJob?.status === 'pending') return { kind: 'pending', text: t('sync.pendingUpload'), cls: 'text-amberGold' };
+  if (!state.user.emailVerified) return { kind: 'verify', text: t('sync.verifyEmail'), cls: 'text-warning' };
+  if (state.syncing) return { kind: 'syncing', text: t('sync.syncing'), cls: 'text-accent-text' };
+  if (state.syncJob?.status === 'error') return { kind: 'error', text: t('sync.errorRetrying'), cls: 'text-danger' };
+  if (state.syncJob?.status === 'pending') return { kind: 'pending', text: t('sync.pendingUpload'), cls: 'text-warning' };
   if (!online) {
     return unsynced
-      ? { kind: 'pending', text: t('sync.offlinePending'), cls: 'text-amberGold' }
+      ? { kind: 'pending', text: t('sync.offlinePending'), cls: 'text-warning' }
       : { kind: 'offline', text: t('sync.offlineCache'), cls: 'text-gray-400' };
   }
-  if (unsynced) return { kind: 'pending', text: t('sync.pending'), cls: 'text-amberGold' };
-  return { kind: 'synced', text: t('sync.synced'), cls: 'text-emerald-400' };
+  if (unsynced) return { kind: 'pending', text: t('sync.pending'), cls: 'text-warning' };
+  return { kind: 'synced', text: t('sync.synced'), cls: 'text-positive' };
 }
 
 /**

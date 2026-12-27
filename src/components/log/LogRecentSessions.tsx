@@ -34,9 +34,9 @@ export function LogRecentSessions({
   if (!sessions.length) return null;
 
   return (
-    <div class="pt-5 border-t border-white/10 space-y-2">
-      <h2 class="font-bold text-white">{t('log.recentTitle')}</h2>
-      <div class="grid grid-cols-1 gap-x-6 xl:grid-cols-2 divide-y divide-white/10 xl:divide-y-0">
+    <div class="pt-5 border-t border-line space-y-2">
+      <h2 class="font-bold text-ink">{t('log.recentTitle')}</h2>
+      <div class="grid grid-cols-1 gap-x-6 xl:grid-cols-2 divide-y divide-line xl:divide-y-0">
         {sessions.map((s) => {
           const col = s.day ? routineColor(s.day, state.settings, Math.max(0, routines.indexOf(s.day))) : 'rgb(var(--c-gray-400))';
           const exSummary = s.exercises.join(', ');
@@ -68,20 +68,20 @@ export function LogRecentSessions({
                   onAction: () => onDeleteSession(s.id, s.date),
                 },
               ]}
-              contentClass="flex items-center justify-between gap-3 py-2.5 xl:border-t xl:border-white/10 text-sm"
+              contentClass="flex items-center justify-between gap-3 py-2.5 xl:border-t xl:border-line text-sm"
             >
               {({ expanded, toggle }) => (
                 <>
                   {onInspectSession ? (
                     <button
                       type="button"
-                      class="min-w-0 flex-1 min-h-[44px] rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                      class="min-w-0 flex-1 min-h-[44px] rounded-lg px-1 -mx-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                       aria-label={t('log.inspectSessionAria', { day: dayLabel, date: dateLabel })}
                       onClick={() => onInspectSession(s.id)}
                     >
                       <span class="flex flex-wrap items-baseline gap-x-1.5">
-                        <span class="tabular-nums font-semibold text-white">{dateLabel}</span>
-                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                        <span class="tabular-nums font-semibold text-ink">{dateLabel}</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-ink">
                           <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
                           <span>{dayLabel}</span>
                         </span>
@@ -92,8 +92,8 @@ export function LogRecentSessions({
                   ) : (
                     <div class="min-w-0 flex-1">
                       <div class="flex flex-wrap items-baseline gap-x-1.5">
-                        <span class="tabular-nums font-semibold text-white">{dateLabel}</span>
-                        <span class="inline-flex items-center gap-1.5 font-bold text-white">
+                        <span class="tabular-nums font-semibold text-ink">{dateLabel}</span>
+                        <span class="inline-flex items-center gap-1.5 font-bold text-ink">
                           <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden="true" />
                           <span>{dayLabel}</span>
                         </span>
@@ -104,7 +104,7 @@ export function LogRecentSessions({
                   )}
                   <button
                     type="button"
-                    class="icon-btn shrink-0 text-gray-300 hover:bg-white/5 xl:hidden"
+                    class="icon-btn shrink-0 text-gray-300 hover:bg-subtle xl:hidden"
                     aria-label={t('log.sessionActionsAria', { date: dateLabel })}
                     aria-expanded={expanded ? 'true' : 'false'}
                     onClick={toggle}

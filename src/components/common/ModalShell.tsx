@@ -52,7 +52,7 @@ export function ModalShell({
   wrapperClass = 'pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] px-3 sm:p-4',
   backdropClass = '',
   closeOnBackdrop = true,
-  panelClass = 'max-w-md border-white/10 p-5 space-y-4',
+  panelClass = 'max-w-md border-line p-5 space-y-4',
   scrollInside = true,
   avoidInputAutoFocusOnTouch = true,
   dialogRef: externalRef,

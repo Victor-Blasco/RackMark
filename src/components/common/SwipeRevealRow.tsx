@@ -112,7 +112,7 @@ export function SwipeRevealRow({
             type="button"
             tabIndex={expanded ? 0 : -1}
             aria-label={a.ariaLabel}
-            class={`flex min-h-[48px] min-w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 px-3 text-[11px] font-bold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white ${a.tone === 'danger' ? 'swipe-action-danger' : 'swipe-action-accent'}`}
+            class={`flex min-h-[48px] min-w-[72px] shrink-0 flex-col items-center justify-center gap-0.5 px-3 text-[11px] font-bold transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ${a.tone === 'danger' ? 'swipe-action-danger focus-visible:ring-white' : 'swipe-action-accent focus-visible:ring-accent-fg'}`}
             onClick={() => handleAction(a.onAction)}
           >
             <Icon name={a.icon} className="h-4 w-4" />

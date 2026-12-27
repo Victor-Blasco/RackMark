@@ -25,9 +25,9 @@ function weekdayShort(iso: string): string {
 
 function totalToneClass(detail: VolumeDetailViewModel): string {
   if (detail.totalEffectiveSets < detail.range.min) {
-    return detail.isCurrentWeek || detail.range.isAccessory ? 'text-gray-300' : 'text-rose-300';
+    return detail.isCurrentWeek || detail.range.isAccessory ? 'text-gray-300' : 'text-danger';
   }
-  return detail.totalEffectiveSets <= detail.range.max ? 'text-emeraldGreen' : 'text-amberGold';
+  return detail.totalEffectiveSets <= detail.range.max ? 'text-positive' : 'text-warning';
 }
 
 /**
@@ -47,12 +47,12 @@ export function VolumeMuscleModal({
       id="volume-detail-modal"
       labelledBy="volumeDetailTitle"
       scrollInside={false}
-      panelClass="max-w-lg border-white/10 max-h-[82dvh]"
+      panelClass="max-w-lg border-line max-h-[82dvh]"
       onClose={onClose}
     >
       <div class="shrink-0 flex items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
         <div class="min-w-0">
-          <h2 id="volumeDetailTitle" class="truncate text-lg font-extrabold text-white">{tMuscle(detail.muscle)}</h2>
+          <h2 id="volumeDetailTitle" class="truncate text-lg font-extrabold text-ink">{tMuscle(detail.muscle)}</h2>
           <p class="mt-0.5 text-xs text-gray-400 tabular-nums">
             {t('modal.vmSubtitle', { start: short(detail.weekStart), end: short(detail.weekEnd) })}
             {detail.isCurrentWeek ? t('modal.vmCurrentSuffix') : ''}
@@ -64,7 +64,7 @@ export function VolumeMuscleModal({
         </button>
       </div>
 
-      <div class="shrink-0 grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
+      <div class="shrink-0 grid grid-cols-3 divide-x divide-line border-y border-line py-3 text-center">
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.vmEffSets')}</span>
           <span class={`tabular-nums text-lg font-extrabold ${totalToneClass(detail)}`}>
@@ -76,14 +76,14 @@ export function VolumeMuscleModal({
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.vmSessions')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-white">{detail.sessions.length}</span>
+          <span class="tabular-nums text-lg font-extrabold text-ink">{detail.sessions.length}</span>
           <span class="block text-[11px] text-gray-400">
             {tPlural('modal.vmWorkout', detail.sessions.length)}
           </span>
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.sdExercises')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-white">{detail.uniqueExerciseCount}</span>
+          <span class="tabular-nums text-lg font-extrabold text-ink">{detail.uniqueExerciseCount}</span>
           <span class="block text-[11px] text-gray-400 tabular-nums">
             {detail.supportSets > 0
               ? t('modal.vmDirectSupport', { direct: r1(detail.directSets), support: r1(detail.supportSets) })
@@ -105,28 +105,28 @@ export function VolumeMuscleModal({
                 <span class="text-[11px] text-gray-400">{t('modal.sdLegendBase')}</span>
               )}
             </div>
-            <div class="divide-y divide-white/10">
+            <div class="divide-y divide-line">
               {detail.sessions.map((s) => (
                 <section key={s.sessionId} class="py-2 first:pt-0 last:pb-0 space-y-1">
                   <button
                     type="button"
                     aria-label={t('modal.vmSessionAria', { day: tDayName(s.day), date: fmtDate(s.date) })}
-                    class="flex w-full min-h-[44px] sm:min-h-[36px] items-center justify-between gap-2 px-1.5 -mx-1.5 py-1 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="flex w-full min-h-[44px] sm:min-h-[36px] items-center justify-between gap-2 px-1.5 -mx-1.5 py-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={() => onInspectSession(s.sessionId)}
                   >
                     <span class="flex min-w-0 items-center gap-2">
                       <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
-                      <span class="truncate text-sm font-bold text-white">{tDayName(s.day)}</span>
+                      <span class="truncate text-sm font-bold text-ink">{tDayName(s.day)}</span>
                       <span class="text-gray-400" aria-hidden="true">·</span>
                       <span class="shrink-0 text-xs text-gray-300 tabular-nums">{weekdayShort(s.date)}</span>
                     </span>
-                    <span class="flex shrink-0 items-center gap-1 text-xs font-semibold text-blue-300 tabular-nums">
+                    <span class="flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-text tabular-nums">
                       {r1(s.effectiveSets)} {tPlural('modal.sdEffSet', s.effectiveSets)}
                       <Icon name="caretRight" className="h-3.5 w-3.5 text-gray-400" />
                     </span>
                   </button>
 
-                  <ul class="divide-y divide-white/[0.06] border-l border-white/10 ml-1 pl-3">
+                  <ul class="divide-y divide-line border-l border-line ml-1 pl-3">
                     {s.exercises.map((ex) => (
                       <li key={`${ex.name}-${ex.factor}`} class="flex items-baseline justify-between gap-3 py-1.5 text-xs">
                         <div class="min-w-0 space-y-0.5">
@@ -135,8 +135,8 @@ export function VolumeMuscleModal({
                             <span
                               class={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                                 ex.role === 'primary'
-                                  ? 'bg-electricBlue/15 text-blue-300'
-                                  : 'bg-white/10 text-gray-300'
+                                  ? 'bg-electricBlue/15 text-accent-text'
+                                  : 'bg-subtle-hover text-gray-300'
                               }`}
                             >
                               {ex.role === 'primary' ? t('modal.vmPrimary') : t('modal.vmSupport')}
@@ -170,10 +170,10 @@ export function VolumeMuscleModal({
         )}
       </div>
 
-      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-3 sm:px-5">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 sm:px-5">
         <button
           type="button"
-          class="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-300 hover:bg-electricBlue/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-accent-text hover:bg-electricBlue/10 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => {
             onClose();
             onOpenWeekSessions(detail.weekStart);

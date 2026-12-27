@@ -51,7 +51,7 @@ export function ProgressRing({
       />
       <span
         aria-hidden="true"
-        class="pointer-events-none absolute text-[11px] font-extrabold leading-none tabular-nums text-white"
+        class="pointer-events-none absolute text-[11px] font-extrabold leading-none tabular-nums text-ink"
       >
         {label}
       </span>

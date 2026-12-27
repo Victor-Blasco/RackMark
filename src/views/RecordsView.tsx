@@ -80,15 +80,15 @@ export function RecordsView({ state: propState }: RecordsViewProps) {
           <div class="grid grid-cols-3 gap-4">
             <div>
               <span class="block text-xs text-gray-400">{t('records.kpiPrsRange')}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.kpis.prsInRange}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{vm.kpis.prsInRange}</span>
             </div>
             <div>
               <span class="block text-xs text-gray-400">{t('records.kpiExercises')}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.kpis.trackedExercises}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{vm.kpis.trackedExercises}</span>
             </div>
             <div class="min-w-0">
               <span class="block text-xs text-gray-400">{t('records.kpiLatest')}</span>
-              <span class="block truncate tabular-nums text-base sm:text-xl font-extrabold text-white">
+              <span class="block truncate tabular-nums text-base sm:text-xl font-extrabold text-ink">
                 {vm.kpis.latestPrDate ? fmtDate(vm.kpis.latestPrDate) : '—'}
               </span>
               {vm.kpis.latestPrName && (
@@ -133,8 +133,8 @@ export function RecordsView({ state: propState }: RecordsViewProps) {
                       aria-pressed={active ? 'true' : 'false'}
                       class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${
                         active
-                          ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
-                          : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white'
+                          ? 'border-electricBlue bg-electricBlue/15 text-accent-text'
+                          : 'border-line text-gray-300 hover:border-line-strong hover:text-ink'
                       }`}
                       onClick={() => setMuscle(m)}
                     >
@@ -148,7 +148,7 @@ export function RecordsView({ state: propState }: RecordsViewProps) {
 
           {vm.timeline.length > 0 && (
             <section class="space-y-2">
-              <h2 class="text-sm font-extrabold text-white">
+              <h2 class="text-sm font-extrabold text-ink">
                 {t('records.recentPrsTitle')}
                 <span class="ml-2 text-xs font-semibold tabular-nums text-gray-400">{vm.timeline.length}</span>
               </h2>
@@ -164,7 +164,7 @@ export function RecordsView({ state: propState }: RecordsViewProps) {
           )}
 
           <section class="space-y-2">
-            <h2 class="text-sm font-extrabold text-white">
+            <h2 class="text-sm font-extrabold text-ink">
               {t('records.bestMarksTitle')}
               <span class="ml-2 text-xs font-semibold tabular-nums text-gray-400">{vm.records.length}</span>
             </h2>

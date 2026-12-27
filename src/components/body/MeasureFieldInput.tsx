@@ -50,7 +50,7 @@ interface MeasurePerimGroupsProps {
 /** Sección desplegable con grupos de perímetros medidos con cinta métrica. */
 export function MeasurePerimGroups({ groups, getFieldInputMeta, onUpdateDraft }: MeasurePerimGroupsProps) {
   return (
-    <div class="space-y-3 pt-3 border-t border-white/10">
+    <div class="space-y-3 pt-3 border-t border-line">
       <p class="text-[11px] text-gray-400">
         {t('body.perimRefHint')}
       </p>

@@ -36,7 +36,7 @@ export function MeasureModal({
       id="measure-modal"
       labelledBy="measureModalTitle"
       scrollInside={false}
-      panelClass="max-w-2xl border-white/10"
+      panelClass="max-w-2xl border-line"
       onClose={onClose}
     >
       <MeasureForm

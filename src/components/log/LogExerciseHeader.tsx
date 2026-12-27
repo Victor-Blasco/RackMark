@@ -47,7 +47,7 @@ interface LogExerciseHeaderProps {
 }
 
 const HEADER_ICON_BTN =
-  'flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex h-11 min-w-[44px] w-11 sm:h-9 sm:min-w-0 sm:w-8 items-center justify-center rounded-lg text-gray-400 hover:bg-subtle hover:text-ink disabled:opacity-25 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Cabecera interactiva con checkbox de ejercicio, acordeón desplegable y menú `⋯`. */
 export function LogExerciseHeader({
@@ -87,10 +87,10 @@ export function LogExerciseHeader({
             type="button"
             aria-pressed={ctx.allDoneInEx ? 'true' : 'false'}
             aria-label={ctx.allDoneInEx ? t('log.uncheckAllAria', { name: ex.name }) : t('log.toggleAllCheckAria', { name: ex.name })}
-            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onToggleExercise}
           >
-            <span class={`flex h-7 w-7 items-center justify-center rounded-lg border ${ctx.allDoneInEx ? 'border-emeraldGreen bg-emeraldGreen/20 text-emeraldGreen' : ctx.doneInEx > 0 ? 'border-electricBlue bg-electricBlue/20 text-blue-300' : 'border-gray-400 text-transparent'}`}>
+            <span class={`flex h-7 w-7 items-center justify-center rounded-lg border ${ctx.allDoneInEx ? 'border-emeraldGreen bg-emeraldGreen/20 text-positive' : ctx.doneInEx > 0 ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-gray-400 text-transparent'}`}>
               <Icon name="check" className="h-4 w-4" />
             </span>
           </button>
@@ -99,25 +99,25 @@ export function LogExerciseHeader({
             type="button"
             aria-expanded={expanded ? 'true' : 'false'}
             aria-controls={`log-ex-body-${ei}`}
-            class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-2 rounded-lg py-1 pr-1.5 text-left hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-2 rounded-lg py-1 pr-1.5 text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onToggleExpand}
           >
             <span class="block min-w-0">
-              <span class="block font-bold text-white leading-snug">
+              <span class="block font-bold text-ink leading-snug">
                 {ex.name}{' '}
                 {ctx.isUnilateral && (
-                  <span class="ml-0.5 rounded border border-white/15 px-1 py-0.5 text-[10px] font-semibold uppercase text-gray-300">
+                  <span class="ml-0.5 rounded border border-line-strong px-1 py-0.5 text-[10px] font-semibold uppercase text-gray-300">
                     {t('workout.unilateralShort')}
                   </span>
                 )}{' '}
                 {ctx.tgt && <span class="ml-1 tabular-nums text-[13px] font-normal text-gray-400">({ctx.tgt.sets}×{ctx.tgt.reps}{ctx.isTimed ? 's' : ''})</span>}{' '}
-                <span class={`ml-1 tabular-nums text-xs font-semibold ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
+                <span class={`ml-1 tabular-nums text-xs font-semibold ${ctx.allDoneInEx ? 'text-positive' : 'text-gray-400'}`}>
                   {ctx.doneInEx}/{ex.sets.length}
                 </span>
               </span>
               <span class="block tabular-nums text-xs sm:text-[13px] text-gray-400">{ctx.lastRef}</span>
               {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (
-                <span class="mt-0.5 block text-[11px] text-blue-300 tabular-nums">
+                <span class="mt-0.5 block text-[11px] text-accent-text tabular-nums">
                   {t('workout.realLoadLong', {
                     load: r1(effectiveLoadKg(firstW, ctx.loadType, ctx.bodyWeightKg)),
                     bw: r1(ctx.bodyWeightKg),
@@ -130,7 +130,7 @@ export function LogExerciseHeader({
         </div>
 
         <div class="relative flex shrink-0 items-center gap-0.5">
-          <button type="button" data-sort-handle class="hidden sm:flex h-9 w-9 shrink-0 touch-none cursor-grab active:cursor-grabbing select-none items-center justify-center rounded-lg text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" aria-label={t('log.dragAria', { name: ex.name })} title={t('log.dragTitle')}>
+          <button type="button" data-sort-handle class="hidden sm:flex h-9 w-9 shrink-0 touch-none cursor-grab active:cursor-grabbing select-none items-center justify-center rounded-lg text-gray-400 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" aria-label={t('log.dragAria', { name: ex.name })} title={t('log.dragTitle')}>
             <Icon name="grip" className="h-4 w-4" />
           </button>
           <button
@@ -187,11 +187,11 @@ export function LogExerciseHeader({
           }}
         >
           <span class="flex min-w-0 items-center gap-2 text-xs">
-            <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-            <span class="shrink-0 font-bold uppercase tracking-wide text-blue-300">{t('workout.superset')}</span>
-            <span class="truncate font-semibold text-white">{supersetPartner.name}</span>
+            <Icon name="refresh" className="h-3.5 w-3.5 shrink-0 text-accent-text" />
+            <span class="shrink-0 font-bold uppercase tracking-wide text-accent-text">{t('workout.superset')}</span>
+            <span class="truncate font-semibold text-ink">{supersetPartner.name}</span>
           </span>
-          <span class="shrink-0 text-xs font-bold tabular-nums text-blue-200">
+          <span class="shrink-0 text-xs font-bold tabular-nums text-accent-text">
             {supersetPartner.doneInEx}/{supersetPartner.totalSets} {t('log.goShort')}
           </span>
         </button>

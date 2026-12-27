@@ -41,7 +41,7 @@ export function MobileTrainPill({ inTrain, indicatorMode = 'none', restUntil, re
   const { mode, remSec } = useRestTimer(restUntil, targetRestSec, restPausedRemSec);
   const showTimer = !inTrain && (mode === 'running' || mode === 'paused') && remSec > 0;
   const isPausedTimer = mode === 'paused' && showTimer;
-  const bgCls = isPausedTimer ? 'bg-amberGold text-gray-950' : 'bg-electricBlue';
+  const bgCls = isPausedTimer ? 'bg-amberGold text-ink-dark' : 'bg-electricBlue text-accent-fg';
   const prevStateRef = useRef(`${showTimer}:${mode}`);
   const [pulseTick, setPulseTick] = useState(0);
 
@@ -56,8 +56,7 @@ export function MobileTrainPill({ inTrain, indicatorMode = 'none', restUntil, re
   return (
     <span
       key={pulseTick > 0 ? `p-${pulseTick}` : undefined}
-      class={`relative inline-flex min-w-[44px] items-center justify-center rounded-full px-3 py-1 shadow-sm ${bgCls} ${inTrain ? 'ring-2 ring-blue-300/60' : ''} ${pulseTick > 0 ? 'bnav-pill-pulse' : ''}`}
-      style={isPausedTimer ? undefined : { color: 'rgb(var(--c-accent-fg))' }}
+      class={`relative inline-flex min-w-[44px] items-center justify-center rounded-full px-3 py-1 shadow-sm ${bgCls} ${inTrain ? 'ring-2 ring-electricBlue/60' : ''} ${pulseTick > 0 ? 'bnav-pill-pulse' : ''}`}
     >
       {showTimer
         ? <span class="text-xs font-extrabold tabular-nums tracking-tight">{fmtMMSS(remSec)}</span>
@@ -69,7 +68,7 @@ export function MobileTrainPill({ inTrain, indicatorMode = 'none', restUntil, re
         <span
           aria-hidden="true"
           data-indicator="draft"
-          class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-navDark text-gray-200 ring-1 ring-white/25"
+          class="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-navDark text-gray-200 ring-1 ring-line-strong"
         >
           <Icon name="edit" className="h-2.5 w-2.5" />
         </span>

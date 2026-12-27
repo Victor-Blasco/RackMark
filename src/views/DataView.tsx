@@ -30,7 +30,7 @@ export function DataView({ state: propState }: DataViewProps) {
           unmappedCount > 0 ? (
             <button
               type="button"
-              class="btn-sm border-amberGold/50 text-amberGold"
+              class="btn-sm border-amberGold/50 text-warning"
               onClick={plan.openUnmapped}
             >
               {t('data.unmappedCta', { n: unmappedCount })}
@@ -39,26 +39,26 @@ export function DataView({ state: propState }: DataViewProps) {
         }
       />
 
-      <div class="pb-5 border-b border-white/10">
+      <div class="pb-5 border-b border-line">
         <div class="grid grid-cols-2 gap-4 sm:grid-cols-4 pt-1">
           <div>
             <span class="block text-xs text-gray-400">{t('data.catStrength')}</span>
-            <span class="tabular-nums text-xl font-extrabold text-white">{state.strength.length}</span>
+            <span class="tabular-nums text-xl font-extrabold text-ink">{state.strength.length}</span>
             <span class="block text-xs text-gray-400">{t('data.catStrengthSub')}</span>
           </div>
           <div>
             <span class="block text-xs text-gray-400">{t('data.catCardio')}</span>
-            <span class="tabular-nums text-xl font-extrabold text-white">{state.cardio.length}</span>
+            <span class="tabular-nums text-xl font-extrabold text-ink">{state.cardio.length}</span>
             <span class="block text-xs text-gray-400">{t('data.catCardioSub')}</span>
           </div>
           <div>
             <span class="block text-xs text-gray-400">{t('data.catWellbeing')}</span>
-            <span class="tabular-nums text-xl font-extrabold text-white">{state.wellbeing.length}</span>
+            <span class="tabular-nums text-xl font-extrabold text-ink">{state.wellbeing.length}</span>
             <span class="block text-xs text-gray-400">{t('data.catWellbeingSub')}</span>
           </div>
           <div>
             <span class="block text-xs text-gray-400">{t('data.catMeasures')}</span>
-            <span class="tabular-nums text-xl font-extrabold text-white">{state.measures.length}</span>
+            <span class="tabular-nums text-xl font-extrabold text-ink">{state.measures.length}</span>
             <span class="block text-xs text-gray-400">{t('data.catMeasuresSub')}</span>
           </div>
         </div>
@@ -81,7 +81,7 @@ export function DataView({ state: propState }: DataViewProps) {
       <div class="rounded-2xl border border-coralRed/30 p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-bold text-coralRed">{t('data.dangerTitle')}</h2>
+            <h2 class="font-bold text-danger">{t('data.dangerTitle')}</h2>
             <p class="text-xs text-gray-300 mt-0.5">
               {state.user ? t('data.dangerDescCloud') : t('data.dangerDescLocal')}
             </p>

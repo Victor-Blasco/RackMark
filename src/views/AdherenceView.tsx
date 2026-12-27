@@ -95,19 +95,19 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
               <span class="block text-xs text-gray-400">
                 {vm.isCurrentWeekOnly ? t('adherence.thisWeek') : t('adherence.weeklyAvg', { range: vm.bounds.label })}
               </span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{r1(vm.avg)}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{r1(vm.avg)}</span>
               <span class="block text-xs text-gray-400">
                 {tPlural('adherence.dayTrained', vm.isCurrentWeekOnly ? vm.avg : 2)}
               </span>
             </div>
             <div>
               <span class="block text-xs text-gray-400">{tPlural('adherence.streakTarget', vm.targetDays)}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.streak}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{vm.streak}</span>
               <span class="block text-xs text-gray-400">{t('adherence.fullWeeks')}</span>
             </div>
             <div>
               <span class="block text-xs text-gray-400">{t('adherence.split', { range: vm.bounds.label })}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">
+              <span class="tabular-nums text-xl font-extrabold text-ink">
                 {vm.routines.map((r) => vm.counts[r] ?? 0).join('/')}
               </span>
               <span class="block text-xs text-gray-400">{vm.routines.map(tDayName).join(' · ')}</span>
@@ -116,10 +116,10 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
               type="button"
               title={t('cardio.addCardioAria')}
               onClick={() => analytics.openCardioModal()}
-              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="block text-xs text-gray-400">{t('adherence.cardio', { range: vm.bounds.label })}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{vm.cardioCount}</span>
               <span class="block text-xs tabular-nums text-gray-400">
                 {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
               </span>

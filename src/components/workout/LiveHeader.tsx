@@ -53,7 +53,7 @@ export function LiveHeader({
   const isZero = doneSetsCount === 0;
   const allDone = totalSetsCount > 0 && doneSetsCount >= totalSetsCount;
   return (
-    <div class="pb-3 border-b border-white/10 space-y-2.5">
+    <div class="pb-3 border-b border-line space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
           <button
@@ -61,7 +61,7 @@ export function LiveHeader({
             aria-expanded={menuOpen ? 'true' : 'false'}
             aria-controls="live-ex-menu"
             aria-label={menuOpen ? t('workout.closeMenuAria') : t('workout.openMenuAria')}
-            class={`flex h-11 shrink-0 items-center gap-2 rounded-xl border px-2 sm:px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${menuOpen ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/15 bg-white/5 text-gray-100 hover:bg-white/10'}`}
+            class={`flex h-11 shrink-0 items-center gap-2 rounded-xl border px-2 sm:px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${menuOpen ? 'border-electricBlue bg-electricBlue/20 text-ink' : 'border-line-strong bg-subtle text-gray-100 hover:bg-subtle-hover'}`}
             onClick={onToggleMenu}
           >
             <Icon name="menu" className="h-4 w-4" />
@@ -70,7 +70,7 @@ export function LiveHeader({
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
-              <h1 class="truncate text-sm font-extrabold text-white">{tDayName(day)}</h1>
+              <h1 class="truncate text-sm font-extrabold text-ink">{tDayName(day)}</h1>
             </div>
             <p class="flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-gray-400 tabular-nums">
               <span id="liveCountSummary" class="whitespace-nowrap">{doneSetsCount}/{tPlural('common.sets', totalSetsCount)}</span>

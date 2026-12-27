@@ -66,7 +66,7 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
   };
 
   return (
-    <section data-tour="analytics-main" class="pb-5 border-b border-white/10">
+    <section data-tour="analytics-main" class="pb-5 border-b border-line">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         <div class="lg:col-span-7 space-y-3">
           <MonthCalendarGrid
@@ -87,11 +87,11 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
               const inWindow = Boolean(act?.primaryColor) && c.inMonth && c.inBounds;
               const faded = Boolean(act?.primaryColor) && (!c.inMonth || !c.inBounds);
               const circleCls = inWindow
-                ? 'border-2 text-white font-extrabold'
+                ? 'border-2 text-ink font-extrabold'
                 : faded
-                  ? 'border text-white/80 opacity-45 font-bold'
+                  ? 'border text-ink/80 opacity-45 font-bold'
                   : c.inMonth
-                    ? 'text-gray-200 hover:bg-white/[0.06]'
+                    ? 'text-gray-200 hover:bg-subtle-hover'
                     : 'text-gray-400';
               return (
                 <button
@@ -106,12 +106,12 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
                   class="relative flex min-h-[44px] flex-col items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 >
                   <span
-                    class={`flex h-9 w-9 items-center justify-center rounded-full text-xs sm:text-sm tabular-nums transition-transform ${circleCls} ${c.isToday && !isSelected ? 'ring-1 ring-white/40' : ''} ${isSelected ? 'ring-2 ring-white ring-offset-2 ring-offset-bgDark' : ''}`}
+                    class={`flex h-9 w-9 items-center justify-center rounded-full text-xs sm:text-sm tabular-nums transition-transform ${circleCls} ${c.isToday && !isSelected ? 'ring-1 ring-ink/40' : ''} ${isSelected ? 'ring-2 ring-ink ring-offset-2 ring-offset-bgDark' : ''}`}
                     style={act?.primaryColor ? { backgroundColor: `${act.primaryColor}2b`, borderColor: act.primaryColor } : undefined}
                   >
                     {c.dayNum}
                   </span>
-                  {act?.multi && <span class="mt-0.5 h-1 w-1 rounded-full bg-white/80" aria-hidden="true" />}
+                  {act?.multi && <span class="mt-0.5 h-1 w-1 rounded-full bg-ink/80" aria-hidden="true" />}
                 </button>
               );
             }}

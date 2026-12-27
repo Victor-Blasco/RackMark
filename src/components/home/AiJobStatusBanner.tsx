@@ -19,7 +19,7 @@ export function AiJobStatusBanner({ job, hasExistingReport = false, onRetry, onD
   if (job.status === 'error') {
     return (
       <div role="alert" class="space-y-2 rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2.5 text-sm">
-        <p class="font-semibold text-rose-200">{t('home.aiJobErrTitle')}</p>
+        <p class="font-semibold text-danger">{t('home.aiJobErrTitle')}</p>
         <p class="text-gray-300">{job.error ?? t('home.aiJobErrFallback')}</p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn-sm min-h-[44px] sm:min-h-[36px]" onClick={onRetry}>
@@ -38,10 +38,10 @@ export function AiJobStatusBanner({ job, hasExistingReport = false, onRetry, onD
       ? t('home.aiJobRetrying')
       : t('home.aiJobRunning');
   return (
-    <div role="status" aria-live="polite" class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 px-3 py-2.5 text-sm text-blue-100">
+    <div role="status" aria-live="polite" class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 px-3 py-2.5 text-sm text-accent-text">
       <p>{statusText}</p>
       {hasExistingReport && (
-        <div aria-hidden="true" class="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+        <div aria-hidden="true" class="h-1.5 w-full overflow-hidden rounded-full bg-subtle-hover">
           <div class="h-full w-2/3 rounded-full bg-electricBlue/50 animate-pulse motion-reduce:animate-none" />
         </div>
       )}

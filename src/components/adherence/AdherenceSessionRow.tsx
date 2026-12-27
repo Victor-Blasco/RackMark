@@ -35,14 +35,14 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
       <div class="flex items-center justify-between gap-2 py-2.5 text-sm">
         <button
           type="button"
-          class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-3 px-1 -mx-1 text-left transition-colors hover:bg-white/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex flex-1 min-w-0 min-h-[44px] items-center justify-between gap-3 px-1 -mx-1 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           aria-label={t('adherence.rowInspectAria', { title, date: fmtDate(item.date) })}
           onClick={() => onInspectSession(item.id)}
         >
           <span class="block min-w-0 flex-1">
             <span class="flex items-center gap-2 min-w-0">
               <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
-              <span class="truncate font-semibold text-white">{title}</span>
+              <span class="truncate font-semibold text-ink">{title}</span>
               <span class="text-gray-400" aria-hidden="true">·</span>
               <span class="shrink-0 text-xs sm:text-sm text-gray-300 tabular-nums">{fmtDate(item.date)}</span>
             </span>
@@ -54,13 +54,13 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
             <span class="block text-xs sm:text-sm font-semibold text-gray-100">
               {t('adherence.rowMeta', { ex: item.exCount, sets: tPlural('common.sets', item.sets) })}
             </span>
-            <span class="block text-xs font-semibold text-blue-300">{tonnageLabel}</span>
+            <span class="block text-xs font-semibold text-accent-text">{tonnageLabel}</span>
           </span>
         </button>
 
         <button
           type="button"
-          class="icon-btn sm:h-8 sm:w-8 shrink-0 text-gray-400 hover:text-blue-300 hover:bg-electricBlue/15"
+          class="icon-btn sm:h-8 sm:w-8 shrink-0 text-gray-400 hover:text-accent-text hover:bg-electricBlue/15"
           aria-label={t('adherence.rowOpenLogAria', { day: item.day, date: fmtDate(item.date) })}
           onClick={() => onOpenStrengthSession(item.id, item.date, item.routineKey)}
         >
@@ -75,7 +75,7 @@ export function AdherenceSessionRow({ item, onInspectSession, onOpenStrengthSess
       <div class="min-w-0">
         <div class="flex items-center gap-2 min-w-0">
           <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
-          <span class="truncate font-semibold text-white">{title}</span>
+          <span class="truncate font-semibold text-ink">{title}</span>
           <span class="text-gray-400" aria-hidden="true">·</span>
           <span class="shrink-0 text-xs sm:text-sm text-gray-300 tabular-nums">{fmtDate(item.date)}</span>
         </div>

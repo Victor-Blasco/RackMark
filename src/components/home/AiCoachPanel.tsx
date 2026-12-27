@@ -76,7 +76,7 @@ export function AiCoachPanel({
       <section id="ai-report" aria-label={t('home.aiAria')} class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-extrabold text-white">{t('home.aiTitle')}</h2>
+            <h2 class="text-base font-extrabold text-ink">{t('home.aiTitle')}</h2>
             <p class="text-xs text-gray-400">
               {t('home.aiSubtitle')}{quota ? ` · ${t('home.aiQuotaToday', { used: quota.used, limit: quota.limit })}` : ''}
             </p>
@@ -87,14 +87,14 @@ export function AiCoachPanel({
         {isGenerating && (
           <div aria-hidden="true" class="space-y-3 pt-1">
             <div class="flex gap-1.5">
-              <span class="h-8 w-24 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
-              <span class="h-8 w-20 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
-              <span class="h-8 w-24 rounded-xl bg-white/10 animate-pulse motion-reduce:animate-none" />
+              <span class="h-8 w-24 rounded-xl bg-subtle-hover animate-pulse motion-reduce:animate-none" />
+              <span class="h-8 w-20 rounded-xl bg-subtle-hover animate-pulse motion-reduce:animate-none" />
+              <span class="h-8 w-24 rounded-xl bg-subtle-hover animate-pulse motion-reduce:animate-none" />
             </div>
-            <div class="space-y-2 rounded-xl border border-white/10 p-3">
-              <div class="h-3.5 w-2/3 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
-              <div class="h-3 w-full rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
-              <div class="h-3 w-5/6 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
+            <div class="space-y-2 rounded-xl border border-line p-3">
+              <div class="h-3.5 w-2/3 rounded bg-subtle-hover animate-pulse motion-reduce:animate-none" />
+              <div class="h-3 w-full rounded bg-subtle-hover animate-pulse motion-reduce:animate-none" />
+              <div class="h-3 w-5/6 rounded bg-subtle-hover animate-pulse motion-reduce:animate-none" />
             </div>
           </div>
         )}
@@ -123,7 +123,7 @@ export function AiCoachPanel({
   const sections = ai.overview?.sections ?? [];
   const hasWarning = sections.some((s) => s.verdict === 'warning');
   const allGood = sections.length > 0 && sections.every((s) => s.verdict === 'good');
-  const statusToneCls = hasWarning ? 'text-amber-200' : allGood ? 'text-emerald-300' : 'text-white';
+  const statusToneCls = hasWarning ? 'text-warning' : allGood ? 'text-positive' : 'text-ink';
   const detailsOpen = expanded || isGenerating;
   const headline = ai.overview?.overallStatus || ai.summary || t('home.aiSummaryReady');
   const buildCopyText = () => {
@@ -154,22 +154,22 @@ export function AiCoachPanel({
     <section id="ai-report" aria-label={t('home.aiAria')} class="rounded-2xl border border-borderDark bg-cardDark p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-base sm:text-lg font-extrabold text-white">{t('home.aiTitle')}</h2>
+          <h2 class="text-base sm:text-lg font-extrabold text-ink">{t('home.aiTitle')}</h2>
           <p class="text-xs text-gray-400">
             {t('home.aiUpdated', { date: fmtDate(ai.date), mode: reportTone === 'simple' ? t('home.aiModeSimple') : t('home.aiModeTechnical') })}
-            {toneChanged && <span class="text-amberGold">{t('home.aiModeChanged')}</span>}
+            {toneChanged && <span class="text-warning">{t('home.aiModeChanged')}</span>}
           </p>
           <p class="mt-0.5 text-[11px] text-gray-400 tabular-nums">
             {coverage.join(' · ')}{quota ? ` · ${t('home.aiQuotaToday', { used: quota.used, limit: quota.limit })}` : ''}
           </p>
-          {limitedData && <p class="mt-1 text-xs text-amber-200">{t('home.aiLimited')}</p>}
+          {limitedData && <p class="mt-1 text-xs text-warning">{t('home.aiLimited')}</p>}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <AiToneToggle tone={activeTone} onChange={onToneChange} />
           <CopyButton getText={buildCopyText} ariaLabel={t('home.aiCopyAria')} />
           <button
             type="button"
-            class={`btn-sm ${toneChanged && !quotaExhausted ? 'border-amberGold/60 bg-amberGold/15 text-amber-200 hover:bg-amberGold/25' : ''}`}
+            class={`btn-sm ${toneChanged && !quotaExhausted ? 'border-amberGold/60 bg-amberGold/15 text-warning hover:bg-amberGold/25' : ''}`}
             disabled={isGenerating || quotaExhausted}
             onClick={onGenerate}
           >
@@ -181,7 +181,7 @@ export function AiCoachPanel({
 
       <AiJobStatusBanner job={state.aiJob} hasExistingReport onRetry={onRetry} onDismiss={onDismiss} />
 
-      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         {!detailsOpen ? (
           <p class={`min-w-0 flex-1 text-sm font-semibold ${statusToneCls}`}>{headline}</p>
         ) : (

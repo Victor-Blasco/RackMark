@@ -200,11 +200,11 @@ export function WorkoutSetsSection({
               aria-label={t('workout.weightStepAria', { step: r1(weightStep) })}
               title={t('workout.weightStepTitle')}
               style={{ touchAction: 'manipulation' }}
-              class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-white/5 hover:text-white active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-subtle hover:text-ink active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => setWeightStep(cycleExerciseWeightStep(exName))}
             >
               <span>{colWeightLabel}</span>
-              <span class="text-blue-300 font-bold normal-case">±{r1(weightStep)}</span>
+              <span class="text-accent-text font-bold normal-case">±{r1(weightStep)}</span>
             </button>
           </div>
           <span class="flex-[0.95] text-center">
@@ -213,7 +213,7 @@ export function WorkoutSetsSection({
           </span>
           <span class="w-12 sm:w-20 shrink-0 text-center">{t('workout.colOk')}</span>
         </div>
-        <div class="divide-y divide-white/10 border-y border-white/10">
+        <div class="divide-y divide-line border-y border-line">
           {sets.map((s, si) => {
             const { tagLabel, nextDropNum } = rowMeta[si];
             return (
@@ -247,9 +247,9 @@ export function WorkoutSetsSection({
           <div class="flex items-center justify-between gap-2 pt-2">
             {swStart != null ? (
               <>
-                <div class="flex min-w-0 items-center gap-2 text-blue-200">
+                <div class="flex min-w-0 items-center gap-2 text-accent-text">
                   <Icon name="timer" className="h-4 w-4 shrink-0" />
-                  <span class="text-lg font-extrabold tabular-nums text-white">{fmtMMSS(swSec)}</span>
+                  <span class="text-lg font-extrabold tabular-nums text-ink">{fmtMMSS(swSec)}</span>
                   <span class="text-xs font-semibold text-gray-400">{targetTag}</span>
                 </div>
                 <div class="flex shrink-0 items-center gap-2">
@@ -257,7 +257,7 @@ export function WorkoutSetsSection({
                     type="button"
                     aria-label={t('common.cancel')}
                     style={{ touchAction: 'manipulation' }}
-                    class="flex min-h-[44px] sm:min-h-[34px] w-11 sm:w-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="flex min-h-[44px] sm:min-h-[34px] w-11 sm:w-9 items-center justify-center rounded-xl border border-line-strong text-gray-300 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={cancelStopwatch}
                   >
                     <Icon name="close" className="h-4 w-4" />
@@ -304,7 +304,7 @@ export function WorkoutSetsSection({
           <div class="flex items-center gap-3">
             <button
               type="button"
-              class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-xs sm:text-sm font-bold text-accent-text hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={onAddSet}
             >
               <Icon name="plus" className="h-3.5 w-3.5" /> {t('workout.addSet')}
@@ -313,7 +313,7 @@ export function WorkoutSetsSection({
               <button
                 type="button"
                 aria-label={t('workout.removeLastSetAria', { name: exName })}
-                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-rose-300 hover:text-coralRed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                class="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-semibold text-danger hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                 onClick={() => onRemoveSet(sets.length - 1)}
               >
                 {t('workout.removeLastSet')}
@@ -325,7 +325,7 @@ export function WorkoutSetsSection({
               type="button"
               aria-expanded={showDetails ? 'true' : 'false'}
               title={t('workout.effortAndRestTitle')}
-              class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              class={`${PILL_BTN} tabular-nums ${showDetails ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-300 hover:text-ink'}`}
               onClick={() => setShowDetails((v) => !v)}
             >
               {t('workout.effortAndRest')}{detailsCount > 0 ? ` · ${detailsCount}` : ''}
@@ -333,16 +333,16 @@ export function WorkoutSetsSection({
             <button
               type="button"
               aria-expanded={noteOpen ? 'true' : 'false'}
-              class={`${PILL_BTN} gap-1 ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+              class={`${PILL_BTN} gap-1 ${noteOpen || hasNote ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-300 hover:text-ink'}`}
               onClick={() => setNoteOpen((v) => !v)}
             >
-              {hasNote && <Icon name="check" className="h-3 w-3 text-emerald-300" />}
+              {hasNote && <Icon name="check" className="h-3 w-3 text-positive" />}
               <span>{hasNote ? t('workout.todayNote') : t('workout.addTodayNote')}</span>
             </button>
           </div>
         </div>
         {noteFeedback && (
-          <p role="status" aria-live="polite" class="state-swap-in flex items-center gap-2 text-xs font-semibold text-emerald-300">
+          <p role="status" aria-live="polite" class="state-swap-in flex items-center gap-2 text-xs font-semibold text-positive">
             <Icon name="check" className="h-3.5 w-3.5" />
             <span>{noteFeedback}</span>
           </p>
@@ -376,7 +376,7 @@ export function WorkoutSetsSection({
             {hasNoteChange && (
               <button
                 type="button"
-                class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-emeraldGreen/40 text-emerald-300 hover:border-emeraldGreen"
+                class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 border-emeraldGreen/40 text-positive hover:border-emeraldGreen"
                 onClick={confirmNote}
               >
                 <Icon name="check" className="h-3.5 w-3.5" />

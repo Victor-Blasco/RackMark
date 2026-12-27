@@ -27,7 +27,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
         <button
           type="button"
           aria-current={state.tab === 'settings' ? 'page' : undefined}
-          class={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${state.tab === 'settings' ? 'border-electricBlue/40 bg-electricBlue/15' : 'border-white/5 bg-gray-900/60 hover:border-white/15'}`}
+          class={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${state.tab === 'settings' ? 'border-electricBlue/40 bg-electricBlue/15' : 'border-line bg-gray-900/60 hover:border-line-strong'}`}
           onClick={onOpenSettings}
         >
           <UserAvatar
@@ -38,7 +38,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
             sizeClass="h-8 w-8 text-xs"
           />
           <div class="min-w-0 flex-1">
-            <p class="truncate text-xs font-bold text-white">{state.user.displayName ?? t('common.user')}</p>
+            <p class="truncate text-xs font-bold text-ink">{state.user.displayName ?? t('common.user')}</p>
             <p class={`truncate text-[10px] ${st.cls}`}>{st.text}</p>
           </div>
           <Icon name="gear" className="h-4 w-4 text-gray-400" />
@@ -52,7 +52,7 @@ export function SidebarAccountFooter({ state, unsynced, onOpenSettings, onCloudL
             <button
               type="button"
               disabled={state.syncing}
-              class="flex w-full items-center gap-2.5 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs font-semibold text-blue-300 transition-colors hover:bg-electricBlue/20 active:scale-[0.98] motion-reduce:transform-none"
+              class="flex w-full items-center gap-2.5 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-xs font-semibold text-accent-text transition-colors hover:bg-electricBlue/20 active:scale-[0.98] motion-reduce:transform-none"
               onClick={onCloudLogin}
             >
               <Icon name="login" className="h-4 w-4" />

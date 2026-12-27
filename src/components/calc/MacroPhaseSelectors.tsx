@@ -21,8 +21,8 @@ const PHASE_KEYS: Record<string, TranslationKey> = {
 };
 
 function phaseDeltaColor(delta: number): string {
-  if (delta > 0) return 'text-emerald-300';
-  if (delta < 0) return 'text-amberGold';
+  if (delta > 0) return 'text-positive';
+  if (delta < 0) return 'text-warning';
   return 'text-gray-400';
 }
 
@@ -55,7 +55,7 @@ export function MacroBasicSelectors({ cAct, cGoal, recommendedAct, onUpdateField
         <div role="radiogroup" aria-label={t('calc.activityFactorAria')} class="grid grid-cols-1 gap-2 sm:grid-cols-3">
           {ACTIVITY_OPTIONS.map((option) => {
             const active = Number(cAct) === option.factor;
-            const cls = active ? 'border-electricBlue bg-electricBlue/15' : 'border-white/10 hover:border-white/25';
+            const cls = active ? 'border-electricBlue bg-electricBlue/15' : 'border-line hover:border-line-strong';
             const keys = ACTIVITY_KEYS[option.factor];
             const title = keys ? t(keys.title) : option.title;
             const subtitle = keys ? t(keys.subtitle) : option.subtitle;
@@ -70,9 +70,9 @@ export function MacroBasicSelectors({ cAct, cGoal, recommendedAct, onUpdateField
                 onClick={() => onUpdateField('act', String(option.factor))}
               >
                 <span class="flex min-h-5 flex-wrap items-center justify-between gap-1">
-                  <b class="text-sm text-white">{title}</b>
+                  <b class="text-sm text-ink">{title}</b>
                   {recommendedAct === option.factor && (
-                    <span class="shrink-0 whitespace-nowrap rounded-full bg-emeraldGreen/15 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-emerald-300">
+                    <span class="shrink-0 whitespace-nowrap rounded-full bg-emeraldGreen/15 px-1.5 py-0.5 text-[10px] font-bold leading-4 text-positive">
                       {t('calc.basedOnData')}
                     </span>
                   )}
@@ -90,8 +90,8 @@ export function MacroBasicSelectors({ cAct, cGoal, recommendedAct, onUpdateField
           {basicGoals.map((goal) => {
             const active = goal.matches(goalNum);
             const cls = active
-              ? 'border-electricBlue bg-electricBlue/15 text-blue-200'
-              : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white';
+              ? 'border-electricBlue bg-electricBlue/15 text-accent-text'
+              : 'border-line text-gray-300 hover:border-line-strong hover:text-ink';
             return (
               <button
                 key={goal.id}
@@ -132,8 +132,8 @@ export function MacroFinePhaseSelector({ cGoal, onUpdateField }: MacroFinePhaseS
         {NUTRITION_PHASES.map((phase) => {
           const active = Number(cGoal) === phase.delta;
           const cls = active
-            ? 'border-electricBlue bg-electricBlue/15 text-blue-200'
-            : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white';
+            ? 'border-electricBlue bg-electricBlue/15 text-accent-text'
+            : 'border-line text-gray-300 hover:border-line-strong hover:text-ink';
           const label = PHASE_KEYS[phase.id] ? t(PHASE_KEYS[phase.id]) : phase.label;
           return (
             <button

@@ -1,7 +1,7 @@
 const withAlpha = (varName) => `rgb(var(${varName}) / <alpha-value>)`;
 
 export default {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./index.html', './app.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       fontFamily: {
@@ -22,6 +22,23 @@ export default {
         emeraldGreen: withAlpha('--c-emerald'),
         coralRed: withAlpha('--c-coral'),
         amberGold: withAlpha('--c-amber'),
+        ink: withAlpha('--c-ink'),
+        'ink-muted': withAlpha('--c-ink-muted'),
+        'ink-dark': withAlpha('--c-ink-dark'),
+        'accent-text': withAlpha('--c-accent-text'),
+        'accent-fg': withAlpha('--c-accent-fg'),
+        'accent-hover': withAlpha('--c-accent-hover'),
+        positive: withAlpha('--c-positive'),
+        warning: withAlpha('--c-warning'),
+        danger: withAlpha('--c-danger'),
+        'danger-solid': withAlpha('--c-danger-solid'),
+        'danger-solid-hover': withAlpha('--c-danger-solid-hover'),
+        info: withAlpha('--c-info'),
+        subtle: 'var(--c-subtle)',
+        'subtle-hover': 'var(--c-subtle-hover)',
+        'subtle-active': 'var(--c-subtle-active)',
+        line: 'var(--c-line)',
+        'line-strong': 'var(--c-line-strong)',
         gray: {
           50: withAlpha('--c-gray-50'),
           100: withAlpha('--c-gray-100'),
@@ -50,6 +67,10 @@ export default {
       },
     },
   },
-  safelist: [{ pattern: /(text|bg|border)-(emeraldGreen|electricBlue|coralRed|amberGold|gray-400)(\/\d+)?/ }],
+  safelist: [
+    {
+      pattern: /(text|bg|border)-(emeraldGreen|electricBlue|coralRed|amberGold|positive|warning|danger|info|accent-text|ink|ink-muted|gray-400)(\/\d+)?/,
+    },
+  ],
   plugins: [],
 };

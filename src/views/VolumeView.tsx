@@ -21,9 +21,9 @@ const MUSCLE_BTN_BASE =
 const VOLUME_STATUS_CLASS = {
   empty: 'text-gray-400',
   neutral: 'text-gray-300',
-  low: 'text-rose-300',
-  optimal: 'text-emeraldGreen',
-  high: 'text-amberGold',
+  low: 'text-danger',
+  optimal: 'text-positive',
+  high: 'text-warning',
 } as const;
 
 function cellColor(v: number, isCurrentWeek: boolean, min: number, max: number, isAccessory: boolean): string {
@@ -85,7 +85,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           <div class="grid grid-cols-2 gap-4">
             <div>
               <span class="block text-xs text-gray-400">{t('volume.optimalRange')}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">
+              <span class="tabular-nums text-xl font-extrabold text-ink">
                 {vm.range.min}–{vm.range.max}
               </span>
               <span class="block text-xs text-gray-400">
@@ -94,7 +94,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
             </div>
             <div>
               <span class="block text-xs text-gray-400">{t('volume.period')}</span>
-              <span class="tabular-nums text-xl font-extrabold text-white">{vm.weeks.length}</span>
+              <span class="tabular-nums text-xl font-extrabold text-ink">{vm.weeks.length}</span>
               <span class="block text-xs text-gray-400">{t('volume.periodSub', { range: vm.bounds.label })}</span>
             </div>
             {vm.summaryText && (
@@ -104,12 +104,12 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         }
       />
 
-      <div class="pb-5 border-b border-white/10 space-y-2">
+      <div class="pb-5 border-b border-line space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="font-bold text-white">{t('volume.tableTitle')}</h2>
+          <h2 class="font-bold text-ink">{t('volume.tableTitle')}</h2>
           <button
             type="button"
-            class="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-blue-300 hover:bg-electricBlue/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="min-h-[44px] sm:min-h-[32px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-accent-text hover:bg-electricBlue/10 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => analytics.openSessionsFromVolume()}
           >
             {t('volume.viewSessionsArrow')}
@@ -118,9 +118,9 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-400">
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              <span class="text-rose-300">{t('volume.legendLow', { min: vm.range.min })}</span> ·{' '}
-              <span class="text-emeraldGreen">{t('volume.legendOptimal', { min: vm.range.min, max: vm.range.max })}</span> ·{' '}
-              <span class="text-amberGold">{t('volume.legendHigh', { max: vm.range.max })}</span>
+              <span class="text-danger">{t('volume.legendLow', { min: vm.range.min })}</span> ·{' '}
+              <span class="text-positive">{t('volume.legendOptimal', { min: vm.range.min, max: vm.range.max })}</span> ·{' '}
+              <span class="text-warning">{t('volume.legendHigh', { max: vm.range.max })}</span>
               {vm.range.isLightPlan && t('volume.legendLight')}
             </span>
             <Toggletip label={t('volume.howCounted')} buttonText={t('volume.howCounted')}>
@@ -133,7 +133,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                 <button
                   type="button"
                   aria-pressed={showAllWeeks ? 'true' : 'false'}
-                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
+                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-line bg-subtle px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
                   onClick={() => setShowAllWeeks((v) => !v)}
                 >
                   {showAllWeeks ? t('volume.showLast6Weeks') : t('volume.showAllWeeks', { n: vm.weeks.length })}
@@ -143,7 +143,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                 <button
                   type="button"
                   aria-pressed={showAllMuscles ? 'true' : 'false'}
-                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
+                  class="min-h-[44px] sm:min-h-[28px] rounded-lg border border-line bg-subtle px-2.5 py-0.5 text-xs font-semibold text-gray-300 hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue tabular-nums"
                   onClick={() => setShowAllMuscles((v) => !v)}
                 >
                   {showAllMuscles ? t('volume.showTrainedOnly') : t('volume.showAllMuscles', { n: vm.muscles.length })}
@@ -169,7 +169,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
               <caption class="sr-only">{t('volume.tableTitle')}</caption>
               <thead class="text-xs text-gray-400">
                 <tr>
-                  <th scope="col" class="sticky left-0 z-10 align-top bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                  <th scope="col" class="sticky left-0 z-10 align-top bg-bgDark py-2 pr-3 text-left whitespace-nowrap border-r border-line shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                     {t('volume.colMuscle')}
                   </th>
                   {visibleWeeks.map((w) => (
@@ -181,12 +181,12 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                           current: w === vm.curWeek ? ` ${t('volume.currentWeek')}` : '',
                         })}
                         title={t('volume.weekHeaderTitle', { date: short(w) })}
-                        class="flex w-full min-h-[44px] sm:min-h-[34px] flex-col items-center justify-start rounded-lg px-1.5 py-1 text-center hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                        class="flex w-full min-h-[44px] sm:min-h-[34px] flex-col items-center justify-start rounded-lg px-1.5 py-1 text-center hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                         onClick={() => analytics.openSessionsFromVolume(w)}
                       >
-                        <span class="underline decoration-white/20 underline-offset-2">{short(w)}</span>
+                        <span class="underline decoration-line-strong underline-offset-2">{short(w)}</span>
                         {' '}
-                        {w === vm.curWeek && <span class="block text-[10px] font-semibold text-blue-300">{t('volume.currentWeek')}</span>}
+                        {w === vm.curWeek && <span class="block text-[10px] font-semibold text-accent-text">{t('volume.currentWeek')}</span>}
                       </button>
                     </th>
                   ))}
@@ -196,8 +196,8 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                 {visibleMuscles.map((m) => {
                   const active = m === vm.sel;
                   const activeCls = active
-                    ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
-                    : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
+                    ? 'border-electricBlue bg-electricBlue/15 text-accent-text'
+                    : 'border-line bg-subtle text-gray-200 hover:border-line-strong hover:text-ink';
                   const rowRange = volumeRangeForMuscle(m, vm.range);
                   const latestWeek = visibleWeeks.includes(vm.curWeek)
                     ? vm.curWeek
@@ -214,7 +214,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                           : 'rgb(var(--c-accent))';
                   return (
                     <tr key={m}>
-                      <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
+                      <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-line shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
                         <button
                           type="button"
                           aria-pressed={active ? 'true' : 'false'}
@@ -252,7 +252,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                                   status: statusSr,
                                 })}
                                 title={t('volume.cellTitle', { muscle: tMuscle(m), date: short(w) })}
-                                class="inline-flex min-h-[44px] sm:min-h-[34px] min-w-[44px] sm:min-w-[34px] w-full items-center justify-center rounded-lg px-2 py-1 tabular-nums font-bold underline decoration-dotted decoration-gray-400/60 underline-offset-4 transition-colors hover:bg-white/10 hover:decoration-solid active:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                                class="inline-flex min-h-[44px] sm:min-h-[34px] min-w-[44px] sm:min-w-[34px] w-full items-center justify-center rounded-lg px-2 py-1 tabular-nums font-bold underline decoration-dotted decoration-gray-400/60 underline-offset-4 transition-colors hover:bg-subtle-hover hover:decoration-solid active:bg-subtle-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                                 onClick={() => analytics.openVolumeDetail(m, w)}
                               >
                                 {r1(v)}
@@ -271,7 +271,7 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
             </table>
           </div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="rounded-xl border border-dashed border-line min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">{t('volume.emptyRange', { range: vm.bounds.label })}</p>
             <p class="text-xs text-gray-400">{t('volume.emptySub')}</p>
           </div>
@@ -279,11 +279,11 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
       </div>
 
       <div class="space-y-2">
-        <h2 class="mb-2 font-bold text-white">{t('volume.trendTitle', { muscle: tMuscle(vm.sel) })}</h2>
+        <h2 class="mb-2 font-bold text-ink">{t('volume.trendTitle', { muscle: tMuscle(vm.sel) })}</h2>
         {vm.hasStrength && vm.weeks.length > 0 ? (
           <div class="chart-box"><ChartCanvas id="c-vol" config={vm.volChartCfg} /></div>
         ) : (
-          <div class="rounded-xl border border-dashed border-white/10 min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="rounded-xl border border-dashed border-line min-h-[140px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">{t('volume.emptyTrendTitle', { muscle: tMuscle(vm.sel) })}</p>
             <p class="text-xs text-gray-400">{t('volume.emptyTrendSub')}</p>
           </div>

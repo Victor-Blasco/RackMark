@@ -42,7 +42,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
     setSecondary((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]));
 
   return (
-    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-white/10 overflow-y-auto" onClose={onClose}>
+    <ModalShell id="ex-modal" labelledBy="exModalTitle" panelClass="max-w-lg border-line overflow-y-auto" onClose={onClose}>
       <form
         id="f-new-ex"
         class="p-5 space-y-4"
@@ -66,7 +66,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
       >
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 id="exModalTitle" class="text-base font-extrabold text-white">{t('modal.exCreateTitle')}</h2>
+            <h2 id="exModalTitle" class="text-base font-extrabold text-ink">{t('modal.exCreateTitle')}</h2>
             <p class="text-xs text-gray-400">{t('modal.exCreateSub')}</p>
           </div>
           <button type="button" aria-label={t('modal.closeAria')} class="icon-btn" onClick={onClose}>
@@ -74,7 +74,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
           </button>
         </div>
 
-        {error && <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">{error}</p>}
+        {error && <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">{error}</p>}
 
         <label class="block">
           <span class="lbl">{t('modal.exNameLabel')}</span>
@@ -124,7 +124,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
           <button
             type="button"
             aria-pressed={isTimed ? 'true' : 'false'}
-            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
+            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong'}`}
             onClick={() => {
               const next = !isTimed;
               setIsTimed(next);
@@ -137,7 +137,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
           <button
             type="button"
             aria-pressed={isUnilateral ? 'true' : 'false'}
-            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
+            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong'}`}
             onClick={() => setIsUnilateral((v) => !v)}
           >
             {t('workout.traitUnilateral')}
@@ -152,7 +152,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
               return (
                 <label key={m} class={`select-none ${isPrim ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}>
                   <input type="checkbox" name="secondary" value={m} disabled={isPrim} checked={!isPrim && secondary.includes(m)} class="sr-only peer" onChange={() => toggleSec(m)} />
-                  <span class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border border-white/10 bg-gray-900/70 px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors peer-checked:border-electricBlue peer-checked:bg-electricBlue/20 peer-checked:text-blue-200 peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue hover:border-white/25">{tMuscle(m)}</span>
+                  <span class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border border-line bg-gray-900/70 px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors peer-checked:border-electricBlue peer-checked:bg-electricBlue/20 peer-checked:text-accent-text peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue hover:border-line-strong">{tMuscle(m)}</span>
                 </label>
               );
             })}
@@ -176,7 +176,7 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
           </div>
         )}
 
-        <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-end gap-2 border-t border-line pt-3">
           <button type="button" class="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary">
             <Icon name="save" className="h-4 w-4" /> {t('modal.exSaveBtn')}

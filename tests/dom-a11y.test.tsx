@@ -1501,8 +1501,8 @@ describe('DOM & A11y interactions (happy-dom)', () => {
   });
 
   it('SyncStatusBadge expone role="status" y mantiene el texto visible cuando requiere verificación', () => {
-    const synced: SyncStatus = { kind: 'synced', text: 'Sincronizado', cls: 'text-emerald-400' };
-    const verify: SyncStatus = { kind: 'verify', text: 'Correo pendiente de verificar', cls: 'text-amberGold' };
+    const synced: SyncStatus = { kind: 'synced', text: 'Sincronizado', cls: 'text-positive' };
+    const verify: SyncStatus = { kind: 'verify', text: 'Correo pendiente de verificar', cls: 'text-warning' };
 
     const idle = render(<SyncStatusBadge status={synced} />);
     expect(idle.getByRole('status').textContent).toContain('Sincronizado');

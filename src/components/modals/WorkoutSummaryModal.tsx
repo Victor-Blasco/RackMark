@@ -20,9 +20,9 @@ interface WorkoutSummaryModalProps {
 }
 
 const deltaToneCls = (tone: 'up' | 'flat' | 'down' | 'new'): string => {
-  if (tone === 'up') return 'text-emerald-400';
-  if (tone === 'down') return 'text-amber-400';
-  if (tone === 'new') return 'text-blue-300';
+  if (tone === 'up') return 'text-positive';
+  if (tone === 'down') return 'text-warning';
+  if (tone === 'new') return 'text-accent-text';
   return 'text-gray-400';
 };
 
@@ -80,11 +80,11 @@ export function WorkoutSummaryModal({
     >
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emeraldGreen/15 text-emeraldGreen">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emeraldGreen/15 text-positive">
             <Icon name="check" className="h-6 w-6" />
           </div>
           <div>
-            <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-white">{t('modal.wsTitle')}</h2>
+            <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-ink">{t('modal.wsTitle')}</h2>
             <p class="text-xs text-gray-400 tabular-nums">{tDayName(summary.day)} · {summary.durationMin} min</p>
           </div>
         </div>
@@ -96,10 +96,10 @@ export function WorkoutSummaryModal({
         </div>
       </div>
 
-      <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">
+      <div class="grid grid-cols-3 divide-x divide-line border-y border-line py-3 text-center">
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.sdExercises')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-white">{summary.exercises}</span>
+          <span class="tabular-nums text-lg font-extrabold text-ink">{summary.exercises}</span>
           {summary.plannedExercises != null && summary.plannedExercises > 0 && (
             <span class="block text-[11px] text-gray-400 tabular-nums">
               {t('modal.wsPlanCount', { done: summary.exercises, planned: summary.plannedExercises })}
@@ -108,14 +108,14 @@ export function WorkoutSummaryModal({
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{t('modal.wsSets')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-emeraldGreen">{summary.sets}</span>
+          <span class="tabular-nums text-lg font-extrabold text-positive">{summary.sets}</span>
           {summary.prevSetsDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevSetsDelta.tone)}`}>{summary.prevSetsDelta.label}</span>
           )}
         </div>
         <div class="px-2">
           <span class="block text-[11px] text-gray-400">{showRepsKpi ? t('modal.sdTotalReps') : t('modal.wsWeightMoved')}</span>
-          <span class="tabular-nums text-lg font-extrabold text-electricBlue">{tonnageLabel}</span>
+          <span class="tabular-nums text-lg font-extrabold text-accent-text">{tonnageLabel}</span>
           {summary.prevVolumeDelta && (
             <span class={`block text-[11px] tabular-nums ${deltaToneCls(summary.prevVolumeDelta.tone)}`}>{summary.prevVolumeDelta.label}</span>
           )}
@@ -124,7 +124,7 @@ export function WorkoutSummaryModal({
 
       {summary.prNames.length > 0 ? (
         <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-2.5 space-y-1">
-          <p class="text-xs font-bold text-emerald-300 tabular-nums">{t('modal.wsPrTitle', { n: summary.prNames.length })}</p>
+          <p class="text-xs font-bold text-positive tabular-nums">{t('modal.wsPrTitle', { n: summary.prNames.length })}</p>
           <p class="text-xs text-gray-200">
             {summary.prNames.slice(0, 4).join(' · ')}
             {summary.prNames.length > 4 ? t('modal.wsPrMore', { n: summary.prNames.length - 4 }) : ''}
@@ -135,19 +135,19 @@ export function WorkoutSummaryModal({
       ) : null}
 
       {summary.exerciseItems && summary.exerciseItems.length > 0 && (
-        <section aria-label={t('modal.wsExTitle')} class="space-y-1.5 border-t border-white/10 pt-3">
+        <section aria-label={t('modal.wsExTitle')} class="space-y-1.5 border-t border-line pt-3">
           <div class="flex items-baseline justify-between gap-2">
             <h3 class="text-xs font-bold uppercase tracking-wide text-gray-300">{t('modal.wsExTitle')}</h3>
             <span class="text-[11px] text-gray-400">{t('modal.wsVsPrev')}</span>
           </div>
-          <div class="divide-y divide-white/[0.06] max-h-48 overflow-y-auto pr-3">
+          <div class="divide-y divide-line max-h-48 overflow-y-auto pr-3">
             {summary.exerciseItems.map((ex, idx) => (
               <div key={`${ex.name}-${idx}`} class="flex items-center justify-between gap-3 py-2 text-xs">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
                     <span class="truncate font-semibold text-gray-100">{ex.name}</span>
                     {ex.isPr && (
-                      <span class="shrink-0 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                      <span class="shrink-0 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[11px] font-bold text-positive">
                         PR
                       </span>
                     )}
@@ -167,19 +167,19 @@ export function WorkoutSummaryModal({
       )}
 
       {extras.length > 0 && (
-        <div class="border-y border-white/10 py-3 space-y-2">
+        <div class="border-y border-line py-3 space-y-2">
           <div>
-            <p class="text-xs font-bold text-white">{t('modal.wsExtraTitle', { day: tDayName(summary.day) })}</p>
+            <p class="text-xs font-bold text-ink">{t('modal.wsExtraTitle', { day: tDayName(summary.day) })}</p>
             <p class="text-[11px] text-gray-400">{t('modal.wsExtraSub')}</p>
           </div>
-          <div class="divide-y divide-white/[0.06]">
+          <div class="divide-y divide-line">
             {extras.map((ex) => {
               const inRoutine = routineSet.has(norm(ex.name));
               return (
                 <div key={ex.name} class="flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
                   <span class="min-w-0 truncate text-gray-200">{ex.name} <span class="text-gray-400 tabular-nums">({ex.sets}×{ex.reps})</span></span>
                   {inRoutine ? (
-                    <span class="inline-flex items-center gap-1 shrink-0 font-semibold text-emeraldGreen">
+                    <span class="inline-flex items-center gap-1 shrink-0 font-semibold text-positive">
                       {t('modal.wsInRoutine')} <Icon name="check" className="h-3.5 w-3.5" />
                     </span>
                   ) : onAddExtraToRoutine ? (

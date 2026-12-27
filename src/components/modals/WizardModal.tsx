@@ -71,7 +71,7 @@ export function WizardModal({
       wrapperClass="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 sm:pb-[max(1rem,env(safe-area-inset-bottom))]"
       backdropClass={backdropAnim}
       closeOnBackdrop={true}
-      panelClass={`max-w-xl border-white/10 flex flex-col overflow-hidden max-h-[90dvh] ${modalAnim}`}
+      panelClass={`max-w-xl border-line flex flex-col overflow-hidden max-h-[90dvh] ${modalAnim}`}
       onClose={() => void onSkip()}
     >
       <form
@@ -82,14 +82,14 @@ export function WizardModal({
           void onSubmitStep();
         }}
       >
-        <div class="shrink-0 space-y-3 border-b border-white/10 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+        <div class="shrink-0 space-y-3 border-b border-line px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
           <div class="flex items-start justify-between gap-3">
             <div class={`min-w-0 ${stepAnim}`}>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300 tabular-nums">{t('modal.wizBadge', { step: draft.step })}</span>
-              <h2 id="wizardTitle" tabIndex={-1} class="text-lg font-extrabold text-white mt-0.5 focus:outline-none">{info.title}</h2>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-accent-text tabular-nums">{t('modal.wizBadge', { step: draft.step })}</span>
+              <h2 id="wizardTitle" tabIndex={-1} class="text-lg font-extrabold text-ink mt-0.5 focus:outline-none">{info.title}</h2>
               <p class="text-xs text-gray-400 mt-0.5">{info.sub}</p>
             </div>
-            <button type="button" class="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-gray-400 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => void onSkip()}>
+            <button type="button" class="inline-flex min-h-[44px] sm:min-h-[34px] shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold text-gray-400 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue" onClick={() => void onSkip()}>
               {t('modal.wizSkip')}
             </button>
           </div>
@@ -98,7 +98,7 @@ export function WizardModal({
             {([1, 2] as const).map((n) => {
               const barAnim = draft.anim === 'next' && n === draft.step ? 'wizard-bar-fill' : '';
               return (
-                <div key={n} class="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <div key={n} class="h-1.5 overflow-hidden rounded-full bg-subtle-hover">
                   <div class={`h-full rounded-full ${n <= draft.step ? `bg-electricBlue ${barAnim}` : 'w-0'}`} />
                 </div>
               );
@@ -108,7 +108,7 @@ export function WizardModal({
 
         <div class="flex-1 overflow-y-auto overflow-x-clip px-4 py-3.5 sm:px-6 sm:py-4">
           {draft.error && (
-            <p role="alert" class="mb-3 rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">{draft.error}</p>
+            <p role="alert" class="mb-3 rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">{draft.error}</p>
           )}
           <div ref={stepBodyRef} class={stepAnim}>
             {draft.step === 1 && <WizardStep1 draft={draft} onPatch={onPatch} />}
@@ -116,7 +116,7 @@ export function WizardModal({
           </div>
         </div>
 
-        <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-6">
+        <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-line bg-modalDark px-4 py-3 sm:px-6">
           <div>{draft.step > 1 && <button type="button" class="btn min-h-[44px]" onClick={onBack}>{t('modal.wizBack')}</button>}</div>
           <button id="wizardNext" type="submit" class="btn-primary min-h-[44px] px-5">
             {draft.step < 2 ? t('modal.wizNext') : <><Icon name="save" className="h-4 w-4" /> {t('modal.wizFinish')}</>}

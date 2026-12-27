@@ -81,7 +81,7 @@ export function Pagination({
 
   const tokens = buildPageTokens(safePage, totalPages);
   const navBtnCls =
-    'inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-white/25 hover:text-white disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+    'inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1 rounded-xl border border-line bg-subtle px-3 text-xs font-semibold text-gray-200 transition-colors hover:border-line-strong hover:text-ink disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
   return (
     <nav
@@ -117,8 +117,8 @@ export function Pagination({
                 aria-current={tok === safePage ? 'page' : undefined}
                 class={`inline-flex min-h-[44px] min-w-[44px] sm:min-h-[34px] sm:min-w-[34px] items-center justify-center rounded-xl border px-2 text-xs font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${
                   tok === safePage
-                    ? 'border-electricBlue bg-electricBlue/20 text-blue-200 font-bold'
-                    : 'border-transparent text-gray-300 hover:border-white/15 hover:text-white'
+                    ? 'border-electricBlue bg-electricBlue/20 text-accent-text font-bold'
+                    : 'border-transparent text-gray-300 hover:border-line-strong hover:text-ink'
                 } ${totalPages > 3 && tok !== safePage && tok !== 1 && tok !== totalPages ? 'hidden sm:inline-flex' : ''}`}
                 onClick={() => onPageChange(tok)}
               >

@@ -35,9 +35,9 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
 
   const templatesPanel = (
     <Collapsible open={tplOpen}>
-      <div class="rounded-2xl border border-white/10 bg-cardDark p-3.5 space-y-2.5">
+      <div class="rounded-2xl border border-line bg-cardDark p-3.5 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-white">{t('day.applyTemplateTitle')}</span>
+          <span class="text-xs font-bold text-ink">{t('day.applyTemplateTitle')}</span>
           <button type="button" aria-label={t('day.closeTemplatesAria')} class="icon-btn" onClick={() => setTplOpen(false)}>
             <Icon name="close" className="h-3.5 w-3.5" />
           </button>
@@ -47,13 +47,13 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
             <button
               key={key}
               type="button"
-              class="rounded-xl border border-white/10 bg-white/[0.02] p-2.5 text-left hover:border-electricBlue/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="rounded-xl border border-line bg-subtle p-2.5 text-left hover:border-electricBlue/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => {
                 setTplOpen(false);
                 void plan.applyTemplate(key);
               }}
             >
-              <div class="text-xs font-bold text-white">{tpl.label}</div>
+              <div class="text-xs font-bold text-ink">{tpl.label}</div>
               <p class="mt-0.5 text-[11px] text-gray-400 leading-snug">{tpl.desc}</p>
             </button>
           ))}

@@ -81,6 +81,6 @@ export function buildSettingsSections(
     { id: 'account', title: t('settings.secAccount'), summary: accountSummary },
     { id: 'profile', title: t('settings.secProfile'), summary: profileSummary },
     { id: 'ai', title: t('settings.secAi'), summary: aiSummary },
-    { id: 'data', title: t('settings.secData'), summary: t('settings.secDataSummary'), titleCls: 'text-sm font-bold text-white' },
+    { id: 'data', title: t('settings.secData'), summary: t('settings.secDataSummary'), titleCls: 'text-sm font-bold text-ink' },
   ];
 }

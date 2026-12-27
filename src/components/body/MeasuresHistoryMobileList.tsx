@@ -41,7 +41,7 @@ export function MeasuresHistoryMobileList({
     setOpenDates((prev) => ({ ...prev, [date]: !prev[date] }));
 
   return (
-    <div class="md:hidden divide-y divide-white/10">
+    <div class="md:hidden divide-y divide-line">
       {measuresDesc.map((m) => {
         const basics = BASIC_MEASURE_KEYS.filter((k) => m[k] != null);
         const perimCount = PERIM_ALL_KEYS.filter((k) => m[k] != null).length;
@@ -79,12 +79,12 @@ export function MeasuresHistoryMobileList({
               <>
                 <div class="flex items-start justify-between gap-2">
                   <div class="min-w-0">
-                    <span class="font-semibold text-white tabular-nums">{dateLabel}</span>
-                    {m.note && <p class="text-xs text-amberGold break-words">{m.note}</p>}
+                    <span class="font-semibold text-ink tabular-nums">{dateLabel}</span>
+                    {m.note && <p class="text-xs text-warning break-words">{m.note}</p>}
                   </div>
                   <button
                     type="button"
-                    class="icon-btn shrink-0 text-gray-300 hover:bg-white/5"
+                    class="icon-btn shrink-0 text-gray-300 hover:bg-subtle"
                     aria-label={t('body.rowActionsAria', { date: dateLabel })}
                     aria-expanded={expanded ? 'true' : 'false'}
                     onClick={toggle}
@@ -115,14 +115,14 @@ export function MeasuresHistoryMobileList({
                   type="button"
                   aria-expanded={isOpen ? 'true' : 'false'}
                   aria-controls={panelId}
-                  class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
+                  class="min-h-[44px] inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue rounded"
                   onClick={() => toggleDate(m.date)}
                 >
                   <span>{isOpen ? t('body.hidePerimAccordion') : t('body.showPerimAccordion', { n: perimCount })}</span>
                   <Icon name="caretDown" className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`} />
                 </button>
                 <Collapsible id={panelId} open={isOpen} keepMounted>
-                  <div class="pt-1 pb-1.5 space-y-2.5 border-t border-white/[0.06]">
+                  <div class="pt-1 pb-1.5 space-y-2.5 border-t border-line">
                     {perimGroups.map((g) => {
                       const items = g.keys.filter((k) => typeof m[k] === 'number');
                       if (!items.length) return null;

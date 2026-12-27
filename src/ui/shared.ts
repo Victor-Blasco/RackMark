@@ -197,9 +197,9 @@ export function weightDeltaTone(diff: number, phaseName?: string): WeightDeltaTo
 }
 
 const WEIGHT_DELTA_CLASS: Record<WeightDeltaTone, string> = {
-  positive: 'text-emerald-400',
-  caution: 'text-amberGold',
-  neutral: 'text-blue-300',
+  positive: 'text-positive',
+  caution: 'text-warning',
+  neutral: 'text-accent-text',
 };
 
 /** Determina el color semántico de una variación de peso según la fase nutricional activa. */

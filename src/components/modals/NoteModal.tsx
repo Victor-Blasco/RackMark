@@ -25,7 +25,7 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
   }, [exName, value]);
 
   return (
-    <ModalShell id="note-modal" labelledBy="noteModalTitle" panelClass="max-w-md border-white/10" onClose={onClose}>
+    <ModalShell id="note-modal" labelledBy="noteModalTitle" panelClass="max-w-md border-line" onClose={onClose}>
       <form
         id="f-note-modal"
         class="p-4 sm:p-5 space-y-3 sm:space-y-4"
@@ -36,7 +36,7 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
       >
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <h2 id="noteModalTitle" class="text-base font-extrabold text-white">{t('modal.noteTitle')}</h2>
+            <h2 id="noteModalTitle" class="text-base font-extrabold text-ink">{t('modal.noteTitle')}</h2>
             <p class="text-xs text-gray-400 truncate" title={exName}>{exName}</p>
           </div>
           <button type="button" aria-label={t('modal.closeAria')} class="icon-btn" onClick={onClose}>
@@ -56,7 +56,7 @@ export function NoteModal({ exName, value, onSave, onClose }: NoteModalProps) {
             onInput={(e) => setDraft(e.currentTarget.value)}
           />
         </label>
-        <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-end gap-2 border-t border-line pt-3">
           <button type="button" class="btn min-h-[44px]" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary min-h-[44px]">
             <Icon name="save" className="h-4 w-4" /> {t('modal.noteSaveBtn')}

@@ -22,7 +22,7 @@ export function AiReportBody({ current, statusToneCls, tabPanelAttrs }: AiReport
             {current.summary && <p class="max-w-prose text-sm sm:text-[15px] text-gray-100 leading-relaxed">{current.summary}</p>}
           </div>
           {current.highlights.length > 0 && (
-            <ul class="border-t border-white/10 pt-3 space-y-2 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-white/10 lg:pt-0 lg:pl-6">
+            <ul class="border-t border-line pt-3 space-y-2 lg:col-span-7 lg:border-t-0 lg:border-l lg:border-line lg:pt-0 lg:pl-6">
               {current.highlights.map((h, i) => (
                 <li key={i} class="flex items-start gap-2.5 text-xs sm:text-sm text-gray-300 leading-relaxed">
                   <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-electricBlue" aria-hidden="true" />

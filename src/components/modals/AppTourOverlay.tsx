@@ -199,22 +199,22 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
         aria-labelledby="tourStepTitle"
         aria-describedby="tourStepBody"
         style={cardStyle}
-        class="fixed z-10 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/15 bg-modalDark p-4 sm:p-5 shadow-2xl popover-in space-y-3"
+        class="fixed z-10 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-line-strong bg-modalDark p-4 sm:p-5 shadow-2xl popover-in space-y-3"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold uppercase tracking-wide text-blue-300 tabular-nums">
+          <span class="text-xs font-bold uppercase tracking-wide text-accent-text tabular-nums">
             {t('tour.stepCounter', { step: stepIdx + 1, total })}
           </span>
           <button
             type="button"
-            class="inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1 rounded-lg px-2 text-xs font-semibold text-gray-300 hover:bg-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onSkip}
           >
             {t('tour.skip')} <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div class="h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+        <div class="h-1 w-full overflow-hidden rounded-full bg-subtle-hover" aria-hidden="true">
           <div
             class="h-full w-full origin-left rounded-full bg-electricBlue transition-transform duration-200 motion-reduce:transition-none"
             style={{ transform: `scaleX(${progressPct / 100})` }}
@@ -222,11 +222,11 @@ export function AppTourOverlay({ stepIdx, onPrev, onNext, onSkip }: AppTourOverl
         </div>
 
         <div class="space-y-1.5">
-          <h2 id="tourStepTitle" class="text-base font-extrabold text-white leading-snug">{step.title}</h2>
+          <h2 id="tourStepTitle" class="text-base font-extrabold text-ink leading-snug">{step.title}</h2>
           <p id="tourStepBody" class="text-xs sm:text-sm text-gray-300 leading-relaxed">{step.body}</p>
         </div>
 
-        <div class="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-between gap-2 border-t border-line pt-3">
           {!isFirst ? (
             <button type="button" class="btn min-h-[44px]" onClick={onPrev}>
               {t('tour.prev')}

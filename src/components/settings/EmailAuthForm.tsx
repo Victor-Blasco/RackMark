@@ -110,7 +110,7 @@ export function EmailAuthForm({
   };
 
   return (
-    <form class="space-y-3 border-t border-white/10 pt-3" onSubmit={(e) => void handleSubmit(e)} noValidate>
+    <form class="space-y-3 border-t border-line pt-3" onSubmit={(e) => void handleSubmit(e)} noValidate>
       <p class="text-xs font-semibold text-gray-300">
         {mode === 'login' ? t('settings.authHeadLogin') : mode === 'signup' ? t('settings.authHeadSignup') : t('settings.authHeadReset')}
       </p>
@@ -204,7 +204,7 @@ export function EmailAuthForm({
         )}
       </div>
 
-      {localError && <p id="email-auth-error" role="alert" class="text-xs text-rose-300">{localError}</p>}
+      {localError && <p id="email-auth-error" role="alert" class="text-xs text-danger">{localError}</p>}
 
       <button type="submit" class="btn w-full min-h-[44px]" disabled={busy}>
         {submitting ? t('settings.processing') : modeLabels[mode]}
@@ -213,15 +213,15 @@ export function EmailAuthForm({
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         {mode === 'login' ? (
           <>
-            <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('signup')}>
+            <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-ink underline underline-offset-4" disabled={busy} onClick={() => switchMode('signup')}>
               {t('settings.createAccount')}
             </button>
-            <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-400 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('reset')}>
+            <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-400 hover:text-ink underline underline-offset-4" disabled={busy} onClick={() => switchMode('reset')}>
               {t('settings.authForgot')}
             </button>
           </>
         ) : (
-          <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-white underline underline-offset-4" disabled={busy} onClick={() => switchMode('login')}>
+          <button type="button" class="min-h-[44px] sm:min-h-[36px] text-gray-300 hover:text-ink underline underline-offset-4" disabled={busy} onClick={() => switchMode('login')}>
             {t('settings.authBackToLogin')}
           </button>
         )}

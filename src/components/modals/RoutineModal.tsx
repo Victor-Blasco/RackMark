@@ -90,7 +90,7 @@ export function RoutineModal({
   };
 
   return (
-    <ModalShell id="rt-modal" labelledBy="rtModalTitle" panelClass="max-w-md border-white/10" onClose={onClose}>
+    <ModalShell id="rt-modal" labelledBy="rtModalTitle" panelClass="max-w-md border-line" onClose={onClose}>
       <form
         id="f-routine-meta"
         class="p-5 space-y-4"
@@ -111,7 +111,7 @@ export function RoutineModal({
       >
         <div class="flex items-center justify-between gap-2">
           <div>
-            <h2 id="rtModalTitle" class="text-base font-extrabold text-white">{isEdit ? t('modal.rtEditTitle') : t('modal.rtNewTitle')}</h2>
+            <h2 id="rtModalTitle" class="text-base font-extrabold text-ink">{isEdit ? t('modal.rtEditTitle') : t('modal.rtNewTitle')}</h2>
             <p class="text-xs text-gray-400">
               {isEdit ? t('modal.rtEditSub') : t('modal.rtNewSub')}
             </p>
@@ -122,7 +122,7 @@ export function RoutineModal({
         </div>
 
         {error && (
-          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-rose-200">{error}</p>
+          <p role="alert" class="rounded-xl border border-coralRed/40 bg-coralRed/10 px-3 py-2 text-xs font-medium text-danger">{error}</p>
         )}
 
         <label class="block">
@@ -141,7 +141,7 @@ export function RoutineModal({
             {ROUTINE_COLORS.map((c) => (
               <label key={c} class="inline-flex h-11 w-11 sm:h-8 sm:w-8 cursor-pointer items-center justify-center rounded-full">
                 <input type="radio" name="color" value={c} aria-label={t('modal.rtColorAria', { color: tRoutineColorName(c) })} checked={c === color} class="sr-only peer" onChange={() => selectColor(c)} />
-                <span class="block h-7 w-7 rounded-full border border-white/20 transition-transform motion-reduce:transform-none peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-white peer-checked:ring-offset-2 peer-checked:ring-offset-modalDark peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-modalDark" style={{ background: c }} />
+                <span class="block h-7 w-7 rounded-full border border-line-strong transition-transform motion-reduce:transform-none peer-checked:scale-110 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-checked:ring-offset-modalDark peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-modalDark" style={{ background: c }} />
               </label>
             ))}
           </div>
@@ -159,14 +159,14 @@ export function RoutineModal({
               <span
                 class={`flex min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-xl border px-3 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-electricBlue peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-modalDark ${
                   isCustomColor
-                    ? 'border-electricBlue bg-electricBlue/10 text-white'
-                    : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-electricBlue hover:text-white'
+                    ? 'border-electricBlue bg-electricBlue/10 text-ink'
+                    : 'border-gray-700 bg-gray-900 text-gray-300 hover:border-electricBlue hover:text-ink'
                 }`}
               >
                 <span class="flex min-w-0 items-center gap-2">
                   <span
-                    class={`h-5 w-5 shrink-0 rounded-full border border-white/20 ${
-                      isCustomColor ? 'ring-2 ring-white ring-offset-1 ring-offset-modalDark' : ''
+                    class={`h-5 w-5 shrink-0 rounded-full border border-line-strong ${
+                      isCustomColor ? 'ring-2 ring-ink ring-offset-1 ring-offset-modalDark' : ''
                     }`}
                     style={{ background: color }}
                     aria-hidden="true"
@@ -206,7 +206,7 @@ export function RoutineModal({
                   type="button"
                   aria-pressed={active ? 'true' : 'false'}
                   aria-label={fullWeekdayLabels[idx]}
-                  class={`flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`}
+                  class={`flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line bg-gray-900/70 text-gray-300 hover:border-line-strong hover:text-ink'}`}
                   onClick={() => toggleWeekday(idx)}
                 >
                   {lbl}
@@ -217,7 +217,7 @@ export function RoutineModal({
           <p class="text-[11px] text-gray-400">{t('modal.rtWeekdaysHint')}</p>
         </fieldset>
 
-        <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
+        <div class="flex items-center justify-end gap-2 border-t border-line pt-3">
           <button type="button" class="btn" onClick={onClose}>{t('common.cancel')}</button>
           <button type="submit" class="btn-primary">
             <Icon name="save" className="h-4 w-4" /> {isEdit ? t('modal.rtSaveChanges') : t('modal.rtCreateBtn')}

@@ -63,18 +63,18 @@ export function DayRoutineHeader({
   );
 
   return (
-    <section class="pb-4 border-b border-white/10 space-y-3">
+    <section class="pb-4 border-b border-line space-y-3">
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex min-w-0 items-center gap-2">
             <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
-            <h1 class="truncate text-lg font-extrabold text-white">{t('nav.routineTitle', { name: day })}</h1>
+            <h1 class="truncate text-lg font-extrabold text-ink">{t('nav.routineTitle', { name: day })}</h1>
             {weekdaysLabel && <span class="shrink-0 text-xs font-semibold text-gray-400">· {weekdaysLabel}</span>}
           </div>
           {hideSessionControls ? (
             <div class="shrink-0 flex items-center gap-2">
               {unmappedCount > 0 && (
-                <button type="button" class="btn-sm border-amberGold/40 text-amberGold tabular-nums" onClick={onOpenUnmapped}>
+                <button type="button" class="btn-sm border-amberGold/40 text-warning tabular-nums" onClick={onOpenUnmapped}>
                   {t('day.unmappedCount', { n: unmappedCount })}
                 </button>
               )}
@@ -112,7 +112,7 @@ export function DayRoutineHeader({
                   <button
                     type="button"
                     aria-label={t('day.inspectLastAria', { day, date: fmtDate(lastSess.date) })}
-                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-accent-text hover:text-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={onInspectLastSession}
                   >
                     {t('day.viewSummaryArrow')}
@@ -121,7 +121,7 @@ export function DayRoutineHeader({
                 {onOpenAllSessions && sessCount > 0 && (
                   <button
                     type="button"
-                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-blue-300 hover:text-white underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    class="inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg px-1 -mx-1 text-xs font-semibold text-accent-text hover:text-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                     onClick={onOpenAllSessions}
                   >
                     {t('day.viewAllArrow')}
@@ -144,16 +144,16 @@ export function DayRoutineHeader({
               ]}
               value={showingExtra ? 'extra' : 'routine'}
               ariaLabel={t('day.filterAria')}
-              className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 gap-1"
+              className="inline-flex rounded-xl border border-line bg-gray-900/70 p-1 gap-1"
               buttonClassName="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-xs tabular-nums"
               onChange={onSetScope}
             />
           ) : primaryCount === 0 && extraCount > 0 ? (
-            <span class="text-xs font-semibold text-amberGold tabular-nums">{t('day.onlyExtra', { n: extraCount })}</span>
+            <span class="text-xs font-semibold text-warning tabular-nums">{t('day.onlyExtra', { n: extraCount })}</span>
           ) : <span />}
           <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {unmappedCount > 0 && (
-              <button type="button" class="btn-sm border-amberGold/40 text-amberGold tabular-nums" onClick={onOpenUnmapped}>
+              <button type="button" class="btn-sm border-amberGold/40 text-warning tabular-nums" onClick={onOpenUnmapped}>
                 {t('day.unmappedCount', { n: unmappedCount })}
               </button>
             )}

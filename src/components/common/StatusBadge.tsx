@@ -43,7 +43,7 @@ export function AiToneToggle({ tone, onChange }: AiToneToggleProps) {
       value={tone}
       ariaLabel={t('ui.aiToneAria')}
       variant="subtle"
-      className="inline-flex rounded-xl border border-white/10 bg-gray-950/60 p-1 text-xs sm:text-[11px]"
+      className="inline-flex rounded-xl border border-line bg-gray-950/60 p-1 text-xs sm:text-[11px]"
       buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
       onChange={onChange}
     />

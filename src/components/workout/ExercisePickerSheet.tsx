@@ -105,12 +105,12 @@ export function ExercisePickerSheet({
       labelledBy="livePickerTitle"
       scrollInside={false}
       avoidInputAutoFocusOnTouch
-      panelClass="max-w-xl border-white/10 max-h-[76dvh] sm:max-h-[82dvh]"
+      panelClass="max-w-xl border-line max-h-[76dvh] sm:max-h-[82dvh]"
       onClose={onClose}
     >
-      <div class="shrink-0 flex items-start justify-between gap-2 border-b border-white/10 px-4 pt-3.5 pb-2.5 sm:px-5">
+      <div class="shrink-0 flex items-start justify-between gap-2 border-b border-line px-4 pt-3.5 pb-2.5 sm:px-5">
         <div class="min-w-0">
-          <h2 id="livePickerTitle" class="text-base font-extrabold text-white truncate">{title}</h2>
+          <h2 id="livePickerTitle" class="text-base font-extrabold text-ink truncate">{title}</h2>
           {mode === 'swap' && (
             <p class="text-xs text-gray-400 mt-0.5">{t('workout.pickSwapSub')}</p>
           )}
@@ -129,7 +129,7 @@ export function ExercisePickerSheet({
       </div>
 
       <div class="flex flex-1 min-h-0 min-w-0 flex-col-reverse sm:flex-col">
-        <div class="shrink-0 min-w-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-white/10 bg-modalDark px-4 py-2.5 sm:px-5">
+        <div class="shrink-0 min-w-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-line bg-modalDark px-4 py-2.5 sm:px-5">
           <SearchInput
             id="livePickerSearch"
             inputRef={searchRef}
@@ -153,7 +153,7 @@ export function ExercisePickerSheet({
                     key={m}
                     type="button"
                     aria-pressed={active ? 'true' : 'false'}
-                    class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
+                    class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-300 hover:text-ink'}`}
                     onClick={() => setMuscleFilter(m)}
                   >
                     {chipLabel}
@@ -186,28 +186,28 @@ export function ExercisePickerSheet({
               </div>
             )}
 
-            <div id="livePickerList" role="grid" data-manual-nav="true" aria-label={t('workout.availableListAria')} class="divide-y divide-white/[0.06] border-y border-white/10">
+            <div id="livePickerList" role="grid" data-manual-nav="true" aria-label={t('workout.availableListAria')} class="divide-y divide-line border-y border-line">
               {options.length > 0 ? options.map((opt, idx) => (
-                <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-white/[0.06]'}`}>
+                <div key={opt.id} role="row" tabIndex={-1} aria-selected={idx === activeIdx ? 'true' : 'false'} class={`flex items-center ${idx === activeIdx ? 'bg-electricBlue/15' : 'hover:bg-subtle-hover'}`}>
                   <button
                     id={`live-pick-opt-${idx}`}
                     type="button"
                     role="gridcell"
-                    class={`flex min-h-[44px] flex-1 min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'text-white' : 'text-gray-100'}`}
+                    class={`flex min-h-[44px] flex-1 min-w-0 items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${idx === activeIdx ? 'text-ink' : 'text-gray-100'}`}
                     onClick={() => onPick(opt.id)}
                   >
                     <span class="min-w-0 truncate">
                       <span class="font-medium">{opt.label}</span>
                       {opt.subtitle && <span class="ml-1.5 text-xs text-gray-400">· {tMuscle(opt.subtitle)}</span>}
                     </span>
-                    <Icon name="plus" className="h-4 w-4 shrink-0 text-blue-300" />
+                    <Icon name="plus" className="h-4 w-4 shrink-0 text-accent-text" />
                   </button>
                   {onInspect && (
                     <button
                       type="button"
                       role="gridcell"
                       aria-label={t('workout.inspectAria', { name: opt.label })}
-                      class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-white/[0.06] text-gray-400 hover:text-blue-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                      class="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] shrink-0 items-center justify-center border-l border-line text-gray-400 hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
                       onClick={() => onInspect(opt.id)}
                     >
                       <Icon name="info" className="h-4 w-4" />
@@ -222,7 +222,7 @@ export function ExercisePickerSheet({
         </div>
       </div>
 
-      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-modalDark px-4 py-3 sm:px-5">
+      <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 border-t border-line bg-modalDark px-4 py-3 sm:px-5">
         {canCreate && (
           <button id="livePickerCreate" type="button" class="btn-sm btn-accent min-h-[44px] sm:min-h-[34px]" onClick={() => onPick(trimmed)}>
             <Icon name="plus" className="h-4 w-4" /> {t('workout.createAndUse', { name: trimmed })}

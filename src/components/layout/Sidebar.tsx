@@ -41,7 +41,7 @@ export function Sidebar({
       <div class="flex items-center gap-3 border-b border-borderDark/80 px-4 py-4">
         <AppLogo className="h-8 w-8 shrink-0" />
         <div class="min-w-0">
-          <p class="truncate text-sm font-extrabold text-white">RackMark</p>
+          <p class="truncate text-sm font-extrabold text-ink">RackMark</p>
         </div>
       </div>
 
@@ -52,9 +52,9 @@ export function Sidebar({
             <button type="button" aria-current={state.tab === 'workout' ? 'page' : undefined} class={`nav-item ${state.tab === 'workout' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('workout')}>
               <Icon name="play" className="h-4 w-4" />
               <span class="flex-1 text-left">{t('nav.workoutShort')}</span>
-              <RestTimerBadge restUntil={restUntil} targetRestSec={targetRestSec} className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold tabular-nums text-white" />
+              <RestTimerBadge restUntil={restUntil} targetRestSec={targetRestSec} className="rounded-full bg-subtle-active ring-1 ring-line px-2 py-0.5 text-[10px] font-bold tabular-nums text-ink" />
               {liveCount > 0 && (
-                <span class="inline-flex items-center gap-1 rounded-full bg-emeraldGreen/25 px-2 py-0.5 text-[10px] font-bold tabular-nums text-emerald-200">
+                <span class="inline-flex items-center gap-1 rounded-full bg-emeraldGreen/25 px-2 py-0.5 text-[10px] font-bold tabular-nums text-positive">
                   <span class="h-1.5 w-1.5 rounded-full bg-emeraldGreen" />
                   {liveCount}
                 </span>
@@ -63,7 +63,7 @@ export function Sidebar({
             <button type="button" aria-current={state.tab === 'log' ? 'page' : undefined} class={`nav-item ${state.tab === 'log' ? 'nav-item-on' : ''}`} onClick={() => onSelectTab('log')}>
               <Icon name="edit" className="h-4 w-4" />
               <span class="flex-1 text-left">{t('nav.log')}</span>
-              {draftCount > 0 && <span class="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-bold text-gray-200 tabular-nums">{draftCount}</span>}
+              {draftCount > 0 && <span class="rounded-full bg-subtle-hover px-1.5 py-0.5 text-[10px] font-bold text-gray-200 tabular-nums">{draftCount}</span>}
             </button>
           </div>
         </div>
@@ -101,7 +101,7 @@ export function Sidebar({
             <button type="button" aria-current={state.tab === 'plan' && activePlanTab === 'exercises' ? 'page' : undefined} class={`nav-item ${state.tab === 'plan' && activePlanTab === 'exercises' ? 'nav-item-on' : ''}`} onClick={() => (onSelectPlanTab ? onSelectPlanTab('exercises') : onSelectTab('plan'))}>
               <Icon name="barbell" className="h-4 w-4" />
               <span class="flex-1 truncate text-left">{t('nav.exercises')}</span>
-              {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-amberGold">{unmappedCount}</span>}
+              {unmappedCount > 0 && <span class="rounded-full bg-amberGold/20 px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-warning">{unmappedCount}</span>}
             </button>
             <button
               type="button"

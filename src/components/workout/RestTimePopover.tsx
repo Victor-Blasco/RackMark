@@ -74,11 +74,11 @@ export function RestTimePopover({
       role="dialog"
       aria-label={t('workout.restPopoverTitle')}
       style={popoverStyle}
-      class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-white/15 bg-modalDark p-3 shadow-2xl space-y-2.5"
+      class="popover-floating origin-top-right popover-in w-64 rounded-xl border border-line-strong bg-modalDark p-3 shadow-2xl space-y-2.5"
     >
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold text-gray-300">{t('workout.restPopoverTitle')}</span>
-        <span class="tabular-nums text-base font-extrabold text-white">{fmtMMSS(restSec)}</span>
+        <span class="tabular-nums text-base font-extrabold text-ink">{fmtMMSS(restSec)}</span>
       </div>
 
       <div class="grid grid-cols-2 gap-1.5">
@@ -109,7 +109,7 @@ export function RestTimePopover({
               ref={isActive ? activePresetRef : undefined}
               type="button"
               aria-pressed={isActive ? 'true' : 'false'}
-              class={`min-h-[44px] sm:min-h-[34px] rounded-lg border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isActive ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-300 hover:border-white/25 hover:text-white'}`}
+              class={`min-h-[44px] sm:min-h-[34px] rounded-lg border text-xs font-bold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isActive ? 'border-electricBlue bg-electricBlue/20 text-accent-text' : 'border-line text-gray-300 hover:border-line-strong hover:text-ink'}`}
               onClick={() => onChangeRest(preset)}
             >
               {fmtMMSS(preset)}

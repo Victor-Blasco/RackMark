@@ -86,11 +86,11 @@ export function BodyChartsSection({
   const perimOptions = getPerimOptions();
 
   return (
-    <div class={`grid grid-cols-1 gap-6 ${hasAnyPerim ? 'lg:grid-cols-2' : ''} pb-5 border-b border-white/10`}>
+    <div class={`grid grid-cols-1 gap-6 ${hasAnyPerim ? 'lg:grid-cols-2' : ''} pb-5 border-b border-line`}>
       <div class="min-w-0 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 sm:min-h-[38px]">
           <div class="flex items-center gap-1">
-            <h2 class="font-bold text-white tabular-nums">{t('body.compTitle', { n: compCount })}</h2>
+            <h2 class="font-bold text-ink tabular-nums">{t('body.compTitle', { n: compCount })}</h2>
             <Toggletip label={t('body.ma7HelpAria')}>
               {t('body.ma7HelpBody')}
             </Toggletip>
@@ -102,7 +102,7 @@ export function BodyChartsSection({
                   options={compOptions}
                   value={activeCompMode}
                   ariaLabel={t('body.compMetricAria')}
-                  className="inline-flex rounded-xl border border-white/10 bg-gray-900/70 p-1 text-[11px]"
+                  className="inline-flex rounded-xl border border-line bg-gray-900/70 p-1 text-[11px]"
                   buttonClassName="min-h-[44px] sm:min-h-[30px] px-2.5 py-1"
                   onChange={onChangeCompMode}
                 />
@@ -113,8 +113,8 @@ export function BodyChartsSection({
                   aria-pressed={showBf ? 'true' : 'false'}
                   class={`min-h-[44px] sm:min-h-[30px] rounded-xl border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${
                     showBf
-                      ? 'border-electricBlue/50 bg-electricBlue/15 text-blue-200'
-                      : 'border-white/10 bg-white/[0.03] text-gray-300 hover:border-white/25 hover:text-white'
+                      ? 'border-electricBlue/50 bg-electricBlue/15 text-accent-text'
+                      : 'border-line bg-subtle text-gray-300 hover:border-line-strong hover:text-ink'
                   }`}
                   onClick={onToggleBf}
                 >
@@ -135,7 +135,7 @@ export function BodyChartsSection({
         {compCount > 0 && compCfg ? (
           <div class="chart-box mt-auto"><ChartCanvas id="c-comp" config={compCfg} /></div>
         ) : (
-          <div class="mt-auto rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+          <div class="mt-auto rounded-xl border border-dashed border-line min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
             <p class="text-sm font-semibold text-gray-300">
               {totalMeasures > 0 ? t('body.emptyCompRange', { range: rangeLabel }) : t('body.emptyComp')}
             </p>
@@ -152,7 +152,7 @@ export function BodyChartsSection({
       {hasAnyPerim && (
         <div class="min-w-0 flex flex-col gap-2">
           <div class="flex flex-col gap-2 sm:min-h-[38px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <h2 class="font-bold text-white">{t('body.perimTitle')}</h2>
+            <h2 class="font-bold text-ink">{t('body.perimTitle')}</h2>
             <ListboxSelect
               options={perimOptions}
               value={activePerimeter}
@@ -165,7 +165,7 @@ export function BodyChartsSection({
           {perimCfg ? (
             <div class="chart-box mt-auto"><ChartCanvas id="c-perim" config={perimCfg} /></div>
           ) : (
-            <div class="mt-auto rounded-xl border border-dashed border-white/10 min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
+            <div class="mt-auto rounded-xl border border-dashed border-line min-h-[160px] flex flex-col items-center justify-center gap-1 px-4 py-6 text-center">
               <p class="text-sm font-semibold text-gray-300">
                 {t('body.emptyPerim', {
                   group: perimeterLabel.toLowerCase(),

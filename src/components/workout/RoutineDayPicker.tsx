@@ -23,11 +23,11 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
   return (
     <div class="mx-auto max-w-xl space-y-5 py-1">
       <div class="space-y-1">
-        <h1 class="text-xl font-extrabold text-white">{t('workout.pickerTitle')}</h1>
+        <h1 class="text-xl font-extrabold text-ink">{t('workout.pickerTitle')}</h1>
         <p class="text-sm text-gray-400">{t('workout.pickerSubtitle')}</p>
       </div>
 
-      <div data-tour="train-picker-list" class="divide-y divide-white/10 border-y border-white/10">
+      <div data-tour="train-picker-list" class="divide-y divide-line border-y border-line">
         {items.length === 0 && onOpenWizard && (
           <button
             type="button"
@@ -35,10 +35,10 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
             onClick={onOpenWizard}
           >
             <div class="space-y-0.5">
-              <p class="text-sm font-extrabold text-white">{t('workout.setupPlan1Min')}</p>
+              <p class="text-sm font-extrabold text-ink">{t('workout.setupPlan1Min')}</p>
               <p class="text-xs text-gray-400">{t('workout.setupPlanSub')}</p>
             </div>
-            <Icon name="play" className="h-4 w-4 shrink-0 text-blue-300" />
+            <Icon name="play" className="h-4 w-4 shrink-0 text-accent-text" />
           </button>
         )}
 
@@ -46,17 +46,17 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
           <button
             key={item.day}
             type="button"
-            class={`flex min-h-[68px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${item.isSuggested ? 'bg-electricBlue/[0.06]' : 'hover:bg-white/[0.03]'}`}
+            class={`flex min-h-[68px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors active:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${item.isSuggested ? 'bg-electricBlue/[0.06]' : 'hover:bg-subtle'}`}
             onClick={() => onStartWorkout(item.day)}
           >
             <div class="min-w-0 flex-1 space-y-0.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
-                <span class="text-base font-extrabold text-white">{tDayName(item.day)}</span>
+                <span class="text-base font-extrabold text-ink">{tDayName(item.day)}</span>
                 {item.sub && <span class="text-xs text-gray-400">· {item.sub}</span>}
                 {item.weekdaysLabel && <span class="text-xs text-gray-400">· {item.weekdaysLabel}</span>}
                 {item.isSuggested && (
-                  <span class="rounded-full bg-electricBlue px-2 py-0.5 text-[10px] font-bold" style={{ color: 'rgb(var(--c-accent-fg))' }}>
+                  <span class="rounded-full bg-electricBlue px-2 py-0.5 text-[10px] font-bold text-accent-fg">
                     {t('workout.upToday')}
                   </span>
                 )}
@@ -65,33 +65,33 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
                 {tPlural('workout.exercises', item.exerciseCount)} · {tPlural('common.sets', item.totalSets)}{item.lastDate ? ` · ${t('workout.lastDate', { date: fmtDate(item.lastDate) })}` : ''}
               </p>
             </div>
-            <Icon name="play" className={`h-4 w-4 shrink-0 ${item.isSuggested ? 'text-blue-300' : 'text-gray-400'}`} />
+            <Icon name="play" className={`h-4 w-4 shrink-0 ${item.isSuggested ? 'text-accent-text' : 'text-gray-400'}`} />
           </button>
         ))}
 
         <button
           type="button"
-          class="flex min-h-[64px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="flex min-h-[64px] w-full items-center justify-between gap-3 py-3.5 px-2.5 text-left transition-colors hover:bg-subtle active:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={() => onStartWorkout('Libre')}
         >
           <div class="space-y-0.5">
-            <p class="text-sm font-bold text-white">{t('nav.freeWorkoutTitle')}</p>
+            <p class="text-sm font-bold text-ink">{t('nav.freeWorkoutTitle')}</p>
             <p class="text-xs text-gray-400">{t('workout.freeSub')}</p>
           </div>
-          <Icon name="plus" className="h-5 w-5 shrink-0 text-blue-300" />
+          <Icon name="plus" className="h-5 w-5 shrink-0 text-accent-text" />
         </button>
 
         {items.length === 0 && onCreateRoutine && (
           <button
             type="button"
-            class="flex min-h-[60px] w-full items-center justify-between gap-3 py-3 px-2.5 text-left transition-colors hover:bg-white/[0.03] active:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex min-h-[60px] w-full items-center justify-between gap-3 py-3 px-2.5 text-left transition-colors hover:bg-subtle active:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={onCreateRoutine}
           >
             <div class="space-y-0.5">
-              <p class="text-sm font-bold text-blue-300">{t('workout.createFirstRoutine')}</p>
+              <p class="text-sm font-bold text-accent-text">{t('workout.createFirstRoutine')}</p>
               <p class="text-xs text-gray-400">{t('workout.createFirstRoutineSub')}</p>
             </div>
-            <Icon name="edit" className="h-4 w-4 shrink-0 text-blue-300" />
+            <Icon name="edit" className="h-4 w-4 shrink-0 text-accent-text" />
           </button>
         )}
       </div>
@@ -99,7 +99,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
       <div class="pt-1 text-center">
         <button
           type="button"
-          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-gray-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           onClick={onGoToLog}
         >
           <Icon name="edit" className="h-3.5 w-3.5" /> {t('workout.alreadyFinishedCta')}

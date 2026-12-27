@@ -53,13 +53,13 @@ export function HomeHeroStrip({
   const nextDayLabel = nextRoutine ? tDayName(nextRoutine) : undefined;
   const startLabel = hasActiveWorkout ? t('home.continueWorkout') : nextDayLabel ? t('home.startNamed', { day: nextDayLabel }) : t('nav.workoutShort');
   const statusNode = trainingStatus ? (
-    <span class={`font-semibold ${trainingStatus.tone === 'emerald' ? 'text-emerald-300' : trainingStatus.tone === 'neutral' ? 'text-gray-300' : 'text-blue-300'}`}>
+    <span class={`font-semibold ${trainingStatus.tone === 'emerald' ? 'text-positive' : trainingStatus.tone === 'neutral' ? 'text-gray-300' : 'text-accent-text'}`}>
       · {trainingStatus.label}
     </span>
   ) : null;
 
   return (
-    <section data-tour="home-main" class="pb-5 border-b border-white/10 space-y-4">
+    <section data-tour="home-main" class="pb-5 border-b border-line space-y-4">
       <ViewHeader
         title={t('nav.home')}
         subtitle={hasFilter ? t('home.subtitleRange', { range: bounds.label }) : t('home.subtitle')}
@@ -86,10 +86,10 @@ export function HomeHeroStrip({
             type="button"
             aria-label={t('home.inspectLastSessionAria', { day: lastS.day ? tDayName(lastS.day) : t('home.sessionFallback'), date: fmtDate(lastS.date) })}
             onClick={onInspectLastSession}
-            class="flex min-w-0 min-h-[44px] -m-1.5 items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex min-w-0 min-h-[44px] -m-1.5 items-center gap-3 rounded-xl p-1.5 text-left transition-colors hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
           >
             <div
-              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
+              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-ink"
               style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
             >
               <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
@@ -101,7 +101,7 @@ export function HomeHeroStrip({
                 <span>· {fmtDate(lastS.date)}</span>
                 {statusNode}
               </div>
-              <div class="text-lg sm:text-xl font-extrabold text-white">
+              <div class="text-lg sm:text-xl font-extrabold text-ink">
                 {lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')}
               </div>
               <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
@@ -112,7 +112,7 @@ export function HomeHeroStrip({
         ) : (
           <div class="flex min-w-0 items-center gap-3">
             <div
-              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-white"
+              class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold tabular-nums text-ink"
               style={{ background: `${lastDayHex}1A`, borderColor: `${lastDayHex}4D` }}
             >
               <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ backgroundColor: lastDayHex }} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function HomeHeroStrip({
                 <span>· {lastS ? fmtDate(lastS.date) : hasFilter ? t('home.noSessionsRange', { range: bounds.label }) : t('home.noSessions')}</span>
                 {statusNode}
               </div>
-              <div class="text-lg sm:text-xl font-extrabold text-white">
+              <div class="text-lg sm:text-xl font-extrabold text-ink">
                 {lastS ? (lastS.day ? tDayName(lastS.day) : t('home.sessionFallback')) : '—'}
               </div>
               <p class="hidden lg:block text-xs sm:text-sm font-normal text-gray-400 tabular-nums">
@@ -152,18 +152,18 @@ export function HomeHeroStrip({
         </div>
       </div>
 
-      <div class="pt-3 border-t border-white/10 space-y-4">
+      <div class="pt-3 border-t border-line space-y-4">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 text-xs">
           {onOpenBodyMetric ? (
             <button
               type="button"
               aria-label={t('home.openBodyMetricAria', { metric: t('measure.weight') })}
               onClick={() => onOpenBodyMetric('weight')}
-              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="text-gray-400 block">{t('measure.weight')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
                 {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
               </div>
             </button>
@@ -171,7 +171,7 @@ export function HomeHeroStrip({
             <div class="min-w-0">
               <span class="text-gray-400 block">{t('measure.weight')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mWeight.val != null ? `${r1(mWeight.val)} kg` : '—'}</span>
                 {wDelta ? <span class={`whitespace-nowrap tabular-nums font-semibold ${wDeltaCls}`}>{wDelta}</span> : mWeight.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mWeight.date)}</span> : null}
               </div>
             </div>
@@ -181,11 +181,11 @@ export function HomeHeroStrip({
               type="button"
               aria-label={t('home.openBodyMetricAria', { metric: t('measure.bf') })}
               onClick={() => onOpenBodyMetric('weight')}
-              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="text-gray-400 block">{t('measure.bf')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
                 {bfDelta ? <span class="whitespace-nowrap tabular-nums text-gray-400">{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
               </div>
             </button>
@@ -193,7 +193,7 @@ export function HomeHeroStrip({
             <div class="min-w-0">
               <span class="text-gray-400 block">{t('measure.bf')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mBf.val != null ? `${r1(mBf.val)}%` : '—'}</span>
                 {bfDelta ? <span class="whitespace-nowrap tabular-nums text-gray-400">{bfDelta}</span> : mBf.date ? <span class="whitespace-nowrap tabular-nums text-gray-400">{short(mBf.date)}</span> : null}
               </div>
             </div>
@@ -203,11 +203,11 @@ export function HomeHeroStrip({
               type="button"
               aria-label={t('home.openBodyMetricAria', { metric: t('home.muscleWaist') })}
               onClick={() => onOpenBodyMetric('muscle')}
-              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
                 <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
               </div>
             </button>
@@ -215,7 +215,7 @@ export function HomeHeroStrip({
             <div class="min-w-0">
               <span class="text-gray-400 block">{t('home.muscleWaist')}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{mMuscle.val != null ? `${r1(mMuscle.val)} kg` : '—'}</span>
                 <span class="whitespace-nowrap tabular-nums text-sm font-semibold text-gray-300">/ {mWaist.val != null ? `${r1(mWaist.val)} cm` : '—'}</span>
               </div>
             </div>
@@ -225,11 +225,11 @@ export function HomeHeroStrip({
               type="button"
               title={t('home.logWellbeingTitle')}
               onClick={onOpenWellbeing}
-              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
             >
               <span class="text-gray-400 block truncate">{fourthMetric.lbl}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{fourthMetric.val}</span>
                 {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
               </div>
               <span class="sr-only"> · {t('home.logWellbeingTitle')}</span>
@@ -238,7 +238,7 @@ export function HomeHeroStrip({
             <div class="min-w-0">
               <span class="text-gray-400 block truncate">{fourthMetric.lbl}</span>
               <div class="mt-0.5 flex flex-wrap items-baseline gap-x-1">
-                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-white">{fourthMetric.val}</span>
+                <span class="whitespace-nowrap tabular-nums text-base sm:text-lg font-extrabold text-ink">{fourthMetric.val}</span>
                 {fourthMetric.sub && <span class="whitespace-nowrap tabular-nums text-xs sm:text-sm text-gray-300">{fourthMetric.sub}</span>}
               </div>
             </div>

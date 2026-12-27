@@ -53,9 +53,9 @@ interface SetRowProps {
 }
 
 const STEP_BTN =
-  'flex min-h-[48px] sm:min-h-[44px] w-8 min-[390px]:w-9 sm:w-10 shrink-0 items-center justify-center border border-white/15 bg-white/5 text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex min-h-[48px] sm:min-h-[44px] w-8 min-[390px]:w-9 sm:w-10 shrink-0 items-center justify-center border border-line-strong bg-subtle text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const EXTRA_INP =
-  'min-h-[44px] sm:min-h-0 rounded-lg border border-white/15 bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-sm font-semibold tabular-nums text-white focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'min-h-[44px] sm:min-h-0 rounded-lg border border-line-strong bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-sm font-semibold tabular-nums text-ink focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /**
  * Fila interactiva compacta de una serie individual en `En vivo` (altura primaria `>= 48px`)
@@ -89,14 +89,14 @@ export function SetRow({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const repsInputRef = useRef<HTMLInputElement>(null);
   const tagCls = kind === 'W'
-    ? 'border-amberGold/50 text-amberGold bg-amberGold/10'
+    ? 'border-amberGold/50 text-warning bg-amberGold/10'
     : kind === 'D'
-      ? 'border-electricBlue/50 text-blue-300 bg-electricBlue/10'
+      ? 'border-electricBlue/50 text-accent-text bg-electricBlue/10'
       : kind === 'F'
-        ? 'border-coralRed/50 text-rose-300 bg-coralRed/10'
+        ? 'border-coralRed/50 text-danger bg-coralRed/10'
         : s.done
-          ? 'border-emeraldGreen/50 text-emerald-300'
-          : 'border-white/15 text-gray-300';
+          ? 'border-emeraldGreen/50 text-positive'
+          : 'border-line-strong text-gray-300';
 
   return (
     <SwipeRevealRow
@@ -162,7 +162,7 @@ export function SetRow({
           decAria={t('workout.decWeightAria', { n, step: r1(weightStep) })}
           incAria={t('workout.incWeightAria', { n, step: r1(weightStep) })}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[54px] px-0.5"
+          inputClass="inp-stepper border-line-strong bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[54px] px-0.5"
           enterKeyHint="next"
           onEnterKey={() => repsInputRef.current?.focus()}
           onStep={onStepWeight}
@@ -183,7 +183,7 @@ export function SetRow({
           decAria={isTimed ? t('workout.decSecAria', { n }) : t('workout.decRepsAria', { n })}
           incAria={isTimed ? t('workout.incSecAria', { n }) : t('workout.incRepsAria', { n })}
           btnClass={STEP_BTN}
-          inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[30px] sm:min-w-[36px] px-0 sm:px-0.5"
+          inputClass="inp-stepper border-line-strong bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[30px] sm:min-w-[36px] px-0 sm:px-0.5"
           inputRef={repsInputRef}
           enterKeyHint="done"
           onEnterKey={() => { if (!s.done) onToggleDone(); }}
@@ -196,7 +196,7 @@ export function SetRow({
           type="button"
           aria-pressed={s.done ? 'true' : 'false'}
           aria-label={s.done ? t('workout.unmarkSetAria', { n }) : t('workout.markSetAria', { n })}
-          class={`flex min-h-[48px] min-w-[44px] min-[410px]:min-w-[48px] sm:min-h-[44px] sm:min-w-[80px] sm:px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${s.done ? 'set-confirm-pulse border-emeraldGreen bg-emeraldGreen text-gray-950' : 'border-white/15 bg-white/5 text-gray-200 hover:border-emeraldGreen/60'}`}
+          class={`flex min-h-[48px] min-w-[44px] min-[410px]:min-w-[48px] sm:min-h-[44px] sm:min-w-[80px] sm:px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${s.done ? 'set-confirm-pulse border-emeraldGreen bg-emeraldGreen text-ink-dark' : 'border-line-strong bg-subtle text-gray-200 hover:border-emeraldGreen/60'}`}
           style={{ touchAction: 'manipulation' }}
           onClick={onToggleDone}
         >

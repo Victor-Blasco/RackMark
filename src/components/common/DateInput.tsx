@@ -68,7 +68,7 @@ export function DateInput({
         type="button"
         tabIndex={-1}
         aria-hidden="true"
-        class="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:text-white transition-colors"
+        class="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-400 hover:text-ink transition-colors"
         onClick={openPicker}
       >
         <Icon name="calendar" className="h-4 w-4" />

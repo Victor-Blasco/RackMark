@@ -32,7 +32,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
     <>
       {unmappedCount > 0 && (
         <div class="rounded-2xl border border-amberGold/40 bg-amberGold/5 p-4 space-y-2">
-          <h2 class="font-bold text-white tabular-nums">{t('plan.unmappedTitle', { n: unmappedCount })}</h2>
+          <h2 class="font-bold text-ink tabular-nums">{t('plan.unmappedTitle', { n: unmappedCount })}</h2>
           <p class="text-xs text-gray-300">{t('plan.unmappedDesc')}</p>
           <div class="grid grid-cols-1 gap-2 xl:grid-cols-2 xl:gap-x-6">
             {[...state.analysis.unmapped].sort((a, b) => b.last.localeCompare(a.last)).map((u) => (
@@ -104,7 +104,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
               <button
                 type="button"
                 aria-pressed={!state.exerciseMapMuscle ? 'true' : 'false'}
-                class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${!state.exerciseMapMuscle ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
                 onClick={() => actions.setExerciseMapMuscle(undefined)}
               >
                 {t('plan.filterAll')}
@@ -114,7 +114,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
                   key={f.name}
                   type="button"
                   aria-pressed={state.exerciseMapMuscle === f.name ? 'true' : 'false'}
-                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.exerciseMapMuscle === f.name ? 'border-electricBlue bg-electricBlue/15 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+                  class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${state.exerciseMapMuscle === f.name ? 'border-electricBlue bg-electricBlue/15 text-accent-text' : 'border-line text-gray-400 hover:text-ink'}`}
                   onClick={() => actions.setExerciseMapMuscle(f.name)}
                 >
                   {tMuscle(f.name)} <span class="tabular-nums text-[11px]">{f.count}</span>
