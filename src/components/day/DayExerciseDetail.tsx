@@ -6,9 +6,9 @@ import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { AiEntry } from '../../types';
 import { fmtDate, r1, short } from '../../ui/shared';
 import { ChartCanvas } from '../common/ChartCanvas';
-import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { StatusInline } from '../common/StatusBadge';
+import { Toggletip } from '../common/Toggletip';
 import { TrendToggleButton } from '../common/TrendToggleButton';
 
 interface DayExerciseDetailProps {
@@ -45,12 +45,10 @@ interface DayExerciseDetailProps {
 /** Panel maestro-detalle de un ejercicio concreto dentro de una rutina. */
 export function DayExerciseDetail(props: DayExerciseDetailProps) {
   const { exercise: e, aiAdvice, userNote, aiDate, canvasId, historyLimit, rangeLabel, chartConfig, showTrend = false, canShowTrend = false, onToggleTrend, embedded = false, onStartWorkout, onEditNote } = props;
-  const [infoOpen, setInfoOpen] = useState(false);
   const [chartReady, setChartReady] = useState(() => {
     if (!embedded || typeof window === 'undefined') return true;
     return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   });
-  useEffect(() => { setInfoOpen(false); }, [e.name]);
   useEffect(() => {
     if (!embedded || chartReady || typeof window === 'undefined') return;
     const timer = window.setTimeout(() => setChartReady(true), 210);
@@ -74,17 +72,9 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
           {!embedded && <h2 class="text-lg font-extrabold text-white">{e.name}</h2>}
           <div class={`flex flex-wrap items-center gap-x-2 gap-y-1 ${embedded ? '' : 'mt-1'}`}>
             <StatusInline stats={e} aiStatus={aiAdvice?.status} />
-            <button
-              type="button"
-              aria-expanded={infoOpen ? 'true' : 'false'}
-              aria-controls={`status-info-${canvasId}`}
-              aria-label={t('day.statusInfoAria')}
-              title={t('day.statusInfoAria')}
-              class={`inline-flex h-11 w-11 sm:h-7 sm:w-7 -my-2 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${infoOpen ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-              onClick={() => setInfoOpen((v) => !v)}
-            >
-              <Icon name="info" className="h-4 w-4" />
-            </button>
+            <Toggletip label={t('day.statusInfoAria')} triggerClass="-my-2">
+              {describeStatus(e, aiAdvice?.status)}
+            </Toggletip>
             <span class="text-xs text-gray-400 tabular-nums">{t('workout.targetLabel', { target: e.target ? formatRoutineTargetBadge(e.target) : '—' })} · {tPlural('day.sessions', e.n)}</span>
           </div>
         </div>
@@ -93,12 +83,6 @@ export function DayExerciseDetail(props: DayExerciseDetailProps) {
           <button type="button" class="btn-sm" onClick={onEditNote}><Icon name="note" className="h-3.5 w-3.5" /> {t('day.myNotes')}</button>
         </div>
       </div>
-
-      <Collapsible open={infoOpen} keepMounted>
-        <p id={`status-info-${canvasId}`} class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs text-gray-300 leading-relaxed">
-          {describeStatus(e, aiAdvice?.status)}
-        </p>
-      </Collapsible>
 
       <div class="border-l-2 border-emeraldGreen pl-3.5 py-0.5">
         <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">{prescLabel}</p>

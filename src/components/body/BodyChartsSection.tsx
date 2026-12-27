@@ -4,6 +4,7 @@ import { getPerimOptions } from '../../store/bodySelectors';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { ListboxSelect } from '../common/ListboxSelect';
 import { SegmentedControl } from '../common/SegmentedControl';
+import { Toggletip } from '../common/Toggletip';
 import { TrendToggleButton } from '../common/TrendToggleButton';
 
 interface BodyChartsSectionProps {
@@ -88,7 +89,12 @@ export function BodyChartsSection({
     <div class={`grid grid-cols-1 gap-6 ${hasAnyPerim ? 'lg:grid-cols-2' : ''} pb-5 border-b border-white/10`}>
       <div class="min-w-0 flex flex-col gap-2">
         <div class="flex flex-wrap items-center justify-between gap-2 sm:min-h-[38px]">
-          <h2 class="font-bold text-white tabular-nums">{t('body.compTitle', { n: compCount })}</h2>
+          <div class="flex items-center gap-1">
+            <h2 class="font-bold text-white tabular-nums">{t('body.compTitle', { n: compCount })}</h2>
+            <Toggletip label={t('body.ma7HelpAria')}>
+              {t('body.ma7HelpBody')}
+            </Toggletip>
+          </div>
           {(hasCompWeight && hasCompMuscle || showBfToggle || (canShowTrend && onToggleTrend)) && (
             <div class="flex flex-wrap items-center gap-2">
               {hasCompWeight && hasCompMuscle && (

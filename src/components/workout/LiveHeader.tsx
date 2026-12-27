@@ -51,45 +51,59 @@ export function LiveHeader({
 }: LiveHeaderProps) {
   const finishCls = doneSetsCount === 0 ? 'btn' : secondarySave ? 'btn btn-accent' : 'btn-primary';
   const isZero = doneSetsCount === 0;
+  const allDone = totalSetsCount > 0 && doneSetsCount >= totalSetsCount;
   return (
-    <div class="flex items-center justify-between gap-1.5 sm:gap-2 pb-2.5 border-b border-white/10">
-      <div class="flex min-w-0 items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          aria-expanded={menuOpen ? 'true' : 'false'}
-          aria-controls="live-ex-menu"
-          aria-label={menuOpen ? t('workout.closeMenuAria') : t('workout.openMenuAria')}
-          class={`flex h-11 shrink-0 items-center gap-1.5 rounded-xl border px-2 sm:px-2.5 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${menuOpen ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/15 bg-white/5 text-gray-100 hover:bg-white/10'}`}
-          onClick={onToggleMenu}
-        >
-          <Icon name="menu" className="h-4 w-4" />
-          <span class="tabular-nums">{total ? `${curIdx + 1}/${total}` : '0'}</span>
-        </button>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
-            <h1 class="truncate text-sm font-extrabold text-white">{tDayName(day)}</h1>
+    <div class="pb-3 border-b border-white/10 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex min-w-0 items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={menuOpen ? 'true' : 'false'}
+            aria-controls="live-ex-menu"
+            aria-label={menuOpen ? t('workout.closeMenuAria') : t('workout.openMenuAria')}
+            class={`flex h-11 shrink-0 items-center gap-2 rounded-xl border px-2 sm:px-3 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${menuOpen ? 'border-electricBlue bg-electricBlue/20 text-white' : 'border-white/15 bg-white/5 text-gray-100 hover:bg-white/10'}`}
+            onClick={onToggleMenu}
+          >
+            <Icon name="menu" className="h-4 w-4" />
+            <span class="tabular-nums">{total ? `${curIdx + 1}/${total}` : '0'}</span>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
+              <h1 class="truncate text-sm font-extrabold text-white">{tDayName(day)}</h1>
+            </div>
+            <p class="flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-gray-400 tabular-nums">
+              <span id="liveCountSummary" class="whitespace-nowrap">{doneSetsCount}/{tPlural('common.sets', totalSetsCount)}</span>
+              <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span id="live-elapsed">{elapsedLabel}</span></span>
+              {tonnageKg > 0 && (
+                <span class="whitespace-nowrap">
+                  <span aria-hidden="true">· </span>
+                  <span id="live-tonnage">{tonnageKg >= 1000 ? `${r1(tonnageKg / 1000)} t` : `${Math.round(tonnageKg)} kg`}</span>
+                </span>
+              )}
+            </p>
           </div>
-          <p class="flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-gray-400 tabular-nums">
-            <span id="liveCountSummary" class="whitespace-nowrap">{doneSetsCount}/{tPlural('common.sets', totalSetsCount)}</span>
-            <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span id="live-elapsed">{elapsedLabel}</span></span>
-            {tonnageKg > 0 && (
-              <span class="whitespace-nowrap">
-                <span aria-hidden="true">· </span>
-                <span id="live-tonnage">{tonnageKg >= 1000 ? `${r1(tonnageKg / 1000)} t` : `${Math.round(tonnageKg)} kg`}</span>
-              </span>
-            )}
-          </p>
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <button type="button" class={`${finishCls} min-h-[44px] px-3 text-xs sm:text-sm`} onClick={isZero ? (onDiscard ?? onSave) : onSave}>
+            <Icon name={isZero ? 'close' : 'save'} className="h-4 w-4" />
+            <span id="liveFinishLabel" class="tabular-nums">
+              {isZero ? t('workout.exit') : t('workout.finishCount', { n: doneSetsCount })}
+            </span>
+          </button>
         </div>
       </div>
-      <div class="flex shrink-0 items-center gap-1.5">
-        <button type="button" class={`${finishCls} min-h-[44px] px-2.5 sm:px-3 text-xs sm:text-sm`} onClick={isZero ? (onDiscard ?? onSave) : onSave}>
-          <Icon name={isZero ? 'close' : 'save'} className="h-4 w-4" />
-          <span id="liveFinishLabel" class="tabular-nums">
-            {isZero ? t('workout.exit') : t('workout.finishCount', { n: doneSetsCount })}
-          </span>
-        </button>
-      </div>
+      {totalSetsCount > 0 && (
+        <progress
+          class="rm-progress block h-1 w-full"
+          value={Math.min(totalSetsCount, doneSetsCount)}
+          max={totalSetsCount}
+          aria-label={t('workout.sessionProgressAria')}
+          style={{
+            '--progress-fill': allDone ? 'rgb(var(--c-emerald))' : 'rgb(var(--c-accent))',
+          }}
+        />
+      )}
     </div>
   );
 }

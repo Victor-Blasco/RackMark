@@ -3,6 +3,7 @@ import type { buildHomeViewModel } from '../../store/homeSelectors';
 import type { RangeKey } from '../../store/types';
 import { fmtDate, r1, short } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { ProgressRing } from '../common/ProgressRing';
 import { RangePicker } from '../common/RangePicker';
 import { ViewHeader } from '../common/ViewHeader';
 
@@ -132,7 +133,16 @@ export function HomeHeroStrip({
             </div>
           </div>
         )}
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <ProgressRing
+            value={sessionsThisWeek}
+            max={targetDaysPerWeek}
+            label={`${sessionsThisWeek}/${targetDaysPerWeek}`}
+            ariaLabel={t('home.weekRingAria', { done: sessionsThisWeek, target: targetDaysPerWeek })}
+            tone={sessionsThisWeek >= targetDaysPerWeek ? 'emerald' : 'accent'}
+            size={44}
+            thickness={4}
+          />
           <button type="button" class="btn-primary min-h-[44px] px-4 py-2 text-xs sm:text-sm" onClick={onStartWorkout}>
             <Icon name="play" className="h-3.5 w-3.5" /> {startLabel}
           </button>

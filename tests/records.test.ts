@@ -233,15 +233,32 @@ describe('buildRecordsViewModel (PR wall & timeline)', () => {
 
     expect(vm.records[0].name).toBe('Press de banca');
     expect(vm.records[0].bestWeight).toBe(85);
-    expect(vm.timeline.map((t) => `${t.date}:${t.kind}`)).toEqual([
-      '2026-11-20:weight',
-      '2026-11-15:time',
-      '2026-11-10:e1rm',
+    expect(vm.timeline.map((t) => `${t.date}:${t.kind}:${t.deltaLabel}`)).toEqual([
+      '2026-11-20:weight:+5 kg',
+      '2026-11-15:time:+20s',
+      '2026-11-10:e1rm:+5,4 kg',
     ]);
     expect(vm.kpis.prsInRange).toBe(3);
 
     const onlyChest = buildRecordsViewModel(state, { muscle: 'Pecho' });
     expect(onlyChest.records).toHaveLength(1);
     expect(onlyChest.timeline).toHaveLength(2);
+
+    const rangedState = makeTestState({
+      settings,
+      strength,
+      analysis: analyze(strength, settings),
+      ranges: { records: 'Custom' },
+      customRanges: { records: { from: '2026-11-15', to: '2026-11-30' } },
+    });
+    const ranged = buildRecordsViewModel(rangedState);
+    expect(ranged.records.map((r) => `${r.name}:${r.sessionsCount}`)).toEqual([
+      'Press de banca:1',
+      'Plancha:1',
+    ]);
+    expect(ranged.timeline.map((t) => `${t.date}:${t.kind}`)).toEqual([
+      '2026-11-20:weight',
+      '2026-11-15:time',
+    ]);
   });
 });

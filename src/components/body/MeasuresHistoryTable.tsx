@@ -1,12 +1,15 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useScrollFade } from '../../hooks/useScrollFade';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
 import { getLocale, t, tMeasureLabel, type TranslationKey } from '../../i18n';
 import type { Measure, MEASURE_FIELDS, NumericMeasureKey } from '../../types';
 import { fmtDate } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { paginateItems, Pagination } from '../common/Pagination';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { MeasuresHistoryMobileList } from './MeasuresHistoryMobileList';
+
+const PAGE_SIZE = 10;
 
 const MENU_ITEM =
   'min-h-[44px] sm:min-h-[36px] w-full flex items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold text-gray-200 hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
@@ -114,7 +117,14 @@ export function MeasuresHistoryTable({
   measuresDesc, totalMeasures, hasFilter, rangeLabel, tableCols, activeDate, onEditMeasure, onDeleteMeasure,
 }: MeasuresHistoryTableProps) {
   const [group, setGroup] = useState<MeasureGroupId>('basic');
+  const [page, setPage] = useState(1);
   const locale = getLocale();
+
+  useEffect(() => {
+    setPage(1);
+  }, [rangeLabel, measuresDesc.length]);
+
+  const { slice: pageItems, page: safePage } = paginateItems(measuresDesc, page, PAGE_SIZE);
 
   const groups = GROUP_DEFS.map((g) => ({ id: g.id, label: t(g.labelKey), keys: g.keys }));
   const availableGroups = groups.filter((g) => tableCols.some((c) => g.keys.includes(c.key)));
@@ -127,7 +137,7 @@ export function MeasuresHistoryTable({
   const desktopCols = activeTab === 'all' || !activeGroupDef
     ? tableCols
     : tableCols.filter((c) => activeGroupDef.keys.includes(c.key));
-  const tableScrollRef = useScrollFade([desktopCols.length, measuresDesc.length]);
+  const tableScrollRef = useScrollFade([desktopCols.length, pageItems.length]);
 
   return (
     <div class="space-y-3">
@@ -154,7 +164,7 @@ export function MeasuresHistoryTable({
       {measuresDesc.length > 0 ? (
         <>
           <MeasuresHistoryMobileList
-            measuresDesc={measuresDesc}
+            measuresDesc={pageItems}
             activeDate={activeDate}
             onEditMeasure={onEditMeasure}
             onDeleteMeasure={onDeleteMeasure}
@@ -180,7 +190,7 @@ export function MeasuresHistoryTable({
                 </tr>
               </thead>
               <tbody>
-                {measuresDesc.map((m) => {
+                {pageItems.map((m) => {
                   const isActive = m.date === activeDate;
                   const stickyCls = isActive ? 'bg-cardDark border-l-2 border-l-electricBlue pl-2' : 'bg-bgDark';
                   return (
@@ -218,6 +228,13 @@ export function MeasuresHistoryTable({
               </tbody>
             </table>
           </div>
+          <Pagination
+            page={safePage}
+            totalItems={measuresDesc.length}
+            pageSize={PAGE_SIZE}
+            ariaLabel={t('body.historyRegionAria')}
+            onPageChange={setPage}
+          />
         </>
       ) : (
         <p class="py-6 text-center text-sm text-gray-400">

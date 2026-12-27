@@ -193,7 +193,7 @@ export function SettingsView({ state: propState }: SettingsViewProps) {
             </div>
             <button
               type="button"
-              class="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 text-xs font-bold text-white hover:border-electricBlue/50 hover:text-electricBlue transition-colors"
+              class="btn-sm min-h-[44px] sm:min-h-[34px] px-4"
               onClick={() => tour.start()}
             >
               {t('settings.tourCta')}

@@ -16,7 +16,7 @@ interface ExercisePrescriptionBannerProps {
 }
 
 const DEFAULT_APPLY_BTN =
-  'btn btn-s text-xs py-1.5 px-2.5 min-h-[44px] sm:min-h-[34px] border-emeraldGreen/40 text-emeraldGreen hover:bg-emeraldGreen/15';
+  'btn btn-s text-xs py-2 px-3 min-h-[44px] sm:min-h-[34px] border-emeraldGreen/40 text-emeraldGreen hover:bg-emeraldGreen/15';
 
 /**
  * Banner compacto con la prescripción sugerida, botón rápido de peso objetivo y nota fija del ejercicio.
@@ -32,7 +32,7 @@ export function ExercisePrescriptionBanner({
   if (!prescription && targetW == null && !fixedNote && !firstTimeHint) return null;
 
   return (
-    <div class="space-y-1 border-l-2 border-emeraldGreen/70 pl-2.5 text-xs">
+    <div class="space-y-1 border-l-2 border-emeraldGreen/70 pl-3 text-xs">
       {prescription ? (
         <div class="flex flex-wrap items-center justify-between gap-2 text-gray-200">
           <span>{prescription}</span>

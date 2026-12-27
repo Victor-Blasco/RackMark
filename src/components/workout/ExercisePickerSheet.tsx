@@ -17,6 +17,8 @@ interface ExercisePickerSheetProps {
   available: string[];
   /** Sugerencias afines al grupo muscular del día o del ejercicio sustituido. */
   quickSuggestions: string[];
+  /** Ejercicios usados recientemente presentes en `available`. */
+  recentExercises?: string[];
   /** Ajustes del usuario para enriquecer búsqueda y subtítulo muscular. */
   settings?: Settings;
   /** Término actual del campo de búsqueda. */
@@ -30,7 +32,7 @@ interface ExercisePickerSheetProps {
 
 /** Modal centrado sobre `<dialog>` nativo para buscar, crear o intercambiar ejercicio en `En vivo`. */
 export function ExercisePickerSheet({
-  mode, currentExName, available, quickSuggestions, settings, query, onQueryChange, onPick, onInspect, onClose,
+  mode, currentExName, available, quickSuggestions, recentExercises = [], settings, query, onQueryChange, onPick, onInspect, onClose,
 }: ExercisePickerSheetProps) {
   const searchRef = useRef<HTMLInputElement>(null);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -55,10 +57,17 @@ export function ExercisePickerSheet({
     for (const opt of baseOptions) if (opt.subtitle) set.add(opt.subtitle);
     return [...set].sort((a, b) => tMuscle(a).localeCompare(tMuscle(b), locale));
   }, [baseOptions, locale]);
+  const recentSet = useMemo(() => new Set(recentExercises), [recentExercises]);
+  const filterChips = useMemo(
+    () => ['Todos', ...(recentExercises.length > 0 ? ['__recent__'] : []), ...muscleChips],
+    [recentExercises.length, muscleChips],
+  );
   const options = useMemo(() => {
     const searched = filterSelectionOptions(baseOptions, query);
-    return muscleFilter === 'Todos' ? searched : searched.filter((opt) => opt.subtitle === muscleFilter);
-  }, [baseOptions, query, muscleFilter]);
+    if (muscleFilter === 'Todos') return searched;
+    if (muscleFilter === '__recent__') return searched.filter((opt) => recentSet.has(opt.id));
+    return searched.filter((opt) => opt.subtitle === muscleFilter);
+  }, [baseOptions, query, muscleFilter, recentSet]);
   const canCreate = useMemo(() => Boolean(trimmed) && !available.some((n) => norm(n) === norm(trimmed)), [available, trimmed]);
   const title = mode === 'swap' && currentExName
     ? t('workout.pickSwapTitle', { name: currentExName })
@@ -119,8 +128,8 @@ export function ExercisePickerSheet({
         </button>
       </div>
 
-      <div class="flex flex-1 min-h-0 flex-col-reverse sm:flex-col">
-        <div class="shrink-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-white/10 bg-modalDark px-4 py-2.5 sm:px-5">
+      <div class="flex flex-1 min-h-0 min-w-0 flex-col-reverse sm:flex-col">
+        <div class="shrink-0 min-w-0 flex flex-col-reverse sm:flex-col gap-2 border-t sm:border-t-0 sm:border-b border-white/10 bg-modalDark px-4 py-2.5 sm:px-5">
           <SearchInput
             id="livePickerSearch"
             inputRef={searchRef}
@@ -134,10 +143,11 @@ export function ExercisePickerSheet({
             onKeyDown={onSearchKeyDown}
           />
 
-          {muscleChips.length > 1 && (
+          {filterChips.length > 1 && (
             <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar scroll-fade-auto pb-0.5 whitespace-nowrap" role="group" aria-label={t('workout.filterMuscleAria')}>
-              {['Todos', ...muscleChips].map((m) => {
+              {filterChips.map((m) => {
                 const active = muscleFilter === m;
+                const chipLabel = m === 'Todos' ? t('workout.filterAll') : m === '__recent__' ? t('workout.filterRecent') : tMuscle(m);
                 return (
                   <button
                     key={m}
@@ -146,7 +156,7 @@ export function ExercisePickerSheet({
                     class={`min-h-[44px] sm:min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/15 text-blue-300' : 'border-white/10 text-gray-300 hover:text-white'}`}
                     onClick={() => setMuscleFilter(m)}
                   >
-                    {m === 'Todos' ? t('workout.filterAll') : tMuscle(m)}
+                    {chipLabel}
                   </button>
                 );
               })}

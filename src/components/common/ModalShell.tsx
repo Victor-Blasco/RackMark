@@ -202,7 +202,7 @@ export function ModalShell({
     >
       <div
         ref={panelRef}
-        class={`relative z-10 my-auto ${/\bmax-h-/.test(panelClass) ? '' : 'max-h-full '}w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}
+        class={`relative z-10 my-auto ${/\bmax-h-/.test(panelClass) ? '' : 'max-h-full '}w-full min-w-0 max-w-full rounded-2xl border bg-modalDark shadow-2xl origin-center popover-in ${scrollInside ? 'overflow-y-auto' : 'flex flex-col overflow-hidden'} ${panelClass}`}
       >
         {children}
       </div>

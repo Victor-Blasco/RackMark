@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatSetValue } from '../../lib/analysis';
 import type { SetKind, SetRec } from '../../types';
-import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -87,37 +86,8 @@ export function SetRow({
   const n = setIndex + 1;
   const kind: SetKind = s.kind ?? 'S';
   const [open, setOpen] = useState(false);
-  const [swStart, setSwStart] = useState<number | null>(null);
-  const [swSec, setSwSec] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const repsInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (swStart == null) return;
-    const tick = () => setSwSec(Math.max(0, Math.floor((Date.now() - swStart) / 1000)));
-    tick();
-    const id = window.setInterval(tick, 250);
-    return () => window.clearInterval(id);
-  }, [swStart]);
-
-  useEffect(() => {
-    if (!isTimed && swStart != null) {
-      setSwStart(null);
-      setSwSec(0);
-    }
-  }, [isTimed, swStart]);
-
-  const toggleStopwatch = () => {
-    if (swStart == null) {
-      setSwSec(0);
-      setSwStart(Date.now());
-      return;
-    }
-    const elapsed = Math.max(1, Math.round((Date.now() - swStart) / 1000));
-    setSwStart(null);
-    setSwSec(0);
-    onRepsChange(String(elapsed), true);
-  };
   const tagCls = kind === 'W'
     ? 'border-amberGold/50 text-amberGold bg-amberGold/10'
     : kind === 'D'
@@ -142,17 +112,17 @@ export function SetRow({
           onAction: onRemoveDrop,
         },
       ]}
-      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-2.5 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10 px-1' : ''}`}
+      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-3 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10' : ''}`}
     >
       {prevSet && prevSet.r > 0 && (
-        <div class="mb-1 flex items-center justify-between px-0.5 text-[11px] text-gray-400 tabular-nums">
+        <div class="mb-1 flex items-center justify-between px-0 text-[11px] text-gray-400 tabular-nums">
           <span>
             {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
             {formatSetValue(prevSet.w, prevSet.r, isTimed, r1)}
           </span>
         </div>
       )}
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-2">
         <div class="shrink-0">
           <button
             ref={triggerRef}
@@ -237,28 +207,9 @@ export function SetRow({
         </button>
       </div>
 
-      {isTimed && (
-        <div class="mt-1.5 flex items-center justify-end">
-          <button
-            type="button"
-            aria-label={swStart != null ? t('workout.stopwatchStopAria', { n }) : t('workout.stopwatchStartAria', { n })}
-            style={{ touchAction: 'manipulation' }}
-            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs tabular-nums transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${swStart != null ? 'border-electricBlue bg-electricBlue/20 font-bold text-blue-200' : 'border-white/15 bg-white/5 font-semibold text-gray-300 hover:border-electricBlue hover:text-white'}`}
-            onClick={toggleStopwatch}
-          >
-            <Icon name="timer" className="h-3.5 w-3.5 shrink-0" />
-            <span>
-              {swStart != null
-                ? `${fmtMMSS(swSec)} · ${t('workout.stopwatchStopTitle')}`
-                : t('workout.stopwatchStartTitle')}
-            </span>
-          </button>
-        </div>
-      )}
-
       <Collapsible open={showDetails} keepMounted>
-        <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-0.5 text-xs text-gray-400">
-          <label class="inline-flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-1 text-xs text-gray-400">
+          <label class="inline-flex items-center gap-2">
             <span title={t('workout.rirTitle')}>RIR</span>
             <input
               name={`set-${n}-rir`}
@@ -276,7 +227,7 @@ export function SetRow({
               onInput={(e) => onRirChange(e.currentTarget.value)}
             />
           </label>
-          <label class="inline-flex items-center gap-1.5">
+          <label class="inline-flex items-center gap-2">
             <span title={t('workout.restRealTitle')}>{t('workout.restRealLabel')}</span>
             <input
               name={`set-${n}-rest`}

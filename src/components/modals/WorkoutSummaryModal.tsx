@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { getIntlLocale, t, tDayName } from '../../i18n';
 import { norm } from '../../lib/seed';
 import { r1, type WorkoutSummary } from '../../ui/shared';
+import { CopyButton } from '../common/CopyButton';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
 
@@ -53,6 +54,22 @@ export function WorkoutSummaryModal({
     onClose();
   };
 
+  const buildCopyText = () => {
+    const lines = [
+      `${tDayName(summary.day)} · ${summary.durationMin} min · ${summary.sets} ${t('modal.wsSets').toLowerCase()} · ${tonnageLabel}`,
+    ];
+    if (summary.prNames.length > 0) {
+      lines.push(`PRs: ${summary.prNames.join(' · ')}`);
+    }
+    if (summary.exerciseItems?.length) {
+      lines.push('');
+      for (const ex of summary.exerciseItems) {
+        lines.push(`- ${ex.name}: ${ex.setsSummary}${ex.isPr ? ' (PR)' : ''}`);
+      }
+    }
+    return lines.join('\n');
+  };
+
   return (
     <ModalShell
       id="workout-summary-modal"
@@ -71,9 +88,12 @@ export function WorkoutSummaryModal({
             <p class="text-xs text-gray-400 tabular-nums">{tDayName(summary.day)} · {summary.durationMin} min</p>
           </div>
         </div>
-        <button type="button" aria-label={t('modal.wsCloseAria')} class="icon-btn" onClick={onClose}>
-          <Icon name="close" className="h-4 w-4" />
-        </button>
+        <div class="flex shrink-0 items-center gap-1">
+          <CopyButton getText={buildCopyText} ariaLabel={t('modal.wsCopyAria')} />
+          <button type="button" aria-label={t('modal.wsCloseAria')} class="icon-btn" onClick={onClose}>
+            <Icon name="close" className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-3 divide-x divide-white/10 border-y border-white/10 py-3 text-center">

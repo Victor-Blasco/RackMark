@@ -6,6 +6,7 @@ import {
   type NativeHealthSource,
   type NativeHealthStatus,
 } from '../../lib/nativeBridge';
+import { FileDropzone } from '../common/FileDropzone';
 import { Icon } from '../common/Icon';
 
 interface DataImportSectionProps {
@@ -72,23 +73,15 @@ export function DataImportSection({
     });
   };
 
-  const handleFile = (kind: 'samsung' | 'measures' | 'backup', input: HTMLInputElement) => {
-    const files = input.files;
+  const handleFiles = (kind: 'samsung' | 'measures' | 'backup', files: FileList | null) => {
     if (!files?.length) return;
     setImportingKind(kind);
     void onImportFiles(kind, files).finally(() => {
-      input.value = '';
       if (mountedRef.current) setImportingKind(null);
     });
   };
 
   const busy = importingKind !== null;
-  const importLabels = [
-    t('data.catStrength'),
-    t('data.catCardio'),
-    t('data.catWellbeing'),
-    t('data.catMeasures'),
-  ];
 
   return (
     <>
@@ -193,33 +186,16 @@ export function DataImportSection({
           </div>
           <div class="space-y-2">
             <p class="lbl">{t('data.samsungFileLabel')}</p>
-            <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
-              <Icon name="upload" className="h-4 w-4" />
-              {importingKind === 'samsung' ? t('data.samsungProcessing') : t('data.samsungSelectBtn')}
-              <input
-                class="sr-only"
-                type="file"
-                accept=".zip,.csv"
-                multiple
-                disabled={busy}
-                onChange={(e) => handleFile('samsung', e.currentTarget)}
-              />
-            </label>
-            {importingKind === 'samsung' && (
-              <div class="space-y-2 rounded-xl border border-electricBlue/30 bg-electricBlue/10 p-3">
-                <p role="status" aria-live="polite" class="text-xs font-semibold text-blue-200">
-                  {t('data.samsungWorkerStatus')}
-                </p>
-                <div aria-hidden="true" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {importLabels.map((lbl) => (
-                    <div key={lbl} class="space-y-1">
-                      <span class="block text-[11px] text-gray-400">{lbl}</span>
-                      <div class="h-3.5 w-14 rounded bg-white/10 animate-pulse motion-reduce:animate-none" />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <FileDropzone
+              accept=".zip,.csv"
+              multiple
+              busy={busy}
+              active={importingKind === 'samsung'}
+              buttonLabel={t('data.samsungSelectBtn')}
+              busyLabel={t('data.samsungProcessing')}
+              statusText={t('data.samsungWorkerStatus')}
+              onFiles={(files) => handleFiles('samsung', files)}
+            />
           </div>
         </div>
 
@@ -237,22 +213,18 @@ export function DataImportSection({
           </div>
           <div class="space-y-1.5">
             <p class="lbl">{t('data.measuresFileLabel')}</p>
-            <div class="flex flex-wrap gap-2">
-              <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
-                <Icon name="upload" className="h-4 w-4" />
-                {importingKind === 'measures' ? t('data.measuresImporting') : t('data.measuresSelectBtn')}
-                <input
-                  class="sr-only"
-                  type="file"
-                  accept=".csv"
-                  disabled={busy}
-                  onChange={(e) => handleFile('measures', e.currentTarget)}
-                />
-              </label>
-              <button type="button" class="btn" disabled={busy} onClick={onDownloadTemplate}>
+            <FileDropzone
+              accept=".csv"
+              busy={busy}
+              active={importingKind === 'measures'}
+              buttonLabel={t('data.measuresSelectBtn')}
+              busyLabel={t('data.measuresImporting')}
+              onFiles={(files) => handleFiles('measures', files)}
+            >
+              <button type="button" class="btn min-h-[44px]" disabled={busy} onClick={onDownloadTemplate}>
                 <Icon name="download" className="h-4 w-4" /> {t('data.downloadTemplateBtn')}
               </button>
-            </div>
+            </FileDropzone>
           </div>
         </div>
       </div>
@@ -265,24 +237,21 @@ export function DataImportSection({
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn" disabled={busy} onClick={() => void onExportBackup()}>
+          <button type="button" class="btn min-h-[44px]" disabled={busy} onClick={() => void onExportBackup()}>
             <Icon name="download" className="h-4 w-4" /> {t('data.downloadBackupBtn')}
           </button>
-          <button type="button" class="btn" disabled={busy} onClick={onExportStrengthCsv}>
+          <button type="button" class="btn min-h-[44px]" disabled={busy} onClick={onExportStrengthCsv}>
             <Icon name="download" className="h-4 w-4" /> {t('data.exportCsvBtn')}
           </button>
-          <label class={`btn ${busy ? 'pointer-events-none opacity-50' : 'cursor-pointer'} focus-within:outline-none focus-within:ring-2 focus-within:ring-electricBlue`}>
-            <Icon name="upload" className="h-4 w-4" />
-            {importingKind === 'backup' ? t('data.restoringBackup') : t('data.restoreBackupBtn')}
-            <input
-              class="sr-only"
-              type="file"
-              accept=".json"
-              disabled={busy}
-              onChange={(e) => handleFile('backup', e.currentTarget)}
-            />
-          </label>
         </div>
+        <FileDropzone
+          accept=".json"
+          busy={busy}
+          active={importingKind === 'backup'}
+          buttonLabel={t('data.restoreBackupBtn')}
+          busyLabel={t('data.restoringBackup')}
+          onFiles={(files) => handleFiles('backup', files)}
+        />
       </div>
     </>
   );

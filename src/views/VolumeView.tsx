@@ -3,9 +3,8 @@ import { t, tMuscle, tPlural } from '../i18n';
 import { useScrollFade } from '../hooks/useScrollFade';
 import { AiInsightBanner, NoDataCard } from '../components/common/AiInsightBanner';
 import { ChartCanvas } from '../components/common/ChartCanvas';
-import { Collapsible } from '../components/common/Collapsible';
-import { Icon } from '../components/common/Icon';
 import { RangePicker } from '../components/common/RangePicker';
+import { Toggletip } from '../components/common/Toggletip';
 import { ViewHeader } from '../components/common/ViewHeader';
 import { useAppStore } from '../store/appStore';
 import { buildVolumeViewModel, volumeCellStatus, volumeRangeForMuscle } from '../store/volumeSelectors';
@@ -43,7 +42,6 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
   );
   const [showAllWeeks, setShowAllWeeks] = useState(false);
   const [showAllMuscles, setShowAllMuscles] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
 
   const visibleWeeks = showAllWeeks || vm.weeks.length <= 6 ? vm.weeks : vm.weeks.slice(-6);
   const scrollRef = useScrollFade([visibleWeeks.length, vm.bounds.key, vm.bounds.from, vm.bounds.to]);
@@ -125,16 +123,9 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
               <span class="text-amberGold">{t('volume.legendHigh', { max: vm.range.max })}</span>
               {vm.range.isLightPlan && t('volume.legendLight')}
             </span>
-            <button
-              type="button"
-              aria-expanded={helpOpen ? 'true' : 'false'}
-              aria-controls="volume-help"
-              class="min-h-[44px] sm:min-h-[28px] inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-0.5 text-xs font-semibold text-gray-300 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-              onClick={() => setHelpOpen((v) => !v)}
-            >
-              <Icon name="info" className="h-3.5 w-3.5" />
-              <span>{t('volume.howCounted')}</span>
-            </button>
+            <Toggletip label={t('volume.howCounted')} buttonText={t('volume.howCounted')}>
+              {t('volume.helpBody')}
+            </Toggletip>
           </div>
           {(vm.weeks.length > 6 || hasInactiveMuscles) && (
             <div class="flex flex-wrap items-center gap-1.5">
@@ -165,11 +156,6 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
           {t('volume.instructions')}
           {visibleWeeks.length > 5 && <span class="lg:hidden">{t('volume.scrollHint', { n: visibleWeeks.length })}</span>}
         </p>
-        <Collapsible id="volume-help" open={helpOpen} keepMounted>
-          <p class="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-gray-300 leading-relaxed">
-            {t('volume.helpBody')}
-          </p>
-        </Collapsible>
         {visibleWeeks.length > 0 ? (
           <div
             ref={scrollRef}
@@ -212,6 +198,20 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                   const activeCls = active
                     ? 'border-electricBlue bg-electricBlue/15 text-blue-300'
                     : 'border-white/10 bg-white/[0.03] text-gray-200 hover:border-white/25 hover:text-white';
+                  const rowRange = volumeRangeForMuscle(m, vm.range);
+                  const latestWeek = visibleWeeks.includes(vm.curWeek)
+                    ? vm.curWeek
+                    : visibleWeeks[visibleWeeks.length - 1];
+                  const latestVal = latestWeek ? (vm.vol.get(m)?.get(latestWeek) ?? 0) : 0;
+                  const barStatus = volumeCellStatus(latestVal, latestWeek === vm.curWeek, rowRange.min, rowRange.max, rowRange.isAccessory);
+                  const barFill =
+                    barStatus === 'low'
+                      ? 'rgb(var(--c-coral))'
+                      : barStatus === 'optimal'
+                        ? 'rgb(var(--c-emerald))'
+                        : barStatus === 'high'
+                          ? 'rgb(var(--c-amber))'
+                          : 'rgb(var(--c-accent))';
                   return (
                     <tr key={m}>
                       <th scope="row" class="sticky left-0 z-10 bg-bgDark py-2 pr-3 text-left font-normal whitespace-nowrap border-t border-gray-800 border-r border-r-white/10 shadow-[8px_0_12px_-6px_rgb(var(--c-bg))]">
@@ -223,6 +223,13 @@ export function VolumeView({ state: propState }: VolumeViewProps) {
                         >
                           {tMuscle(m)}
                         </button>
+                        <progress
+                          class="rm-progress mt-1 block h-1 w-full max-w-[5.5rem]"
+                          value={Math.min(Math.max(1, rowRange.max), latestVal)}
+                          max={Math.max(1, rowRange.max)}
+                          aria-hidden="true"
+                          style={{ '--progress-fill': barFill }}
+                        />
                       </th>
                       {visibleWeeks.map((w) => {
                         const v = vm.vol.get(m)?.get(w) ?? 0;

@@ -183,5 +183,11 @@ export function quickExSuggestions(state: State, day: DayName | 'Libre', current
       return a.localeCompare(b, getLocale());
     })
     .slice(0, limit);
-  return { avail, quick };
+  const recent = avail
+    .map((n) => ({ n, date: state.analysis.exercises.get(n)?.last?.date ?? '' }))
+    .filter((x) => Boolean(x.date))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, 12)
+    .map((x) => x.n);
+  return { avail, quick, recent };
 }

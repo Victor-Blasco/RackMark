@@ -44,7 +44,7 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
       onFocusOut={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
       }}
-      class="toast-in fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[24rem] z-40 rounded-2xl border border-emeraldGreen/45 bg-modalDark p-4 shadow-2xl space-y-2.5"
+      class="toast-in fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:bottom-6 sm:left-auto sm:right-6 sm:w-[24rem] z-40 rounded-2xl border border-emeraldGreen/45 bg-modalDark p-4 shadow-2xl space-y-3"
     >
       <div class="flex items-start justify-between gap-2">
         <div role="status" aria-live="polite" class="flex min-w-0 items-center gap-2">
@@ -67,7 +67,7 @@ export function PrevCompletedBanner({ prevIdx, prevName, summary, onGoBack, onAd
       </div>
 
       {summary && (
-        <div class="space-y-0.5 rounded-xl bg-white/[0.04] px-3 py-2 text-xs">
+        <div class="space-y-1 rounded-xl bg-white/[0.04] px-3 py-2 text-xs">
           <p class="text-gray-200 num-col">
             {t('workout.summaryLine', {
               sets: tPlural('common.sets', summary.setsCount),
@@ -112,7 +112,7 @@ interface AllDoneBannerProps {
 /** Aviso destacado cuando todos los ejercicios planificados tienen todas sus series marcadas. */
 export function AllDoneBanner({ doneExCount, doneSetsCount, elapsedLabel, onSave, onAddExercise }: AllDoneBannerProps) {
   return (
-    <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-3 rounded-r-xl space-y-2.5">
+    <div class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 p-4 rounded-r-xl space-y-3">
       <div>
         <h2 class="text-sm font-extrabold text-emerald-200">{t('workout.allDoneTitle')}</h2>
         <p class="text-xs text-gray-300 tabular-nums">

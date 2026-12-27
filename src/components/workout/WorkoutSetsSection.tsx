@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { cycleExerciseWeightStep, getExerciseWeightStep } from '../../store/weightStepStorage';
 import type { LoadType, SetKind, SetRec } from '../../types';
+import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -20,6 +21,8 @@ interface WorkoutSetsSectionProps {
   loadType: LoadType;
   /** Indica si el ejercicio se mide por tiempo (segundos). */
   isTimed?: boolean;
+  /** Habilita el cronómetro compartido compacto bajo la tabla en `En vivo`. */
+  enableStopwatch?: boolean;
   /** Indica si el ejercicio es unilateral (`c/lado`). */
   isUnilateral?: boolean;
   /** Descanso objetivo en segundos para el placeholder de cada serie. */
@@ -66,6 +69,7 @@ export function WorkoutSetsSection({
   note,
   loadType,
   isTimed = false,
+  enableStopwatch = false,
   isUnilateral = false,
   targetRestSec,
   resetOnExerciseChange = false,
@@ -88,8 +92,30 @@ export function WorkoutSetsSection({
   const [savedNote, setSavedNote] = useState(note);
   const [draftNote, setDraftNote] = useState(note);
   const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
+  const [swStart, setSwStart] = useState<number | null>(null);
+  const [swSec, setSwSec] = useState(0);
   const feedbackTimerRef = useRef<number | null>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (swStart == null) return;
+    const tick = () => setSwSec(Math.max(0, Math.floor((Date.now() - swStart) / 1000)));
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [swStart]);
+
+  useEffect(() => {
+    if (!isTimed || !enableStopwatch) {
+      setSwStart(null);
+      setSwSec(0);
+    }
+  }, [isTimed, enableStopwatch]);
+
+  useEffect(() => {
+    setSwStart(null);
+    setSwSec(0);
+  }, [exName]);
 
   useEffect(() => {
     setSavedNote(note);
@@ -129,6 +155,34 @@ export function WorkoutSetsSection({
   const detailsCount = sets.filter((s) => s.rir != null || s.restSec != null).length;
   const hasNote = Boolean(savedNote.trim());
   const hasNoteChange = draftNote.trim() !== savedNote.trim();
+  const rowMeta = sets.map((s, si) => {
+    let effIdx = 0;
+    for (let j = 0; j <= si; j++) if (sets[j].kind !== 'W' && sets[j].kind !== 'D') effIdx++;
+    let dropIdx = 0;
+    for (let j = si; j >= 0 && sets[j].kind === 'D'; j--) dropIdx++;
+    const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+    return { tagLabel, nextDropNum: dropIdx + 1 };
+  });
+  const firstUndoneIdx = sets.findIndex((s) => !s.done);
+  const targetIdx = sets.length > 0 ? (firstUndoneIdx >= 0 ? firstUndoneIdx : sets.length - 1) : 0;
+  const targetTag = rowMeta[targetIdx]?.tagLabel ?? 'S1';
+
+  const startStopwatch = () => {
+    setSwSec(0);
+    setSwStart(Date.now());
+  };
+  const cancelStopwatch = () => {
+    setSwStart(null);
+    setSwSec(0);
+  };
+  const stopAndLogStopwatch = () => {
+    if (swStart == null) return;
+    const elapsed = Math.max(1, Math.round((Date.now() - swStart) / 1000));
+    setSwStart(null);
+    setSwSec(0);
+    onRepsChange(targetIdx, String(elapsed), true);
+  };
+
   const colWeightLabel = loadType === 'weighted'
     ? t('workout.colWeightWeighted')
     : loadType === 'assisted'
@@ -138,7 +192,7 @@ export function WorkoutSetsSection({
   return (
     <>
       <div>
-        <div class="flex items-center gap-1 min-[390px]:gap-1.5 px-1 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+        <div class="flex items-center gap-2 px-0 pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
           <span class="w-11 shrink-0 text-center">{t('workout.colType')}</span>
           <div class="flex-[1.15] flex justify-center">
             <button
@@ -146,7 +200,7 @@ export function WorkoutSetsSection({
               aria-label={t('workout.weightStepAria', { step: r1(weightStep) })}
               title={t('workout.weightStepTitle')}
               style={{ touchAction: 'manipulation' }}
-              class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-white/5 hover:text-white active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-white/5 hover:text-white active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => setWeightStep(cycleExerciseWeightStep(exName))}
             >
               <span>{colWeightLabel}</span>
@@ -161,17 +215,13 @@ export function WorkoutSetsSection({
         </div>
         <div class="divide-y divide-white/10 border-y border-white/10">
           {sets.map((s, si) => {
-            let effIdx = 0;
-            for (let j = 0; j <= si; j++) if (sets[j].kind !== 'W' && sets[j].kind !== 'D') effIdx++;
-            let dropIdx = 0;
-            for (let j = si; j >= 0 && sets[j].kind === 'D'; j--) dropIdx++;
-            const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+            const { tagLabel, nextDropNum } = rowMeta[si];
             return (
               <SetRow
                 key={si}
                 setIndex={si}
                 tagLabel={tagLabel}
-                nextDropNum={dropIdx + 1}
+                nextDropNum={nextDropNum}
                 canDelete={sets.length > 1}
                 set={s}
                 prevSet={prevSets?.[si]}
@@ -193,12 +243,63 @@ export function WorkoutSetsSection({
             );
           })}
         </div>
+        {isTimed && enableStopwatch && sets.length > 0 && (
+          <div class="flex items-center justify-between gap-2 pt-2">
+            {swStart != null ? (
+              <>
+                <div class="flex min-w-0 items-center gap-2 text-blue-200">
+                  <Icon name="timer" className="h-4 w-4 shrink-0" />
+                  <span class="text-lg font-extrabold tabular-nums text-white">{fmtMMSS(swSec)}</span>
+                  <span class="text-xs font-semibold text-gray-400">{targetTag}</span>
+                </div>
+                <div class="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label={t('common.cancel')}
+                    style={{ touchAction: 'manipulation' }}
+                    class="flex min-h-[44px] sm:min-h-[34px] w-11 sm:w-9 items-center justify-center rounded-xl border border-white/15 text-gray-300 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                    onClick={cancelStopwatch}
+                  >
+                    <Icon name="close" className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('workout.stopwatchStopAria', { n: targetIdx + 1 })}
+                    style={{ touchAction: 'manipulation' }}
+                    class="btn-primary-sm min-h-[44px] sm:min-h-[34px] px-3 tabular-nums"
+                    onClick={stopAndLogStopwatch}
+                  >
+                    <Icon name="check" className="h-3.5 w-3.5 shrink-0" />
+                    <span>{t('workout.stopwatchLogShort', { tag: targetTag })}</span>
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <span class="flex min-w-0 items-center gap-2 text-xs font-semibold text-gray-300">
+                  <Icon name="timer" className="h-4 w-4 shrink-0 text-gray-400" />
+                  <span class="truncate">{t('workout.stopwatchTarget', { tag: targetTag })}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={t('workout.stopwatchStartAria', { n: targetIdx + 1 })}
+                  style={{ touchAction: 'manipulation' }}
+                  class="btn-sm min-h-[44px] sm:min-h-[34px] shrink-0 px-3"
+                  onClick={startStopwatch}
+                >
+                  <Icon name="play" className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t('workout.stopwatchStartShort')}</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
         <Collapsible open={showDetails} keepMounted>
-          <p class="px-1 pt-1.5 text-[11px] text-gray-400">{t('workout.rirHint')}</p>
+          <p class="px-0 pt-2 text-[11px] text-gray-400">{t('workout.rirHint')}</p>
         </Collapsible>
       </div>
 
-      <div class="space-y-2 pt-1">
+      <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-3">
             <button
@@ -219,7 +320,7 @@ export function WorkoutSetsSection({
               </button>
             )}
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-2">
             <button
               type="button"
               aria-expanded={showDetails ? 'true' : 'false'}
@@ -241,7 +342,7 @@ export function WorkoutSetsSection({
           </div>
         </div>
         {noteFeedback && (
-          <p role="status" aria-live="polite" class="state-swap-in flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+          <p role="status" aria-live="polite" class="state-swap-in flex items-center gap-2 text-xs font-semibold text-emerald-300">
             <Icon name="check" className="h-3.5 w-3.5" />
             <span>{noteFeedback}</span>
           </p>

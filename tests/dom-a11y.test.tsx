@@ -460,7 +460,9 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     };
 
     const second = render(<AiCoachPanel state={stateWithReport} tone="technical" />);
-    expect(second.getByRole('status').textContent).toContain('Puedes seguir leyendo el informe anterior');
+    expect(
+      second.getAllByRole('status').some((el) => el.textContent?.includes('Puedes seguir leyendo el informe anterior')),
+    ).toBe(true);
     expect(second.getByText('Progresión sólida')).toBeTruthy();
     expect(second.getByText('Resumen previo completamente legible')).toBeTruthy();
     expect(second.getByText('Subida limpia en empuje')).toBeTruthy();

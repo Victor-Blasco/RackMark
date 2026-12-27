@@ -68,8 +68,8 @@ export function ExerciseCard({
   const canAddWarmup = !ex.sets.some((s) => s.kind === 'W') && ex.sets.some((s) => isWorkSet(s) && s.w > 0);
 
   return (
-    <section aria-label={t('workout.currentExAria', { name: ex.name })} class="space-y-2.5 pt-1">
-      <div class="space-y-1.5">
+    <section aria-label={t('workout.currentExAria', { name: ex.name })} class="space-y-4">
+      <div class="space-y-2">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white leading-tight">
@@ -90,7 +90,7 @@ export function ExerciseCard({
               </p>
             )}
           </div>
-          <div class="relative flex shrink-0 items-center gap-1">
+          <div class="relative flex shrink-0 items-center gap-2">
             <span class={`text-xs font-bold tabular-nums ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
               {ctx.doneInEx}/{tPlural('common.sets', ex.sets.length)}
             </span>
@@ -180,7 +180,7 @@ export function ExerciseCard({
         {supersetPartner && (
           <button
             type="button"
-            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-1.5 text-left transition-colors hover:bg-electricBlue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+            class="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border border-electricBlue/35 bg-electricBlue/10 px-3 py-2 text-left transition-colors hover:bg-electricBlue/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
             onClick={() => actions.selectExercise(supersetPartner.idx)}
           >
             <span class="flex min-w-0 items-center gap-2 text-xs">
@@ -210,6 +210,7 @@ export function ExerciseCard({
         note={ex.note}
         loadType={ctx.loadType}
         isTimed={ctx.isTimed}
+        enableStopwatch
         isUnilateral={ctx.isUnilateral}
         targetRestSec={targetRestSec}
         resetOnExerciseChange

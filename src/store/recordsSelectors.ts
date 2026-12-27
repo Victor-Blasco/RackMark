@@ -41,6 +41,7 @@ export interface PrTimelineItem {
   date: string;
   kind: PrKind;
   valueLabel: string;
+  deltaLabel: string;
   detailLabel: string;
   stats: ExStats;
 }
@@ -59,8 +60,9 @@ export interface RecordsViewModel {
   };
 }
 
-function buildExercisePrRecord(stats: ExStats, state: State): ExercisePrRecord | null {
-  if (!stats.sessions.length) return null;
+function buildExercisePrRecord(stats: ExStats, state: State, bounds: DateBounds): ExercisePrRecord | null {
+  const sessions = stats.sessions.filter((sess) => inRange(sess.date, bounds));
+  if (!sessions.length) return null;
   const traits = exerciseTraitsOf(stats.name, state.settings);
   const isTimed = traits.tracking === 'time';
   const primaryMuscle = musclesOf(stats.name, state.settings)?.p ?? '';
@@ -76,7 +78,7 @@ function buildExercisePrRecord(stats: ExStats, state: State): ExercisePrRecord |
   let bestRepsWeight = 0;
   let bestRepsDate = '';
 
-  for (const sess of stats.sessions) {
+  for (const sess of sessions) {
     const active = workSetsOrAll(sess.sets);
     for (const s of active) {
       if (s.w > bestWeight || (s.w === bestWeight && s.r > bestWeightReps)) {
@@ -101,14 +103,14 @@ function buildExercisePrRecord(stats: ExStats, state: State): ExercisePrRecord |
   const candidateDates = isTimed
     ? [bestWeight > 0 ? bestWeightDate : '', bestRepsDate]
     : [bestE1rmDate, bestWeightDate, bestWeight === 0 ? bestRepsDate : ''];
-  const latestPrDate = candidateDates.filter(Boolean).sort().pop() ?? stats.last?.date ?? '';
+  const latestPrDate = candidateDates.filter(Boolean).sort().pop() ?? sessions[sessions.length - 1]?.date ?? '';
 
   return {
     name: stats.name,
     primaryMuscle,
     isTimed,
     isUnilateral: traits.unilateral,
-    sessionsCount: stats.n,
+    sessionsCount: sessions.length,
     bestWeight: Math.max(0, bestWeight),
     bestWeightReps,
     bestWeightDate,
@@ -143,6 +145,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
     const curMaxReps = sessionMaxReps(sess.sets);
     if (isTimed) {
       if (sess.top > maxW + 0.05) {
+        const prevMaxW = maxW;
         maxW = sess.top;
         if (curMaxReps > maxReps) maxReps = curMaxReps;
         out.push({
@@ -154,10 +157,12 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
           date: sess.date,
           kind: 'weight',
           valueLabel: `${r1(sess.top)} kg`,
+          deltaLabel: `+${r1(sess.top - prevMaxW)} kg`,
           detailLabel: formatDurationSec(sess.repsAtTop),
           stats,
         });
       } else if (curMaxReps > maxReps) {
+        const prevMaxReps = maxReps;
         maxReps = curMaxReps;
         out.push({
           id: `${stats.name}-${sess.date}-t`,
@@ -168,6 +173,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
           date: sess.date,
           kind: 'time',
           valueLabel: formatDurationSec(curMaxReps),
+          deltaLabel: `+${formatDurationSec(curMaxReps - prevMaxReps)}`,
           detailLabel: sess.top > 0 ? `${r1(sess.top)} kg` : '',
           stats,
         });
@@ -178,6 +184,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
     const bwOnly = sess.top === 0 && maxW === 0;
     if (bwOnly) {
       if (curMaxReps > maxReps) {
+        const prevMaxReps = maxReps;
         maxReps = curMaxReps;
         out.push({
           id: `${stats.name}-${sess.date}-r`,
@@ -188,6 +195,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
           date: sess.date,
           kind: 'reps',
           valueLabel: `${curMaxReps} reps`,
+          deltaLabel: `+${curMaxReps - prevMaxReps} reps`,
           detailLabel: '',
           stats,
         });
@@ -195,6 +203,8 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
       continue;
     }
 
+    const prevMaxW = maxW;
+    const prevMaxE1rm = maxE1rm;
     const beatW = sess.top > maxW + 0.05;
     const beatE1rm = sess.e1rm > maxE1rm + 0.05;
     if (beatW) maxW = sess.top;
@@ -211,6 +221,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
         date: sess.date,
         kind: 'weight',
         valueLabel: `${r1(sess.top)} kg`,
+        deltaLabel: `+${r1(sess.top - prevMaxW)} kg`,
         detailLabel: `${r1(sess.top)}×${sess.repsAtTop}`,
         stats,
       });
@@ -224,6 +235,7 @@ function collectExerciseTimeline(stats: ExStats, state: State): PrTimelineItem[]
         date: sess.date,
         kind: 'e1rm',
         valueLabel: `${r1(sess.e1rm)} kg e1RM`,
+        deltaLabel: `+${r1(sess.e1rm - prevMaxE1rm)} kg`,
         detailLabel: `${r1(sess.top)}×${sess.repsAtTop}`,
         stats,
       });
@@ -254,7 +266,7 @@ export function buildRecordsViewModel(
   const muscleSet = new Set<string>();
 
   for (const stats of state.analysis.exercises.values()) {
-    const rec = buildExercisePrRecord(stats, state);
+    const rec = buildExercisePrRecord(stats, state, bounds);
     if (!rec) continue;
     if (rec.primaryMuscle) muscleSet.add(rec.primaryMuscle);
     allRecords.push(rec);

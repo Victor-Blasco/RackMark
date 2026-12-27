@@ -5,6 +5,7 @@ import { buildAiReportViewModel } from '../../store/homeSelectors';
 import type { AiTone } from '../../types';
 import { fmtDate, type State } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
+import { CopyButton } from '../common/CopyButton';
 import { Icon } from '../common/Icon';
 import { AiToneToggle } from '../common/StatusBadge';
 import { AiJobStatusBanner } from './AiJobStatusBanner';
@@ -125,6 +126,13 @@ export function AiCoachPanel({
   const statusToneCls = hasWarning ? 'text-amber-200' : allGood ? 'text-emerald-300' : 'text-white';
   const detailsOpen = expanded || isGenerating;
   const headline = ai.overview?.overallStatus || ai.summary || t('home.aiSummaryReady');
+  const buildCopyText = () => {
+    const lines = [`${t('home.aiTitle')} (${fmtDate(ai.date)})`, headline];
+    for (const s of sections) {
+      if (s.title || s.text) lines.push(`\n${s.title ? `${s.title}: ` : ''}${s.text ?? ''}`.trimEnd());
+    }
+    return lines.join('\n');
+  };
   const tabPanelAttrs = steps.length > 1
     ? { id: 'ai-tabpanel', role: 'tabpanel', 'aria-labelledby': `ai-tab-${activeIdx}` }
     : undefined;
@@ -158,6 +166,7 @@ export function AiCoachPanel({
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <AiToneToggle tone={activeTone} onChange={onToneChange} />
+          <CopyButton getText={buildCopyText} ariaLabel={t('home.aiCopyAria')} />
           <button
             type="button"
             class={`btn-sm ${toneChanged && !quotaExhausted ? 'border-amberGold/60 bg-amberGold/15 text-amber-200 hover:bg-amberGold/25' : ''}`}

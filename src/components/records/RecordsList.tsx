@@ -47,11 +47,11 @@ export function RecordsList({ records, onOpenHistory }: RecordsListProps) {
           <li key={rec.name}>
             <button
               type="button"
-              class="flex w-full min-h-[56px] items-center justify-between gap-3 py-3 px-1.5 -mx-1.5 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+              class="flex w-full min-h-[56px] items-center justify-between gap-2 py-3 px-0 text-left transition-colors hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => onOpenHistory(rec.name)}
             >
-              <span class="min-w-0 flex-1 space-y-0.5">
-                <span class="flex flex-wrap items-center gap-1.5">
+              <span class="min-w-0 flex-1 space-y-1">
+                <span class="flex flex-wrap items-center gap-2">
                   <span class="truncate text-sm font-bold text-white">{rec.name}</span>
                   {rec.isUnilateral && (
                     <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">

@@ -398,6 +398,12 @@ html[data-theme='light'] .text-cyan-300 {
 html[data-theme='light'] .text-blue-100 {
   color: rgb(var(--c-accent-200));
 }
+html[data-theme='light'] .nav-item-on,
+html[data-theme='light'] .btn-accent,
+html[data-theme='light'] .text-blue-200,
+html[data-theme='light'] .text-blue-300 {
+  color: rgb(var(--c-accent-700));
+}
 
 @keyframes wizardModalIn {
   from { opacity: 0; transform: translateY(10px) scale(0.985); }
@@ -850,4 +856,125 @@ dialog.modal-shell-dialog[open]::backdrop {
     background-image: none;
     animation: none;
   }
+}
+
+/* Barras de progreso nativas (<progress class="rm-progress">) */
+@keyframes rm-progress-indeterminate {
+  from,
+  to {
+    inline-size: 32%;
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+progress.rm-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  border-radius: 9999px;
+  background: rgb(var(--c-gray-100) / 0.12);
+  container-type: inline-size;
+  --progress-bar-indeterminate-duration: 1.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.rm-progress {
+    --progress-bar-indeterminate-duration: 10s;
+  }
+}
+
+progress.rm-progress:indeterminate {
+  --progress-bar-animation: rm-progress-indeterminate var(--progress-bar-indeterminate-duration) infinite linear;
+}
+
+progress.rm-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+/* Reglas separadas para WebKit/Blink y Firefox (agruparlas invalida la regla entera) */
+progress.rm-progress::-webkit-progress-value {
+  background: var(--progress-fill, rgb(var(--c-accent)));
+  border-radius: 9999px;
+  transition: inline-size 220ms ease;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress.rm-progress::-moz-progress-bar {
+  background: var(--progress-fill, rgb(var(--c-accent)));
+  border-radius: 9999px;
+  transition: inline-size 220ms ease;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.rm-progress::-webkit-progress-value {
+    transition: none;
+  }
+  progress.rm-progress::-moz-progress-bar {
+    transition: none;
+  }
+}
+
+/* Anillo de progreso nativo (<progress class="rm-progress-ring">) */
+@property --rm-ring-val {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+progress.rm-progress-ring {
+  appearance: none;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--rm-ring-fill, rgb(var(--c-accent))) calc(var(--rm-ring-val) * 1%),
+    rgb(var(--c-gray-100) / 0.14) 0
+  );
+  background-clip: border-area;
+  border: var(--rm-ring-thickness, 5px) solid transparent;
+  background-origin: border-box;
+  transition: --rm-ring-val 0s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  progress.rm-progress-ring {
+    transition-duration: 0.35s;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.rm-progress-ring {
+    mask-image: radial-gradient(
+      transparent calc(50% - var(--rm-ring-thickness, 5px)),
+      black calc(50% - var(--rm-ring-thickness, 5px) + 0.5px)
+    );
+    border: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.rm-progress-ring {
+    forced-color-adjust: none;
+    --rm-ring-fill: CanvasText;
+  }
+}
+
+progress.rm-progress-ring::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.rm-progress-ring::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.rm-progress-ring::-moz-progress-bar {
+  display: none;
+  background: none;
 }

@@ -4,10 +4,9 @@ import { formatWorkSetsText, type ExStats } from '../../lib/analysis';
 import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
 import { getStatusLegend } from '../../ui/statusLegend';
-import { Collapsible } from '../common/Collapsible';
-import { Icon } from '../common/Icon';
 import { SegmentedControl } from '../common/SegmentedControl';
 import { StatusInline } from '../common/StatusBadge';
+import { Toggletip } from '../common/Toggletip';
 
 /** Fila preparada del bloque de control de cargas. */
 export interface LoadControlRow {
@@ -45,7 +44,6 @@ interface LoadControlSectionProps {
 export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }: LoadControlSectionProps) {
   const todayRows = suggestedDay ? rows.filter((r) => r.d === suggestedDay) : [];
   const hasToday = todayRows.length > 0 && todayRows.length < rows.length;
-  const [legendOpen, setLegendOpen] = useState(false);
   const [filter, setFilter] = useState<LoadFilter>(hasToday ? 'today' : 'all');
   const statusLegend = getStatusLegend();
 
@@ -73,19 +71,20 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
   return (
     <section class="space-y-3 cv-below-fold">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1">
           <h2 class="text-base font-bold text-white">{t('home.progressTitle')}</h2>
-          <button
-            type="button"
-            aria-expanded={legendOpen ? 'true' : 'false'}
-            aria-controls="load-status-legend"
-            aria-label={t('home.legendAria')}
-            title={t('home.legendAria')}
-            class={`inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${legendOpen ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-            onClick={() => setLegendOpen((v) => !v)}
-          >
-            <Icon name="info" className="h-4 w-4" />
-          </button>
+          <Toggletip label={t('home.legendAria')} panelClass="w-80 sm:w-96 max-w-[calc(100vw-24px)]">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {statusLegend.map((item) => (
+                <div key={item.label} class="flex items-start gap-2">
+                  <span class={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
+                  <p class="text-gray-300 leading-relaxed">
+                    <strong class="text-white">{item.label}:</strong> {item.desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </Toggletip>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {showFilter && (
@@ -104,19 +103,6 @@ export function LoadControlSection({ rows, suggestedDay, onOpenDetail, onGoLog }
           )}
         </div>
       </div>
-
-      <Collapsible open={legendOpen} keepMounted>
-        <div id="load-status-legend" class="grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs sm:grid-cols-2">
-          {statusLegend.map((item) => (
-            <div key={item.label} class="flex items-start gap-2">
-              <span class={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.dot}`} aria-hidden="true" />
-              <p class="text-gray-300 leading-relaxed">
-                <strong class="text-white">{item.label}:</strong> {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </Collapsible>
 
       {rows.length === 0 ? (
         <div class="border-t border-white/10 py-6 text-center space-y-2">

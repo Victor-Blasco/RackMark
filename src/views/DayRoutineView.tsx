@@ -85,7 +85,6 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
         onOpenUnmapped={plan.openUnmapped}
         onAddExercise={() => plan.openRoutineExercisePicker(day)}
         onToggleTemplates={() => setTplOpen((v) => !v)}
-        onNewRoutine={plan.openRoutineModalNew}
         onEditRoutine={() => plan.openRoutineModalEdit(day)}
         onToggleSim={() => setSimOpen((v) => !v)}
         onOpenCatalog={() => plan.openPlanTab('exercises')}

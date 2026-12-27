@@ -63,7 +63,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
   const secondarySave = vm.allDone || !vm.currentEx;
 
   return (
-    <div class="mx-auto max-w-xl space-y-3">
+    <div class="mx-auto max-w-xl space-y-4">
       <div class="relative z-20">
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
@@ -104,7 +104,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       />
 
       {!vm.currentEx && (
-        <div class="rounded-2xl border border-white/10 bg-cardDark p-5 text-center space-y-3">
+        <div class="rounded-2xl border border-white/10 bg-cardDark p-4 text-center space-y-4">
           <p class="text-sm text-gray-300">{t('workout.emptyRoutine')}</p>
           <button type="button" class="btn-primary min-h-[44px]" onClick={() => actions.openPicker('add')}>
             <Icon name="plus" className="h-4 w-4" /> {t('workout.addFirstEx')}
@@ -128,7 +128,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       )}
 
       {vm.total > 1 && (
-        <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+        <div class="grid grid-cols-2 gap-2 pt-3 border-t border-white/10">
           <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx === 0} onClick={actions.prevExercise}>
             <Icon name="caretLeft" className="h-4 w-4" /> {t('workout.prevEx')}
           </button>
@@ -144,6 +144,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
           currentExName={vm.currentEx?.name}
           available={pickerData.avail}
           quickSuggestions={pickerData.quick}
+          recentExercises={pickerData.recent}
           settings={state.settings}
           query={live.pickerQuery ?? ''}
           onQueryChange={actions.setPickerQuery}

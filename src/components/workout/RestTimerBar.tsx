@@ -48,9 +48,9 @@ export function RestTimerBar({
             style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
-        <div class="px-3 py-2.5 space-y-2">
+        <div class="p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2">
               <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-white">{fmtMMSS(remSec)}</span>
               <span
                 key={mode}
@@ -67,9 +67,9 @@ export function RestTimerBar({
               {t('workout.restSkip')}
             </button>
           </div>
-          <div class="grid grid-cols-3 gap-1.5 w-full sm:w-auto">
+          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
             <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restSub15Aria')} onClick={() => onAdjust?.(-15)}>−15s</button>
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 border-electricBlue/50 text-blue-200 hover:border-electricBlue" onClick={() => onTogglePause?.()}>
+            <button type="button" class="btn btn-accent min-h-[48px] sm:min-h-[44px] px-3" onClick={() => onTogglePause?.()}>
               <span key={isPaused ? 'resume' : 'pause'} class="state-swap-in">
                 {isPaused ? t('workout.restResume') : t('workout.restPause')}
               </span>
@@ -83,13 +83,13 @@ export function RestTimerBar({
 
   if (mode === 'done') {
     return (
-      <div id="rest-timer-bar" data-rest-state="done" role="status" aria-live="polite" class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-3 py-2 rounded-r-xl">
+      <div id="rest-timer-bar" data-rest-state="done" role="status" aria-live="polite" class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-4 py-3 rounded-r-xl">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-full bg-emeraldGreen" aria-hidden="true" />
             <span class="text-sm font-bold text-emerald-300">{t('workout.restDone')}</span>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-2">
             <button type="button" class="btn min-h-[44px] px-3 text-xs tabular-nums" onClick={() => onStart?.(restSec)}>{t('workout.restRepeat', { time: fmtMMSS(restSec) })}</button>
             <button type="button" class="btn min-h-[44px] px-3 text-xs" onClick={() => onStop?.()}>{t('common.close')}</button>
           </div>

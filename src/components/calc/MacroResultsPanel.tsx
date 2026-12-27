@@ -1,6 +1,7 @@
 import { getLocale, t } from '../../i18n';
 import type { NutritionResult } from '../../lib/nutrition';
 import { r1 } from '../../ui/shared';
+import { CopyButton } from '../common/CopyButton';
 
 function deltaBadgeClass(deltaNum: number): string {
   if (deltaNum === 0) return 'bg-white/5 text-gray-300';
@@ -23,6 +24,14 @@ interface CalorieSummaryCardProps {
  * Tarjeta protagonista con las calorías diarias recomendadas para el objetivo elegido.
  */
 export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionText }: CalorieSummaryCardProps) {
+  const buildCopyText = () =>
+    [
+      `${nutrition.target} kcal/día (${deltaSign}${deltaNum} kcal · ${projectionText})`,
+      `${t('calc.proteinPerKg', { val: r1(nutrition.proteinPerKg) })}: ${nutrition.proteinG} g (${nutrition.proteinPct}%)`,
+      `${t('calc.fatPerKg', { val: r1(nutrition.fatPerKg) })}: ${nutrition.fatG} g (${nutrition.fatPct}%)`,
+      `${t('calc.carbs')}: ${nutrition.carbsG} g (${nutrition.carbsPct}%)`,
+    ].join('\n');
+
   return (
     <div id="nuOut">
       <div class="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
@@ -33,11 +42,14 @@ export function CalorieSummaryCard({ nutrition, deltaNum, deltaSign, projectionT
               {nutrition.target} <span class="text-base font-bold text-gray-300">kcal</span>
             </span>
           </div>
-          <div class="text-right tabular-nums">
-            <span class={`inline-flex rounded-full ${deltaBadgeClass(deltaNum)} px-2 py-1 text-xs font-bold`}>
-              {t('calc.deltaKcalDay', { sign: deltaSign, n: deltaNum })}
-            </span>
-            <span class="mt-1 block text-xs text-gray-400">{t('calc.projectionEst', { text: projectionText })}</span>
+          <div class="flex items-start gap-2">
+            <div class="text-right tabular-nums">
+              <span class={`inline-flex rounded-full ${deltaBadgeClass(deltaNum)} px-2 py-1 text-xs font-bold`}>
+                {t('calc.deltaKcalDay', { sign: deltaSign, n: deltaNum })}
+              </span>
+              <span class="mt-1 block text-xs text-gray-400">{t('calc.projectionEst', { text: projectionText })}</span>
+            </div>
+            <CopyButton getText={buildCopyText} ariaLabel={t('calc.copyMacrosAria')} />
           </div>
         </div>
       </div>

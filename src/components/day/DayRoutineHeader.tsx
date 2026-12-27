@@ -26,7 +26,6 @@ interface DayRoutineHeaderProps {
   onOpenUnmapped: () => void;
   onAddExercise: () => void;
   onToggleTemplates: () => void;
-  onNewRoutine: () => void;
   onEditRoutine: () => void;
   onToggleSim: () => void;
   onOpenCatalog: () => void;
@@ -44,7 +43,7 @@ export function DayRoutineHeader({
   day, dayColor, weekdaysLabel, sessCount, lastSess, bounds, customRange, unmappedCount, isEmpty,
   tplOpen, simOpen, showingExtra, primaryCount, extraCount,
   onInspectLastSession, onOpenAllSessions,
-  onOpenUnmapped, onAddExercise, onToggleTemplates, onNewRoutine, onEditRoutine,
+  onOpenUnmapped, onAddExercise, onToggleTemplates, onEditRoutine,
   onToggleSim, onOpenCatalog, onDeleteRoutine, onOpenLog, onStartWorkout, onSetScope,
   onSelectRange, onChangeFrom, onChangeTo,
 }: DayRoutineHeaderProps) {
@@ -56,7 +55,6 @@ export function DayRoutineHeader({
       simOpen={simOpen}
       onAddExercise={onAddExercise}
       onToggleTemplates={onToggleTemplates}
-      onNewRoutine={onNewRoutine}
       onEditRoutine={onEditRoutine}
       onToggleSim={onToggleSim}
       onOpenCatalog={onOpenCatalog}

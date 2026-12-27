@@ -12,7 +12,6 @@ interface DayRoutineOptionsMenuProps {
   simOpen: boolean;
   onAddExercise: () => void;
   onToggleTemplates: () => void;
-  onNewRoutine: () => void;
   onEditRoutine: () => void;
   onToggleSim: () => void;
   onOpenCatalog: () => void;
@@ -29,7 +28,6 @@ export function DayRoutineOptionsMenu({
   simOpen,
   onAddExercise,
   onToggleTemplates,
-  onNewRoutine,
   onEditRoutine,
   onToggleSim,
   onOpenCatalog,
@@ -102,17 +100,13 @@ export function DayRoutineOptionsMenu({
             <Icon name="plus" className="h-3.5 w-3.5 text-electricBlue" />
             <span>{t('workout.addEx')}</span>
           </button>
+          <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onEditRoutine)}>
+            <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" />
+            <span>{t('day.editRoutine')}</span>
+          </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onToggleTemplates)}>
             <Icon name="barbell" className="h-3.5 w-3.5 text-gray-400" />
             <span>{tplOpen ? t('day.hideTemplates') : t('day.applyTemplateMenu')}</span>
-          </button>
-          <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onNewRoutine)}>
-            <Icon name="plus" className="h-3.5 w-3.5 text-gray-400" />
-            <span>{t('nav.newRoutine')}</span>
-          </button>
-          <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onEditRoutine)}>
-            <Icon name="edit" className="h-3.5 w-3.5 text-gray-400" />
-            <span>{t('day.renameColor')}</span>
           </button>
           <button type="button" role="menuitem" class={ITEM_CLS} onClick={() => act(onToggleSim)}>
             <Icon name="chart" className="h-3.5 w-3.5 text-gray-400" />

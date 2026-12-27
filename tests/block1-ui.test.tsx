@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DayRoutineOptionsMenu } from '../src/components/day/DayRoutineOptionsMenu';
 import { CardioModal } from '../src/components/modals/CardioModal';
 import { RoutineModal } from '../src/components/modals/RoutineModal';
-import { SetRow } from '../src/components/workout/SetRow';
+import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
 import { analyze } from '../src/lib/analysis';
 import { AppStoreProvider } from '../src/store/appStore';
 import type { StrengthRow } from '../src/types';
@@ -68,7 +69,7 @@ describe('Block 1 UI interactions (happy-dom)', () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Push', weekdays: [0, 3] }));
   });
 
-  it('RecordsView alterna entre Mejores marcas y Cronología y abre el historial del ejercicio', () => {
+  it('RecordsView muestra PRs recientes con salto y mejores marcas en una sola vista y abre historial', () => {
     const settings = makePplSettings();
     const strength: StrengthRow[] = [
       { id: '1', sessionId: 's1', ts: 1, date: '2026-11-01', ref: 'name:Press de banca', sets: [{ w: 80, r: 8 }] },
@@ -77,36 +78,72 @@ describe('Block 1 UI interactions (happy-dom)', () => {
     const state = makeTestState({ settings, strength, analysis: analyze(strength, settings) });
     const store = makeTestStore(state);
 
-    const { getAllByRole, getAllByText, getByText, getByRole } = render(
+    const { getAllByRole, getByText, queryByRole, getByRole } = render(
       <AppStoreProvider value={store}>
         <RecordsView state={state} />
       </AppStoreProvider>,
     );
 
-    expect(getAllByText('Press de banca').length).toBeGreaterThanOrEqual(1);
-    const timelineTabs = getAllByRole('button', { name: 'Cronología' });
-    fireEvent.click(timelineTabs[0]);
+    expect(queryByRole('button', { name: 'Cronología' })).toBeNull();
+    expect(getByRole('heading', { name: /PRs recientes/i })).toBeTruthy();
+    expect(getByRole('heading', { name: /Mejores marcas/i })).toBeTruthy();
     expect(getByText('Peso')).toBeTruthy();
+    expect(getByText('+5 kg')).toBeTruthy();
 
-    fireEvent.click(getByRole('button', { name: /Press de banca/i }));
+    fireEvent.click(getAllByRole('button', { name: /Press de banca/i })[0]);
     expect(getByRole('dialog')).toBeTruthy();
   });
 
-  it('SetRow por tiempo usa delta ±5s y permite medir segundos con el cronómetro integrado', () => {
+  it('DayRoutineOptionsMenu muestra Editar rutina en el orden esperado y sin Añadir rutina', async () => {
+    const { getByRole, getAllByRole, queryByText } = render(
+      <DayRoutineOptionsMenu
+        day="Push"
+        tplOpen={false}
+        simOpen={false}
+        onAddExercise={() => {}}
+        onToggleTemplates={() => {}}
+        onEditRoutine={() => {}}
+        onToggleSim={() => {}}
+        onOpenCatalog={() => {}}
+        onDeleteRoutine={() => {}}
+      />,
+    );
+
+    fireEvent.click(getByRole('button', { name: /opciones de rutina push/i }));
+    await waitFor(() => {
+      expect(getAllByRole('menuitem').length).toBe(6);
+    });
+
+    const labels = getAllByRole('menuitem').map((el) => el.textContent?.trim());
+    expect(labels).toEqual([
+      'Añadir ejercicio',
+      'Editar rutina',
+      'Aplicar plantilla…',
+      'Ver volumen semanal',
+      'Catálogo de ejercicios →',
+      'Borrar Push',
+    ]);
+    expect(queryByText(/nueva rutina/i)).toBeNull();
+    expect(queryByText(/renombrar \/ color/i)).toBeNull();
+  });
+
+  it('WorkoutSetsSection por tiempo usa delta ±5s y un único cronómetro compacto para la siguiente serie', () => {
     vi.useFakeTimers();
     const onStepReps = vi.fn();
     const onRepsChange = vi.fn();
 
-    const { getByRole } = render(
-      <SetRow
-        setIndex={0}
-        tagLabel="S1"
-        nextDropNum={1}
-        canDelete={false}
-        set={{ w: 0, r: 30, done: false }}
-        targetRestSec={60}
+    const { getByRole, getAllByRole } = render(
+      <WorkoutSetsSection
+        exName="Plancha"
+        sets={[
+          { w: 0, r: 30, done: false },
+          { w: 0, r: 30, done: false },
+        ]}
+        note=""
+        loadType="external"
         isTimed
-        showDetails={false}
+        enableStopwatch
+        targetRestSec={60}
         onStepWeight={() => {}}
         onWeightChange={() => {}}
         onStepReps={onStepReps}
@@ -116,18 +153,21 @@ describe('Block 1 UI interactions (happy-dom)', () => {
         onRestChange={() => {}}
         onSelectKind={() => {}}
         onAddDrop={() => {}}
-        onRemoveDrop={() => {}}
+        onRemoveSet={() => {}}
+        onAddSet={() => {}}
+        onUpdateNote={() => {}}
       />,
     );
 
-    fireEvent.click(getByRole('button', { name: /Sumar 5 segundos/i }));
-    expect(onStepReps).toHaveBeenCalledWith(5);
+    fireEvent.click(getAllByRole('button', { name: /Sumar 5 segundos/i })[0]);
+    expect(onStepReps).toHaveBeenCalledWith(0, 5);
 
-    const startBtn = getByRole('button', { name: /Iniciar cronómetro/i });
-    fireEvent.click(startBtn);
+    const startButtons = getAllByRole('button', { name: /Iniciar cronómetro/i });
+    expect(startButtons).toHaveLength(1);
+    fireEvent.click(startButtons[0]);
     vi.advanceTimersByTime(12_000);
     const stopBtn = getByRole('button', { name: /Detener cronómetro/i });
     fireEvent.click(stopBtn);
-    expect(onRepsChange).toHaveBeenCalledWith('12', true);
+    expect(onRepsChange).toHaveBeenCalledWith(0, '12', true);
   });
 });

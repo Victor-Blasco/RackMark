@@ -6,6 +6,7 @@ import type { AdherenceSessionFilter, AdherenceSessionItem } from '../../store/a
 import type { DayName } from '../../types';
 import { short } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+import { paginateItems, Pagination } from '../common/Pagination';
 import { AdherenceSessionRow } from './AdherenceSessionRow';
 
 interface AdherenceSessionsListProps {
@@ -29,7 +30,7 @@ interface AdherenceSessionsListProps {
   onOpenStrengthSession: (sessionId: string, date: string, day: DayName | 'Libre') => void;
 }
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 10;
 
 /**
  * Lista filtrable y compacta de sesiones recientes (rutinas de fuerza y cardio) en `Adherencia`.
@@ -49,10 +50,10 @@ export function AdherenceSessionsList({
   const [filterId, setFilterId] = useState(() =>
     initialFilter && filters.some((f) => f.id === initialFilter) ? initialFilter : 'all',
   );
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
+    setPage(1);
     if (weekFilter) {
       setFilterId('all');
     } else if (initialFilter && filters.some((f) => f.id === initialFilter)) {
@@ -77,8 +78,7 @@ export function AdherenceSessionsList({
     if (activeFilter === 'cardio') return s.kind === 'cardio';
     return s.kind === 'strength' && s.routineKey === activeFilter;
   });
-  const shown = filtered.slice(0, visibleCount);
-  const remaining = filtered.length - shown.length;
+  const { slice: shown, page: safePage } = paginateItems(filtered, page, PAGE_SIZE);
 
   return (
     <section id="adherence-sessions" class="space-y-3 scroll-mt-4 cv-below-fold">
@@ -112,7 +112,7 @@ export function AdherenceSessionsList({
                 class={`min-h-[44px] sm:min-h-[34px] shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${cls}`}
                 onClick={() => {
                   setFilterId(f.id);
-                  setVisibleCount(PAGE_SIZE);
+                  setPage(1);
                 }}
               >
                 {f.color && <span class="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: f.color }} aria-hidden="true" />}
@@ -135,13 +135,13 @@ export function AdherenceSessionsList({
               />
             ))}
           </div>
-          {remaining > 0 && (
-            <div class="flex justify-center pt-1">
-              <button type="button" class="btn min-h-[44px] w-full sm:w-auto text-xs tabular-nums" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}>
-                {t('adherence.showMore', { n: remaining })}
-              </button>
-            </div>
-          )}
+          <Pagination
+            page={safePage}
+            totalItems={filtered.length}
+            pageSize={PAGE_SIZE}
+            ariaLabel={t('ui.paginationAria')}
+            onPageChange={setPage}
+          />
         </>
       ) : (
         <p class="py-4 text-center text-xs text-gray-400">
