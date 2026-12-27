@@ -58,12 +58,13 @@
 
 ## Funcionalidades principales
 
-- **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, cronómetro de descanso manual/automático (con notificación persistente, acciones `-15s` / `+15s` / `Omitir`, soporte Live Updates en Android 16+ y alarma exacta en la app Android), notas por sesión o fijas y resumen al completar.
-- **Análisis de fuerza y progresión:** cálculo de 1RM estimado (Epley), detección automática de récords, progresión o estancamiento y sugerencias de carga.
+- **Entrenar (`En vivo` y `Registrar hecho`):** registro rápido en gimnasio pensado para usar con una mano en móvil, un ejercicio activo a la vez, ejercicios **isométricos** (series por tiempo con cronómetro en directo) y **unilaterales** (con desglose opcional `Izq / Der`), cronómetro de descanso manual/automático **editable durante la sesión** (con notificación persistente, acciones `-15s` / `+15s` / `Omitir`, soporte Live Updates en Android 16+ y alarma exacta en la app Android), notas por sesión o fijas, resumen al completar y navegación atrás paso a paso en Android nativo y PWA.
+- **Análisis de fuerza y progresión:** cálculo de 1RM estimado (Epley), detección automática de récords, progresión o estancamiento, sugerencias de carga y vista unificada de **`Récords`** (PRs recientes con salto y muro de mejores marcas filtrables por periodo y músculo).
 - **Volumen semanal efectivo:** reparto por grupo muscular (principal `1`, secundario `0,5`) frente a rangos óptimos según disponibilidad.
-- **Constancia y sueño:** calendario mensual, rachas, cardio, sueño, FC en reposo, Energy Score y pasos diarios con importación de archivos ZIP/CSV de **Samsung Health** y sincronización directa en Android con **Health Connect** (y **Samsung Health Data SDK** opcional).
+- **Constancia y sueño:** calendario mensual, rachas, **registro manual de cardio**, sueño, FC en reposo, Energy Score y pasos diarios con importación de archivos ZIP/CSV de **Samsung Health** y sincronización directa en Android con **Health Connect** (y **Samsung Health Data SDK** opcional).
 - **Cuerpo y calculadoras:** evolución de peso con media móvil de 7 días, composición corporal, perímetros, importación/plantilla CSV y planificador calórico/macros (Katch-McArdle).
-- **Planificación:** rutinas personalizables (Push/Pull/Leg, Torso/Pierna, Full Body, Weider o propias), catálogo muscular, fusión de ejercicios duplicados y fases de entrenamiento.
+- **Planificación:** rutinas personalizables (Push/Pull/Leg, Torso/Pierna, Full Body, Weider o propias) con **días de la semana opcionales**, catálogo muscular con filtros avanzados (`En uso`, `Isométricos`, `Unilaterales`, `Sin músculo`), fusión de ejercicios duplicados y fases de entrenamiento.
+- **Resumen, idioma y apariencia:** estado contextual del entrenamiento (próxima sesión, entrenado hoy, descanso u objetivo semanal cumplido), interfaz bilingüe (**español / inglés**) y temas **oscuro / claro / sistema**.
 - **Coach IA (opcional):** análisis periódico mediante Firebase AI Logic (Gemini) protegido con Firebase App Check.
 - **Offline-first + Nube:** persistencia local en IndexedDB con sincronización bidireccional en Cloud Firestore e inicio de sesión con Google (incluyendo Android Credential Manager en nativo).
 
@@ -91,7 +92,7 @@ flowchart LR
 
 - **Frontend:** Preact, TypeScript, Tailwind CSS, Chart.js, Phosphor Icons
 - **Build y PWA:** Vite, `vite-plugin-pwa` (Workbox)
-- **Android nativo:** Capacitor (`@capacitor/core`, `@capacitor/android`), Kotlin, Credential Manager, Health Connect y Samsung Health Data SDK (flavor `samsung` opcional)
+- **Android nativo:** Capacitor (`@capacitor/core`, `@capacitor/android`), Kotlin, Credential Manager, Health Connect y Samsung Health Data SDK (integración opcional vía `sourceSets`)
 - **Datos y nube:** IndexedDB, Web Worker (`fflate` + `papaparse`), Firebase Auth, Cloud Firestore, Firebase App Check y Firebase AI Logic
 - **Tests:** Vitest + `@testing-library/preact` + `happy-dom` + `axe-core` + `@firebase/rules-unit-testing`, JUnit (Android)
 
@@ -112,12 +113,13 @@ cp .env.example .env.local
 Comandos disponibles:
 
 ```bash
-npm run dev      # Servidor de desarrollo Vite
-npm run lint     # Linter estático (Biome)
-npm run test       # Suite de tests (Vitest)
-npm run test:rules # Tests de reglas de Firestore (emulador local)
-npm run build    # Comprobación de tipos (tsc --noEmit) + build de producción en dist/
-npm run preview  # Previsualización local del build
+npm run dev          # Servidor de desarrollo Vite
+npm run lint         # Linter estático (Biome)
+npm run test         # Suite de tests (Vitest)
+npm run test:rules   # Tests de reglas de Firestore (emulador local)
+npm run build        # Comprobación de tipos (tsc --noEmit) + build de producción en dist/
+npm run preview      # Previsualización local del build
+npm run android:sync # Build web + sincronización con Android (Capacitor)
 ```
 
 ## App Android (Capacitor)
