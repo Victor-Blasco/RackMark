@@ -216,6 +216,7 @@ export function hasCustomSettings(s: Settings): boolean {
       Object.keys(s.notes).length > 0 ||
       Object.keys(s.muscles).length > 0 ||
       Object.keys(s.loadTypes ?? {}).length > 0 ||
+      Object.keys(s.exerciseTraits ?? {}).length > 0 ||
       (s.hiddenExercises?.length ?? 0) > 0 ||
       Boolean(s.theme && s.theme !== 'system') ||
       Boolean(s.language && s.language !== 'system') ||
@@ -228,6 +229,7 @@ export function hasCustomSettings(s: Settings): boolean {
 export function mergeSyncSettings(local: Settings, remote: Settings): Settings {
   const hidden = [...new Set([...(remote.hiddenExercises ?? []), ...(local.hiddenExercises ?? [])])];
   const loadTypes = { ...(remote.loadTypes ?? {}), ...(local.loadTypes ?? {}) };
+  const exerciseTraits = { ...(remote.exerciseTraits ?? {}), ...(local.exerciseTraits ?? {}) };
   return sanitizeSettings({
     ...remote,
     customNames: { ...remote.customNames, ...local.customNames },
@@ -236,6 +238,7 @@ export function mergeSyncSettings(local: Settings, remote: Settings): Settings {
     notes: { ...remote.notes, ...local.notes },
     muscles: { ...remote.muscles, ...local.muscles },
     ...(Object.keys(loadTypes).length ? { loadTypes } : {}),
+    ...(Object.keys(exerciseTraits).length ? { exerciseTraits } : {}),
     ...(hidden.length ? { hiddenExercises: hidden } : {}),
   });
 }

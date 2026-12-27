@@ -14,6 +14,7 @@ import { Sidebar } from './Sidebar';
 const LiveWorkoutView = lazy(() => import('../../views/LiveWorkoutView').then((m) => ({ default: m.LiveWorkoutView })));
 
 const AdherenceView = lazy(() => import('../../views/AdherenceView').then((m) => ({ default: m.AdherenceView })));
+const RecordsView = lazy(() => import('../../views/RecordsView').then((m) => ({ default: m.RecordsView })));
 const BodyView = lazy(() => import('../../views/BodyView').then((m) => ({ default: m.BodyView })));
 const CalcView = lazy(() => import('../../views/CalcView').then((m) => ({ default: m.CalcView })));
 const DataView = lazy(() => import('../../views/DataView').then((m) => ({ default: m.DataView })));
@@ -38,6 +39,7 @@ function renderActiveView(state: State) {
     case 'plan': return <PlanView />;
     case 'phases': return <PlanView forcedTab="phases" />;
     case 'body': return <BodyView />;
+    case 'records': return <RecordsView />;
     case 'volume': return <VolumeView />;
     case 'adherence': return <AdherenceView />;
     case 'calc': return <CalcView />;

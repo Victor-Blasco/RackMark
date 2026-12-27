@@ -131,6 +131,7 @@ export function PlanExercisesTab({ state, allNames, actions }: PlanExercisesTabP
             onDelete={(ex) => actions.deleteExercise(ex)}
             onChangePrimary={(ex, p) => void actions.changePrimaryMuscle(ex, p)}
             onToggleSecondary={(ex, sec) => void actions.toggleSecondaryMuscle(ex, sec)}
+            onSetTrait={(ex, patch) => void actions.setExerciseTrait(ex, patch)}
           />
         </div>
       </div>

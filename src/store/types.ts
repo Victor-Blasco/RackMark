@@ -172,10 +172,11 @@ export type ActiveModal =
   | { type: 'logExercisePicker'; supersetForIdx?: number }
   | { type: 'homeExercisePicker' }
   | { type: 'mergeExercisePicker'; slot: 'from' | 'to' }
-  | { type: 'routine'; mode: 'create' | 'edit'; oldName?: string; name: string; sub: string; color: string }
+  | { type: 'routine'; mode: 'create' | 'edit'; oldName?: string; name: string; sub: string; color: string; weekdays?: number[] }
   | { type: 'note'; exName: string; value: string }
   | { type: 'measure'; date?: string }
   | { type: 'wellbeing'; date?: string }
+  | { type: 'cardio'; id?: string; date?: string }
   | { type: 'sessionDetail'; sessionId: string }
   | { type: 'volumeDetail'; muscle: string; weekStart: string }
   | { type: 'workoutSummary'; summary: WorkoutSummary };

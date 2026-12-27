@@ -18,6 +18,10 @@ interface WorkoutSetsSectionProps {
   note: string;
   /** Tipo de carga del ejercicio para etiquetar la columna de peso. */
   loadType: LoadType;
+  /** Indica si el ejercicio se mide por tiempo (segundos). */
+  isTimed?: boolean;
+  /** Indica si el ejercicio es unilateral (`c/lado`). */
+  isUnilateral?: boolean;
   /** Descanso objetivo en segundos para el placeholder de cada serie. */
   targetRestSec: number;
   /** Reinicia el estado de los desplegables al cambiar de ejercicio (útil en `En vivo`). */
@@ -61,6 +65,8 @@ export function WorkoutSetsSection({
   prevSets,
   note,
   loadType,
+  isTimed = false,
+  isUnilateral = false,
   targetRestSec,
   resetOnExerciseChange = false,
   onStepWeight,
@@ -147,7 +153,10 @@ export function WorkoutSetsSection({
               <span class="text-blue-300 font-bold normal-case">±{r1(weightStep)}</span>
             </button>
           </div>
-          <span class="flex-[0.95] text-center">{t('workout.repsLabel')}</span>
+          <span class="flex-[0.95] text-center">
+            {isTimed ? t('workout.secLabel') : t('workout.repsLabel')}
+            {isUnilateral ? <span class="ml-1 font-normal normal-case text-gray-400">· {t('workout.unilateralShort')}</span> : null}
+          </span>
           <span class="w-12 sm:w-20 shrink-0 text-center">{t('workout.colOk')}</span>
         </div>
         <div class="divide-y divide-white/10 border-y border-white/10">
@@ -168,6 +177,7 @@ export function WorkoutSetsSection({
                 prevSet={prevSets?.[si]}
                 targetRestSec={targetRestSec}
                 weightStep={weightStep}
+                isTimed={isTimed}
                 showDetails={showDetails}
                 onStepWeight={(d) => onStepWeight(si, d)}
                 onWeightChange={(raw, fin) => onWeightChange(si, raw, fin)}

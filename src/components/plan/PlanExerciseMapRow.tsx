@@ -1,5 +1,6 @@
 import { t, tMuscle } from '../../i18n';
 import type { ExerciseMapItem } from '../../store/planSelectors';
+import type { ExerciseTrait } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
 import { PlanExerciseMapEditor } from './PlanExerciseMapEditor';
@@ -23,11 +24,13 @@ interface PlanExerciseMapRowProps {
   onChangePrimary?: (exName: string, primary: string) => void;
   /** Alterna un músculo secundario del ejercicio. */
   onToggleSecondary?: (exName: string, muscle: string) => void;
+  /** Actualiza los rasgos `tracking`/`unilateral` del ejercicio. */
+  onSetTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
 }
 
 /** Fila desplegable de ejercicio con resumen muscular y panel de edición colapsable. */
 export function PlanExerciseMapRow({
-  item, idx, open, onToggle, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary,
+  item, idx, open, onToggle, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary, onSetTrait,
 }: PlanExerciseMapRowProps) {
   return (
     <div class="border-b border-white/10">
@@ -39,7 +42,15 @@ export function PlanExerciseMapRow({
         onClick={onToggle}
       >
         <div class="min-w-0 space-y-1.5">
-          <p class="text-sm font-semibold text-white leading-snug">{item.name}</p>
+          <p class="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-white leading-snug">
+            <span>{item.name}</span>
+            {item.isTimed && (
+              <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">{t('workout.secLabel')}</span>
+            )}
+            {item.isUnilateral && (
+              <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">{t('workout.unilateralShort')}</span>
+            )}
+          </p>
           <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
             {item.primary ? (
               <span class="rounded-md border border-electricBlue/35 bg-electricBlue/15 px-2 py-0.5 font-bold text-blue-200">{tMuscle(item.primary)}</span>
@@ -64,6 +75,7 @@ export function PlanExerciseMapRow({
           onDelete={onDelete}
           onChangePrimary={onChangePrimary}
           onToggleSecondary={onToggleSecondary}
+          onSetTrait={onSetTrait}
         />
       </Collapsible>
     </div>

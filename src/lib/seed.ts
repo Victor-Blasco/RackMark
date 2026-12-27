@@ -1,4 +1,4 @@
-import type { LoadType, MuscleMap, Settings } from '../types';
+import type { ExerciseTrait, LoadType, MuscleMap, Settings } from '../types';
 
 export const DRAFT_STORAGE_KEY = 'gymapp_log_draft';
 export const LIVE_WORKOUT_STORAGE_KEY = 'gymapp_live_workout';
@@ -23,6 +23,28 @@ export function normalizeHexColor(raw: unknown): string | undefined {
 
 export const norm = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Normaliza una lista de días semanales (`0 = lunes .. 6 = domingo`), únicos y ordenados. */
+export function normalizeWeekdays(raw: unknown): number[] {
+  if (!Array.isArray(raw)) return [];
+  return [...new Set(
+    raw
+      .filter((d): d is number => typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 6),
+  )].sort((a, b) => a - b).slice(0, 7);
+}
+
+/** Aplica un cambio parcial sobre `settings.exerciseTraits[norm(exName)]` sin mutar el mapa previo. */
+export function mergeExerciseTrait(
+  traits: Record<string, ExerciseTrait> | undefined,
+  exName: string,
+  patch: Partial<ExerciseTrait>,
+): Record<string, ExerciseTrait> | undefined {
+  const key = norm(exName);
+  if (!key) return traits;
+  const prev = traits ?? {};
+  const nextEntry: ExerciseTrait = { ...(prev[key] ?? {}), ...patch };
+  return { ...prev, [key]: nextEntry };
+}
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -570,6 +592,31 @@ export const DEFAULT_LOAD_TYPES: Record<string, LoadType> = {
   'back extensions': 'weighted',
   'assisted pull ups': 'assisted',
   'assisted dips': 'assisted',
+};
+
+/** Rasgos predeterminados por ejercicio normalizado (isométricos por tiempo y unilaterales). */
+export const DEFAULT_EXERCISE_TRAITS: Record<string, ExerciseTrait> = {
+  plancha: { tracking: 'time' },
+  plank: { tracking: 'time' },
+  'plancha lateral': { tracking: 'time' },
+  'side plank': { tracking: 'time' },
+  'dead hang': { tracking: 'time' },
+  'cuelgue pasivo': { tracking: 'time' },
+  'paseo del granjero': { tracking: 'time' },
+  'farmer walk': { tracking: 'time' },
+  'farmers walk': { tracking: 'time' },
+  'wall sit': { tracking: 'time' },
+  'sentadilla isometrica': { tracking: 'time' },
+  'sentadilla bulgara': { unilateral: true },
+  'bulgarian split squat': { unilateral: true },
+  zancadas: { unilateral: true },
+  lunges: { unilateral: true },
+  'patada de gluteo en polea': { unilateral: true },
+  'cable glute kickback': { unilateral: true },
+  'curl concentrado': { unilateral: true },
+  'concentration curl': { unilateral: true },
+  'remo con mancuerna': { unilateral: true },
+  'dumbbell row': { unilateral: true },
 };
 
 export const DEFAULT_SETTINGS: Settings = {

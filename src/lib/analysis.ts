@@ -1,7 +1,7 @@
 import { t, tPlural } from '../i18n';
-import type { DayName, LoadType, Settings, StrengthRow, MuscleMap, Measure, RoutineEx, SetRec } from '../types';
+import type { DayName, ExerciseTrait, LoadType, Settings, StrengthRow, MuscleMap, Measure, RoutineEx, SetRec } from '../types';
 import { formatRepsTarget, targetMainSetsCount } from './routineTarget';
-import { BUILTIN_REF_NAMES, DEFAULT_LOAD_TYPES, DEFAULT_MUSCLES, MUSCLE_DAY, isValidIsoDate, norm, todayIso } from './seed';
+import { BUILTIN_REF_NAMES, DEFAULT_EXERCISE_TRAITS, DEFAULT_LOAD_TYPES, DEFAULT_MUSCLES, MUSCLE_DAY, isValidIsoDate, norm, todayIso } from './seed';
 
 export const epley = (w: number, r: number) => (r <= 1 ? w : w * (1 + r / 30));
 export const isWorkSet = (s: SetRec) => s.kind !== 'W';
@@ -16,9 +16,31 @@ export const workSetsOrAll = (sets: SetRec[]) => {
   const work = sets.filter(isWorkSet);
   return work.length ? work : sets;
 };
-/** Formatea las series de trabajo como texto compacto (`80×8 · 82,5×6`). */
-export const formatWorkSetsText = (sets: SetRec[], fmtNum: (n: number) => string = (n) => String(n)) =>
-  workSetsOrAll(sets).map((s) => `${fmtNum(s.w)}×${s.r}`).join(' · ');
+/** Formatea segundos como etiqueta compacta (`45s`, `1m`, `1m 30s`). */
+export function formatDurationSec(sec: number): string {
+  const clean = Math.max(0, Math.round(sec));
+  if (clean < 60) return `${clean}s`;
+  const m = Math.floor(clean / 60);
+  const rem = clean % 60;
+  return rem ? `${m}m ${rem}s` : `${m}m`;
+}
+
+/** Formatea un par peso/reps o peso/segundos de una serie (`80×8`, `0×45s`, `10×30s`). */
+export function formatSetValue(
+  w: number,
+  r: number,
+  isTimed = false,
+  fmtNum: (n: number) => string = (n) => String(n),
+): string {
+  return isTimed ? (w > 0 ? `${fmtNum(w)}×${formatDurationSec(r)}` : formatDurationSec(r)) : `${fmtNum(w)}×${r}`;
+}
+
+/** Formatea las series de trabajo como texto compacto (`80×8 · 82,5×6` o `45s · 60s`). */
+export const formatWorkSetsText = (
+  sets: SetRec[],
+  fmtNum: (n: number) => string = (n) => String(n),
+  isTimed = false,
+) => workSetsOrAll(sets).map((s) => formatSetValue(s.w, s.r, isTimed, fmtNum)).join(' · ');
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 export function resolveName(ref: string, s: Settings): string {
@@ -43,6 +65,25 @@ export function loadTypeOf(name: string, s: Settings): LoadType {
   const k = norm(name);
   return s.loadTypes?.[k] ?? DEFAULT_LOAD_TYPES[k] ?? 'external';
 }
+
+/** Devuelve los rasgos configurados (`tracking: 'reps' | 'time'` y `unilateral`) para un ejercicio. */
+export function exerciseTraitsOf(name: string, s: Settings): Required<ExerciseTrait> {
+  const k = norm(name);
+  const def = DEFAULT_EXERCISE_TRAITS[k];
+  const saved = s.exerciseTraits?.[k];
+  return {
+    tracking: saved?.tracking ?? def?.tracking ?? 'reps',
+    unilateral: saved?.unilateral ?? def?.unilateral ?? false,
+  };
+}
+
+/** Comprueba si el ejercicio se mide por tiempo (segundos) en lugar de repeticiones. */
+export const isTimedExercise = (name: string, s: Settings): boolean =>
+  exerciseTraitsOf(name, s).tracking === 'time';
+
+/** Comprueba si el ejercicio está marcado como unilateral (`c/lado`). */
+export const isUnilateralExercise = (name: string, s: Settings): boolean =>
+  exerciseTraitsOf(name, s).unilateral;
 
 /** Obtiene el peso corporal más reciente registrado en `measures` (en kg). */
 export function latestBodyWeight(measures: Measure[]): number | null {
@@ -127,6 +168,7 @@ function targetOf(name: string, s: Settings): { day: DayName; t: RoutineEx } | n
 export function judge(
   sessions: ExSession[],
   target?: RoutineEx,
+  isTimed = false,
 ): Pick<ExStats, 'statusCode' | 'status' | 'statusColor' | 'prescription'> {
   const last = sessions[sessions.length - 1];
   if (!last) {
@@ -137,13 +179,59 @@ export function judge(
       prescription: t('analysis.prescNoData'),
     };
   }
-  const minReps = target?.reps ?? 10;
+  const minReps = target?.reps ?? (isTimed ? 30 : 10);
   const maxReps = target?.repsMax && target.repsMax > minReps ? target.repsMax : minReps;
-  const repsLabel = formatRepsTarget(minReps, target?.repsMax);
+  const repsLabel = formatRepsTarget(minReps, target?.repsMax, isTimed);
   const nSets = targetMainSetsCount(target);
   const atTop = last.sets.filter((x) => isCountedSet(x) && x.w === last.top);
   const hit = atTop.length >= nSets && atTop.slice(0, nSets).every((x) => x.r >= maxReps);
   const missing = Math.max(0, nSets * maxReps - atTop.slice(0, nSets).reduce((a, b) => a + b.r, 0));
+
+  if (isTimed) {
+    const prev = sessions[sessions.length - 2];
+    const maxSec = Math.max(...sessions.map((x) => x.repsAtTop));
+    if (hit && last.top > 0) {
+      const inc = last.top >= 40 ? 5 : 2.5;
+      return {
+        statusCode: 'raise_load',
+        status: t('analysis.statusRaiseLoad'),
+        statusColor: 'emeraldGreen',
+        prescription: t('analysis.prescTimeRaise', { nSets, time: formatDurationSec(maxReps), top: last.top, next: last.top + inc }),
+      };
+    }
+    if (sessions.length > 1 && last.repsAtTop >= maxSec && last.repsAtTop > (prev?.repsAtTop ?? 0)) {
+      return {
+        statusCode: 'pr_reps',
+        status: t('analysis.statusPrTime'),
+        statusColor: 'electricBlue',
+        prescription: t('analysis.prescTimePr', { time: formatDurationSec(last.repsAtTop), nSets, target: repsLabel }),
+      };
+    }
+    if (prev && (last.top > prev.top || (last.top === prev.top && last.repsAtTop > prev.repsAtTop))) {
+      const d = last.top > prev.top ? `${round(last.top - prev.top)} kg` : formatDurationSec(last.repsAtTop - prev.repsAtTop);
+      return {
+        statusCode: 'progressing_reps',
+        status: t('analysis.statusProgressingTime', { val: d }),
+        statusColor: 'emeraldGreen',
+        prescription: t('analysis.prescTimeProg', { time: formatDurationSec(last.repsAtTop), nSets, target: repsLabel }),
+      };
+    }
+    const recent = sessions.slice(-4);
+    if (recent.length === 4 && recent.every((x) => x.top === last.top) && recent[3].repsAtTop <= recent[0].repsAtTop) {
+      return {
+        statusCode: 'stalled',
+        status: t('analysis.statusStalled'),
+        statusColor: 'coralRed',
+        prescription: t('analysis.prescTimeStalled'),
+      };
+    }
+    return {
+      statusCode: 'consolidating',
+      status: t('analysis.statusConsolidating'),
+      statusColor: 'amberGold',
+      prescription: t('analysis.prescTimeConsol', { nSets, target: repsLabel }),
+    };
+  }
 
   if (last.top === 0) {
     if (hit) {
@@ -401,9 +489,11 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
     if (!isDuplicateSets) {
       const workSets = validSets.filter(isWorkSet);
       sm.sets += workSets.length;
-      const loadType = loadTypeOf(name, s);
-      for (const ws of workSets) {
-        sm.tonnageKg += effectiveLoadKg(ws.w, loadType, bw) * ws.r;
+      if (!isTimedExercise(name, s)) {
+        const loadType = loadTypeOf(name, s);
+        for (const ws of workSets) {
+          sm.tonnageKg += effectiveLoadKg(ws.w, loadType, bw) * ws.r;
+        }
       }
       addPhysio(sm.phys, row);
     }
@@ -413,6 +503,7 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
 
   const exercises = new Map<string, ExStats>();
   for (const [name, byDate] of perEx) {
+    const timed = isTimedExercise(name, s);
     const sessions: ExSession[] = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, { sets, notes, phys }]) => {
       const workSets = sets.filter(isWorkSet);
       const active = workSets.length ? workSets : sets;
@@ -421,14 +512,14 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
       return {
         date, sets, top,
         repsAtTop: Math.max(...active.filter((x) => x.w === top).map((x) => x.r)),
-        volume: round(active.reduce((a, x) => a + x.w * x.r, 0)),
-        e1rm: round(Math.max(...active.map((x) => epley(x.w, x.r)))),
+        volume: timed ? active.reduce((a, x) => a + x.r, 0) : round(active.reduce((a, x) => a + x.w * x.r, 0)),
+        e1rm: timed ? 0 : round(Math.max(...active.map((x) => epley(x.w, x.r)))),
         ...summarizePhysio(phys),
         ...(note ? { note } : {}),
       };
     });
     const tgt = targetOf(name, s);
-    const verdict = judge(sessions, tgt?.t);
+    const verdict = judge(sessions, tgt?.t, timed);
     const hrs = sessions.map((x) => x.avgHr).filter((h): h is number => h != null);
     const maxHrs = sessions.map((x) => x.maxHr).filter((h): h is number => h != null);
     exercises.set(name, {
@@ -461,7 +552,7 @@ export function analyze(rows: StrengthRow[], s: Settings, measures: Measure[] = 
       const base = [...exercises.values()].find((e) => norm(e.name) === norm(r.name));
       if (!base) continue;
       added.add(norm(base.name));
-      byDay[d].push({ ...base, day: d, target: r, ...judge(base.sessions, r) });
+      byDay[d].push({ ...base, day: d, target: r, ...judge(base.sessions, r, isTimedExercise(base.name, s)) });
     }
     for (const [name, day] of manualDays) {
       if (day !== d || added.has(norm(name))) continue;

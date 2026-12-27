@@ -65,6 +65,7 @@ export function LogExerciseCard({
         onLinkSuperset={(partnerIdx) => actions.linkSuperset(ei, partnerIdx)}
         onUnlinkSuperset={() => actions.unlinkSuperset(ei)}
         onSetLoadType={(lt) => actions.setLoadType(ex.name, lt)}
+        onSetTrait={(patch) => actions.setExerciseTrait(ex.name, patch)}
         onRemoveExercise={() => actions.removeExercise(ei)}
       />
 
@@ -82,6 +83,8 @@ export function LogExerciseCard({
             sets={ex.sets}
             note={ex.note}
             loadType={ctx.loadType}
+            isTimed={ctx.isTimed}
+            isUnilateral={ctx.isUnilateral}
             targetRestSec={targetRestSec}
             onStepWeight={(si, d) => actions.stepWeight(ei, si, d)}
             onWeightChange={(si, raw, fin) => actions.updateWeight(ei, si, raw, fin)}

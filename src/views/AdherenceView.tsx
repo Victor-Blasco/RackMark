@@ -112,13 +112,18 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
               </span>
               <span class="block text-xs text-gray-400">{vm.routines.map(tDayName).join(' · ')}</span>
             </div>
-            <div>
+            <button
+              type="button"
+              title={t('cardio.addCardioAria')}
+              onClick={() => analytics.openCardioModal()}
+              class="min-w-0 min-h-[44px] -mx-2 -my-1 px-2 py-1 rounded-lg text-left hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue transition-colors"
+            >
               <span class="block text-xs text-gray-400">{t('adherence.cardio', { range: vm.bounds.label })}</span>
               <span class="tabular-nums text-xl font-extrabold text-white">{vm.cardioCount}</span>
               <span class="block text-xs tabular-nums text-gray-400">
                 {r1(vm.cardioDistKm)} km · {Math.round(vm.cardioDurMin)} min
               </span>
-            </div>
+            </button>
           </div>
 
           <AdherenceCalendar
@@ -128,6 +133,7 @@ export function AdherenceView({ state: propState, initialSection = 'workouts' }:
             settings={state.settings}
             onInspectSession={(id) => openSessionDetail(id)}
             onOpenWellbeing={(date) => analytics.openWellbeingModal(date)}
+            onOpenCardio={(opts) => analytics.openCardioModal(opts)}
           />
 
           <AdherenceSessionsList

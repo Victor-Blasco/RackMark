@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { t, tRoutineColorName } from '../../i18n';
 import { HEX_COLOR_RE, ROUTINE_COLORS, normalizeHexColor } from '../../lib/seed';
+import { getWeekdays } from '../../store/adherenceCalendar';
 import type { SaveRoutinePayload } from '../../store/planActions';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
@@ -14,21 +15,32 @@ interface RoutineModalProps {
   initialSub: string;
   /** Color hexadecimal identificativo seleccionado. */
   initialColor: string;
+  /** Días de la semana opcionales (0 = lunes .. 6 = domingo). */
+  initialWeekdays?: number[];
   /** Persiste la creación o actualización de la rutina; devuelve mensaje si hay error de validación. */
-  onSave: (payload: SaveRoutinePayload) => string | undefined | undefined | Promise<string | undefined | undefined>;
+  onSave: (payload: SaveRoutinePayload) => string | undefined | Promise<string | undefined>;
   /** Cierra el modal sin guardar cambios. */
   onClose: () => void;
 }
 
 /**
- * Modal de creación y edición de nombre, subtítulo y color de una rutina.
+ * Modal de creación y edición de nombre, subtítulo, color y días opcionales de una rutina.
  */
-export function RoutineModal({ mode, initialName, initialSub, initialColor, onSave, onClose }: RoutineModalProps) {
+export function RoutineModal({
+  mode,
+  initialName,
+  initialSub,
+  initialColor,
+  initialWeekdays = [],
+  onSave,
+  onClose,
+}: RoutineModalProps) {
   const startColor = normalizeHexColor(initialColor) ?? ROUTINE_COLORS[0];
   const [name, setName] = useState(initialName);
   const [sub, setSub] = useState(initialSub);
   const [color, setColor] = useState(startColor);
   const [hexDraft, setHexDraft] = useState(startColor);
+  const [weekdays, setWeekdays] = useState<number[]>(initialWeekdays);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,8 +49,16 @@ export function RoutineModal({ mode, initialName, initialSub, initialColor, onSa
     setSub(initialSub);
     setColor(nextColor);
     setHexDraft(nextColor);
+    setWeekdays(initialWeekdays);
     setError(null);
-  }, [mode, initialName, initialSub, initialColor]);
+  }, [mode, initialName, initialSub, initialColor, initialWeekdays.join(',')]);
+
+  const toggleWeekday = (idx: number) => {
+    setWeekdays((prev) => (prev.includes(idx) ? prev.filter((d) => d !== idx) : [...prev, idx].sort((a, b) => a - b)));
+  };
+
+  const weekdayLabels = useMemo(() => getWeekdays('narrow'), []);
+  const fullWeekdayLabels = useMemo(() => getWeekdays('long'), []);
 
   const isEdit = mode === 'edit';
   const isCustomColor = !ROUTINE_COLORS.includes(color);
@@ -84,7 +104,7 @@ export function RoutineModal({ mode, initialName, initialSub, initialColor, onSa
           setColor(resolvedColor);
           setHexDraft(resolvedColor);
           setError(null);
-          void Promise.resolve(onSave({ name, sub, color: resolvedColor }))
+          void Promise.resolve(onSave({ name, sub, color: resolvedColor, ...(weekdays.length ? { weekdays } : {}) }))
             .then((err) => { if (typeof err === 'string' && err) setError(err); })
             .catch(() => setError(t('modal.rtErrSave')));
         }}
@@ -173,6 +193,28 @@ export function RoutineModal({ mode, initialName, initialSub, initialColor, onSa
               onBlur={handleHexBlur}
             />
           </div>
+        </fieldset>
+
+        <fieldset class="space-y-2">
+          <legend class="lbl">{t('modal.rtWeekdaysLegend')}</legend>
+          <div class="grid grid-cols-7 gap-1.5" role="group" aria-label={t('modal.rtWeekdaysAria')}>
+            {weekdayLabels.map((lbl, idx) => {
+              const active = weekdays.includes(idx);
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-pressed={active ? 'true' : 'false'}
+                  aria-label={fullWeekdayLabels[idx]}
+                  class={`flex min-h-[44px] sm:min-h-[36px] items-center justify-center rounded-lg border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${active ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`}
+                  onClick={() => toggleWeekday(idx)}
+                >
+                  {lbl}
+                </button>
+              );
+            })}
+          </div>
+          <p class="text-[11px] text-gray-400">{t('modal.rtWeekdaysHint')}</p>
         </fieldset>
 
         <div class="flex items-center justify-end gap-2 border-t border-white/10 pt-3">

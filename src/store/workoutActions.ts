@@ -1,7 +1,7 @@
 import { consumeIsFirstWorkout, setsCountBucket, trackEvent } from '../lib/analytics';
 import { t, tPlural } from '../i18n';
 import { norm } from '../lib/seed';
-import type { DayName, LiveWorkout, LoadType } from '../types';
+import type { DayName, ExerciseTrait, LiveWorkout, LoadType } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
 import { manualSessionId } from './exerciseCatalog';
 import { isCompletedSet } from './draftSetHelpers';
@@ -25,6 +25,7 @@ export interface WorkoutActionDeps {
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
+  setExerciseTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
   saveRoutineRestSec?: (day: DayName, exName: string, restSec: number) => void;
   showSummary: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
@@ -232,6 +233,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
     openFixedNote: (exName: string) => deps.openNoteModal(exName),
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
+    setExerciseTrait: (exName: string, patch: Partial<ExerciseTrait>) => deps.setExerciseTrait?.(exName, patch),
     saveExerciseRestToRoutine: (ei: number, sec: number) => {
       const live = getLive();
       const ex = live?.exercises[ei];

@@ -1,9 +1,9 @@
 import { MEASURE_FIELDS } from '../types';
 import type {
-  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, RoutineSetSpec, SetKind, Settings, StrengthRow, SyncJob,
+  AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, ExerciseTrait, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, RoutineSetSpec, SetKind, Settings, StrengthRow, SyncJob,
 } from '../types';
 import { normalizeRoutineEx } from './routineTarget';
-import { DEFAULT_SETTINGS, HEX_COLOR_RE, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, ROUTINE_COLORS, UNSAFE_KEYS } from './seed';
+import { DEFAULT_SETTINGS, HEX_COLOR_RE, isValidIsoDate, LEGACY_ROUTINE_COLORS, norm, normalizeWeekdays, ROUTINE_COLORS, UNSAFE_KEYS } from './seed';
 
 const MAX_BACKUP_BYTES = 50 * 1024 * 1024;
 const MAX_AUX_MAP_ENTRIES = 500;
@@ -278,8 +278,8 @@ function sanitizeRoutines(raw: unknown): Record<DayName, RoutineEx[]> | null {
             const r = fin(item.reps);
             const rMax = fin(item.repsMax);
             if (r !== undefined && r > 0) {
-              const cleanR = Math.min(100, Math.round(r));
-              const cleanMax = rMax !== undefined && rMax > cleanR ? Math.min(100, Math.round(rMax)) : undefined;
+              const cleanR = Math.min(600, Math.round(r));
+              const cleanMax = rMax !== undefined && rMax > cleanR ? Math.min(600, Math.round(rMax)) : undefined;
               return [{ kind, reps: cleanR, ...(cleanMax !== undefined ? { repsMax: cleanMax } : {}) }];
             }
             return [{ kind }];
@@ -317,7 +317,11 @@ function sanitizeRoutineMeta(raw: unknown): Record<DayName, RoutineMeta> | null 
       const rounded = Math.round(freq);
       if (rounded >= 0 && rounded <= 7) meta.freq = rounded;
     }
-    if (meta.color || meta.sub || meta.freq !== undefined) {
+    if (Array.isArray(val.weekdays)) {
+      const days = normalizeWeekdays(val.weekdays.map((d) => fin(d)));
+      if (days.length > 0) meta.weekdays = days;
+    }
+    if (meta.color || meta.sub || meta.freq !== undefined || meta.weekdays?.length) {
       if (!(day in cleanMeta)) count++;
       cleanMeta[day] = meta;
     }
@@ -416,6 +420,24 @@ export function sanitizeSettings(raw: unknown): Settings {
       }
     }
     if (loadTypeCount > 0) base.loadTypes = cleanLoadTypes;
+  }
+
+  if (isObj(raw.exerciseTraits)) {
+    const cleanTraits: Record<string, ExerciseTrait> = {};
+    let traitCount = 0;
+    for (const [k, v] of Object.entries(raw.exerciseTraits)) {
+      if (traitCount >= MAX_AUX_MAP_ENTRIES) break;
+      const nk = norm(k.slice(0, 80));
+      if (!nk || UNSAFE_KEYS.has(nk) || !isObj(v)) continue;
+      const trait: ExerciseTrait = {};
+      if (v.tracking === 'reps' || v.tracking === 'time') trait.tracking = v.tracking;
+      if (typeof v.unilateral === 'boolean') trait.unilateral = v.unilateral;
+      if (trait.tracking !== undefined || trait.unilateral !== undefined) {
+        if (!(nk in cleanTraits)) traitCount++;
+        cleanTraits[nk] = trait;
+      }
+    }
+    if (traitCount > 0) base.exerciseTraits = cleanTraits;
   }
 
   const phases = sanitizePhases(raw.phases);

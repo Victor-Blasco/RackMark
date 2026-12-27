@@ -2,7 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { effectiveLoadKg } from '../../lib/analysis';
 import type { exerciseContext } from '../../store/exerciseCatalog';
-import type { LoadType, LogExDraft } from '../../types';
+import type { ExerciseTrait, LoadType, LogExDraft } from '../../types';
 import { r1 } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 import { ExerciseCardMenu } from '../workout/ExerciseCardMenu';
@@ -40,6 +40,8 @@ interface LogExerciseHeaderProps {
   onUnlinkSuperset: () => void;
   /** Cambia el tipo de carga (`external`, `weighted`, `assisted`). */
   onSetLoadType: (loadType: LoadType) => void;
+  /** Cambia los rasgos `tracking` (`reps`/`time`) o `unilateral` del ejercicio. */
+  onSetTrait?: (patch: Partial<ExerciseTrait>) => void;
   /** Quita el ejercicio del borrador. */
   onRemoveExercise: () => void;
 }
@@ -65,6 +67,7 @@ export function LogExerciseHeader({
   onLinkSuperset,
   onUnlinkSuperset,
   onSetLoadType,
+  onSetTrait,
   onRemoveExercise,
 }: LogExerciseHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -102,7 +105,12 @@ export function LogExerciseHeader({
             <span class="block min-w-0">
               <span class="block font-bold text-white leading-snug">
                 {ex.name}{' '}
-                {ctx.tgt && <span class="ml-1 tabular-nums text-[13px] font-normal text-gray-400">({ctx.tgt.sets}×{ctx.tgt.reps})</span>}{' '}
+                {ctx.isUnilateral && (
+                  <span class="ml-0.5 rounded border border-white/15 px-1 py-0.5 text-[10px] font-semibold uppercase text-gray-300">
+                    {t('workout.unilateralShort')}
+                  </span>
+                )}{' '}
+                {ctx.tgt && <span class="ml-1 tabular-nums text-[13px] font-normal text-gray-400">({ctx.tgt.sets}×{ctx.tgt.reps}{ctx.isTimed ? 's' : ''})</span>}{' '}
                 <span class={`ml-1 tabular-nums text-xs font-semibold ${ctx.allDoneInEx ? 'text-emerald-300' : 'text-gray-400'}`}>
                   {ctx.doneInEx}/{ex.sets.length}
                 </span>
@@ -145,6 +153,8 @@ export function LogExerciseHeader({
               exName={ex.name}
               historyCount={ctx.hist?.n ?? 0}
               loadType={ctx.loadType}
+              isTimed={ctx.isTimed}
+              isUnilateral={ctx.isUnilateral}
               supersetPartner={supersetPartner}
               supersetCandidates={supersetCandidates}
               onOpenHistory={() => act(onOpenHistory)}
@@ -153,6 +163,7 @@ export function LogExerciseHeader({
               onUnlinkSuperset={() => act(onUnlinkSuperset)}
               onOpenFixedNote={() => act(onOpenFixedNote)}
               onSetLoadType={(lt) => act(() => onSetLoadType(lt))}
+              onSetTrait={onSetTrait ? (patch) => act(() => onSetTrait(patch)) : undefined}
               canMoveUp={ei > 0}
               canMoveDown={ei < total - 1}
               onMoveUp={() => act(() => onMoveExercise(-1))}

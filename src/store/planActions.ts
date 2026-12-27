@@ -105,7 +105,7 @@ export function createPlanActions(deps: PlanActionDeps) {
       const color =
         ROUTINE_COLORS.find((c) => !used.has(c)) ??
         ROUTINE_COLORS[routineNames(S.settings).length % ROUTINE_COLORS.length];
-      S.activeModal = { type: 'routine', mode: 'create', name: '', sub: '', color };
+      S.activeModal = { type: 'routine', mode: 'create', name: '', sub: '', color, weekdays: [] };
       deps.render();
     },
 
@@ -119,6 +119,7 @@ export function createPlanActions(deps: PlanActionDeps) {
         name,
         sub: S.settings.routineMeta?.[name]?.sub ?? '',
         color: routineColor(name, S.settings).toUpperCase(),
+        weekdays: S.settings.routineMeta?.[name]?.weekdays ?? [],
       };
       deps.render();
     },

@@ -7,10 +7,10 @@ export const CARDIO_CALENDAR_COLOR = CHART_COLORS.cyan;
 export const OTHER_CALENDAR_COLOR = CHART_COLORS.mutedGray;
 export const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'] as const;
 
-/** Devuelve las iniciales de lunes a domingo según el idioma activo. */
-export function getWeekdays(): string[] {
-  if (getLocale() === 'es') return [...WEEKDAYS];
-  const fmt = new Intl.DateTimeFormat(getIntlLocale(), { weekday: 'narrow', timeZone: 'UTC' });
+/** Devuelve los nombres de lunes a domingo (`narrow` o `long`) según el idioma activo. */
+export function getWeekdays(style: 'narrow' | 'long' = 'narrow'): string[] {
+  if (style === 'narrow' && getLocale() === 'es') return [...WEEKDAYS];
+  const fmt = new Intl.DateTimeFormat(getIntlLocale(), { weekday: style, timeZone: 'UTC' });
   return Array.from({ length: 7 }, (_, i) => fmt.format(new Date(Date.UTC(2026, 0, 5 + i))));
 }
 
@@ -27,6 +27,7 @@ export interface CalendarStrengthItem {
 }
 
 export interface CalendarCardioItem {
+  id: string;
   typeLabel: string;
   durMin: number;
   distKm: number;
@@ -136,7 +137,7 @@ export function buildAdherenceCalendarData(state: State, bounds: DateBounds, all
     });
   }
   for (const c of state.cardio) {
-    ensure(c.date).cardio.push({ typeLabel: cardioTypeLabel(c.type), durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
+    ensure(c.date).cardio.push({ id: c.id, typeLabel: cardioTypeLabel(c.type), durMin: c.durMin, distKm: c.distKm, kcal: c.kcal, avgHr: c.avgHr });
   }
   for (const w of state.wellbeing) {
     if (w.sleepMin == null && w.steps == null && w.energyScore == null && w.rhr == null) continue;

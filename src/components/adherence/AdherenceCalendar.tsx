@@ -26,6 +26,8 @@ interface AdherenceCalendarProps {
   onInspectSession?: (sessionId: string) => void;
   /** Abre el modal de sueño y pasos para la fecha seleccionada. */
   onOpenWellbeing?: (date: string) => void;
+  /** Abre el modal de cardio para crear o editar una sesión. */
+  onOpenCardio?: (opts: { id?: string; date?: string }) => void;
 }
 
 const pickInitialDay = (ym: string, cal: AdherenceCalendarData): string => {
@@ -37,7 +39,7 @@ const pickInitialDay = (ym: string, cal: AdherenceCalendarData): string => {
 /**
  * Calendario mensual interactivo de adherencia con navegación por meses dentro del periodo y detalle diario.
  */
-export function AdherenceCalendar({ calendar, bounds, routines, settings, onInspectSession, onOpenWellbeing }: AdherenceCalendarProps) {
+export function AdherenceCalendar({ calendar, bounds, routines, settings, onInspectSession, onOpenWellbeing, onOpenCardio }: AdherenceCalendarProps) {
   const [monthYm, setMonthYm] = useState(calendar.defaultMonth);
   const [selectedIso, setSelectedIso] = useState(() => pickInitialDay(calendar.defaultMonth, calendar));
   const monthsKey = calendar.months.join(',');
@@ -135,7 +137,13 @@ export function AdherenceCalendar({ calendar, bounds, routines, settings, onInsp
           </div>
         </div>
 
-        <AdherenceDayDetail selectedIso={selectedIso} dayAct={calendar.byDate[selectedIso]} onInspectSession={onInspectSession} onOpenWellbeing={onOpenWellbeing} />
+        <AdherenceDayDetail
+          selectedIso={selectedIso}
+          dayAct={calendar.byDate[selectedIso]}
+          onInspectSession={onInspectSession}
+          onOpenWellbeing={onOpenWellbeing}
+          onOpenCardio={onOpenCardio}
+        />
       </div>
     </section>
   );

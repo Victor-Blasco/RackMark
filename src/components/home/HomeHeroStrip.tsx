@@ -52,7 +52,7 @@ export function HomeHeroStrip({
   const nextDayLabel = nextRoutine ? tDayName(nextRoutine) : undefined;
   const startLabel = hasActiveWorkout ? t('home.continueWorkout') : nextDayLabel ? t('home.startNamed', { day: nextDayLabel }) : t('nav.workoutShort');
   const statusNode = trainingStatus ? (
-    <span class={`font-semibold ${trainingStatus.tone === 'emerald' ? 'text-emerald-300' : 'text-blue-300'}`}>
+    <span class={`font-semibold ${trainingStatus.tone === 'emerald' ? 'text-emerald-300' : trainingStatus.tone === 'neutral' ? 'text-gray-300' : 'text-blue-300'}`}>
       · {trainingStatus.label}
     </span>
   ) : null;

@@ -1,5 +1,5 @@
 import { getLocale, t, tMuscle } from '../i18n';
-import { effectiveMuscleCredits, musclesOf } from '../lib/analysis';
+import { effectiveMuscleCredits, exerciseTraitsOf, musclesOf } from '../lib/analysis';
 import { plannedEffectiveSets } from '../lib/routineTarget';
 import { MUSCLES, norm } from '../lib/seed';
 import type { Settings } from '../types';
@@ -30,6 +30,8 @@ export interface ExerciseMapItem {
   primary: string;
   secondary: string[];
   secondaryText: string;
+  isTimed: boolean;
+  isUnilateral: boolean;
 }
 
 /** Devuelve la frecuencia semanal configurada para una rutina (`0..7`, por defecto `1`). */
@@ -237,7 +239,15 @@ export function getExerciseMapData(state: State): { countText: string; items: Ex
   const items: ExerciseMapItem[] = matches.slice(0, 60).map((name) => {
     const m = musclesOf(name, state.settings);
     const secondary = m?.s ?? [];
-    return { name, primary: m?.p ?? '', secondary, secondaryText: secondary.join(', ') };
+    const traits = exerciseTraitsOf(name, state.settings);
+    return {
+      name,
+      primary: m?.p ?? '',
+      secondary,
+      secondaryText: secondary.join(', '),
+      isTimed: traits.tracking === 'time',
+      isUnilateral: traits.unilateral,
+    };
   });
   return {
     countText: t('plan.mapCountText', {

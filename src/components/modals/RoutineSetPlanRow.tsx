@@ -19,6 +19,8 @@ interface RoutineSetPlanRowProps {
   defaultReps: number;
   /** Valor de referencia heredado para el máximo en modo rango. */
   defaultRepsMax?: number;
+  /** Indica si la serie se mide por tiempo (segundos, máx. 600). */
+  isTimed?: boolean;
   /** Indica si se puede eliminar esta serie. */
   canDelete: boolean;
   /** Indica si se pueden añadir más series (`< 20`). */
@@ -55,6 +57,7 @@ export function RoutineSetPlanRow({
   rangeMode,
   defaultReps,
   defaultRepsMax,
+  isTimed = false,
   canDelete,
   canAddDrop,
   onChangeKind,
@@ -72,11 +75,12 @@ export function RoutineSetPlanRow({
     D: t('modal.reKindD'),
   };
 
+  const maxBound = isTimed ? 600 : 100;
   const parseOptInt = (raw: string): number | undefined => {
     const trimmed = raw.trim();
     if (!trimmed) return undefined;
     const n = parseInt(trimmed, 10);
-    return Number.isFinite(n) && n > 0 ? Math.min(100, n) : undefined;
+    return Number.isFinite(n) && n > 0 ? Math.min(maxBound, n) : undefined;
   };
 
   const rowIndentCls = spec.kind === 'D'
@@ -131,10 +135,14 @@ export function RoutineSetPlanRow({
         <input
           type="number"
           min="1"
-          max="100"
+          max={maxBound}
           inputMode="numeric"
           placeholder={String(defaultReps)}
-          aria-label={rangeMode ? t('modal.reRowMinRepsAria', { n: index + 1 }) : t('modal.reRowRepsAria', { n: index + 1 })}
+          aria-label={
+            isTimed
+              ? t('workout.secAria', { n: index + 1 })
+              : (rangeMode ? t('modal.reRowMinRepsAria', { n: index + 1 }) : t('modal.reRowRepsAria', { n: index + 1 }))
+          }
           class={INP_CLS}
           value={spec.reps != null ? String(spec.reps) : ''}
           onInput={(e) => {
@@ -148,10 +156,10 @@ export function RoutineSetPlanRow({
             <input
               type="number"
               min="1"
-              max="100"
+              max={maxBound}
               inputMode="numeric"
               placeholder={String(defaultRepsMax ?? defaultReps)}
-              aria-label={t('modal.reRowMaxRepsAria', { n: index + 1 })}
+              aria-label={isTimed ? t('modal.reSecRangeLabel') : t('modal.reRowMaxRepsAria', { n: index + 1 })}
               class={INP_CLS}
               value={spec.repsMax != null ? String(spec.repsMax) : ''}
               onInput={(e) => {

@@ -28,23 +28,25 @@ export function warmupSetsCount(r: Pick<RoutineEx, 'setPlan'>): number {
   return r.setPlan.filter((s) => s.kind === 'W').length;
 }
 
-/** Formatea un objetivo de repeticiones fijo (`"8"`) o de rango (`"8–12"`). */
-export function formatRepsTarget(reps: number, repsMax?: number): string {
+/** Formatea un objetivo de repeticiones fijo (`"8"`), rango (`"8–12"`), o tiempo (`"45s"`, `"30–45s"`). */
+export function formatRepsTarget(reps: number, repsMax?: number, isTimed = false): string {
   const min = Math.max(1, Math.round(reps || 1));
+  const suffix = isTimed ? 's' : '';
   if (repsMax != null && Number.isFinite(repsMax) && Math.round(repsMax) > min) {
-    return `${min}–${Math.round(repsMax)}`;
+    return `${min}–${Math.round(repsMax)}${suffix}`;
   }
-  return String(min);
+  return `${min}${suffix}`;
 }
 
 /**
  * Formatea un resumen compacto y legible de la prescripción de un ejercicio de rutina
- * (p. ej. `"3×8–12"`, `"1W + 3×8–12"`, `"1W + 2S + 1F · 8–10"`).
+ * (p. ej. `"3×8–12"`, `"1W + 3×8–12"`, `"1W + 2S + 1F · 8–10"`, `"3×45s"`).
  */
 export function formatRoutineTargetBadge(
   r: Pick<RoutineEx, 'sets' | 'reps' | 'repsMax' | 'restSec' | 'setPlan'>,
+  isTimed = false,
 ): string {
-  const repsStr = formatRepsTarget(r.reps, r.repsMax);
+  const repsStr = formatRepsTarget(r.reps, r.repsMax, isTimed);
   if (!r.setPlan?.length) {
     return `${r.sets}×${repsStr}`;
   }
@@ -76,8 +78,8 @@ export function expandSetPlan(r: Pick<RoutineEx, 'sets' | 'setPlan'>): RoutineSe
 }
 
 function cleanRepsPair(rawReps: number, rawMax?: number): { reps: number; repsMax?: number } {
-  const reps = Math.max(1, Math.min(100, Math.round(Number(rawReps) || 1)));
-  const maxVal = rawMax != null && Number.isFinite(rawMax) ? Math.min(100, Math.round(rawMax)) : undefined;
+  const reps = Math.max(1, Math.min(600, Math.round(Number(rawReps) || 1)));
+  const maxVal = rawMax != null && Number.isFinite(rawMax) ? Math.min(600, Math.round(rawMax)) : undefined;
   return maxVal != null && maxVal > reps ? { reps, repsMax: maxVal } : { reps };
 }
 

@@ -2,7 +2,7 @@ import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { useViewportPopover } from '../../hooks/useViewportPopover';
-import type { LoadType } from '../../types';
+import type { ExerciseTrait, LoadType } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
 import { Icon } from '../common/Icon';
 
@@ -21,6 +21,10 @@ interface ExerciseCardMenuProps {
   targetRestSec?: number;
   /** Tipo de carga configurado actualmente para el ejercicio. */
   loadType: LoadType;
+  /** Indica si el ejercicio se mide por tiempo (segundos). */
+  isTimed?: boolean;
+  /** Indica si el ejercicio es unilateral (`c/lado`). */
+  isUnilateral?: boolean;
   /** Pareja de superserie si el ejercicio actual ya está enlazado. */
   supersetPartner?: { idx: number; name: string };
   /** Otros ejercicios de la sesión disponibles para enlazar en superserie. */
@@ -43,6 +47,8 @@ interface ExerciseCardMenuProps {
   onOpenFixedNote: () => void;
   /** Cambia el tipo de carga (`external`, `weighted`, `assisted`). */
   onSetLoadType: (loadType: LoadType) => void;
+  /** Actualiza los rasgos `tracking` (`reps`/`time`) o `unilateral` del ejercicio. */
+  onSetTrait?: (patch: Partial<ExerciseTrait>) => void;
   /** Indica si se puede subir el ejercicio una posición. */
   canMoveUp?: boolean;
   /** Indica si se puede bajar el ejercicio una posición. */
@@ -69,6 +75,8 @@ export function ExerciseCardMenu({
   historyCount = 0,
   targetRestSec = 90,
   loadType,
+  isTimed = false,
+  isUnilateral = false,
   supersetPartner,
   supersetCandidates = [],
   onOpenHistory,
@@ -80,6 +88,7 @@ export function ExerciseCardMenu({
   onUnlinkSuperset,
   onOpenFixedNote,
   onSetLoadType,
+  onSetTrait,
   canMoveUp = false,
   canMoveDown = false,
   onMoveUp,
@@ -246,6 +255,28 @@ export function ExerciseCardMenu({
             </button>
           ))}
         </div>
+        {onSetTrait && (
+          <div class="grid grid-cols-2 gap-1 mt-1.5" role="group" aria-label={t('workout.traitsAria', { name: exName })}>
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={isTimed ? 'true' : 'false'}
+              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              onClick={() => onSetTrait({ tracking: isTimed ? 'reps' : 'time' })}
+            >
+              {t('workout.traitTimed')}
+            </button>
+            <button
+              type="button"
+              role="menuitemcheckbox"
+              aria-checked={isUnilateral ? 'true' : 'false'}
+              class={`min-h-[44px] rounded-lg border px-1.5 text-[11px] font-bold leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 text-gray-400 hover:text-white'}`}
+              onClick={() => onSetTrait({ unilateral: !isUnilateral })}
+            >
+              {t('workout.traitUnilateral')}
+            </button>
+          </div>
+        )}
       </div>
       {(onMoveUp || onMoveDown || onRemoveExercise) && (
         <div class="border-t border-white/10 pt-1 mt-1 space-y-0.5">

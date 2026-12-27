@@ -144,6 +144,8 @@ export type AiTone = 'simple' | 'technical';
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type LanguageMode = 'es' | 'en' | 'system';
 export type LoadType = 'external' | 'weighted' | 'assisted';
+export type ExerciseTracking = 'reps' | 'time';
+export interface ExerciseTrait { tracking?: ExerciseTracking; unilateral?: boolean }
 export interface AiEntry { status?: string; prescription?: string; biomech?: string }
 export interface AiSection {
   title: string;
@@ -188,7 +190,7 @@ export interface SyncJob {
   nextAttemptAt?: number;
 }
 
-export interface RoutineMeta { color?: string; sub?: string; freq?: number }
+export interface RoutineMeta { color?: string; sub?: string; freq?: number; weekdays?: number[] }
 
 export type TrainingGoal = 'bulk' | 'cut' | 'recomp' | 'strength';
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced';
@@ -210,6 +212,7 @@ export interface Settings {
   aliases: Record<string, string>;       // nombre -> nombre (fusionar)
   muscles: Record<string, MuscleMap>;    // nombre normalizado -> músculos
   loadTypes?: Record<string, LoadType>;  // nombre normalizado -> tipo de carga (+BW / asistido)
+  exerciseTraits?: Record<string, ExerciseTrait>; // nombre normalizado -> tracking (reps/time) y unilateral
   notes: Record<string, string>;         // nombre -> nota biomecánica editable
   hiddenExercises?: string[];            // nombres normalizados de ejercicios predeterminados ocultos
   phases: { name: string; start: string }[];

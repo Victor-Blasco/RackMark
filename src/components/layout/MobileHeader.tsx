@@ -65,6 +65,7 @@ export function MobileHeader({
   const rNames = routineNames(state.settings);
   const st = syncStatusInfo(state, unsynced);
   const routineBarRef = useScrollFade<HTMLDivElement>([rNames.length, state.tab, state.planTab]);
+  const analyticsBarRef = useScrollFade<HTMLDivElement>([state.tab, inAnalyticsBar]);
 
   const subTabs = inAnalyticsBar
     ? getAnalyticsTabs().map((a) => ({
@@ -217,27 +218,52 @@ export function MobileHeader({
       )}
 
       {subTabs && (
-        <div
-          role="tablist"
-          aria-label={subLabel}
-          class={`-mx-4 border-t border-white/[0.06] px-2 ${inAnalyticsBar ? 'grid grid-cols-4' : 'grid grid-cols-2'}`}
-        >
-          {subTabs.map((t) => {
-            const active = state.tab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                class={`${SUBTAB_BASE} min-w-0 px-1.5 text-center ${subtabCls(active)}`}
-                onClick={() => onSelectTab(t.id)}
-              >
-                <span class="truncate">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        inAnalyticsBar ? (
+          <div
+            ref={analyticsBarRef}
+            role="tablist"
+            aria-label={subLabel}
+            class="-mx-4 flex items-center gap-0.5 overflow-x-auto no-scrollbar scroll-fade-auto border-t border-white/[0.06] px-2"
+          >
+            {subTabs.map((t) => {
+              const active = state.tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  class={`${SUBTAB_BASE} shrink-0 flex-1 min-w-fit px-2.5 text-center ${subtabCls(active)}`}
+                  onClick={() => onSelectTab(t.id)}
+                >
+                  <span class="whitespace-nowrap">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            role="tablist"
+            aria-label={subLabel}
+            class="-mx-4 grid grid-cols-2 border-t border-white/[0.06] px-2"
+          >
+            {subTabs.map((t) => {
+              const active = state.tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  class={`${SUBTAB_BASE} min-w-0 px-1.5 text-center ${subtabCls(active)}`}
+                  onClick={() => onSelectTab(t.id)}
+                >
+                  <span class="truncate">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )
       )}
       </header>
       {hasSubBar && (

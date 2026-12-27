@@ -15,14 +15,15 @@ service cloud.firestore {
     // Fields:
     //   - data: map (required, allowed keys only) - serialized GymApp Settings
     //       Optional typed/bounded subfields inside data:
-    //       - routines: map (0..20 entries, dynamic user-defined routine names; list of RoutineEx: name string <= 80, sets int, reps int 1..100, optional repsMax int > reps..100, optional restSec int 15..1800, optional setPlan list <= 20 of { kind in ['W','S','F','D'], optional reps int 1..100, optional repsMax int > reps..100 })
-    //       - routineMeta: map (optional, size <= 20, dynamic routine-name keys; optional entry fields: color string, sub string, freq int 0..7)
+    //       - routines: map (0..20 entries, dynamic user-defined routine names; list of RoutineEx: name string <= 80, sets int, reps int 1..600, optional repsMax int > reps..600, optional restSec int 15..1800, optional setPlan list <= 20 of { kind in ['W','S','F','D'], optional reps int 1..600, optional repsMax int > reps..600 })
+    //       - routineMeta: map (optional, size <= 20, dynamic routine-name keys; optional entry fields: color string, sub string, freq int 0..7, weekdays list of int 0..6 - sanitized client-side; CEL cannot iterate dynamic keys)
     //       - profile: map (keys in ['sex', 'age', 'height', 'goal', 'experience', 'daysPerWeek']; sex string <= 64, age 0..150, height 0..300, goal optional in ['bulk', 'cut', 'recomp', 'strength'], experience optional in ['beginner', 'intermediate', 'advanced'], daysPerWeek optional int 1..7)
     //       - customNames: map (size <= 500)
     //       - refNames: map (size <= 500)
     //       - aliases: map (size <= 500)
     //       - muscles: map (size <= 500)
     //       - loadTypes: map (optional, size <= 500)
+    //       - exerciseTraits: map (optional, size <= 500)
     //       - notes: map (size <= 500)
     //       - hiddenExercises: list (optional, size <= 500)
     //       - phases: list (size <= 100)
@@ -139,12 +140,12 @@ service cloud.firestore {
       return d is map
         && d.keys().hasOnly([
           'routines', 'routineMeta', 'profile', 'customNames', 'refNames',
-          'aliases', 'muscles', 'loadTypes', 'notes', 'hiddenExercises', 'phases',
+          'aliases', 'muscles', 'loadTypes', 'exerciseTraits', 'notes', 'hiddenExercises', 'phases',
           'onboardingCompleted', 'aiTone', 'ai', 'theme', 'language'
         ])
         // Dynamic routine keys and nested RoutineEx lists (including repsMax, setPlan) cannot be iterated in CEL without risking the 1,000-expression limit; sanitized client-side
         && (!('routines' in d) || isValidRoutines(d.routines))
-        // Dynamic routine keys cannot be iterated in CEL without risking the 1,000-expression limit; subfields (color, sub, freq) are sanitized client-side
+        // Dynamic routine keys cannot be iterated in CEL without risking the 1,000-expression limit; subfields (color, sub, freq, weekdays) are sanitized client-side
         && isOptionalMapMax(d, 'routineMeta', 20)
         && (!('profile' in d) || isValidProfile(d.profile))
         && isOptionalMapMax(d, 'customNames', 500)
@@ -152,6 +153,7 @@ service cloud.firestore {
         && isOptionalMapMax(d, 'aliases', 500)
         && isOptionalMapMax(d, 'muscles', 500)
         && isOptionalMapMax(d, 'loadTypes', 500)
+        && isOptionalMapMax(d, 'exerciseTraits', 500)
         && isOptionalMapMax(d, 'notes', 500)
         && isOptionalListMax(d, 'hiddenExercises', 500)
         && isOptionalListMax(d, 'phases', 100)

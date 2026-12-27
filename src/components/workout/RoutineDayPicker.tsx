@@ -54,6 +54,7 @@ export function RoutineDayPicker({ items, onStartWorkout, onGoToLog, onCreateRou
                 <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} aria-hidden="true" />
                 <span class="text-base font-extrabold text-white">{tDayName(item.day)}</span>
                 {item.sub && <span class="text-xs text-gray-400">· {item.sub}</span>}
+                {item.weekdaysLabel && <span class="text-xs text-gray-400">· {item.weekdaysLabel}</span>}
                 {item.isSuggested && (
                   <span class="rounded-full bg-electricBlue px-2 py-0.5 text-[10px] font-bold" style={{ color: 'rgb(var(--c-accent-fg))' }}>
                     {t('workout.upToday')}

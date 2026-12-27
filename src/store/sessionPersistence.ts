@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { effectiveLoadKg, findAnalyzedExercise, isWorkSet, latestBodyWeight, loadTypeOf } from '../lib/analysis';
+import { effectiveLoadKg, findAnalyzedExercise, isTimedExercise, isWorkSet, latestBodyWeight, loadTypeOf } from '../lib/analysis';
 import { isValidIsoDate, norm } from '../lib/seed';
 import type { DayName, LiveWorkout, LogExDraft, StrengthRow } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
@@ -128,24 +128,27 @@ export function buildWorkoutSummary(
     const countedSets = workSets.filter((s) => s.kind !== 'D');
     const effSets = countedSets.length ? countedSets : workSets;
     const loadType = loadTypeOf(ex.name, state.settings);
+    const timed = isTimedExercise(ex.name, state.settings);
     const activeForStats = workSets.length ? workSets : doneSets;
     const exReps = activeForStats.reduce((sum, s) => sum + s.r, 0);
     let exTonnage = 0;
-    for (const s of workSets) exTonnage += effectiveLoadKg(s.w, loadType, bw) * s.r;
+    if (!timed) {
+      for (const s of workSets) exTonnage += effectiveLoadKg(s.w, loadType, bw) * s.r;
+    }
 
     sets += workSets.length;
     tonnageKg += exTonnage;
-    totalReps += exReps;
+    totalReps += timed ? 0 : exReps;
     if (plannedNorms && !plannedNorms.has(norm(ex.name))) {
       extraExercises.push({ name: ex.name, sets: workSets.length || doneSets.length, reps: effSets[0]?.r ?? doneSets[0]?.r ?? 10 });
     }
     const prev = findAnalyzedExercise(state.analysis, ex.name);
     const prevSessions = prev ? prev.sessions.filter((s) => s.date < live.date) : [];
-    const prog = compareExerciseProgress(activeForStats, prevSessions, loadType);
+    const prog = compareExerciseProgress(activeForStats, prevSessions, loadType, timed);
     if (prog.isPr) prNames.push(ex.name);
     exerciseItems.push({
       name: ex.name,
-      setsSummary: formatSetsSummary(activeForStats, loadType),
+      setsSummary: formatSetsSummary(activeForStats, loadType, timed),
       setsCount: activeForStats.length,
       tonnageKg: Math.round(exTonnage),
       totalReps: exReps,

@@ -1,6 +1,6 @@
 import { t } from '../i18n';
 import { isValidIsoDate, norm } from '../lib/seed';
-import type { DayName, LoadType, LogDraft, LogExDraft } from '../types';
+import type { DayName, ExerciseTrait, LoadType, LogDraft, LogExDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
 import { confirmSwitchLogDraft, linkExercisesSuperset, unlinkExerciseSuperset } from './draftSetHelpers';
 import { defaultSetsForEx } from './exerciseCatalog';
@@ -22,6 +22,7 @@ export interface LogActionDeps {
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
+  setExerciseTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
   onStartLiveTab: () => void;
   onOpenExercisePicker: (supersetForIdx?: number) => void;
   scrollToTop?: () => void;
@@ -172,5 +173,6 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
     },
 
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
+    setExerciseTrait: (exName: string, patch: Partial<ExerciseTrait>) => deps.setExerciseTrait?.(exName, patch),
   };
 }

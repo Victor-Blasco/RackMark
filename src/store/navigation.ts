@@ -5,6 +5,7 @@ import { routineNames, type PlanTab, type State } from '../ui/shared';
 
 export const ANALYTICS_TABS: { id: string; label: string; icon: IconName }[] = [
   { id: 'adherence', label: 'Constancia', icon: 'calendar' },
+  { id: 'records', label: 'Récords', icon: 'trendUp' },
   { id: 'volume', label: 'Volumen', icon: 'chart' },
   { id: 'body', label: 'Cuerpo', icon: 'body' },
   { id: 'calc', label: 'Calculadoras', icon: 'calc' },
@@ -29,6 +30,7 @@ export const PLAN_TABS: { id: PlanTab; label: string; shortLabel: string; icon: 
 export function getAnalyticsTabs(): { id: string; label: string; icon: IconName }[] {
   return [
     { id: 'adherence', label: t('nav.adherence'), icon: 'calendar' },
+    { id: 'records', label: t('nav.records'), icon: 'trendUp' },
     { id: 'volume', label: t('nav.volume'), icon: 'chart' },
     { id: 'body', label: t('nav.body'), icon: 'body' },
     { id: 'calc', label: t('nav.calc'), icon: 'calc' },
@@ -65,6 +67,7 @@ const TAB_TITLE_KEYS: Record<string, TranslationKey> = {
   log: 'nav.logTitle',
   plan: 'nav.plan',
   body: 'nav.body',
+  records: 'nav.records',
   volume: 'nav.volume',
   adherence: 'nav.adherenceTitle',
   phases: 'nav.phases',
@@ -79,6 +82,7 @@ export const TAB_TITLES: Record<string, string> = {
   log: 'Registrar entreno',
   plan: 'Planificación',
   body: 'Cuerpo',
+  records: 'Récords',
   volume: 'Volumen',
   adherence: 'Constancia y sueño',
   phases: 'Fases',

@@ -17,7 +17,7 @@ interface ExerciseModalProps {
   /** Indica si se abrió desde `Registrar hecho` (oculta asignación de rutina). */
   fromLog?: boolean;
   /** Guarda el nuevo ejercicio en el catálogo y en la rutina destino; devuelve error de validación si falla. */
-  onSave: (payload: SaveExercisePayload) => string | undefined | undefined | Promise<string | undefined | undefined>;
+  onSave: (payload: SaveExercisePayload) => string | undefined | Promise<string | undefined>;
   /** Cierra el modal sin guardar cambios. */
   onClose: () => void;
 }
@@ -32,6 +32,8 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
   const [primaryTouched, setPrimaryTouched] = useState<boolean>(Boolean(initialSuggested));
   const [sets, setSets] = useState(3);
   const [reps, setReps] = useState(10);
+  const [isTimed, setIsTimed] = useState(false);
+  const [isUnilateral, setIsUnilateral] = useState(false);
   const [secondary, setSecondary] = useState<string[]>([]);
   const [routine, setRoutine] = useState(defaultRoutine);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +50,16 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
           e.preventDefault();
           if (!primary) { setError(t('modal.exErrPrimary')); return; }
           setError(null);
-          void Promise.resolve(onSave({ name, primary, secondary, sets, reps, routine }))
+          void Promise.resolve(onSave({
+            name,
+            primary,
+            secondary,
+            sets,
+            reps,
+            routine,
+            ...(isTimed ? { tracking: 'time' as const } : {}),
+            ...(isUnilateral ? { unilateral: true } : {}),
+          }))
             .then((err) => { if (typeof err === 'string' && err) setError(err); })
             .catch(() => setError(t('modal.exErrSave')));
         }}
@@ -104,9 +115,33 @@ export function ExerciseModal({ routines, defaultRoutine = '', initialName = '',
             <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="next" name="sets" min="1" max="20" value={sets} required onInput={(e) => setSets(Math.max(1, +e.currentTarget.value || 1))} />
           </label>
           <label class="block">
-            <span class="lbl">{t('modal.exRepsLabel')}</span>
-            <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="done" name="reps" min="1" max="100" value={reps} required onInput={(e) => setReps(Math.max(1, +e.currentTarget.value || 1))} />
+            <span class="lbl">{isTimed ? t('workout.secLabel') : t('modal.exRepsLabel')}</span>
+            <input class="inp tabular-nums font-medium" type="number" inputMode="numeric" enterKeyHint="done" name="reps" min="1" max={isTimed ? 600 : 100} value={reps} required onInput={(e) => setReps(Math.max(1, +e.currentTarget.value || 1))} />
           </label>
+        </div>
+
+        <div class="flex flex-wrap gap-2" role="group" aria-label={t('workout.traitsAria', { name: name || t('modal.exNameLabel') })}>
+          <button
+            type="button"
+            aria-pressed={isTimed ? 'true' : 'false'}
+            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isTimed ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
+            onClick={() => {
+              const next = !isTimed;
+              setIsTimed(next);
+              if (next && reps === 10) setReps(30);
+              else if (!next && reps === 30) setReps(10);
+            }}
+          >
+            {t('workout.traitTimed')}
+          </button>
+          <button
+            type="button"
+            aria-pressed={isUnilateral ? 'true' : 'false'}
+            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25'}`}
+            onClick={() => setIsUnilateral((v) => !v)}
+          >
+            {t('workout.traitUnilateral')}
+          </button>
         </div>
 
         <fieldset class="space-y-1.5">

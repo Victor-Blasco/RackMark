@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'preact/compat';
+import { isTimedExercise } from '../../lib/analysis';
 import { useAppStore } from '../../store/appStore';
 import { buildBodyViewModel } from '../../store/bodySelectors';
 import { buildSessionDetail } from '../../store/sessionDetailSelectors';
@@ -7,6 +8,7 @@ import { resolveActiveModal } from '../../store/types';
 import { routineNames, type State } from '../../ui/shared';
 
 const AuthModal = lazy(() => import('./AuthModal').then((m) => ({ default: m.AuthModal })));
+const CardioModal = lazy(() => import('./CardioModal').then((m) => ({ default: m.CardioModal })));
 const ConfirmModal = lazy(() => import('./ConfirmModal').then((m) => ({ default: m.ConfirmModal })));
 const ExerciseModal = lazy(() => import('./ExerciseModal').then((m) => ({ default: m.ExerciseModal })));
 const ExercisePickerModals = lazy(() => import('./ExercisePickerModals').then((m) => ({ default: m.ExercisePickerModals })));
@@ -101,6 +103,19 @@ export function ModalHost({ state: propState }: ModalHostProps) {
         />
       );
       break;
+    case 'cardio': {
+      const existing = modal.id ? state.cardio.find((c) => c.id === modal.id) : undefined;
+      content = (
+        <CardioModal
+          existing={existing}
+          initialDate={modal.date}
+          onSave={store.analytics.saveCardio}
+          onDelete={store.analytics.deleteCardio}
+          onClose={store.closeModal}
+        />
+      );
+      break;
+    }
     case 'sessionDetail':
       content = (
         <SessionDetailModal
@@ -151,6 +166,7 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           initialName={modal.name}
           initialSub={modal.sub}
           initialColor={modal.color}
+          initialWeekdays={modal.weekdays}
           onSave={store.plan.saveRoutineModal}
           onClose={store.closeModal}
         />
@@ -178,6 +194,7 @@ export function ModalHost({ state: propState }: ModalHostProps) {
           rowIdx={modal.rowIdx}
           totalRows={list.length}
           exercise={row}
+          isTimed={isTimedExercise(row.name, state.settings)}
           onSave={(nextEx) => store.plan.saveRoutineExercise(modal.day, modal.rowIdx, nextEx)}
           onMove={(dir) => void store.plan.moveRoutineRow(modal.day, modal.rowIdx, dir)}
           onDelete={() => void store.plan.deleteRoutineRow(modal.day, modal.rowIdx)}

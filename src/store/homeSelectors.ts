@@ -19,7 +19,11 @@ import {
   type State,
 } from '../ui/shared';
 import { buildAiReportViewModel } from './aiReportSelectors';
-import { suggestedNextRoutine } from './workoutSelectors';
+import {
+  hasAnyWeekdaySchedule,
+  scheduledRoutineForDate,
+  suggestedNextRoutine,
+} from './workoutSelectors';
 import {
   STATUS_STYLE,
   aiStepLabel,
@@ -111,9 +115,9 @@ function resolveFourthMetric(state: State, ms: Measure[], rangeLabel: string, ha
 
 /** Estado contextual de entrenamiento mostrado en la cabecera de `Resumen`. */
 export interface TrainingStatus {
-  kind: 'active' | 'trained_and_goal_met' | 'trained_today' | 'weekly_goal_met' | 'due_today' | 'next_up';
+  kind: 'active' | 'trained_and_goal_met' | 'trained_today' | 'weekly_goal_met' | 'due_today' | 'rest_day' | 'next_up';
   label: string;
-  tone: 'emerald' | 'accent';
+  tone: 'emerald' | 'accent' | 'neutral';
 }
 
 /** Parámetros para calcular el estado de entrenamiento actual del usuario. */
@@ -125,13 +129,15 @@ export interface TrainingStatusInput {
   trainedToday: boolean;
   activeWorkoutDay?: string;
   nextRoutine?: DayName;
+  hasWeekdaySchedule?: boolean;
+  scheduledTodayRoutine?: DayName;
 }
 
 /**
  * Resuelve el estado contextual de entrenamiento sin afirmar siempre «Hoy te toca»
- * cuando ya se entrenó hoy, se completó el objetivo semanal o aún hay margen en la semana.
+ * cuando ya se entrenó hoy, es día de descanso planificado o se completó el objetivo semanal.
  *
- * @param input - Datos temporales, objetivo semanal y sesión activa o siguiente.
+ * @param input - Datos temporales, objetivo semanal, horario opcional y sesión activa o siguiente.
  * @returns Estado tipado con etiqueta localizada y tono visual, o `undefined` si no hay rutinas.
  */
 export function resolveTrainingStatus(input: TrainingStatusInput): TrainingStatus | undefined {
@@ -143,6 +149,8 @@ export function resolveTrainingStatus(input: TrainingStatusInput): TrainingStatu
     trainedToday,
     activeWorkoutDay,
     nextRoutine,
+    hasWeekdaySchedule,
+    scheduledTodayRoutine,
   } = input;
 
   if (activeWorkoutDay) {
@@ -172,6 +180,20 @@ export function resolveTrainingStatus(input: TrainingStatusInput): TrainingStatu
       kind: 'weekly_goal_met',
       label: nextRoutine ? t('home.statusGoalMetNext', { day: tDayName(nextRoutine) }) : t('home.statusGoalMet'),
       tone: 'emerald',
+    };
+  }
+  if (hasWeekdaySchedule) {
+    if (scheduledTodayRoutine) {
+      return {
+        kind: 'due_today',
+        label: t('home.statusDueToday', { day: tDayName(scheduledTodayRoutine) }),
+        tone: 'emerald',
+      };
+    }
+    return {
+      kind: 'rest_day',
+      label: nextRoutine ? t('home.statusRestDayNext', { day: tDayName(nextRoutine) }) : t('home.statusRestDay'),
+      tone: 'neutral',
     };
   }
   const daysLeftInWeek = Math.max(1, 7 - diffIsoDays(weekStart, today));
@@ -214,12 +236,14 @@ export function buildHomeViewModel(state: State) {
   const ex = homeExercises(state);
   const cur = state.sel.home && state.analysis.exercises.has(state.sel.home) ? state.sel.home : ex[0]?.name;
   const routines = routineNames(state.settings);
-  const nextRoutine = suggestedNextRoutine(state, routines);
   const today = todayIso();
+  const nextRoutine = suggestedNextRoutine(state, routines, today);
   const weekStart = isoWeekStart(today);
   const sessionsThisWeek = new Set(sessAll.filter((s) => s.date >= weekStart).map((s) => s.date)).size;
   const targetDaysPerWeek = state.settings.profile.daysPerWeek ?? Math.max(3, routines.length || 3);
   const trainedToday = sessAll.some((s) => s.date === today);
+  const hasWeekdaySchedule = hasAnyWeekdaySchedule(state.settings, routines);
+  const scheduledTodayRoutine = hasWeekdaySchedule ? scheduledRoutineForDate(state.settings, routines, today) : undefined;
   const trainingStatus = resolveTrainingStatus({
     today,
     weekStart,
@@ -228,6 +252,8 @@ export function buildHomeViewModel(state: State) {
     trainedToday,
     activeWorkoutDay: state.liveWorkout?.day,
     nextRoutine,
+    hasWeekdaySchedule,
+    scheduledTodayRoutine,
   });
   const rows = routines.flatMap((d, idx) =>
     (state.analysis.byDay[d] ?? []).map((e) => {

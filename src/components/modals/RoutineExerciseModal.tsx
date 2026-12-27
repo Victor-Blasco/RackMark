@@ -16,6 +16,8 @@ interface RoutineExerciseModalProps {
   totalRows: number;
   /** Configuración actual del ejercicio en la rutina. */
   exercise: RoutineEx;
+  /** Indica si el ejercicio se mide por tiempo (segundos, máx. 600). */
+  isTimed?: boolean;
   /** Guarda los cambios normalizados en la rutina. */
   onSave: (nextEx: RoutineEx) => void | Promise<void>;
   /** Desplaza el ejercicio arriba (`-1`) o abajo (`+1`) dentro de la rutina. */
@@ -46,6 +48,7 @@ export function RoutineExerciseModal({
   rowIdx,
   totalRows,
   exercise,
+  isTimed = false,
   onSave,
   onMove,
   onDelete,
@@ -73,8 +76,9 @@ export function RoutineExerciseModal({
     setError(null);
   }, [day, exercise]);
 
-  const parsedMin = Math.max(1, Math.min(100, parseInt(repsMinRaw || '0', 10) || exercise.reps));
-  const parsedMax = Math.max(1, Math.min(100, parseInt(repsMaxRaw || '0', 10) || parsedMin + 2));
+  const maxBound = isTimed ? 600 : 100;
+  const parsedMin = Math.max(1, Math.min(maxBound, parseInt(repsMinRaw || '0', 10) || exercise.reps));
+  const parsedMax = Math.max(1, Math.min(maxBound, parseInt(repsMaxRaw || '0', 10) || parsedMin + 2));
   const mainCount = setRows.filter((s) => s.kind === 'S' || s.kind === 'F').length;
   const warmCount = setRows.filter((s) => s.kind === 'W').length;
   const dropCount = setRows.filter((s) => s.kind === 'D').length;
@@ -83,15 +87,15 @@ export function RoutineExerciseModal({
   const handleSubmit = (e: Event) => {
     e.preventDefault();
     const minVal = parseInt(repsMinRaw, 10);
-    if (!Number.isFinite(minVal) || minVal < 1 || minVal > 100) {
-      setError(t('modal.reErrReps'));
+    if (!Number.isFinite(minVal) || minVal < 1 || minVal > maxBound) {
+      setError(isTimed ? t('modal.reErrSec') : t('modal.reErrReps'));
       return;
     }
     let maxVal: number | undefined;
     if (rangeMode === 'range') {
       const rawMax = parseInt(repsMaxRaw, 10);
-      if (!Number.isFinite(rawMax) || rawMax <= minVal || rawMax > 100) {
-        setError(t('modal.reErrMax', { min: minVal }));
+      if (!Number.isFinite(rawMax) || rawMax <= minVal || rawMax > maxBound) {
+        setError(isTimed ? t('modal.reErrSecMax', { min: minVal }) : t('modal.reErrMax', { min: minVal }));
         return;
       }
       maxVal = rawMax;
@@ -165,7 +169,7 @@ export function RoutineExerciseModal({
                   setRangeMode(val);
                   setError(null);
                   if (val === 'range' && parsedMax <= parsedMin) {
-                    setRepsMaxRaw(String(Math.min(100, parsedMin + 2)));
+                    setRepsMaxRaw(String(Math.min(maxBound, parsedMin + 2)));
                   }
                 }}
               />
@@ -173,15 +177,23 @@ export function RoutineExerciseModal({
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <span class="lbl">{rangeMode === 'range' ? t('modal.reRangeLabel') : t('modal.reRepsLabel')}</span>
+                <span class="lbl">
+                  {isTimed
+                    ? (rangeMode === 'range' ? t('modal.reSecRangeLabel') : t('modal.reSecLabel'))
+                    : (rangeMode === 'range' ? t('modal.reRangeLabel') : t('modal.reRepsLabel'))}
+                </span>
                 <div class="flex items-center gap-1.5">
                   <input
                     id="rxRepsMin"
                     type="number"
                     min="1"
-                    max="100"
+                    max={maxBound}
                     inputMode="numeric"
-                    aria-label={rangeMode === 'range' ? t('modal.reMinRepsAria') : t('modal.reRepsAria')}
+                    aria-label={
+                      isTimed
+                        ? (rangeMode === 'range' ? t('modal.reSecRangeLabel') : t('modal.reSecLabel'))
+                        : (rangeMode === 'range' ? t('modal.reMinRepsAria') : t('modal.reRepsAria'))
+                    }
                     class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
                     value={repsMinRaw}
                     onInput={(e) => { setRepsMinRaw(e.currentTarget.value); setError(null); }}
@@ -193,9 +205,9 @@ export function RoutineExerciseModal({
                         id="rxRepsMax"
                         type="number"
                         min="2"
-                        max="100"
+                        max={maxBound}
                         inputMode="numeric"
-                        aria-label={t('modal.reMaxRepsAria')}
+                        aria-label={isTimed ? t('modal.reSecRangeLabel') : t('modal.reMaxRepsAria')}
                         class="inp min-h-[44px] sm:min-h-[38px] text-center font-bold tabular-nums text-base sm:text-sm"
                         value={repsMaxRaw}
                         onInput={(e) => { setRepsMaxRaw(e.currentTarget.value); setError(null); }}
@@ -271,6 +283,7 @@ export function RoutineExerciseModal({
                   rangeMode={rangeMode === 'range'}
                   defaultReps={parsedMin}
                   defaultRepsMax={rangeMode === 'range' && parsedMax > parsedMin ? parsedMax : undefined}
+                  isTimed={isTimed}
                   canDelete={setRows.length > 1 && (spec.kind === 'W' || spec.kind === 'D' || mainCount > 1)}
                   canAddDrop={setRows.length < 20}
                   onChangeKind={(nextKind) => {

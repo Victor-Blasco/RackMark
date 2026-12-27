@@ -10,7 +10,7 @@ import {
   subscribeNativeRestTimerActions,
   syncNativeRestTimer,
 } from './lib/nativeBridge';
-import { DEFAULT_SETTINGS, norm } from './lib/seed';
+import { DEFAULT_SETTINGS, mergeExerciseTrait, norm } from './lib/seed';
 import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
 import { AppShell } from './components/layout/AppShell';
 import { createAnalyticsActions } from './store/analyticsActions';
@@ -27,7 +27,7 @@ import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
 import { createLiveInactivityMonitor, type LiveInactivityMonitor } from './store/workoutInactivity';
 import { createWorkoutLaunchActions } from './store/workoutLaunchActions';
-import type { CardioRow, DailyWellbeing, DayName, LiveWorkout, LoadType, LogDraft, Measure, StrengthRow } from './types';
+import type { CardioRow, DailyWellbeing, DayName, ExerciseTrait, LiveWorkout, LoadType, LogDraft, Measure, StrengthRow } from './types';
 import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
@@ -445,6 +445,13 @@ const setExerciseLoadType = (exName: string, loadType: LoadType) => {
   void persist();
 };
 
+const setExerciseTrait = (exName: string, patch: Partial<ExerciseTrait>) => {
+  const nextTraits = mergeExerciseTrait(S.settings.exerciseTraits, exName, patch);
+  if (nextTraits === S.settings.exerciseTraits) return;
+  S.settings = { ...S.settings, exerciseTraits: nextTraits };
+  void persist();
+};
+
 const saveRoutineExerciseRestSec = (day: DayName, exName: string, restSec: number) => {
   const rows = S.settings.routines[day];
   if (!rows) return;
@@ -486,6 +493,7 @@ const liveActions = createLiveWorkoutActions({
   askConfirm,
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
+  setExerciseTrait,
   saveRoutineRestSec: saveRoutineExerciseRestSec,
   showSummary: (summary) => {
     S.activeModal = { type: 'workoutSummary', summary };
@@ -547,6 +555,7 @@ const logActions = createLogWorkoutActions({
   askConfirm,
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
+  setExerciseTrait,
   onStartLiveTab: () => navigateTab('workout'),
   onOpenExercisePicker: (supersetForIdx?: number) => {
     S.activeModal = { type: 'logExercisePicker', supersetForIdx };

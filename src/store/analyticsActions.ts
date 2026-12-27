@@ -2,7 +2,7 @@ import { t } from '../i18n';
 import { buildSavedWellbeing, saveWellbeing as saveWellbeingDb } from '../lib/db';
 import { isValidIsoDate } from '../lib/seed';
 import { markBucketUpserts } from '../lib/syncMeta';
-import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type DailyWellbeing, type DayName } from '../types';
+import { BASIC_MEASURE_KEYS, MEASURE_FIELDS, type CardioRow, type DailyWellbeing, type DayName } from '../types';
 import { todayIso, type State } from '../ui/shared';
 import { parseMeasureFormData } from './bodySelectors';
 import { persistRecords, removeRecords } from './demoSafeStorage';
@@ -96,6 +96,81 @@ export function createAnalyticsActions(deps: AnalyticsActionDeps) {
       const valid = date && isValidIsoDate(date) ? date : undefined;
       state().activeModal = { type: 'wellbeing', date: valid };
       deps.render();
+    },
+
+    openCardioModal(opts?: { id?: string; date?: string }) {
+      const validDate = opts?.date && isValidIsoDate(opts.date) ? opts.date : undefined;
+      state().activeModal = {
+        type: 'cardio',
+        ...(opts?.id ? { id: opts.id } : {}),
+        ...(validDate ? { date: validDate } : {}),
+      };
+      deps.render();
+    },
+
+    async saveCardio(payload: {
+      id?: string;
+      date: string;
+      type: number;
+      durMin: number;
+      distKm: number;
+      avgHr: number;
+      kcal: number;
+    }): Promise<string | undefined> {
+      if (!isValidIsoDate(payload.date)) return t('data.errInvalidDate');
+      if (!Number.isFinite(payload.durMin) || payload.durMin <= 0 || payload.durMin > 1440) {
+        return t('cardio.errDuration');
+      }
+      if (!Number.isFinite(payload.distKm) || payload.distKm < 0 || payload.distKm > 500) {
+        return t('cardio.errDistance');
+      }
+      if (!Number.isFinite(payload.avgHr) || payload.avgHr < 0 || payload.avgHr > 240) {
+        return t('cardio.errHr');
+      }
+      if (!Number.isFinite(payload.kcal) || payload.kcal < 0 || payload.kcal > 20000) {
+        return t('cardio.errKcal');
+      }
+      const S = state();
+      const existing = payload.id ? S.cardio.find((c) => c.id === payload.id) : undefined;
+      const fallbackTs = Date.parse(`${payload.date}T12:00:00Z`) || Date.now();
+      const row: CardioRow = {
+        id: existing ? existing.id : `manual-cardio-${payload.date}-${Date.now()}`,
+        ts: existing && existing.date === payload.date ? existing.ts : fallbackTs,
+        date: payload.date,
+        type: Number.isFinite(payload.type) ? Math.round(payload.type) : 0,
+        durMin: Math.round(payload.durMin * 10) / 10,
+        distKm: Math.round(payload.distKm * 100) / 100,
+        avgHr: Math.round(payload.avgHr),
+        kcal: Math.round(payload.kcal),
+        ...(existing?.vo2 !== undefined ? { vo2: existing.vo2 } : {}),
+      };
+      await persistRecords(S, 'cardio', [row]);
+      if (S.activeModal?.type === 'cardio') S.activeModal = null;
+      await deps.reload();
+      deps.render();
+      deps.queueSync();
+      deps.toast(existing ? t('cardio.toastUpdated') : t('cardio.toastSaved'));
+      return undefined;
+    },
+
+    async deleteCardio(id: string): Promise<boolean> {
+      const S = state();
+      const row = S.cardio.find((c) => c.id === id);
+      if (!row) return false;
+      const ok = await deps.askConfirm({
+        title: t('cardio.confirmDelTitle'),
+        message: t('cardio.confirmDelMsg', { date: row.date }),
+        confirmLabel: t('data.confirmDelBtn'),
+        danger: true,
+      });
+      if (!ok) return false;
+      await removeRecords(S, 'cardio', [{ key: row.id, date: row.date }]);
+      if (S.activeModal?.type === 'cardio') S.activeModal = null;
+      await deps.reload();
+      deps.render();
+      deps.queueSync();
+      deps.toast(t('cardio.toastDeleted'));
+      return true;
     },
 
     async saveMeasure(fd: FormData): Promise<string | undefined> {

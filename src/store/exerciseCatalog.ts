@@ -1,5 +1,5 @@
 import { getLocale, t } from '../i18n';
-import { findAnalyzedExercise, formatWorkSetsText, isCountedSet, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
+import { exerciseTraitsOf, findAnalyzedExercise, formatWorkSetsText, isCountedSet, isTimedExercise, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
 import { getCatalogExercises, MUSCLE_DAY, norm } from '../lib/seed';
 import type { DayName, LogExDraft, RoutineEx, SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
@@ -94,7 +94,8 @@ export function defaultSetsForEx(
   if (lastSets.length) {
     return lastSets.map((s) => ({ w: s.w, r: s.r, done, ...(s.kind ? { kind: s.kind } : {}) }));
   }
-  return Array.from({ length: fallbackSets }, () => ({ w: 0, r: fallbackReps, done }));
+  const timedFallback = fallbackReps === 10 && isTimedExercise(name, state.settings) ? 30 : fallbackReps;
+  return Array.from({ length: fallbackSets }, () => ({ w: 0, r: timedFallback, done }));
 }
 
 /**
@@ -123,8 +124,11 @@ export function exerciseContext(state: State, day: DayName | 'Libre', ex: LogExD
   const k = norm(ex.name);
   const hist = findAnalyzedExercise(state.analysis, ex.name);
   const tgt = day !== 'Libre' ? (state.settings.routines[day] ?? []).find((r) => norm(r.name) === k) : hist?.target;
+  const traits = exerciseTraitsOf(ex.name, state.settings);
+  const isTimed = traits.tracking === 'time';
+  const isUnilateral = traits.unilateral;
   const lastRef = hist?.last
-    ? t('workout.lastRef', { date: short(hist.last.date), sets: formatWorkSetsText(hist.last.sets) })
+    ? t('workout.lastRef', { date: short(hist.last.date), sets: formatWorkSetsText(hist.last.sets, undefined, isTimed) })
     : t('workout.noHistory');
   const freshAi = isAiFreshForEx(state, hist) ? findAiExercise(state.settings.ai, ex.name) : undefined;
   const prescription = freshAi?.prescription ?? hist?.prescription ?? '';
@@ -135,7 +139,7 @@ export function exerciseContext(state: State, day: DayName | 'Libre', ex: LogExD
   const showApplyBtn = targetW != null && ex.sets.some((s) => !s.done && isCountedSet(s) && s.w !== targetW);
   const loadType = loadTypeOf(ex.name, state.settings);
   const bodyWeightKg = latestBodyWeight(state.measures);
-  return { hist, tgt, lastRef, prescription, targetW, fixedNote, doneInEx, allDoneInEx, showApplyBtn, loadType, bodyWeightKg };
+  return { hist, tgt, lastRef, prescription, targetW, fixedNote, doneInEx, allDoneInEx, showApplyBtn, loadType, bodyWeightKg, isTimed, isUnilateral };
 }
 
 /**

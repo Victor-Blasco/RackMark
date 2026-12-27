@@ -67,6 +67,7 @@ export function DayRoutineView({ day, state: propState }: DayRoutineViewProps) {
       <DayRoutineHeader
         day={day}
         dayColor={vm.dayColor}
+        weekdaysLabel={vm.weekdaysLabel || undefined}
         sessCount={vm.sess.length}
         lastSess={vm.lastS}
         bounds={vm.bounds}

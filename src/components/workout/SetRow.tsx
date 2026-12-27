@@ -1,6 +1,8 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
+import { formatSetValue } from '../../lib/analysis';
 import type { SetKind, SetRec } from '../../types';
+import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
 import { Icon } from '../common/Icon';
@@ -25,6 +27,8 @@ interface SetRowProps {
   targetRestSec: number;
   /** Incremento en kg aplicado por los botones `−` y `+` de peso (`2.5` por defecto). */
   weightStep?: number;
+  /** Indica si la serie se mide en segundos en lugar de repeticiones. */
+  isTimed?: boolean;
   /** Muestra los campos secundarios de RIR y descanso real. */
   showDetails: boolean;
   /** Ajusta el peso sumando o restando un delta. */
@@ -67,6 +71,7 @@ export function SetRow({
   prevSet,
   targetRestSec,
   weightStep = 2.5,
+  isTimed = false,
   showDetails,
   onStepWeight,
   onWeightChange,
@@ -82,8 +87,37 @@ export function SetRow({
   const n = setIndex + 1;
   const kind: SetKind = s.kind ?? 'S';
   const [open, setOpen] = useState(false);
+  const [swStart, setSwStart] = useState<number | null>(null);
+  const [swSec, setSwSec] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const repsInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (swStart == null) return;
+    const tick = () => setSwSec(Math.max(0, Math.floor((Date.now() - swStart) / 1000)));
+    tick();
+    const id = window.setInterval(tick, 250);
+    return () => window.clearInterval(id);
+  }, [swStart]);
+
+  useEffect(() => {
+    if (!isTimed && swStart != null) {
+      setSwStart(null);
+      setSwSec(0);
+    }
+  }, [isTimed, swStart]);
+
+  const toggleStopwatch = () => {
+    if (swStart == null) {
+      setSwSec(0);
+      setSwStart(Date.now());
+      return;
+    }
+    const elapsed = Math.max(1, Math.round((Date.now() - swStart) / 1000));
+    setSwStart(null);
+    setSwSec(0);
+    onRepsChange(String(elapsed), true);
+  };
   const tagCls = kind === 'W'
     ? 'border-amberGold/50 text-amberGold bg-amberGold/10'
     : kind === 'D'
@@ -114,7 +148,7 @@ export function SetRow({
         <div class="mb-1 flex items-center justify-between px-0.5 text-[11px] text-gray-400 tabular-nums">
           <span>
             {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
-            {r1(prevSet.w)}×{prevSet.r}
+            {formatSetValue(prevSet.w, prevSet.r, isTimed, r1)}
           </span>
         </div>
       )}
@@ -167,17 +201,17 @@ export function SetRow({
         />
 
         <StepperInput
-          label={t('workout.repsLabel')}
+          label={isTimed ? t('workout.secLabel') : t('workout.repsLabel')}
           labelClass="sr-only"
           wrapClass="flex-[0.9] min-w-0"
           name={`set-${n}-reps`}
           value={s.r}
-          step="1"
+          step={isTimed ? '5' : '1'}
           inputMode="numeric"
-          inputAria={t('workout.repsAria', { n })}
-          delta={1}
-          decAria={t('workout.decRepsAria', { n })}
-          incAria={t('workout.incRepsAria', { n })}
+          inputAria={isTimed ? t('workout.secAria', { n }) : t('workout.repsAria', { n })}
+          delta={isTimed ? 5 : 1}
+          decAria={isTimed ? t('workout.decSecAria', { n }) : t('workout.decRepsAria', { n })}
+          incAria={isTimed ? t('workout.incSecAria', { n }) : t('workout.incRepsAria', { n })}
           btnClass={STEP_BTN}
           inputClass="inp-stepper border-white/15 bg-transparent min-h-[48px] sm:min-h-[44px] min-w-[30px] sm:min-w-[36px] px-0 sm:px-0.5"
           inputRef={repsInputRef}
@@ -202,6 +236,25 @@ export function SetRow({
           </span>
         </button>
       </div>
+
+      {isTimed && (
+        <div class="mt-1.5 flex items-center justify-end">
+          <button
+            type="button"
+            aria-label={swStart != null ? t('workout.stopwatchStopAria', { n }) : t('workout.stopwatchStartAria', { n })}
+            style={{ touchAction: 'manipulation' }}
+            class={`inline-flex min-h-[44px] sm:min-h-[34px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs tabular-nums transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${swStart != null ? 'border-electricBlue bg-electricBlue/20 font-bold text-blue-200' : 'border-white/15 bg-white/5 font-semibold text-gray-300 hover:border-electricBlue hover:text-white'}`}
+            onClick={toggleStopwatch}
+          >
+            <Icon name="timer" className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {swStart != null
+                ? `${fmtMMSS(swSec)} · ${t('workout.stopwatchStopTitle')}`
+                : t('workout.stopwatchStartTitle')}
+            </span>
+          </button>
+        </div>
+      )}
 
       <Collapsible open={showDetails} keepMounted>
         <div class="flex flex-wrap items-center gap-4 pl-6 pt-2 pb-0.5 text-xs text-gray-400">

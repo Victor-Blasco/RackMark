@@ -1,15 +1,68 @@
 import { t } from '../i18n';
-import { findAnalyzedExercise, isCountedSet, isWorkSet } from '../lib/analysis';
+import { findAnalyzedExercise, formatDurationSec, isCountedSet, isTimedExercise, isWorkSet } from '../lib/analysis';
+import { normalizeWeekdays } from '../lib/seed';
 import { formatRoutineTargetBadge } from '../lib/routineTarget';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
 import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
+import { getWeekdays } from './adherenceCalendar';
 import { CHART_COLORS } from '../ui/palette';
 import { r1, routineColor, routineNames, todayIso, type State } from '../ui/shared';
 
-/** Sugiere la siguiente rutina en rotación respecto a la última sesión registrada. */
-export function suggestedNextRoutine(state: State, routines: DayName[]): DayName | undefined {
+/** Índice de día ISO (`0 = lunes .. 6 = domingo`) para una fecha `YYYY-MM-DD`. */
+export function isoWeekday(isoDate: string): number {
+  const wd = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+  return (wd + 6) % 7;
+}
+
+/** Formatea una lista de días (`0..6`) como etiqueta corta (`"L · J"`). */
+export function formatRoutineWeekdays(weekdays?: number[]): string {
+  const clean = normalizeWeekdays(weekdays);
+  if (!clean.length) return '';
+  const labels = getWeekdays();
+  return clean.map((d) => labels[d]).join(' · ');
+}
+
+/** Comprueba si al menos una rutina activa tiene días de la semana asignados. */
+export function hasAnyWeekdaySchedule(settings: State['settings'], routines: DayName[]): boolean {
+  return routines.some((d) => Boolean(settings.routineMeta?.[d]?.weekdays?.length));
+}
+
+/** Devuelve la rutina programada para una fecha concreta si existe. */
+export function scheduledRoutineForDate(
+  settings: State['settings'],
+  routines: DayName[],
+  isoDate: string,
+): DayName | undefined {
+  const wd = isoWeekday(isoDate);
+  return routines.find((d) => settings.routineMeta?.[d]?.weekdays?.includes(wd));
+}
+
+/** Busca la siguiente rutina programada a partir de mañana (`offset 1..7`). */
+export function nextScheduledRoutineAfter(
+  settings: State['settings'],
+  routines: DayName[],
+  isoDate: string,
+): DayName | undefined {
+  const baseWd = isoWeekday(isoDate);
+  for (let offset = 1; offset <= 7; offset++) {
+    const wd = (baseWd + offset) % 7;
+    const found = routines.find((d) => settings.routineMeta?.[d]?.weekdays?.includes(wd));
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Sugiere la siguiente rutina respetando el calendario semanal opcional o rotando según la última sesión. */
+export function suggestedNextRoutine(state: State, routines: DayName[], today = todayIso()): DayName | undefined {
   if (!routines.length) return undefined;
+  if (hasAnyWeekdaySchedule(state.settings, routines)) {
+    const trainedToday = state.analysis.sessions.some((s) => s.date === today);
+    const todayRoutine = scheduledRoutineForDate(state.settings, routines, today);
+    if (todayRoutine && !trainedToday) return todayRoutine;
+    const nextScheduled = nextScheduledRoutineAfter(state.settings, routines, today);
+    if (nextScheduled) return nextScheduled;
+  }
   const lastWithRoutine = state.analysis.sessions.findLast((s) => s.day && routines.includes(s.day));
   if (!lastWithRoutine?.day) return routines[0];
   const idx = routines.indexOf(lastWithRoutine.day);
@@ -65,18 +118,18 @@ export function liveExQuickInfo(
   day: DayName | 'Libre',
   item: LogExDraft,
 ): { infoLine: string; doneInEx: number; allDoneInEx: boolean } {
-  const { tgt, hist, doneInEx, allDoneInEx } = exerciseContext(state, day, item);
+  const { tgt, hist, doneInEx, allDoneInEx, isTimed } = exerciseContext(state, day, item);
   const doneToday = item.sets.filter((s) => s.done && s.r > 0);
   const bestToday = doneToday.length
     ? doneToday.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a))
     : null;
   const quickInfo = bestToday
-    ? t('workout.todayBest', { w: bestToday.w, r: bestToday.r })
+    ? t('workout.todayBest', { w: bestToday.w, r: isTimed ? formatDurationSec(bestToday.r) : bestToday.r })
     : hist?.last
-      ? t('workout.lastShort', { w: hist.last.top, r: hist.last.repsAtTop })
+      ? t('workout.lastShort', { w: hist.last.top, r: isTimed ? formatDurationSec(hist.last.repsAtTop) : hist.last.repsAtTop })
       : t('workout.noHistoryShort');
   return {
-    infoLine: `${tgt ? `${t('workout.targetPrefix', { target: formatRoutineTargetBadge(tgt) })} · ` : ''}${quickInfo}`,
+    infoLine: `${tgt ? `${t('workout.targetPrefix', { target: formatRoutineTargetBadge(tgt, isTimed) })} · ` : ''}${quickInfo}`,
     doneInEx,
     allDoneInEx,
   };
@@ -87,6 +140,7 @@ export interface DayPickerRoutineItem {
   day: string;
   color: string;
   sub?: string;
+  weekdaysLabel?: string;
   exerciseCount: number;
   totalSets: number;
   lastDate?: string;
@@ -108,10 +162,12 @@ export function buildDayPickerItems(state: State): DayPickerRoutineItem[] {
   }
   return routines.map((day, idx) => {
     const list = state.settings.routines[day] ?? [];
+    const weekdaysLabel = formatRoutineWeekdays(state.settings.routineMeta?.[day]?.weekdays);
     return {
       day,
       color: routineColor(day, state.settings, idx),
       sub: state.settings.routineMeta?.[day]?.sub,
+      ...(weekdaysLabel ? { weekdaysLabel } : {}),
       exerciseCount: list.length,
       totalSets: list.reduce((acc, ex) => acc + ex.sets, 0),
       lastDate: lastByDay.get(day),
@@ -183,8 +239,10 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
   const tonnageKg = Math.round(
     live.exercises.reduce(
       (acc, e) =>
-        acc +
-        e.sets.reduce((sAcc, s) => (s.done && s.r > 0 && s.kind !== 'W' ? sAcc + Math.max(0, s.w) * s.r : sAcc), 0),
+        isTimedExercise(e.name, state.settings)
+          ? acc
+          : acc +
+            e.sets.reduce((sAcc, s) => (s.done && s.r > 0 && s.kind !== 'W' ? sAcc + Math.max(0, s.w) * s.r : sAcc), 0),
       0,
     ),
   );

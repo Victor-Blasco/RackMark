@@ -6,6 +6,7 @@ import type { DayName } from '../types';
 import { findAiExercise, inRange, isAiFreshForEx, linearTrendSeries, resolveRange, routineColor, routineNames, type State } from '../ui/shared';
 import { chartAccentColor } from '../ui/theme';
 import { exerciseChartConfig, filterExByRange } from './homeSelectors';
+import { formatRoutineWeekdays } from './workoutSelectors';
 
 /**
  * Calcula los datos maestros y de detalle de una rutina concreta (`Push`, `Pull`, personalizada…).
@@ -20,6 +21,7 @@ export function buildDayRoutineViewModel(state: State, day: DayName, opts?: { sh
   const rangeLabel = bounds.label;
   const routines = routineNames(state.settings);
   const dayColor = routineColor(day, state.settings, Math.max(0, routines.indexOf(day)));
+  const weekdaysLabel = formatRoutineWeekdays(state.settings.routineMeta?.[day]?.weekdays);
 
   const analyzedByDay = (state.analysis.byDay[day] ?? []).map((e) => filterExByRange(e, bounds));
   const analyzedByNorm = new Map(analyzedByDay.map((e) => [norm(e.name), e]));
@@ -112,6 +114,7 @@ export function buildDayRoutineViewModel(state: State, day: DayName, opts?: { sh
     hasFilter,
     rangeLabel,
     dayColor,
+    weekdaysLabel,
     primary,
     extraAll,
     isEmpty,

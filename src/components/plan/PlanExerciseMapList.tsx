@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import type { ExerciseMapItem } from '../../store/planSelectors';
+import type { ExerciseTrait } from '../../types';
 import { PlanExerciseMapRow } from './PlanExerciseMapRow';
 
 interface PlanExerciseMapListProps {
@@ -14,10 +15,12 @@ interface PlanExerciseMapListProps {
   onChangePrimary?: (exName: string, primary: string) => void;
   /** Alterna un músculo secundario de un ejercicio en un toque. */
   onToggleSecondary?: (exName: string, muscle: string) => void;
+  /** Actualiza los rasgos `tracking`/`unilateral` del ejercicio. */
+  onSetTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
 }
 
 /** Lista desplegable táctil por ejercicio para editar nombre, músculos y eliminar ejercicios. */
-export function PlanExerciseMapList({ items, onRename, onDelete, onChangePrimary, onToggleSecondary }: PlanExerciseMapListProps) {
+export function PlanExerciseMapList({ items, onRename, onDelete, onChangePrimary, onToggleSecondary, onSetTrait }: PlanExerciseMapListProps) {
   const [expandedEx, setExpandedEx] = useState<string | null>(null);
 
   if (!items.length) {
@@ -39,6 +42,7 @@ export function PlanExerciseMapList({ items, onRename, onDelete, onChangePrimary
             onDelete={onDelete}
             onChangePrimary={onChangePrimary}
             onToggleSecondary={onToggleSecondary}
+            onSetTrait={onSetTrait}
           />
         ))}
       </div>

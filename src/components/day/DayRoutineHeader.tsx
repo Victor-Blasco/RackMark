@@ -8,6 +8,7 @@ import { DayRoutineOptionsMenu } from './DayRoutineOptionsMenu';
 interface DayRoutineHeaderProps {
   day: string;
   dayColor: string;
+  weekdaysLabel?: string;
   sessCount: number;
   lastSess?: { id?: string; date: string; sets: number; durMin?: number; avgHr?: number; maxHr?: number; kcal?: number };
   bounds: DateBounds;
@@ -40,7 +41,7 @@ interface DayRoutineHeaderProps {
 
 /** Cabecera de `Rutina` con resumen de última sesión, menú compacto de opciones y filtros. */
 export function DayRoutineHeader({
-  day, dayColor, sessCount, lastSess, bounds, customRange, unmappedCount, isEmpty,
+  day, dayColor, weekdaysLabel, sessCount, lastSess, bounds, customRange, unmappedCount, isEmpty,
   tplOpen, simOpen, showingExtra, primaryCount, extraCount,
   onInspectLastSession, onOpenAllSessions,
   onOpenUnmapped, onAddExercise, onToggleTemplates, onNewRoutine, onEditRoutine,
@@ -70,6 +71,7 @@ export function DayRoutineHeader({
           <div class="flex min-w-0 items-center gap-2">
             <span class="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: dayColor }} aria-hidden="true" />
             <h1 class="truncate text-lg font-extrabold text-white">{t('nav.routineTitle', { name: day })}</h1>
+            {weekdaysLabel && <span class="shrink-0 text-xs font-semibold text-gray-400">· {weekdaysLabel}</span>}
           </div>
           {hideSessionControls ? (
             <div class="shrink-0 flex items-center gap-2">

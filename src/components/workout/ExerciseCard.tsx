@@ -72,9 +72,16 @@ export function ExerciseCard({
       <div class="space-y-1.5">
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
-            <h2 class="text-xl font-extrabold text-white leading-tight">{ex.name}</h2>
+            <h2 class="flex flex-wrap items-center gap-2 text-xl font-extrabold text-white leading-tight">
+              <span>{ex.name}</span>
+              {ctx.isUnilateral && (
+                <span class="rounded border border-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-300">
+                  {t('workout.unilateralShort')}
+                </span>
+              )}
+            </h2>
             <p class="mt-0.5 text-xs text-gray-300 tabular-nums">
-              {ctx.tgt && <><span class="text-gray-400">{t('workout.targetLabel', { target: formatRoutineTargetBadge(ctx.tgt) })}</span> · </>}
+              {ctx.tgt && <><span class="text-gray-400">{t('workout.targetLabel', { target: formatRoutineTargetBadge(ctx.tgt, ctx.isTimed) })}</span> · </>}
               {ctx.lastRef}
             </p>
             {ctx.loadType !== 'external' && ctx.bodyWeightKg != null && (
@@ -152,6 +159,8 @@ export function ExerciseCard({
                 historyCount={ctx.hist?.n ?? 0}
                 targetRestSec={targetRestSec}
                 loadType={ctx.loadType}
+                isTimed={ctx.isTimed}
+                isUnilateral={ctx.isUnilateral}
                 supersetPartner={supersetPartner}
                 supersetCandidates={supersetCandidates}
                 onStartRest={() => act(() => actions.startRest(targetRestSec))}
@@ -161,6 +170,7 @@ export function ExerciseCard({
                 onUnlinkSuperset={() => act(() => actions.unlinkSuperset(curIdx))}
                 onOpenFixedNote={() => act(() => actions.openFixedNote(ex.name))}
                 onSetLoadType={(lt) => act(() => actions.setLoadType(ex.name, lt))}
+                onSetTrait={(patch) => act(() => actions.setExerciseTrait(ex.name, patch))}
                 onRemoveExercise={() => act(() => void actions.removeExercise(curIdx))}
               />
             )}
@@ -199,6 +209,8 @@ export function ExerciseCard({
         prevSets={ctx.hist?.last?.sets}
         note={ex.note}
         loadType={ctx.loadType}
+        isTimed={ctx.isTimed}
+        isUnilateral={ctx.isUnilateral}
         targetRestSec={targetRestSec}
         resetOnExerciseChange
         onStepWeight={(si, d) => actions.stepWeight(curIdx, si, d)}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { t, tMuscle } from '../../i18n';
 import { MUSCLES } from '../../lib/seed';
 import type { ExerciseMapItem } from '../../store/planSelectors';
+import type { ExerciseTrait } from '../../types';
 import { Icon } from '../common/Icon';
 
 interface PlanExerciseMapEditorProps {
@@ -21,13 +22,15 @@ interface PlanExerciseMapEditorProps {
   onChangePrimary?: (exName: string, primary: string) => void;
   /** Alterna un músculo secundario. */
   onToggleSecondary?: (exName: string, muscle: string) => void;
+  /** Actualiza los rasgos `tracking` (`reps`/`time`) o `unilateral` del ejercicio. */
+  onSetTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
 }
 
 const CHIP_BASE = 'inline-flex min-h-[44px] sm:min-h-[32px] items-center rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
 /** Formulario desplegable de edición de nombre, músculos y eliminación de un ejercicio. */
 export function PlanExerciseMapEditor({
-  item, idx, open, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary,
+  item, idx, open, onRenamed, onRename, onDelete, onChangePrimary, onToggleSecondary, onSetTrait,
 }: PlanExerciseMapEditorProps) {
   const [draftName, setDraftName] = useState(item.name);
   const [renameErr, setRenameErr] = useState('');
@@ -106,6 +109,30 @@ export function PlanExerciseMapEditor({
           })}
         </div>
       </div>
+
+      {onSetTrait && (
+        <div class="space-y-1.5">
+          <span class="block text-[11px] font-semibold uppercase tracking-wide text-gray-400">{t('plan.exerciseTraitsLabel')}</span>
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label={t('workout.traitsAria', { name: item.name })}>
+            <button
+              type="button"
+              aria-pressed={item.isTimed ? 'true' : 'false'}
+              class={`${CHIP_BASE} ${item.isTimed ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`}
+              onClick={() => onSetTrait(item.name, { tracking: item.isTimed ? 'reps' : 'time' })}
+            >
+              {t('workout.traitTimed')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={item.isUnilateral ? 'true' : 'false'}
+              class={`${CHIP_BASE} ${item.isUnilateral ? 'border-electricBlue bg-electricBlue/20 text-blue-200' : 'border-white/10 bg-gray-900/70 text-gray-300 hover:border-white/25 hover:text-white'}`}
+              onClick={() => onSetTrait(item.name, { unilateral: !item.isUnilateral })}
+            >
+              {t('workout.traitUnilateral')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {onDelete && (
         <div class="border-t border-white/10 pt-2.5 flex justify-end">

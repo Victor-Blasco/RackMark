@@ -260,6 +260,53 @@ describe('firestore.rules (emulator)', () => {
       await assertFails(setDoc(ref, validSettingsDoc({ data: { language: 'fr' } })));
       await assertFails(setDoc(ref, validSettingsDoc({ data: { language: 123 } })));
     });
+
+    it('admite exerciseTraits mapa <= 500 y routineMeta con weekdays, y rechaza tipos/tamaños inválidos y claves desconocidas', async () => {
+      const db = verifiedDb('alice');
+      const ref = doc(db, 'users/alice/sync/settings');
+
+      await assertSucceeds(
+        setDoc(ref, validSettingsDoc({
+          data: {
+            exerciseTraits: {
+              plancha: { tracking: 'time' },
+              zancadas: { unilateral: true },
+            },
+            routineMeta: {
+              Push: { weekdays: [0, 3] },
+            },
+          },
+        })),
+      );
+
+      await assertFails(
+        setDoc(ref, validSettingsDoc({
+          data: { exerciseTraits: ['plancha'] },
+        })),
+      );
+      await assertFails(
+        setDoc(ref, validSettingsDoc({
+          data: { exerciseTraits: 'plancha' },
+        })),
+      );
+      await assertFails(
+        setDoc(ref, validSettingsDoc({
+          data: {
+            exerciseTraits: Object.fromEntries(
+              Array.from({ length: 501 }, (_, i) => [`ex${i}`, { unilateral: true }]),
+            ),
+          },
+        })),
+      );
+      await assertFails(
+        setDoc(ref, validSettingsDoc({
+          data: {
+            exerciseTraits: { plancha: { tracking: 'time' } },
+            unexpectedTopKey: true,
+          },
+        })),
+      );
+    });
   });
 
   describe('/users/{uid}/buckets/{bucketId}', () => {

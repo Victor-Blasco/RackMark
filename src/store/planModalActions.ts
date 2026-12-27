@@ -1,7 +1,7 @@
 import { t } from '../i18n';
 import { trackEvent } from '../lib/analytics';
-import { LEGACY_ROUTINE_COLORS, ROUTINE_COLORS, norm, normalizeHexColor } from '../lib/seed';
-import type { DayName, RoutineEx } from '../types';
+import { LEGACY_ROUTINE_COLORS, ROUTINE_COLORS, mergeExerciseTrait, norm, normalizeHexColor, normalizeWeekdays } from '../lib/seed';
+import type { DayName, ExerciseTracking, RoutineEx } from '../types';
 import { routineNames, type State } from '../ui/shared';
 import { persistRecords } from './demoSafeStorage';
 import { allExerciseNames } from './exerciseCatalog';
@@ -15,6 +15,8 @@ export interface SaveExercisePayload {
   sets: number;
   reps: number;
   routine: string;
+  tracking?: ExerciseTracking;
+  unilateral?: boolean;
 }
 
 /** Datos enviados desde el modal de creación o edición de rutina. */
@@ -22,6 +24,7 @@ export interface SaveRoutinePayload {
   name: string;
   sub: string;
   color: string;
+  weekdays?: number[];
 }
 
 /** Dependencias para guardar cambios de los modales de ejercicio y rutina. */
@@ -68,7 +71,8 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         ? S.settings.customNames
         : { ...S.settings.customNames, [`manual:${norm(finalName)}`]: finalName };
       const sets = Math.max(1, Math.min(20, Math.round(payload.sets || 3)));
-      const reps = Math.max(1, Math.min(100, Math.round(payload.reps || 10)));
+      const maxRepsCap = payload.tracking === 'time' ? 600 : 100;
+      const reps = Math.max(1, Math.min(maxRepsCap, Math.round(payload.reps || (payload.tracking === 'time' ? 30 : 10))));
       const targetRoutine = (payload.routine || modal?.routine || '').trim();
       let routines = S.settings.routines;
       if (!modal?.fromLog && targetRoutine && S.settings.routines[targetRoutine]) {
@@ -79,7 +83,19 @@ export function createPlanModalActions(deps: PlanModalDeps) {
         routines = { ...S.settings.routines, [targetRoutine]: list };
       }
       const nextHidden = (S.settings.hiddenExercises ?? []).filter((h) => norm(h) !== norm(finalName));
-      const nextSettings = { ...S.settings, muscles, customNames, routines };
+      const nextTraits = payload.tracking !== undefined || payload.unilateral !== undefined
+        ? mergeExerciseTrait(S.settings.exerciseTraits, finalName, {
+            ...(payload.tracking !== undefined ? { tracking: payload.tracking } : {}),
+            ...(payload.unilateral !== undefined ? { unilateral: payload.unilateral } : {}),
+          })
+        : S.settings.exerciseTraits;
+      const nextSettings = {
+        ...S.settings,
+        muscles,
+        customNames,
+        routines,
+        ...(nextTraits ? { exerciseTraits: nextTraits } : {}),
+      };
       if (nextHidden.length) nextSettings.hiddenExercises = nextHidden;
       else delete nextSettings.hiddenExercises;
       S.settings = nextSettings;
@@ -109,10 +125,13 @@ export function createPlanModalActions(deps: PlanModalDeps) {
       }
       const validColor = normalizedColor ?? normalizeHexColor(rm.color) ?? ROUTINE_COLORS[0];
       const prevFreq = rm.mode === 'edit' && rm.oldName ? S.settings.routineMeta?.[rm.oldName]?.freq : undefined;
+      const cleanWeekdays = normalizeWeekdays(payload.weekdays);
+      const nextFreq = cleanWeekdays.length > 0 ? cleanWeekdays.length : prevFreq;
       const entryMeta = {
         color: validColor,
         ...(sub ? { sub } : {}),
-        ...(prevFreq !== undefined ? { freq: prevFreq } : {}),
+        ...(nextFreq !== undefined ? { freq: nextFreq } : {}),
+        ...(cleanWeekdays.length > 0 ? { weekdays: cleanWeekdays } : {}),
       };
 
       if (rm.mode === 'create') {

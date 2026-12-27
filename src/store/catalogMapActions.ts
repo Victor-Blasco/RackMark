@@ -1,9 +1,9 @@
 import { t, tPlural } from '../i18n';
 import { musclesOf, resolveName } from '../lib/analysis';
 import { deleteMany, putMany } from '../lib/db';
-import { CATALOG_NORM_SET, isValidIsoDate, norm } from '../lib/seed';
+import { CATALOG_NORM_SET, isValidIsoDate, mergeExerciseTrait, norm } from '../lib/seed';
 import { markBucketDeletes, markBucketUpserts } from '../lib/syncMeta';
-import type { LiveWorkout, LoadType, LogDraft, StrengthRow } from '../types';
+import type { ExerciseTrait, LiveWorkout, LogDraft, StrengthRow } from '../types';
 import { fmtDate, type State } from '../ui/shared';
 import { allExerciseNames } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
@@ -21,15 +21,15 @@ export interface CatalogMapDeps {
   deleteStrengthMany?: (ids: string[]) => Promise<void>;
 }
 
-function migrateLoadTypesKey(
-  loadTypes: State['settings']['loadTypes'],
+function migrateNormMapKey<T>(
+  map: Record<string, T> | undefined,
   fromNorm: string,
   toNorm?: string,
-): State['settings']['loadTypes'] {
-  if (!loadTypes) return undefined;
-  const out: Record<string, LoadType> = {};
-  let moved: LoadType | undefined;
-  for (const [k, v] of Object.entries(loadTypes)) {
+): Record<string, T> | undefined {
+  if (!map) return undefined;
+  const out: Record<string, T> = {};
+  let moved: T | undefined;
+  for (const [k, v] of Object.entries(map)) {
     if (norm(k) === fromNorm) moved ??= v;
     else out[k] = v;
   }
@@ -118,13 +118,15 @@ function buildRenamedSettings(
     }
     nextAi = { ...settings.ai, byExercise: nextByEx };
   }
-  const nextLoadTypes = migrateLoadTypesKey(settings.loadTypes, oldNorm, newNorm);
-  const { loadTypes: _prevLoadTypes, ...settingsBase } = settings;
+  const nextLoadTypes = migrateNormMapKey(settings.loadTypes, oldNorm, newNorm);
+  const nextTraits = migrateNormMapKey(settings.exerciseTraits, oldNorm, newNorm);
+  const { loadTypes: _prevLoadTypes, exerciseTraits: _prevTraits, ...settingsBase } = settings;
   const nextSettings: State['settings'] = {
     ...settingsBase,
     routines: nextRoutines, notes: nextNotes, muscles: nextMuscles,
     customNames: nextCustomNames, refNames: nextRefNames, aliases: nextAliases,
     ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
+    ...(nextTraits ? { exerciseTraits: nextTraits } : {}),
     ...(nextAi ? { ai: nextAi } : {}),
   };
   if (hiddenSet.size) nextSettings.hiddenExercises = [...hiddenSet];
@@ -139,8 +141,9 @@ function buildDeletedSettings(settings: State['settings'], targetNorm: string): 
   }
   const hiddenSet = new Set((settings.hiddenExercises ?? []).map((h) => norm(h)).filter(Boolean));
   if (CATALOG_NORM_SET.has(targetNorm)) hiddenSet.add(targetNorm);
-  const nextLoadTypes = migrateLoadTypesKey(settings.loadTypes, targetNorm);
-  const { loadTypes: _prevLoadTypes, ...settingsBase } = settings;
+  const nextLoadTypes = migrateNormMapKey(settings.loadTypes, targetNorm);
+  const nextTraits = migrateNormMapKey(settings.exerciseTraits, targetNorm);
+  const { loadTypes: _prevLoadTypes, exerciseTraits: _prevTraits, ...settingsBase } = settings;
   const nextSettings: State['settings'] = {
     ...settingsBase,
     routines: nextRoutines,
@@ -150,6 +153,7 @@ function buildDeletedSettings(settings: State['settings'], targetNorm: string): 
     refNames: omitMatchingEntries(settings.refNames, (v) => norm(v) === targetNorm),
     aliases: omitMatchingEntries(settings.aliases, (v, k) => norm(k) === targetNorm || norm(v) === targetNorm),
     ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
+    ...(nextTraits ? { exerciseTraits: nextTraits } : {}),
     ...(settings.ai ? { ai: { ...settings.ai, byExercise: omitMatchingEntries(settings.ai.byExercise, (_v, k) => norm(k) === targetNorm) } } : {}),
   };
   if (hiddenSet.size) nextSettings.hiddenExercises = [...hiddenSet];
@@ -199,6 +203,14 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       if (!muscle || muscle === cur.p) return;
       const s = cur.s.includes(muscle) ? cur.s.filter((m) => m !== muscle) : [...cur.s, muscle];
       S.settings = { ...S.settings, muscles: { ...S.settings.muscles, [key]: { p: cur.p, s } } };
+      await deps.persist();
+    },
+
+    async setExerciseTrait(exName: string, patch: Partial<ExerciseTrait>) {
+      const S = state();
+      const nextTraits = mergeExerciseTrait(S.settings.exerciseTraits, exName, patch);
+      if (nextTraits === S.settings.exerciseTraits) return;
+      S.settings = { ...S.settings, exerciseTraits: nextTraits };
       await deps.persist();
     },
 
@@ -379,14 +391,16 @@ export function createCatalogMapActions(deps: CatalogMapDeps) {
       S.sel = nextSel;
       const rename = <T extends { exercises: { name: string }[] }>(b?: T): T | undefined =>
         b && { ...b, exercises: b.exercises.map((e) => (norm(e.name) === norm(from) ? { ...e, name: target } : e)) };
-      const nextLoadTypes = migrateLoadTypesKey(S.settings.loadTypes, norm(from), norm(target));
-      const { loadTypes: _prevLoadTypes, ...settingsBase } = S.settings;
+      const nextLoadTypes = migrateNormMapKey(S.settings.loadTypes, norm(from), norm(target));
+      const nextTraits = migrateNormMapKey(S.settings.exerciseTraits, norm(from), norm(target));
+      const { loadTypes: _prevLoadTypes, exerciseTraits: _prevTraits, ...settingsBase } = S.settings;
       S.settings = {
         ...settingsBase,
         aliases: nextAliases,
         routines: nextRoutines,
         notes: nextNotes,
         ...(nextLoadTypes ? { loadTypes: nextLoadTypes } : {}),
+        ...(nextTraits ? { exerciseTraits: nextTraits } : {}),
       };
       if (S.liveWorkout) {
         S.liveWorkout = rename(S.liveWorkout);
