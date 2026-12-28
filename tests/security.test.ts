@@ -316,4 +316,17 @@ describe('avatarStorage security', () => {
     expect(readCustomAvatar('u1')).toBeNull();
     expect(dispatchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('sanea weightSteps en sanitizeSettings conservando pasos válidos y descartando valores o claves peligrosas', () => {
+    const raw = JSON.parse(
+      '{"weightSteps":{"Curl martillo":2,"Jalón al pecho":5,"Invalido":3,"Negativo":-1,"Texto":"2","__proto__":{"polluted":true}}}',
+    );
+    const clean = sanitizeSettings(raw);
+    expect(clean.weightSteps).toEqual({
+      'curl martillo': 2,
+      'jalon al pecho': 5,
+    });
+    expect(Object.hasOwn(clean.weightSteps ?? {}, '__proto__')).toBe(false);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
 });

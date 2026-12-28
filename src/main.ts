@@ -23,6 +23,7 @@ import { ANALYTICS_IDS, FIXED_TAB_IDS, activeTabTitle, isRoutineTab, isValidTab 
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
+import { mergeExerciseWeightStep } from './store/weightStepStorage';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
 import { createLiveInactivityMonitor, type LiveInactivityMonitor } from './store/workoutInactivity';
@@ -452,6 +453,16 @@ const setExerciseTrait = (exName: string, patch: Partial<ExerciseTrait>) => {
   void persist();
 };
 
+const setExerciseWeightStep = (exName: string, step: number) => {
+  const nextSteps = mergeExerciseWeightStep(S.settings.weightSteps, exName, step);
+  if (nextSteps === S.settings.weightSteps) return;
+  const nextSettings = { ...S.settings };
+  if (nextSteps) nextSettings.weightSteps = nextSteps;
+  else delete nextSettings.weightSteps;
+  S.settings = nextSettings;
+  void persist();
+};
+
 const saveRoutineExerciseRestSec = (day: DayName, exName: string, restSec: number) => {
   const rows = S.settings.routines[day];
   if (!rows) return;
@@ -494,6 +505,7 @@ const liveActions = createLiveWorkoutActions({
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
   setExerciseTrait,
+  setWeightStep: setExerciseWeightStep,
   saveRoutineRestSec: saveRoutineExerciseRestSec,
   showSummary: (summary) => {
     S.activeModal = { type: 'workoutSummary', summary };
@@ -556,6 +568,7 @@ const logActions = createLogWorkoutActions({
   openNoteModal: openFixedNote,
   setLoadType: setExerciseLoadType,
   setExerciseTrait,
+  setWeightStep: setExerciseWeightStep,
   onStartLiveTab: () => navigateTab('workout'),
   onOpenExercisePicker: (supersetForIdx?: number) => {
     S.activeModal = { type: 'logExercisePicker', supersetForIdx };

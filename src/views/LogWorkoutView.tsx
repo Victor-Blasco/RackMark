@@ -66,6 +66,7 @@ export function LogWorkoutView({ state: propState }: LogWorkoutViewProps) {
                 total={vm.draft.exercises.length}
                 exercise={ex}
                 ctx={exerciseContext(state, vm.draft.day, ex)}
+                settings={state.settings}
                 supersetPartner={supersetPartner}
                 supersetCandidates={supersetCandidates}
                 actions={actions}

@@ -70,6 +70,7 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chartRef = useRef<Chart | null>(null);
   const typeRef = useRef<string | undefined>(undefined);
+  const pluginsKeyRef = useRef('');
   const lastThemeRevRef = useRef(0);
   const [themeRev, setThemeRev] = useState(0);
   const [ready, setReady] = useState(chartsModuleLoaded);
@@ -90,10 +91,12 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
       if (cancelled) return;
       setReady(true);
       const normalized = normalizeChartConfig(config);
+      const nextPluginsKey = (normalized.plugins ?? []).map((p) => p.id ?? '').join(',');
+      const pluginsChanged = pluginsKeyRef.current !== nextPluginsKey;
       const cur = chartRef.current;
       const themeChanged = lastThemeRevRef.current !== themeRev;
       lastThemeRevRef.current = themeRev;
-      if (cur && !themeChanged && cur.canvas === el && typeRef.current === normalized.type) {
+      if (cur && !themeChanged && !pluginsChanged && cur.canvas === el && typeRef.current === normalized.type) {
         const updatedInPlace = syncChartInPlace(cur, normalized);
         if (!updatedInPlace) {
           cur.data = normalized.data;
@@ -105,6 +108,7 @@ export function ChartCanvas({ config, id, className, ariaLabel }: ChartCanvasPro
       }
       cur?.destroy();
       typeRef.current = normalized.type;
+      pluginsKeyRef.current = nextPluginsKey;
       chartRef.current = new ChartCtor(el, normalized) as unknown as Chart;
     });
     return () => {

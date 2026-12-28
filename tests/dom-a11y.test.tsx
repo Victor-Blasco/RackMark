@@ -1704,4 +1704,51 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     const none = render(<MobileTrainPill inTrain={false} indicatorMode="none" />);
     expect(none.container.querySelector('[data-indicator]')).toBeNull();
   });
+
+  it('ExerciseHistoryDrawer muestra el año completo en Historial y permite alternar a Todo con sesiones multianuales', () => {
+    const todayYear = new Date().getFullYear();
+    const prevYear = todayYear - 1;
+    const sessions = [
+      ...Array.from({ length: 6 }, (_, i) => ({
+        date: `${prevYear}-0${i + 1}-15`,
+        top: 60 + i * 2.5,
+        repsAtTop: 8,
+        e1rm: 80 + i * 3,
+        volume: 1200 + i * 100,
+        sets: [{ w: 60 + i * 2.5, r: 8 }],
+      })),
+      ...Array.from({ length: 6 }, (_, i) => ({
+        date: `${todayYear}-11-0${i + 1}`,
+        top: 75 + i * 2.5,
+        repsAtTop: 8,
+        e1rm: 100 + i * 3,
+        volume: 1500 + i * 100,
+        sets: [{ w: 75 + i * 2.5, r: 8 }],
+      })),
+    ];
+    const multiYearHist: ExStats = {
+      name: 'Extensión de cuádriceps',
+      day: 'Leg',
+      n: sessions.length,
+      maxWeight: 87.5,
+      maxE1rm: 115,
+      last: sessions[sessions.length - 1],
+      sessions,
+      status: 'Progresa',
+      statusColor: 'emeraldGreen',
+      prescription: '90 kg × 8',
+    };
+
+    const { getByRole, getByText } = render(
+      <ExerciseHistoryDrawer open exName="Extensión de cuádriceps" hist={multiYearHist} onClose={vi.fn()} />,
+    );
+
+    const todoBtn = getByRole('button', { name: 'Todo' });
+    fireEvent.click(todoBtn);
+    expect(todoBtn.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(getByRole('tab', { name: 'Historial' }));
+    expect(getByText(`15/01/${prevYear}`)).not.toBeNull();
+    expect(getByText(`06/11/${todayYear}`)).not.toBeNull();
+  });
 });

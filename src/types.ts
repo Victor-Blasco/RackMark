@@ -105,6 +105,9 @@ export type NumericMeasureKey = Exclude<keyof Measure, 'date' | 'note'>;
 export type DataKind = 'strength' | 'cardio' | 'measures' | 'wellbeing';
 export type DataRecord = StrengthRow | CardioRow | Measure | DailyWellbeing;
 
+export const WEIGHT_STEPS = [1, 2, 2.5, 5] as const;
+export const DEFAULT_WEIGHT_STEP = 2.5;
+
 export const BASIC_MEASURE_KEYS: NumericMeasureKey[] = ['weight', 'bf', 'muscle', 'waist'];
 
 export const MEASURE_FIELDS: { key: NumericMeasureKey; label: string; unit: string }[] = [
@@ -212,6 +215,7 @@ export interface Settings {
   aliases: Record<string, string>;       // nombre -> nombre (fusionar)
   muscles: Record<string, MuscleMap>;    // nombre normalizado -> músculos
   loadTypes?: Record<string, LoadType>;  // nombre normalizado -> tipo de carga (+BW / asistido)
+  weightSteps?: Record<string, number>;  // nombre normalizado -> incremento de peso en kg (1, 2, 2.5, 5)
   exerciseTraits?: Record<string, ExerciseTrait>; // nombre normalizado -> tracking (reps/time) y unilateral
   notes: Record<string, string>;         // nombre -> nota biomecánica editable
   hiddenExercises?: string[];            // nombres normalizados de ejercicios predeterminados ocultos

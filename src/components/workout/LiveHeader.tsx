@@ -53,7 +53,7 @@ export function LiveHeader({
   const isZero = doneSetsCount === 0;
   const allDone = totalSetsCount > 0 && doneSetsCount >= totalSetsCount;
   return (
-    <div class="pb-3 border-b border-line space-y-2.5">
+    <div class={totalSetsCount > 0 ? 'pb-3 space-y-2.5' : 'pb-3 border-b border-line'}>
       <div class="flex items-center justify-between gap-2">
         <div class="flex min-w-0 items-center gap-2">
           <button

@@ -26,6 +26,7 @@ export interface WorkoutActionDeps {
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
   setExerciseTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
+  setWeightStep?: (exName: string, step: number) => void;
   saveRoutineRestSec?: (day: DayName, exName: string, restSec: number) => void;
   showSummary: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
@@ -234,6 +235,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
     openFixedNote: (exName: string) => deps.openNoteModal(exName),
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
     setExerciseTrait: (exName: string, patch: Partial<ExerciseTrait>) => deps.setExerciseTrait?.(exName, patch),
+    setWeightStep: (exName: string, step: number) => deps.setWeightStep?.(exName, step),
     saveExerciseRestToRoutine: (ei: number, sec: number) => {
       const live = getLive();
       const ex = live?.exercises[ei];

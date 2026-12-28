@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
-import { cycleExerciseWeightStep, getExerciseWeightStep } from '../../store/weightStepStorage';
-import type { LoadType, SetKind, SetRec } from '../../types';
+import { cycleExerciseWeightStep, getExerciseWeightStep, nextExerciseWeightStep } from '../../store/weightStepStorage';
+import type { LoadType, SetKind, SetRec, Settings } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -27,6 +27,10 @@ interface WorkoutSetsSectionProps {
   isUnilateral?: boolean;
   /** Descanso objetivo en segundos para el placeholder de cada serie. */
   targetRestSec: number;
+  /** Ajustes del usuario para leer el incremento de peso sincronizado por ejercicio. */
+  settings?: Settings;
+  /** Persiste el nuevo incremento de peso elegido para el ejercicio en `Settings`. */
+  onChangeWeightStep?: (step: number) => void;
   /** Reinicia el estado de los desplegables al cambiar de ejercicio (útil en `En vivo`). */
   resetOnExerciseChange?: boolean;
   /** Ajusta el peso sumando o restando un delta. */
@@ -74,6 +78,8 @@ export function WorkoutSetsSection({
   enableStopwatch = false,
   isUnilateral = false,
   targetRestSec,
+  settings,
+  onChangeWeightStep,
   resetOnExerciseChange = false,
   onStepWeight,
   onWeightChange,
@@ -92,7 +98,7 @@ export function WorkoutSetsSection({
   const [showDetails, setShowDetails] = useState(false);
   const [showSides, setShowSides] = useState(() => Boolean(isUnilateral && sets.some((s) => s.rL != null || s.rR != null)));
   const [noteOpen, setNoteOpen] = useState(() => Boolean(note.trim()));
-  const [weightStep, setWeightStep] = useState(() => getExerciseWeightStep(exName));
+  const [weightStep, setWeightStep] = useState(() => getExerciseWeightStep(exName, settings));
   const [savedNote, setSavedNote] = useState(note);
   const [draftNote, setDraftNote] = useState(note);
   const [noteFeedback, setNoteFeedback] = useState<string | null>(null);
@@ -127,8 +133,8 @@ export function WorkoutSetsSection({
   }, [exName, note]);
 
   useEffect(() => {
-    setWeightStep(getExerciseWeightStep(exName));
-  }, [exName]);
+    setWeightStep(getExerciseWeightStep(exName, settings));
+  }, [exName, settings?.weightSteps]);
 
   useEffect(() => {
     if (!isUnilateral) setShowSides(false);
@@ -202,16 +208,24 @@ export function WorkoutSetsSection({
   return (
     <>
       <div>
-        <div class="flex items-center gap-2 px-0 pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+        <div class="flex items-center gap-2 pl-2 pb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-400">
           <span class="w-11 shrink-0 text-center">{t('workout.colType')}</span>
-          <div class="flex-[1.15] flex justify-center">
+          <div class="flex-[1.35] flex justify-center">
             <button
               type="button"
               aria-label={t('workout.weightStepAria', { step: r1(weightStep) })}
               title={t('workout.weightStepTitle')}
               style={{ touchAction: 'manipulation' }}
               class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-subtle hover:text-ink active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
-              onClick={() => setWeightStep(cycleExerciseWeightStep(exName))}
+              onClick={() => {
+                if (onChangeWeightStep) {
+                  const next = nextExerciseWeightStep(exName, settings);
+                  setWeightStep(next);
+                  onChangeWeightStep(next);
+                } else {
+                  setWeightStep(cycleExerciseWeightStep(exName, settings));
+                }
+              }}
             >
               <span>{colWeightLabel}</span>
               <span class="text-accent-text font-bold normal-case">±{r1(weightStep)}</span>

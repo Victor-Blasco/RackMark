@@ -1,4 +1,4 @@
-import { MEASURE_FIELDS } from '../types';
+import { MEASURE_FIELDS, WEIGHT_STEPS } from '../types';
 import type {
   AiEntry, AiJob, AiResult, AiSection, CardioRow, DailyWellbeing, DataKind, DataRecord, DayName, ExerciseTrait, Measure, MuscleMap, NumericMeasureKey, RoutineEx, RoutineMeta, RoutineSetSpec, SetKind, Settings, StrengthRow, SyncJob,
 } from '../types';
@@ -420,6 +420,21 @@ export function sanitizeSettings(raw: unknown): Settings {
       }
     }
     if (loadTypeCount > 0) base.loadTypes = cleanLoadTypes;
+  }
+
+  if (isObj(raw.weightSteps)) {
+    const cleanSteps: Record<string, number> = {};
+    let stepCount = 0;
+    for (const [k, v] of Object.entries(raw.weightSteps)) {
+      if (stepCount >= MAX_AUX_MAP_ENTRIES) break;
+      const nk = norm(k.slice(0, 80));
+      if (!nk || UNSAFE_KEYS.has(nk)) continue;
+      if (typeof v === 'number' && (WEIGHT_STEPS as readonly number[]).includes(v)) {
+        if (!(nk in cleanSteps)) stepCount++;
+        cleanSteps[nk] = v;
+      }
+    }
+    if (stepCount > 0) base.weightSteps = cleanSteps;
   }
 
   if (isObj(raw.exerciseTraits)) {

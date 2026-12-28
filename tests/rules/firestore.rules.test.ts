@@ -225,6 +225,21 @@ describe('firestore.rules (emulator)', () => {
           },
         })),
       );
+      await assertSucceeds(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { weightSteps: { 'curl martillo': 2, 'jalon al pecho': 5 } },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { weightSteps: [2, 5] },
+        })),
+      );
+      await assertFails(
+        setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
+          data: { weightSteps: 'invalid' },
+        })),
+      );
       await assertFails(
         setDoc(doc(db, 'users/alice/sync/settings'), validSettingsDoc({
           data: { profile: { goal: 'invalid-goal' } },

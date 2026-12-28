@@ -23,6 +23,7 @@ export interface LogActionDeps {
   openNoteModal: (exName: string) => void;
   setLoadType?: (exName: string, loadType: LoadType) => void;
   setExerciseTrait?: (exName: string, patch: Partial<ExerciseTrait>) => void;
+  setWeightStep?: (exName: string, step: number) => void;
   onStartLiveTab: () => void;
   onOpenExercisePicker: (supersetForIdx?: number) => void;
   scrollToTop?: () => void;
@@ -174,5 +175,6 @@ export function createLogWorkoutActions(deps: LogActionDeps) {
 
     setLoadType: (exName: string, loadType: LoadType) => deps.setLoadType?.(exName, loadType),
     setExerciseTrait: (exName: string, patch: Partial<ExerciseTrait>) => deps.setExerciseTrait?.(exName, patch),
+    setWeightStep: (exName: string, step: number) => deps.setWeightStep?.(exName, step),
   };
 }

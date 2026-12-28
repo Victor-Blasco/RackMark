@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LogWorkoutActions } from '../../store/logActions';
-import type { LogExDraft } from '../../types';
+import type { LogExDraft, Settings } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { ExerciseHistoryDrawer } from '../workout/ExerciseHistoryDrawer';
@@ -17,6 +17,8 @@ interface LogExerciseCardProps {
   exercise: LogExDraft;
   /** Contexto histórico, prescripción y notas del ejercicio. */
   ctx: ReturnType<typeof exerciseContext>;
+  /** Ajustes del usuario para músculos e incrementos de peso sincronizados. */
+  settings?: Settings;
   /** Pareja de superserie si el ejercicio actual está enlazado. */
   supersetPartner?: { idx: number; name: string; doneInEx: number; totalSets: number };
   /** Otros ejercicios de la sesión disponibles para enlazar en superserie. */
@@ -35,6 +37,7 @@ export function LogExerciseCard({
   total,
   exercise: ex,
   ctx,
+  settings,
   supersetPartner,
   supersetCandidates = [],
   actions,
@@ -86,6 +89,8 @@ export function LogExerciseCard({
             isTimed={ctx.isTimed}
             isUnilateral={ctx.isUnilateral}
             targetRestSec={targetRestSec}
+            settings={settings}
+            onChangeWeightStep={(step) => actions.setWeightStep?.(ex.name, step)}
             onStepWeight={(si, d) => actions.stepWeight(ei, si, d)}
             onWeightChange={(si, raw, fin) => actions.updateWeight(ei, si, raw, fin)}
             onStepReps={(si, d) => actions.stepReps(ei, si, d)}
@@ -103,7 +108,7 @@ export function LogExerciseCard({
         </div>
       </Collapsible>
 
-      <ExerciseHistoryDrawer open={historyOpen} exName={ex.name} hist={ctx.hist} onClose={() => setHistoryOpen(false)} />
+      <ExerciseHistoryDrawer open={historyOpen} exName={ex.name} hist={ctx.hist} settings={settings} onClose={() => setHistoryOpen(false)} />
     </div>
   );
 }

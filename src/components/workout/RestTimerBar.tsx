@@ -40,42 +40,48 @@ export function RestTimerBar({
       <div
         id="rest-timer-bar"
         data-rest-state={mode}
-        class={`border-l-4 rounded-r-xl overflow-hidden ${isPaused ? 'border-amberGold bg-amberGold/10' : 'border-electricBlue bg-electricBlue/10'}`}
+        class={`rounded-2xl border bg-cardDark p-4 space-y-3 shadow-sm ${isPaused ? 'border-amberGold/40' : 'border-line-strong'}`}
       >
-        <div class="h-1 w-full bg-subtle-hover overflow-hidden" aria-hidden="true">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span
+              class={`h-2.5 w-2.5 shrink-0 rounded-full ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
+              aria-hidden="true"
+            />
+            <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold leading-none text-ink">{fmtMMSS(remSec)}</span>
+            <span
+              key={mode}
+              class={`state-swap-in text-xs font-bold uppercase tracking-wide ${isPaused ? 'text-warning' : 'text-accent-text'}`}
+            >
+              {isPaused ? t('workout.restPaused') : t('workout.restActive')}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn min-h-[44px] sm:min-h-[36px] px-3 text-xs font-bold"
+            onClick={() => onStop?.()}
+          >
+            {t('workout.restSkip')}
+          </button>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-subtle-hover overflow-hidden" aria-hidden="true">
           <div
-            class={`h-full w-full origin-left transition-transform duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
+            class={`h-full w-full origin-left rounded-full transition-transform duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
             style={{ transform: `scaleX(${pct / 100})` }}
           />
         </div>
-        <div class="p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span id="rest-timer-val" class="tabular-nums text-2xl font-extrabold text-ink">{fmtMMSS(remSec)}</span>
-              <span
-                key={mode}
-                class={`state-swap-in text-xs font-semibold uppercase tracking-wide ${isPaused ? 'text-warning' : 'text-accent-text'}`}
-              >
-                {isPaused ? t('workout.restPaused') : t('workout.restActive')}
-              </span>
-            </div>
-            <button
-              type="button"
-              class="btn min-h-[44px] sm:min-h-[36px] px-3 text-xs font-bold"
-              onClick={() => onStop?.()}
-            >
-              {t('workout.restSkip')}
-            </button>
-          </div>
-          <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restSub15Aria')} onClick={() => onAdjust?.(-15)}>−15s</button>
-            <button type="button" class="btn btn-accent min-h-[48px] sm:min-h-[44px] px-3" onClick={() => onTogglePause?.()}>
-              <span key={isPaused ? 'resume' : 'pause'} class="state-swap-in">
-                {isPaused ? t('workout.restResume') : t('workout.restPause')}
-              </span>
-            </button>
-            <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restAdd15Aria')} onClick={() => onAdjust?.(15)}>+15s</button>
-          </div>
+        <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
+          <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restSub15Aria')} onClick={() => onAdjust?.(-15)}>−15s</button>
+          <button
+            type="button"
+            class={`btn min-h-[48px] sm:min-h-[44px] px-3 ${isPaused ? 'border-amberGold/40 bg-amberGold/10 text-warning hover:border-amberGold' : 'btn-accent bg-electricBlue/10'}`}
+            onClick={() => onTogglePause?.()}
+          >
+            <span key={isPaused ? 'resume' : 'pause'} class="state-swap-in">
+              {isPaused ? t('workout.restResume') : t('workout.restPause')}
+            </span>
+          </button>
+          <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restAdd15Aria')} onClick={() => onAdjust?.(15)}>+15s</button>
         </div>
       </div>
     );
@@ -83,7 +89,7 @@ export function RestTimerBar({
 
   if (mode === 'done') {
     return (
-      <div id="rest-timer-bar" data-rest-state="done" role="status" aria-live="polite" class="border-l-4 border-emeraldGreen bg-emeraldGreen/10 px-4 py-3 rounded-r-xl">
+      <div id="rest-timer-bar" data-rest-state="done" role="status" aria-live="polite" class="rounded-2xl border border-emeraldGreen/40 bg-cardDark px-4 py-3 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="h-2.5 w-2.5 rounded-full bg-emeraldGreen" aria-hidden="true" />

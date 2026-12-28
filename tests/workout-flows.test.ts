@@ -18,7 +18,7 @@ import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { initLogDraft } from '../src/store/logSelectors';
 import { createLogSetActions } from '../src/store/logSetActions';
 import { buildWorkoutSummary } from '../src/store/sessionPersistence';
-import { cycleExerciseWeightStep, getExerciseWeightStep } from '../src/store/weightStepStorage';
+import { cycleExerciseWeightStep, getExerciseWeightStep, mergeExerciseWeightStep } from '../src/store/weightStepStorage';
 import { createLiveWorkoutActions } from '../src/store/workoutActions';
 import {
   createLiveInactivityMonitor,
@@ -861,6 +861,31 @@ describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
       expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(1);
       expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(2);
       expect(cycleExerciseWeightStep('Curl mancuernas')).toBe(2.5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('prioriza settings.weightSteps y migra los saltos de localStorage con mergeExerciseWeightStep', () => {
+    stubLocalStorage();
+    try {
+      cycleExerciseWeightStep('Jalón al pecho'); // 2.5 -> 5 en localStorage
+      const migrated = mergeExerciseWeightStep(undefined, 'Curl martillo', 2);
+      expect(migrated).toEqual({
+        'jalon al pecho': 5,
+        'curl martillo': 2,
+      });
+
+      expect(getExerciseWeightStep('Jalón al pecho', { weightSteps: migrated })).toBe(5);
+      expect(getExerciseWeightStep('Curl martillo', { weightSteps: migrated })).toBe(2);
+
+      // Si Settings define un valor explícito, tiene prioridad sobre localStorage
+      expect(getExerciseWeightStep('Jalón al pecho', { weightSteps: { 'jalon al pecho': 1 } })).toBe(1);
+      // Volver al valor por defecto (2.5) elimina la entrada del mapa
+      expect(mergeExerciseWeightStep(migrated, 'Curl martillo', 2.5)).toEqual({
+        'jalon al pecho': 5,
+      });
+      expect(mergeExerciseWeightStep({ 'curl martillo': 2 }, 'Curl martillo', 2.5)).toBeUndefined();
     } finally {
       vi.unstubAllGlobals();
     }

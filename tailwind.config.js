@@ -22,6 +22,8 @@ export default {
         emeraldGreen: withAlpha('--c-emerald'),
         coralRed: withAlpha('--c-coral'),
         amberGold: withAlpha('--c-amber'),
+        intensity: withAlpha('--c-intensity'),
+        'intensity-text': withAlpha('--c-intensity-text'),
         ink: withAlpha('--c-ink'),
         'ink-muted': withAlpha('--c-ink-muted'),
         'ink-dark': withAlpha('--c-ink-dark'),
@@ -69,7 +71,7 @@ export default {
   },
   safelist: [
     {
-      pattern: /(text|bg|border)-(emeraldGreen|electricBlue|coralRed|amberGold|positive|warning|danger|info|accent-text|ink|ink-muted|gray-400)(\/\d+)?/,
+      pattern: /(text|bg|border)-(emeraldGreen|electricBlue|coralRed|amberGold|intensity|intensity-text|positive|warning|danger|info|accent-text|ink|ink-muted|gray-400)(\/\d+)?/,
     },
   ],
   plugins: [],

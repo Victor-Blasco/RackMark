@@ -38,7 +38,7 @@ interface RoutineSetPlanRowProps {
 const KIND_BADGE: Record<SetKind, string> = {
   S: 'border-line-strong text-gray-200 bg-subtle',
   W: 'border-amberGold/50 text-warning bg-amberGold/10',
-  F: 'border-coralRed/50 text-danger bg-coralRed/10',
+  F: 'border-intensity/50 text-intensity-text bg-intensity/10',
   D: 'border-electricBlue/50 text-accent-text bg-electricBlue/10',
 };
 

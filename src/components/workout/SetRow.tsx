@@ -57,7 +57,7 @@ interface SetRowProps {
 }
 
 const STEP_BTN =
-  'flex min-h-[48px] sm:min-h-[44px] w-8 min-[390px]:w-9 sm:w-10 shrink-0 items-center justify-center border border-line-strong bg-subtle text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
+  'flex min-h-[48px] sm:min-h-[44px] w-8 min-[430px]:w-9 sm:w-10 shrink-0 items-center justify-center border border-line-strong bg-subtle text-base font-bold text-gray-200 hover:border-electricBlue active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 const EXTRA_INP =
   'min-h-[44px] sm:min-h-0 rounded-lg border border-line-strong bg-transparent py-1.5 sm:py-1 text-center text-base sm:text-sm font-semibold tabular-nums text-ink focus:border-electricBlue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue';
 
@@ -99,7 +99,7 @@ export function SetRow({
     : kind === 'D'
       ? 'border-electricBlue/50 text-accent-text bg-electricBlue/10'
       : kind === 'F'
-        ? 'border-coralRed/50 text-danger bg-coralRed/10'
+        ? 'border-intensity/50 text-intensity-text bg-intensity/10'
         : s.done
           ? 'border-emeraldGreen/50 text-positive'
           : 'border-line-strong text-gray-300';
@@ -118,8 +118,11 @@ export function SetRow({
           onAction: onRemoveDrop,
         },
       ]}
-      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-3 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : ''} ${s.done ? 'bg-emeraldGreen/10' : ''}`}
+      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-3 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : 'pl-2'}`}
     >
+      {s.done && kind !== 'W' && kind !== 'D' && (
+        <span aria-hidden="true" class="pointer-events-none absolute left-0 top-2 bottom-2 w-1 rounded-full bg-emeraldGreen" />
+      )}
       {prevSet && prevSet.r > 0 && (
         <div class="mb-1 flex items-center justify-between px-0 text-[11px] text-gray-400 tabular-nums">
           <span>
@@ -158,7 +161,7 @@ export function SetRow({
         <StepperInput
           label={t('workout.weightKgLabel')}
           labelClass="sr-only"
-          wrapClass="flex-[1.4] min-w-0"
+          wrapClass={`flex-[1.35] min-w-0 transition-opacity ${s.done ? 'opacity-75' : ''}`}
           name={`set-${n}-weight`}
           value={s.w}
           step="0.5"
@@ -179,7 +182,7 @@ export function SetRow({
         <StepperInput
           label={isTimed ? t('workout.secLabel') : t('workout.repsLabel')}
           labelClass="sr-only"
-          wrapClass="flex-[0.9] min-w-0"
+          wrapClass={`flex-[0.95] min-w-0 transition-opacity ${s.done ? 'opacity-75' : ''}`}
           name={`set-${n}-reps`}
           value={s.r}
           step={isTimed ? '5' : '1'}

@@ -6,7 +6,7 @@ import { formatSetValue, isTimedExercise, musclesOf, type ExStats } from '../../
 import { BACK_EVENT } from '../../store/backNavigation';
 import type { Settings } from '../../types';
 import { CHART_COLORS } from '../../ui/palette';
-import { linearTrendSeries, r1, short } from '../../ui/shared';
+import { fmtDate, linearTrendSeries, r1, short, shortYear } from '../../ui/shared';
 import { chartAccentColor, chartAccentMutedColor } from '../../ui/theme';
 import { ChartCanvas } from '../common/ChartCanvas';
 import { Icon } from '../common/Icon';
@@ -37,6 +37,8 @@ interface ExerciseHistoryDrawerProps {
   onClose: () => void;
 }
 
+const MAX_VALUE_LABEL_POINTS = 10;
+
 /** Plugin inline de Chart.js que escribe el valor sobre cada punto de la serie principal. */
 const valueLabelsPlugin: Plugin<'line'> = {
   id: 'valueLabels',
@@ -44,7 +46,7 @@ const valueLabelsPlugin: Plugin<'line'> = {
     if (chart.data.datasets.some((d) => d.label === t('workout.drawerTrend'))) return;
     const meta = chart.getDatasetMeta(0);
     const data = chart.data.datasets[0]?.data as number[] | undefined;
-    if (!data) return;
+    if (!data || data.length > MAX_VALUE_LABEL_POINTS) return;
     const { ctx } = chart;
     ctx.save();
     ctx.font = '600 11px Inter, system-ui, sans-serif';
@@ -279,7 +281,11 @@ export function ExerciseHistoryDrawer({
     const accent = chartAccentColor();
     const mutedAccent = chartAccentMutedColor();
     const meta = metricOptions.find((m) => m.key === metric) ?? metricOptions[1];
-    const showValues = rangeSessions.length <= 12;
+    const showValues = rangeSessions.length <= MAX_VALUE_LABEL_POINTS;
+    const spansYears =
+      rangeSessions.length > 1 &&
+      rangeSessions[0].date.slice(0, 4) !== rangeSessions[rangeSessions.length - 1].date.slice(0, 4);
+    const denseSeries = rangeSessions.length > 24;
     const trendActive = showTrend && Boolean(trendSeries);
     const datasets: ChartConfiguration<'line'>['data']['datasets'] = [
       {
@@ -289,8 +295,10 @@ export function ExerciseHistoryDrawer({
         backgroundColor: trendActive ? mutedAccent : accent,
         borderWidth: trendActive ? 1.5 : 2,
         tension: 0.25,
-        pointRadius: trendActive ? (showValues ? 2.5 : 1.5) : (showValues ? 4 : 2),
-        ...(trendActive ? { pointHoverRadius: 4, order: 2 } : {}),
+        pointRadius: denseSeries ? 0 : trendActive ? (showValues ? 2.5 : 1.5) : (showValues ? 4 : 2.5),
+        pointHoverRadius: denseSeries ? 5 : 4,
+        ...(denseSeries ? { pointHitRadius: 18 } : {}),
+        ...(trendActive ? { order: 2 } : {}),
       },
     ];
     if (trendActive && trendSeries) {
@@ -310,15 +318,31 @@ export function ExerciseHistoryDrawer({
     return {
       type: 'line',
       data: {
-        labels: rangeSessions.map((s) => short(s.date)),
+        labels: rangeSessions.map((s) => (spansYears ? shortYear(s.date) : short(s.date))),
         datasets,
       },
       plugins: showValues ? [valueLabelsPlugin] : [],
       options: {
         animation: { duration: 320, easing: 'easeOutCubic' },
         layout: { padding: { top: showValues ? 18 : 4, right: 8 } },
-        plugins: { legend: { display: trendActive } },
+        plugins: {
+          legend: { display: trendActive },
+          tooltip: {
+            callbacks: {
+              title: (items) => {
+                const idx = items[0]?.dataIndex;
+                const iso = idx != null ? rangeSessions[idx]?.date : undefined;
+                return iso ? fmtDate(iso) : '';
+              },
+            },
+          },
+        },
         scales: {
+          x: {
+            ticks: {
+              maxTicksLimit: spansYears ? 5 : 6,
+            },
+          },
           y: {
             ticks: {
               callback: (v) => (metric === 'vol' ? Math.round(Number(v)).toLocaleString(getIntlLocale()) : r1(Number(v))),
@@ -537,7 +561,7 @@ export function ExerciseHistoryDrawer({
                   {recent.map((sess, idx) => (
                     <div key={`${sess.date}-${idx}`} class="py-2.5 space-y-1">
                       <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-ink">{short(sess.date)}</span>
+                        <span class="font-bold text-ink">{fmtDate(sess.date)}</span>
                         <span class="tabular-nums font-semibold text-accent-text">{t('workout.drawerMetric1rm')} {r1(sess.e1rm)} kg</span>
                       </div>
                       <p class="text-xs text-gray-300 tabular-nums">

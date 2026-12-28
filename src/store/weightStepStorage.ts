@@ -1,17 +1,30 @@
-import { norm } from '../lib/seed';
+import { norm, UNSAFE_KEYS } from '../lib/seed';
+import { DEFAULT_WEIGHT_STEP, WEIGHT_STEPS, type Settings } from '../types';
 
-export const WEIGHT_STEPS = [1, 2, 2.5, 5] as const;
-export const DEFAULT_WEIGHT_STEP = 2.5;
+export { DEFAULT_WEIGHT_STEP, WEIGHT_STEPS };
 
 const STORAGE_KEY = 'gymapp_weight_steps';
 
-function readMap(): Record<string, number> {
+/** Comprueba si un valor numérico pertenece a los incrementos de peso permitidos. */
+export function isValidWeightStep(v: unknown): v is (typeof WEIGHT_STEPS)[number] {
+  return typeof v === 'number' && (WEIGHT_STEPS as readonly number[]).includes(v);
+}
+
+/** Lee el mapa local de incrementos de peso válidos desde `localStorage`. */
+export function readLocalWeightSteps(): Record<string, number> {
   if (typeof localStorage === 'undefined') return {};
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const clean: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      const nk = norm(k.slice(0, 80));
+      if (!nk || UNSAFE_KEYS.has(nk) || !isValidWeightStep(v)) continue;
+      clean[nk] = v;
+    }
+    return clean;
   } catch {
     return {};
   }
@@ -28,33 +41,63 @@ function writeMap(map: Record<string, number>): void {
 }
 
 /**
- * Devuelve el salto de peso recordado para un ejercicio en este dispositivo (`2.5` por defecto).
- *
- * @param exName - Nombre del ejercicio (se normaliza antes de buscar).
- * @returns Incremento válido perteneciente a `WEIGHT_STEPS`.
+ * Devuelve un nuevo mapa `weightSteps` para `Settings` actualizando el salto de un ejercicio.
+ * Si `prev` es `undefined`, parte de `localStorage` para migrar los incrementos ya guardados en el dispositivo.
  */
-export function getExerciseWeightStep(exName: string): number {
+export function mergeExerciseWeightStep(
+  prev: Record<string, number> | undefined,
+  exName: string,
+  step: number,
+): Record<string, number> | undefined {
+  const key = norm(exName);
+  if (!key || UNSAFE_KEYS.has(key) || !isValidWeightStep(step)) return prev;
+  const next = prev === undefined ? readLocalWeightSteps() : { ...prev };
+  if (step === DEFAULT_WEIGHT_STEP) delete next[key];
+  else next[key] = step;
+  return Object.keys(next).length ? next : undefined;
+}
+
+/**
+ * Devuelve el salto de peso recordado para un ejercicio (`2.5` por defecto),
+ * priorizando `settings.weightSteps` con fallback a `localStorage` para migración/compatibilidad.
+ */
+export function getExerciseWeightStep(
+  exName: string,
+  settings?: Pick<Settings, 'weightSteps'>,
+): number {
   const key = norm(exName);
   if (!key) return DEFAULT_WEIGHT_STEP;
-  const val = readMap()[key];
-  return typeof val === 'number' && (WEIGHT_STEPS as readonly number[]).includes(val)
-    ? val
-    : DEFAULT_WEIGHT_STEP;
+  if (settings?.weightSteps) {
+    const val = settings.weightSteps[key];
+    return isValidWeightStep(val) ? val : DEFAULT_WEIGHT_STEP;
+  }
+  const val = readLocalWeightSteps()[key];
+  return isValidWeightStep(val) ? val : DEFAULT_WEIGHT_STEP;
+}
+
+/**
+ * Calcula el siguiente incremento de peso (`1 → 2 → 2,5 → 5 → 1`) sin efectos secundarios.
+ */
+export function nextExerciseWeightStep(
+  exName: string,
+  settings?: Pick<Settings, 'weightSteps'>,
+): number {
+  const current = getExerciseWeightStep(exName, settings);
+  const idx = (WEIGHT_STEPS as readonly number[]).indexOf(current);
+  return WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.length];
 }
 
 /**
  * Avanza al siguiente incremento (`1 → 2 → 2,5 → 5 → 1`) y lo persiste localmente para el ejercicio.
- *
- * @param exName - Nombre del ejercicio.
- * @returns Nuevo incremento activo en kg.
  */
-export function cycleExerciseWeightStep(exName: string): number {
+export function cycleExerciseWeightStep(
+  exName: string,
+  settings?: Pick<Settings, 'weightSteps'>,
+): number {
   const key = norm(exName);
-  const current = getExerciseWeightStep(exName);
-  const idx = (WEIGHT_STEPS as readonly number[]).indexOf(current);
-  const next = WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.length];
+  const next = nextExerciseWeightStep(exName, settings);
   if (key) {
-    const map = readMap();
+    const map = readLocalWeightSteps();
     if (next === DEFAULT_WEIGHT_STEP) delete map[key];
     else map[key] = next;
     writeMap(map);

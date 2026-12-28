@@ -47,6 +47,14 @@ export const short = (d: string) => {
   return getLocale() === 'en' ? `${m}/${day}` : `${day}/${m}`;
 };
 
+/** Formatea una fecha ISO (`YYYY-MM-DD`) a formato corto con año de 2 dígitos (`DD/MM/YY` o `MM/DD/YY`). */
+export const shortYear = (d: string) => {
+  const y = safeDateSlice(d, 2, 4);
+  const m = safeDateSlice(d, 5, 7);
+  const day = safeDateSlice(d, 8, 10);
+  return getLocale() === 'en' ? `${m}/${day}/${y}` : `${day}/${m}/${y}`;
+};
+
 const cleanIso = (v?: string) => {
   const t = v?.trim();
   return t && isValidIsoDate(t) ? t : null;

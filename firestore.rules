@@ -24,6 +24,7 @@ service cloud.firestore {
     //       - muscles: map (size <= 500)
     //       - loadTypes: map (optional, size <= 500)
     //       - exerciseTraits: map (optional, size <= 500)
+    //       - weightSteps: map (optional, size <= 500)
     //       - notes: map (size <= 500)
     //       - hiddenExercises: list (optional, size <= 500)
     //       - phases: list (size <= 100)
@@ -140,7 +141,7 @@ service cloud.firestore {
       return d is map
         && d.keys().hasOnly([
           'routines', 'routineMeta', 'profile', 'customNames', 'refNames',
-          'aliases', 'muscles', 'loadTypes', 'exerciseTraits', 'notes', 'hiddenExercises', 'phases',
+          'aliases', 'muscles', 'loadTypes', 'exerciseTraits', 'weightSteps', 'notes', 'hiddenExercises', 'phases',
           'onboardingCompleted', 'aiTone', 'ai', 'theme', 'language'
         ])
         // Dynamic routine keys and nested RoutineEx lists (including repsMax, setPlan) cannot be iterated in CEL without risking the 1,000-expression limit; sanitized client-side
@@ -154,6 +155,7 @@ service cloud.firestore {
         && isOptionalMapMax(d, 'muscles', 500)
         && isOptionalMapMax(d, 'loadTypes', 500)
         && isOptionalMapMax(d, 'exerciseTraits', 500)
+        && isOptionalMapMax(d, 'weightSteps', 500)
         && isOptionalMapMax(d, 'notes', 500)
         && isOptionalListMax(d, 'hiddenExercises', 500)
         && isOptionalListMax(d, 'phases', 100)

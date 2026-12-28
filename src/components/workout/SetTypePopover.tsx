@@ -91,10 +91,10 @@ export function SetTypePopover({
           </button>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={() => onSelectKind('F')}>
             <span>
-              <b class="block text-danger">{t('workout.setFailure')}</b>
+              <b class="block text-intensity-text">{t('workout.setFailure')}</b>
               <span class="block text-[11px] text-gray-400">{t('workout.setFailureDesc')}</span>
             </span>
-            <span class="font-extrabold text-danger">F</span>
+            <span class="font-extrabold text-intensity-text">F</span>
           </button>
           <button type="button" role="menuitem" class={OPT_CLS} onClick={onAddDrop}>
             <span>

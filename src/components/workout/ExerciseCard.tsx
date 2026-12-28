@@ -164,7 +164,7 @@ export function ExerciseCard({
                 supersetPartner={supersetPartner}
                 supersetCandidates={supersetCandidates}
                 onStartRest={() => act(() => actions.startRest(targetRestSec))}
-                onAddWarmup={canAddWarmup ? () => act(() => actions.addWarmupSets(curIdx, getExerciseWeightStep(ex.name))) : undefined}
+                onAddWarmup={canAddWarmup ? () => act(() => actions.addWarmupSets(curIdx, getExerciseWeightStep(ex.name, settings))) : undefined}
                 onOpenPicker={(mode) => act(() => actions.openPicker(mode))}
                 onLinkSuperset={(partnerIdx) => act(() => actions.linkSuperset(curIdx, partnerIdx))}
                 onUnlinkSuperset={() => act(() => actions.unlinkSuperset(curIdx))}
@@ -213,6 +213,8 @@ export function ExerciseCard({
         enableStopwatch
         isUnilateral={ctx.isUnilateral}
         targetRestSec={targetRestSec}
+        settings={settings}
+        onChangeWeightStep={(step) => actions.setWeightStep?.(ex.name, step)}
         resetOnExerciseChange
         onStepWeight={(si, d) => actions.stepWeight(curIdx, si, d)}
         onWeightChange={(si, raw, fin) => actions.updateWeight(curIdx, si, raw, fin)}

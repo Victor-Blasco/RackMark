@@ -663,4 +663,22 @@ describe('cloud sync helpers', () => {
     expect(batchCommitCount).toBe(2);
     expect(batchOpSizes).toEqual([450, 6]);
   });
+
+  it('mergeSyncSettings fusiona weightSteps remotos y locales y hasCustomSettings los detecta', () => {
+    const remote: Settings = {
+      ...structuredClone(DEFAULT_SETTINGS),
+      weightSteps: { 'jalon al pecho': 5, 'curl martillo': 1 },
+    };
+    const local: Settings = {
+      ...structuredClone(DEFAULT_SETTINGS),
+      weightSteps: { 'curl martillo': 2 },
+    };
+
+    expect(hasCustomSettings(local)).toBe(true);
+    const merged = mergeSyncSettings(local, remote);
+    expect(merged.weightSteps).toEqual({
+      'jalon al pecho': 5,
+      'curl martillo': 2,
+    });
+  });
 });
