@@ -147,13 +147,14 @@ describe('Capacitor native bridge', () => {
         ],
       };
 
-      // running
-      bridge.syncNativeRestTimer(live, undefined, '#0F766E');
+      // running prioriza restTotalSec sobre targetRestSec
+      bridge.syncNativeRestTimer({ ...live, targetRestSec: 180, restTotalSec: 95 }, undefined, '#0F766E');
       expect(restTimerMock.start).toHaveBeenCalledWith(
         expect.objectContaining({
           restUntilMs: initialUntil,
           exerciseName: 'Press de banca',
           accentColor: '#0F766E',
+          totalSec: 95,
         }),
       );
 

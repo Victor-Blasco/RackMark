@@ -27,6 +27,8 @@ import {
 } from '../src/store/workoutSelectors';
 import { applyToggleLiveSet } from '../src/store/workoutSetToggle';
 import { createWorkoutSetActions } from '../src/store/workoutSetActions';
+import { calcDropWeight, matchPrevSetsByRole } from '../src/store/draftSetHelpers';
+import { computeSetPrBadges, detectSetPr, buildExercisePrBaseline } from '../src/store/sessionProgress';
 import { moveItem } from '../src/lib/array';
 import {
   findAiExercise,
@@ -1224,5 +1226,200 @@ describe('workout: descansos, FLIP, auto-marcado y orden real', () => {
     expect(live.exercises[0].sets.map((s) => s.w)).toEqual([40, 0, 0]);
     const toggled = applyToggleLiveSet(live, 0, 0, () => {});
     expect(toggled.nextLive.exercises[0].sets.map((s) => s.w)).toEqual([40, 40, 0]);
+  });
+
+  it('calcDropWeight y addDropSet respetan el weightStep del ejercicio (En vivo y Registrar hecho)', () => {
+    expect(calcDropWeight(0, 2.5)).toBe(0);
+    expect(calcDropWeight(100, 5)).toBe(80);
+    expect(calcDropWeight(80, 5)).toBe(65);
+    expect(calcDropWeight(10, 5)).toBe(5);
+    expect(calcDropWeight(26, 2)).toBe(20);
+    expect(calcDropWeight(14, 1)).toBe(11);
+
+    let live: LiveWorkout = {
+      date: todayIso(),
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [
+        { name: 'Jalón', done: false, note: '', sets: [{ w: 10, r: 10, done: false }] },
+      ],
+    };
+    const liveSets = createWorkoutSetActions(
+      () => live,
+      (n) => { if (n) live = n; },
+      (n) => { if (n) live = n; },
+      () => {},
+    );
+    liveSets.addDropSet(0, 0, 5);
+    expect(live.exercises[0].sets[1]).toEqual({ w: 5, r: 10, kind: 'D', done: false });
+
+    let draft: LogDraft = {
+      date: todayIso(),
+      day: 'Push',
+      exercises: [
+        { name: 'Jalón', done: false, note: '', sets: [{ w: 10, r: 10, done: true }] },
+      ],
+    };
+    const logSets = createLogSetActions(() => draft, (n) => { if (n) draft = n; }, () => {});
+    logSets.addDropSet(0, 0, 5);
+    expect(draft.exercises[0].sets[1]).toEqual({ w: 5, r: 10, kind: 'D', done: true });
+  });
+
+  it('detectSetPr y computeSetPrBadges detectan peso, 1RM, reps BW y tiempo sin duplicados ni calentamiento', () => {
+    const prevWeighted = [
+      { date: '2026-11-01', top: 80, repsAtTop: 8, volume: 640, e1rm: 101.3, sets: [{ w: 80, r: 8 }] },
+    ];
+    const baseline = buildExercisePrBaseline(prevWeighted);
+    expect(detectSetPr({ w: 90, r: 5, kind: 'W', done: true }, baseline, 'external')).toBeNull();
+    expect(detectSetPr({ w: 82.5, r: 5, done: false }, baseline, 'external')).toBeNull();
+    expect(detectSetPr({ w: 82.5, r: 5, done: true }, baseline, 'external')).toBe('weight');
+    expect(detectSetPr({ w: 80, r: 9, done: true }, baseline, 'external')).toBe('e1rm');
+    expect(detectSetPr({ w: 80, r: 8, done: true }, baseline, 'external')).toBeNull();
+
+    // Sin historial previo no marca PR
+    expect(computeSetPrBadges([{ w: 80, r: 8, done: true }], [], 'external')).toEqual([null]);
+
+    // Series empatadas no duplican el badge, pero una serie posterior superior sí
+    expect(
+      computeSetPrBadges(
+        [
+          { w: 82.5, r: 8, done: true },
+          { w: 82.5, r: 8, done: true },
+          { w: 82.5, r: 9, done: true },
+        ],
+        prevWeighted,
+        'external',
+      ),
+    ).toEqual(['weight', null, 'e1rm']);
+
+    // Peso corporal (reps) y por tiempo
+    const prevBw = [
+      { date: '2026-11-01', top: 0, repsAtTop: 12, volume: 0, e1rm: 0, sets: [{ w: 0, r: 12 }] },
+    ];
+    expect(computeSetPrBadges([{ w: 0, r: 13, done: true }], prevBw, 'external')).toEqual(['reps']);
+    const prevTimed = [
+      { date: '2026-11-01', top: 0, repsAtTop: 45, volume: 45, e1rm: 0, sets: [{ w: 0, r: 45 }] },
+    ];
+    expect(computeSetPrBadges([{ w: 0, r: 60, done: true }], prevTimed, 'external', true)).toEqual(['time']);
+  });
+
+  it('applyToggleLiveSet emite PR inmediato, guarda restTotalSec y respeta deferAutoAdvance', () => {
+    const toasts: string[] = [];
+    const live: LiveWorkout = {
+      date: todayIso(),
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [
+        { name: 'Press de banca', done: false, note: '', sets: [{ w: 82.5, r: 8, done: false }] },
+        { name: 'Aperturas', done: false, note: '', sets: [{ w: 20, r: 12, done: false }] },
+      ],
+    };
+
+    const res = applyToggleLiveSet(live, 0, 0, (m) => toasts.push(m), 120, {
+      deferAutoAdvance: true,
+      prContext: {
+        prevSessions: [
+          { date: '2026-11-01', top: 80, repsAtTop: 8, volume: 640, e1rm: 101.3, sets: [{ w: 80, r: 8 }] },
+        ],
+        loadType: 'external',
+        isTimed: false,
+      },
+    });
+    expect(res.changed).toBe(true);
+    expect(res.advanced).toBe(false);
+    expect(res.prKind).toBe('weight');
+    expect(res.nextLive.curIdx).toBe(0);
+    expect(res.nextLive.lastCompletedExIdx).toBeUndefined();
+    expect(res.nextLive.restTotalSec).toBe(120);
+    expect(toasts.some((m) => m.includes('PR'))).toBe(true);
+  });
+
+  it('createWorkoutRestActions mantiene y expande restTotalSec al ajustar ±15s y lo limpia al detener', () => {
+    let live: LiveWorkout | undefined = {
+      date: todayIso(),
+      day: 'Push',
+      startedAt: Date.now(),
+      curIdx: 0,
+      targetRestSec: 90,
+      exercises: [{ name: 'Press de banca', done: true, note: '', sets: [{ w: 80, r: 8, done: true }] }],
+    };
+    const rest = createWorkoutRestActions(() => live, (n) => { live = n; });
+
+    rest.startRest(90);
+    expect(live?.restTotalSec).toBe(90);
+
+    // Sumar +15s inmediatamente después de iniciar expande restTotalSec a ~105s
+    rest.adjustRest(15);
+    expect((live?.restTotalSec ?? 0) >= 104).toBe(true);
+
+    // Restar -15s conserva el total máximo alcanzado
+    const expandedTotal = live?.restTotalSec;
+    rest.adjustRest(-15);
+    expect(live?.restTotalSec).toBe(expandedTotal);
+
+    // Detener limpia restTotalSec
+    rest.stopRest();
+    expect(live?.restTotalSec).toBeUndefined();
+  });
+
+  it('matchPrevSetsByRole empareja referencias Ant. por rol (W, D y S/F) sin desplazar series efectivas', () => {
+    const prevMainOnly = [
+      { w: 80, r: 8 },
+      { w: 80, r: 8 },
+      { w: 80, r: 7 },
+    ];
+    // Insertar drop entre S2 y S3 no desplaza la referencia de S3
+    const withDrop = [
+      { w: 82.5, r: 8 },
+      { w: 82.5, r: 8 },
+      { w: 65, r: 8, kind: 'D' as const },
+      { w: 82.5, r: 7 },
+    ];
+    expect(matchPrevSetsByRole(withDrop, prevMainOnly)).toEqual([
+      prevMainOnly[0],
+      prevMainOnly[1],
+      undefined,
+      prevMainOnly[2],
+    ]);
+
+    // Añadir calentamiento arriba no desplaza S1..S3 cuando la sesión previa no tenía W
+    const withWarmup = [
+      { w: 40, r: 8, kind: 'W' as const },
+      { w: 60, r: 5, kind: 'W' as const },
+      { w: 82.5, r: 8 },
+      { w: 82.5, r: 8 },
+      { w: 82.5, r: 7 },
+    ];
+    expect(matchPrevSetsByRole(withWarmup, prevMainOnly)).toEqual([
+      undefined,
+      undefined,
+      prevMainOnly[0],
+      prevMainOnly[1],
+      prevMainOnly[2],
+    ]);
+
+    // Con W, D y S/F en la sesión previa empareja cada rol por separado
+    const prevMixed = [
+      { w: 40, r: 8, kind: 'W' as const },
+      { w: 80, r: 8 },
+      { w: 60, r: 10, kind: 'D' as const },
+      { w: 80, r: 7, kind: 'F' as const },
+    ];
+    const curMixed = [
+      { w: 45, r: 8, kind: 'W' as const },
+      { w: 82.5, r: 8 },
+      { w: 82.5, r: 7 },
+      { w: 65, r: 10, kind: 'D' as const },
+    ];
+    expect(matchPrevSetsByRole(curMixed, prevMixed)).toEqual([
+      prevMixed[0],
+      prevMixed[1],
+      prevMixed[3],
+      prevMixed[2],
+    ]);
   });
 });

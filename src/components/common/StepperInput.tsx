@@ -50,6 +50,7 @@ const DEFAULT_BTN = 'flex h-11 w-11 shrink-0 items-center justify-center border 
 export function StepperInput(props: StepperInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const focusedRef = useRef(false);
+  const justFocusedRef = useRef(false);
   const btn = props.btnClass ?? DEFAULT_BTN;
   const inp = props.inputClass ?? 'inp-stepper min-w-[44px]';
 
@@ -92,16 +93,29 @@ export function StepperInput(props: StepperInputProps) {
           enterKeyHint={props.enterKeyHint ?? 'done'}
           value={draft ?? props.value}
           aria-label={props.inputAria}
+          onMouseDown={(e) => {
+            if (document.activeElement !== e.currentTarget) {
+              justFocusedRef.current = true;
+            }
+          }}
           onFocus={(e) => {
             focusedRef.current = true;
-            if (e.currentTarget.value === '0') e.currentTarget.select();
+            e.currentTarget.select();
+          }}
+          onMouseUp={(e) => {
+            if (justFocusedRef.current) {
+              justFocusedRef.current = false;
+              e.preventDefault();
+            }
           }}
           onInput={(e) => {
+            justFocusedRef.current = false;
             const raw = e.currentTarget.value;
             setDraft(raw);
             props.onInputValue?.(raw);
           }}
           onKeyDown={(e) => {
+            justFocusedRef.current = false;
             if (e.isComposing || e.keyCode === 229) return;
             if (e.key === 'Enter' && props.onEnterKey) {
               e.preventDefault();
@@ -110,6 +124,7 @@ export function StepperInput(props: StepperInputProps) {
           }}
           onBlur={(e) => {
             focusedRef.current = false;
+            justFocusedRef.current = false;
             setDraft(null);
             props.onBlurValue?.(e.currentTarget.value);
           }}

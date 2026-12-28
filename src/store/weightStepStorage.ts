@@ -40,9 +40,31 @@ function writeMap(map: Record<string, number>): void {
   }
 }
 
+/** Elimina el mapa legado de incrementos de peso en `localStorage` tras migrarlo a `Settings`. */
+export function clearLocalWeightSteps(): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* ignore storage quota / privacy mode errors */
+  }
+}
+
 /**
- * Devuelve un nuevo mapa `weightSteps` para `Settings` actualizando el salto de un ejercicio.
- * Si `prev` es `undefined`, parte de `localStorage` para migrar los incrementos ya guardados en el dispositivo.
+ * Devuelve el mapa legado de `localStorage` cuando `existing` aún no existe en `Settings`
+ * para ejecutar una migración única fuera del modo demo.
+ */
+export function migrateLocalWeightSteps(
+  existing?: Record<string, number>,
+): Record<string, number> | undefined {
+  if (existing !== undefined) return undefined;
+  const legacy = readLocalWeightSteps();
+  return Object.keys(legacy).length ? legacy : undefined;
+}
+
+/**
+ * Devuelve un nuevo mapa `weightSteps` para `Settings` actualizando el salto de un ejercicio
+ * de forma pura sobre `prev` (sin mezclar `localStorage`).
  */
 export function mergeExerciseWeightStep(
   prev: Record<string, number> | undefined,
@@ -51,15 +73,15 @@ export function mergeExerciseWeightStep(
 ): Record<string, number> | undefined {
   const key = norm(exName);
   if (!key || UNSAFE_KEYS.has(key) || !isValidWeightStep(step)) return prev;
-  const next = prev === undefined ? readLocalWeightSteps() : { ...prev };
+  const next = { ...(prev ?? {}) };
   if (step === DEFAULT_WEIGHT_STEP) delete next[key];
   else next[key] = step;
   return Object.keys(next).length ? next : undefined;
 }
 
 /**
- * Devuelve el salto de peso recordado para un ejercicio (`2.5` por defecto),
- * priorizando `settings.weightSteps` con fallback a `localStorage` para migración/compatibilidad.
+ * Devuelve el salto de peso recordado para un ejercicio (`2.5` por defecto).
+ * Cuando se pasa `settings`, es la única fuente de verdad (no cae a `localStorage` legado).
  */
 export function getExerciseWeightStep(
   exName: string,
@@ -67,12 +89,21 @@ export function getExerciseWeightStep(
 ): number {
   const key = norm(exName);
   if (!key) return DEFAULT_WEIGHT_STEP;
-  if (settings?.weightSteps) {
-    const val = settings.weightSteps[key];
+  if (settings !== undefined) {
+    const val = settings.weightSteps?.[key];
     return isValidWeightStep(val) ? val : DEFAULT_WEIGHT_STEP;
   }
   const val = readLocalWeightSteps()[key];
   return isValidWeightStep(val) ? val : DEFAULT_WEIGHT_STEP;
+}
+
+/**
+ * Avanza un valor de incremento de peso al siguiente (`1 → 2 → 2,5 → 5 → 1`).
+ */
+export function nextWeightStepValue(current: number): number {
+  const valid = isValidWeightStep(current) ? current : DEFAULT_WEIGHT_STEP;
+  const idx = (WEIGHT_STEPS as readonly number[]).indexOf(valid);
+  return WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.length];
 }
 
 /**
@@ -82,9 +113,7 @@ export function nextExerciseWeightStep(
   exName: string,
   settings?: Pick<Settings, 'weightSteps'>,
 ): number {
-  const current = getExerciseWeightStep(exName, settings);
-  const idx = (WEIGHT_STEPS as readonly number[]).indexOf(current);
-  return WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.length];
+  return nextWeightStepValue(getExerciseWeightStep(exName, settings));
 }
 
 /**

@@ -1,9 +1,17 @@
 import { getIntlLocale, t } from '../i18n';
-import { epley, formatDurationSec, formatSetValue, workSetsOrAll, type ExSession } from '../lib/analysis';
+import { epley, formatDurationSec, formatSetValue, isWorkSet, workSetsOrAll, type ExSession } from '../lib/analysis';
 import type { LoadType, SetRec } from '../types';
 import { r1 } from '../ui/shared';
+import { isCompletedSet } from './draftSetHelpers';
 
 export type ProgressTone = 'up' | 'flat' | 'down' | 'new';
+export type SetPrKind = 'weight' | 'e1rm' | 'reps' | 'time';
+
+export interface ExercisePrBaseline {
+  maxW: number;
+  maxE1rm: number;
+  maxReps: number;
+}
 
 export interface MetricDelta {
   label: string;
@@ -38,6 +46,68 @@ export function formatSetsSummary(sets: SetRec[], loadType: LoadType, isTimed = 
     .join(' · ');
 }
 
+/** Construye la línea base histórica de récords a partir de sesiones previas. */
+export function buildExercisePrBaseline(prevSessions: ExSession[]): ExercisePrBaseline | null {
+  if (!prevSessions.length) return null;
+  return {
+    maxW: Math.max(...prevSessions.map((s) => s.top)),
+    maxE1rm: Math.max(...prevSessions.map((s) => s.e1rm)),
+    maxReps: Math.max(0, ...prevSessions.map((s) => Math.max(0, ...workSetsOrAll(s.sets).map((x) => x.r)))),
+  };
+}
+
+/** Extiende la línea base de récords incorporando una serie de trabajo completada. */
+export function extendPrBaselineWithSet(
+  baseline: ExercisePrBaseline,
+  set: SetRec,
+  isTimed = false,
+): ExercisePrBaseline {
+  return {
+    maxW: Math.max(baseline.maxW, set.w),
+    maxE1rm: isTimed ? baseline.maxE1rm : Math.max(baseline.maxE1rm, Math.round(epley(set.w, set.r) * 10) / 10),
+    maxReps: Math.max(baseline.maxReps, set.r),
+  };
+}
+
+/** Detecta si una serie completada supera la línea base histórica del ejercicio. */
+export function detectSetPr(
+  set: SetRec,
+  baseline: ExercisePrBaseline | null,
+  loadType: LoadType,
+  isTimed = false,
+): SetPrKind | null {
+  if (!baseline || !isCompletedSet(set) || !isWorkSet(set)) return null;
+  if (isTimed) {
+    if (set.w > baseline.maxW + 0.05) return 'weight';
+    if (set.w === baseline.maxW && set.r > baseline.maxReps) return 'time';
+    return null;
+  }
+  if (set.w === 0 && loadType !== 'assisted') {
+    return baseline.maxW === 0 && set.r > baseline.maxReps ? 'reps' : null;
+  }
+  if (set.w > baseline.maxW + 0.05) return 'weight';
+  const setE1rm = Math.round(epley(set.w, set.r) * 10) / 10;
+  return setE1rm > baseline.maxE1rm + 0.05 ? 'e1rm' : null;
+}
+
+/** Calcula los badges PR secuenciales por serie evitando duplicados en marcas empatadas. */
+export function computeSetPrBadges(
+  sets: SetRec[],
+  prevSessions: ExSession[],
+  loadType: LoadType,
+  isTimed = false,
+): (SetPrKind | null)[] {
+  const initial = buildExercisePrBaseline(prevSessions);
+  if (!initial) return sets.map(() => null);
+  let running = initial;
+  return sets.map((s) => {
+    if (!isCompletedSet(s) || !isWorkSet(s)) return null;
+    const pr = detectSetPr(s, running, loadType, isTimed);
+    running = extendPrBaselineWithSet(running, s, isTimed);
+    return pr;
+  });
+}
+
 /** Calcula si un ejercicio logró PR histórico y su delta frente a la sesión inmediatamente anterior. */
 export function compareExerciseProgress(
   workSets: SetRec[],
@@ -56,18 +126,16 @@ export function compareExerciseProgress(
   const bwOnly = bestW === 0 && loadType !== 'assisted';
   const perfMeta = isTimed || bwOnly ? { maxReps } : { e1rm: bestE1rm };
 
-  if (!prevSessions.length) {
+  const baseline = buildExercisePrBaseline(prevSessions);
+  if (!baseline) {
     return { deltaLabel: t('workout.deltaNew'), tone: 'new', isPr: false, ...perfMeta };
   }
 
-  const prevMaxW = Math.max(...prevSessions.map((s) => s.top));
-  const prevMaxE1rm = Math.max(...prevSessions.map((s) => s.e1rm));
-  const prevMaxReps = Math.max(0, ...prevSessions.map((s) => Math.max(0, ...workSetsOrAll(s.sets).map((x) => x.r))));
   const isPr = isTimed
-    ? bestW > prevMaxW + 0.05 || (bestW === prevMaxW && maxReps > prevMaxReps)
-    : bwOnly && prevMaxW === 0
-      ? maxReps > prevMaxReps
-      : bestW > prevMaxW + 0.05 || bestE1rm > prevMaxE1rm + 0.05;
+    ? bestW > baseline.maxW + 0.05 || (bestW === baseline.maxW && maxReps > baseline.maxReps)
+    : bwOnly && baseline.maxW === 0
+      ? maxReps > baseline.maxReps
+      : bestW > baseline.maxW + 0.05 || bestE1rm > baseline.maxE1rm + 0.05;
 
   const prev = prevSessions[prevSessions.length - 1];
   const prevActive = workSetsOrAll(prev.sets);

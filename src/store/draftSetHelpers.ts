@@ -1,11 +1,53 @@
 import { t } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
-import type { DayName, LogDraft, LogExDraft, SetRec } from '../types';
+import { DEFAULT_WEIGHT_STEP, type DayName, type LogDraft, type LogExDraft, type SetRec } from '../types';
 import { manualSessionId } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
 
 /** Comprueba si una serie tiene check marcado y al menos 1 repetición válida. */
 export const isCompletedSet = (s: SetRec): boolean => Boolean(s.done && s.r > 0);
+
+/** Busca el siguiente ejercicio con series pendientes (prioriza los posteriores y envuelve si hace falta). */
+export function findNextPendingExIdx(exercises: LogExDraft[], currentIdx: number): number {
+  const after = exercises.findIndex((e, i) => i > currentIdx && e.sets.some((x) => !isCompletedSet(x)));
+  if (after >= 0) return after;
+  return exercises.findIndex((e, i) => i !== currentIdx && e.sets.some((x) => !isCompletedSet(x)));
+}
+
+/**
+ * Empareja cada serie actual con su equivalente de la sesión anterior por rol
+ * (`W` con `W`, `D` con `D`, `S`/`F` con `S`/`F`), evitando que insertar drop sets o
+ * calentamiento desplace la referencia `Ant.` de las series efectivas.
+ */
+export function matchPrevSetsByRole(sets: SetRec[], prevSets?: SetRec[]): (SetRec | undefined)[] {
+  if (!prevSets?.length) return sets.map(() => undefined);
+  const warmPrev = prevSets.filter((s) => s.kind === 'W');
+  const dropPrev = prevSets.filter((s) => s.kind === 'D');
+  const mainPrev = prevSets.filter((s) => s.kind !== 'W' && s.kind !== 'D');
+  let wi = 0;
+  let di = 0;
+  let mi = 0;
+  return sets.map((s) => {
+    if (s.kind === 'W') return warmPrev[wi++];
+    if (s.kind === 'D') return dropPrev[di++];
+    return mainPrev[mi++];
+  });
+}
+
+/**
+ * Calcula el peso sugerido para una drop set (−20 %) redondeado al incremento del ejercicio,
+ * garantizando bajar al menos un escalón si el redondeo iguala el peso base.
+ */
+export function calcDropWeight(baseW: number, weightStep = DEFAULT_WEIGHT_STEP): number {
+  if (!Number.isFinite(baseW) || baseW <= 0) return 0;
+  const step = Number.isFinite(weightStep) && weightStep > 0 ? weightStep : DEFAULT_WEIGHT_STEP;
+  const raw = Math.round((baseW * 0.8) / step) * step;
+  let rounded = Math.round(raw * 100) / 100;
+  if (rounded >= baseW && baseW >= step) {
+    rounded = Math.round((baseW - step) * 100) / 100;
+  }
+  return Math.max(0, rounded);
+}
 
 /**
  * Calcula series de calentamiento (`W`) escaladas al peso de trabajo y redondeadas

@@ -23,7 +23,7 @@ import { ANALYTICS_IDS, FIXED_TAB_IDS, activeTabTitle, isRoutineTab, isValidTab 
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
-import { mergeExerciseWeightStep } from './store/weightStepStorage';
+import { clearLocalWeightSteps, mergeExerciseWeightStep, migrateLocalWeightSteps } from './store/weightStepStorage';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
 import { createLiveInactivityMonitor, type LiveInactivityMonitor } from './store/workoutInactivity';
@@ -220,6 +220,14 @@ function tryCloseTopOverlay(): boolean {
 async function reload() {
   if (!S.demoMode) {
     S.settings = await loadSettings();
+    const migratedSteps = migrateLocalWeightSteps(S.settings.weightSteps);
+    if (migratedSteps) {
+      S.settings = { ...S.settings, weightSteps: migratedSteps };
+      await saveSettings(S.settings);
+      clearLocalWeightSteps();
+    } else if (S.settings.weightSteps) {
+      clearLocalWeightSteps();
+    }
     S.aiJob = await loadAiJob();
     S.syncJob = await loadSyncJob();
     S.strength = await getAll<StrengthRow>('strength');

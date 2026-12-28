@@ -175,7 +175,8 @@ export function syncNativeRestTimer(
     adoptedNativeUntilMs = null;
     adoptedNativeContextKey = '';
     const remSec = Math.round(live.restPausedRemSec);
-    const totalSec = Math.max(remSec, live.targetRestSec || 1);
+    const baseTotal = (live.restTotalSec ?? live.targetRestSec) || 1;
+    const totalSec = Math.max(remSec, baseTotal);
     const key = `paused:${remSec}:${totalSec}:${ctxKey}`;
     if (key === lastRestKey) return;
     lastRestKey = key;
@@ -194,7 +195,8 @@ export function syncNativeRestTimer(
   if (live?.restUntil != null && live.restUntil > Date.now()) {
     const now = Date.now();
     const remSecNow = Math.max(1, Math.round((live.restUntil - now) / 1000));
-    const totalSec = Math.max(remSecNow, live.targetRestSec || 1);
+    const baseTotal = (live.restTotalSec ?? live.targetRestSec) || 1;
+    const totalSec = Math.max(remSecNow, baseTotal);
     const key = `running:${live.restUntil}:${totalSec}:${ctxKey}`;
     if (live.restUntil === adoptedNativeUntilMs && ctxKey === adoptedNativeContextKey) {
       lastRestKey = key;

@@ -1,10 +1,10 @@
 import { t } from '../i18n';
 import { isCountedSet, isWorkSet } from '../lib/analysis';
-import type { LiveWorkout, SetKind } from '../types';
-import { buildWarmupSets, isCompletedSet } from './draftSetHelpers';
+import { DEFAULT_WEIGHT_STEP, type LiveWorkout, type SetKind } from '../types';
+import { buildWarmupSets, calcDropWeight, isCompletedSet } from './draftSetHelpers';
 import type { ToastAction } from './types';
 import { createWorkoutSetInputs, mapExercise } from './workoutSetInputs';
-import { applyToggleLiveSet } from './workoutSetToggle';
+import { applyToggleLiveSet, type ToggleLiveSetOptions } from './workoutSetToggle';
 
 /**
  * Crea las acciones inmutables de edición de series y notas para la sesión en vivo.
@@ -24,6 +24,7 @@ export function createWorkoutSetActions(
   toast: (msg: string, action?: ToastAction) => void,
   getExerciseRestSec?: (live: LiveWorkout, ei: number) => number | undefined,
   scrollToTop?: () => void,
+  getExercisePrContext?: (live: LiveWorkout, ei: number) => ToggleLiveSetOptions['prContext'],
 ) {
   return {
     ...createWorkoutSetInputs(getLive, saveOnly, commit),
@@ -93,11 +94,15 @@ export function createWorkoutSetActions(
       })));
     },
 
-    toggleSet(ei: number, si: number) {
+    toggleSet(ei: number, si: number, opts?: { deferAutoAdvance?: boolean }) {
       const live = getLive();
       if (!live) return;
       const exRest = getExerciseRestSec?.(live, ei);
-      const { nextLive, changed, advanced } = applyToggleLiveSet(live, ei, si, toast, exRest);
+      const prContext = getExercisePrContext?.(live, ei);
+      const { nextLive, changed, advanced } = applyToggleLiveSet(live, ei, si, toast, exRest, {
+        deferAutoAdvance: opts?.deferAutoAdvance,
+        prContext,
+      });
       if (!changed) return;
       commit(nextLive);
       if (advanced) scrollToTop?.();
@@ -119,12 +124,12 @@ export function createWorkoutSetActions(
       })));
     },
 
-    addDropSet(ei: number, si: number) {
+    addDropSet(ei: number, si: number, weightStep = DEFAULT_WEIGHT_STEP) {
       const live = getLive();
       const ex = live?.exercises[ei];
       const base = ex?.sets[si];
       if (!live || !ex || !base) return;
-      const dropW = Math.max(0, Math.round((base.w * 0.8) / 2.5) * 2.5);
+      const dropW = calcDropWeight(base.w, weightStep);
       const dropSet = { w: dropW, r: base.r || 8, kind: 'D' as const, done: false };
       const nextRestRef = live.restRef?.ei === ei && live.restRef.si > si
         ? { ...live.restRef, si: live.restRef.si + 1 }

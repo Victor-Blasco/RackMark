@@ -9,6 +9,8 @@ interface RestTimerBarProps {
   restPausedRemSec?: number;
   /** Descanso objetivo del ejercicio o sesión en segundos (`90` si se omite). */
   targetRestSec?: number;
+  /** Duración total del descanso actualmente en curso o pausado en segundos. */
+  restTotalSec?: number;
   /** Ajusta el temporizador activo sumando o restando segundos (`±30s`). */
   onAdjust?: (deltaSec: number) => void;
   /** Pausa o reanuda el temporizador activo. */
@@ -26,6 +28,7 @@ export function RestTimerBar({
   restUntil,
   restPausedRemSec,
   targetRestSec = 90,
+  restTotalSec,
   onAdjust,
   onTogglePause,
   onStart,
@@ -35,7 +38,7 @@ export function RestTimerBar({
 
   if (mode === 'running' || mode === 'paused') {
     const isPaused = mode === 'paused';
-    const pct = Math.max(0, Math.min(100, Math.round((remSec / Math.max(1, restSec)) * 100)));
+    const totalSec = Math.max(1, restTotalSec ?? restSec, remSec);
     return (
       <div
         id="rest-timer-bar"
@@ -64,12 +67,15 @@ export function RestTimerBar({
             {t('workout.restSkip')}
           </button>
         </div>
-        <div class="h-1.5 w-full rounded-full bg-subtle-hover overflow-hidden" aria-hidden="true">
-          <div
-            class={`h-full w-full origin-left rounded-full transition-transform duration-300 motion-reduce:transition-none ${isPaused ? 'bg-amberGold' : 'bg-electricBlue'}`}
-            style={{ transform: `scaleX(${pct / 100})` }}
-          />
-        </div>
+        <progress
+          class="rm-progress block h-1.5 w-full"
+          value={remSec}
+          max={totalSec}
+          aria-label={t('workout.restProgressAria')}
+          style={{
+            '--progress-fill': isPaused ? 'rgb(var(--c-amber))' : 'rgb(var(--c-accent))',
+          }}
+        />
         <div class="grid grid-cols-3 gap-2 w-full sm:w-auto">
           <button type="button" class="btn min-h-[48px] sm:min-h-[44px] px-3 tabular-nums" aria-label={t('workout.restSub15Aria')} onClick={() => onAdjust?.(-15)}>−15s</button>
           <button

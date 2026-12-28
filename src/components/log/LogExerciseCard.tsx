@@ -17,6 +17,8 @@ interface LogExerciseCardProps {
   exercise: LogExDraft;
   /** Contexto histórico, prescripción y notas del ejercicio. */
   ctx: ReturnType<typeof exerciseContext>;
+  /** Fecha ISO de la sesión para filtrar el histórico previo de PRs. */
+  sessionDate?: string;
   /** Ajustes del usuario para músculos e incrementos de peso sincronizados. */
   settings?: Settings;
   /** Pareja de superserie si el ejercicio actual está enlazado. */
@@ -37,6 +39,7 @@ export function LogExerciseCard({
   total,
   exercise: ex,
   ctx,
+  sessionDate,
   settings,
   supersetPartner,
   supersetCandidates = [],
@@ -84,6 +87,7 @@ export function LogExerciseCard({
           <WorkoutSetsSection
             exName={ex.name}
             sets={ex.sets}
+            prevSessions={sessionDate ? ctx.hist?.sessions.filter((s) => s.date < sessionDate) : undefined}
             note={ex.note}
             loadType={ctx.loadType}
             isTimed={ctx.isTimed}
@@ -100,7 +104,7 @@ export function LogExerciseCard({
             onRirChange={(si, raw) => actions.updateRir(ei, si, raw)}
             onRestChange={(si, raw) => actions.updateRest(ei, si, raw)}
             onSelectKind={(si, k) => actions.setSetKind(ei, si, k)}
-            onAddDrop={(si) => actions.addDropSet(ei, si)}
+            onAddDrop={(si, step) => actions.addDropSet(ei, si, step)}
             onRemoveSet={(si) => actions.delSet(ei, si)}
             onAddSet={() => actions.addSet(ei)}
             onUpdateNote={(note, finalize) => actions.updateNote(ei, note, finalize)}

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { formatSetValue } from '../../lib/analysis';
+import type { SetPrKind } from '../../store/sessionProgress';
 import type { SetKind, SetRec } from '../../types';
 import { r1 } from '../../ui/shared';
 import { Collapsible } from '../common/Collapsible';
@@ -22,6 +23,10 @@ interface SetRowProps {
   set: SetRec;
   /** Marca de la misma serie en la sesión anterior, si existe. */
   prevSet?: SetRec;
+  /** Destaca la primera serie pendiente en `En vivo`. */
+  isActive?: boolean;
+  /** Tipo de récord personal batido por esta serie completada. */
+  prKind?: SetPrKind | null;
   /** Descanso objetivo del ejercicio en segundos. */
   targetRestSec: number;
   /** Incremento en kg aplicado por los botones `−` y `+` de peso (`2.5` por defecto). */
@@ -72,6 +77,8 @@ export function SetRow({
   canDelete,
   set: s,
   prevSet,
+  isActive = false,
+  prKind = null,
   targetRestSec,
   weightStep = 2.5,
   isTimed = false,
@@ -91,9 +98,19 @@ export function SetRow({
 }: SetRowProps) {
   const n = setIndex + 1;
   const kind: SetKind = s.kind ?? 'S';
+  const activePending = Boolean(isActive && !s.done);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const repsInputRef = useRef<HTMLInputElement>(null);
+  const prLabel = prKind === 'weight'
+    ? t('workout.prBadgeWeight')
+    : prKind === 'e1rm'
+      ? t('workout.prBadgeE1rm')
+      : prKind === 'reps'
+        ? t('workout.prBadgeReps')
+        : prKind === 'time'
+          ? t('workout.prBadgeTime')
+          : null;
   const tagCls = kind === 'W'
     ? 'border-amberGold/50 text-warning bg-amberGold/10'
     : kind === 'D'
@@ -102,7 +119,19 @@ export function SetRow({
         ? 'border-intensity/50 text-intensity-text bg-intensity/10'
         : s.done
           ? 'border-emeraldGreen/50 text-positive'
-          : 'border-line-strong text-gray-300';
+          : activePending
+            ? 'border-electricBlue/60 bg-electricBlue/10 text-accent-text'
+            : 'border-line-strong text-gray-300';
+  const rowBorderCls = kind === 'D'
+    ? `pl-3 border-l-2 ${activePending ? 'border-electricBlue' : 'border-electricBlue/70'}`
+    : kind === 'W'
+      ? `pl-2 border-l-2 ${activePending ? 'border-amberGold' : 'border-amberGold/50'}`
+      : 'pl-2';
+  const okBtnCls = s.done
+    ? 'set-confirm-pulse border-emeraldGreen bg-emeraldGreen text-ink-dark'
+    : activePending
+      ? 'border-electricBlue/70 bg-electricBlue/15 text-accent-text hover:bg-electricBlue/25'
+      : 'border-line-strong bg-subtle text-gray-200 hover:border-emeraldGreen/60';
 
   return (
     <SwipeRevealRow
@@ -118,20 +147,36 @@ export function SetRow({
           onAction: onRemoveDrop,
         },
       ]}
-      contentClass={`relative py-2 transition-colors ${kind === 'D' ? 'pl-3 border-l-2 border-electricBlue/70' : kind === 'W' ? 'pl-2 border-l-2 border-amberGold/50' : 'pl-2'}`}
+      contentClass={`relative py-2 transition-colors ${rowBorderCls}`}
     >
       {s.done && kind !== 'W' && kind !== 'D' && (
         <span aria-hidden="true" class="pointer-events-none absolute left-0 top-2 bottom-2 w-1 rounded-full bg-emeraldGreen" />
       )}
-      {prevSet && prevSet.r > 0 && (
-        <div class="mb-1 flex items-center justify-between px-0 text-[11px] text-gray-400 tabular-nums">
+      {activePending && kind !== 'W' && kind !== 'D' && (
+        <span aria-hidden="true" class="pointer-events-none absolute left-0 top-2 bottom-2 w-1 rounded-full bg-electricBlue" />
+      )}
+      {((prevSet && prevSet.r > 0) || prLabel) && (
+        <div class="mb-1 flex items-center justify-between gap-2 px-0 text-[11px] text-gray-400 tabular-nums">
           <span>
-            {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
-            {formatSetValue(prevSet.w, prevSet.r, isTimed, r1, { rL: prevSet.rL, rR: prevSet.rR })}
+            {prevSet && prevSet.r > 0 && (
+              <>
+                {t('workout.prevShort')} {prevSet.kind && prevSet.kind !== 'S' ? `${prevSet.kind} ` : ''}
+                {formatSetValue(prevSet.w, prevSet.r, isTimed, r1, { rL: prevSet.rL, rR: prevSet.rR })}
+              </>
+            )}
           </span>
+          {prKind && prLabel && (
+            <span
+              data-pr-kind={prKind}
+              class="state-swap-in inline-flex shrink-0 items-center gap-1 rounded bg-emeraldGreen/15 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-positive"
+            >
+              <Icon name="trendUp" className="h-3 w-3" />
+              {prLabel}
+            </span>
+          )}
         </div>
       )}
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2" data-active-set={activePending ? 'true' : undefined}>
         <div class="shrink-0">
           <button
             ref={triggerRef}
@@ -204,8 +249,9 @@ export function SetRow({
         <button
           type="button"
           aria-pressed={s.done ? 'true' : 'false'}
+          aria-current={activePending ? 'step' : undefined}
           aria-label={s.done ? t('workout.unmarkSetAria', { n }) : t('workout.markSetAria', { n })}
-          class={`flex min-h-[48px] min-w-[44px] min-[410px]:min-w-[48px] sm:min-h-[44px] sm:min-w-[80px] sm:px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${s.done ? 'set-confirm-pulse border-emeraldGreen bg-emeraldGreen text-ink-dark' : 'border-line-strong bg-subtle text-gray-200 hover:border-emeraldGreen/60'}`}
+          class={`flex min-h-[48px] min-w-[44px] min-[410px]:min-w-[48px] sm:min-h-[44px] sm:min-w-[80px] sm:px-2.5 shrink-0 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue ${okBtnCls}`}
           style={{ touchAction: 'manipulation' }}
           onClick={onToggleDone}
         >

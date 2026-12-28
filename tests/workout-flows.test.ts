@@ -18,7 +18,13 @@ import { createLogHistoryActions } from '../src/store/logHistoryActions';
 import { initLogDraft } from '../src/store/logSelectors';
 import { createLogSetActions } from '../src/store/logSetActions';
 import { buildWorkoutSummary } from '../src/store/sessionPersistence';
-import { cycleExerciseWeightStep, getExerciseWeightStep, mergeExerciseWeightStep } from '../src/store/weightStepStorage';
+import {
+  clearLocalWeightSteps,
+  cycleExerciseWeightStep,
+  getExerciseWeightStep,
+  mergeExerciseWeightStep,
+  migrateLocalWeightSteps,
+} from '../src/store/weightStepStorage';
 import { createLiveWorkoutActions } from '../src/store/workoutActions';
 import {
   createLiveInactivityMonitor,
@@ -866,23 +872,29 @@ describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
     }
   });
 
-  it('prioriza settings.weightSteps y migra los saltos de localStorage con mergeExerciseWeightStep', () => {
+  it('usa settings como única fuente de verdad y migra localStorage legado una sola vez con migrateLocalWeightSteps', () => {
     stubLocalStorage();
     try {
       cycleExerciseWeightStep('Jalón al pecho'); // 2.5 -> 5 en localStorage
-      const migrated = mergeExerciseWeightStep(undefined, 'Curl martillo', 2);
-      expect(migrated).toEqual({
-        'jalon al pecho': 5,
+      // Con settings pasado (aunque weightSteps sea undefined), no filtra localStorage legado
+      expect(getExerciseWeightStep('Jalón al pecho', { weightSteps: undefined })).toBe(2.5);
+      // mergeExerciseWeightStep es puro sobre prev (no mezcla localStorage)
+      expect(mergeExerciseWeightStep(undefined, 'Curl martillo', 2)).toEqual({
         'curl martillo': 2,
       });
 
-      expect(getExerciseWeightStep('Jalón al pecho', { weightSteps: migrated })).toBe(5);
-      expect(getExerciseWeightStep('Curl martillo', { weightSteps: migrated })).toBe(2);
+      // La migración explícita sí recoge localStorage cuando Settings.weightSteps es undefined
+      const migrated = migrateLocalWeightSteps(undefined);
+      expect(migrated).toEqual({ 'jalon al pecho': 5 });
+      expect(migrateLocalWeightSteps({})).toBeUndefined();
 
-      // Si Settings define un valor explícito, tiene prioridad sobre localStorage
+      clearLocalWeightSteps();
+      expect(getExerciseWeightStep('Jalón al pecho')).toBe(2.5);
+
+      // Si Settings define un valor explícito, se lee directamente
       expect(getExerciseWeightStep('Jalón al pecho', { weightSteps: { 'jalon al pecho': 1 } })).toBe(1);
       // Volver al valor por defecto (2.5) elimina la entrada del mapa
-      expect(mergeExerciseWeightStep(migrated, 'Curl martillo', 2.5)).toEqual({
+      expect(mergeExerciseWeightStep({ 'jalon al pecho': 5, 'curl martillo': 2 }, 'Curl martillo', 2.5)).toEqual({
         'jalon al pecho': 5,
       });
       expect(mergeExerciseWeightStep({ 'curl martillo': 2 }, 'Curl martillo', 2.5)).toBeUndefined();

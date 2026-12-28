@@ -31,6 +31,8 @@ import { AccountSyncSection } from '../src/components/settings/AccountSyncSectio
 import { EmailAuthForm } from '../src/components/settings/EmailAuthForm';
 import { ExerciseHistoryDrawer } from '../src/components/workout/ExerciseHistoryDrawer';
 import { ExercisePickerSheet } from '../src/components/workout/ExercisePickerSheet';
+import { LiveHeader } from '../src/components/workout/LiveHeader';
+import { RestTimerBar } from '../src/components/workout/RestTimerBar';
 import { SetRow } from '../src/components/workout/SetRow';
 import { WorkoutSetsSection } from '../src/components/workout/WorkoutSetsSection';
 import { analyze, type ExStats } from '../src/lib/analysis';
@@ -39,6 +41,7 @@ import { sanitizeSettings } from '../src/lib/db';
 import { AppStoreProvider, type AppStoreValue } from '../src/store/appStore';
 import type { SyncStatus } from '../src/store/navigation';
 import { buildVolumeDetail } from '../src/store/volumeDetailSelectors';
+import { mergeExerciseWeightStep } from '../src/store/weightStepStorage';
 import { CalcView } from '../src/views/CalcView';
 import { DayRoutineView } from '../src/views/DayRoutineView';
 import { HomeView } from '../src/views/HomeView';
@@ -1684,8 +1687,25 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     );
     const nonZeroInput = nonZero.getByLabelText('Peso ochenta') as HTMLInputElement;
     const selectNonZero = vi.spyOn(nonZeroInput, 'select');
+    // Foco por ratón: selecciona y evita que el primer mouseup deshaga la selección
+    fireEvent.mouseDown(nonZeroInput);
     fireEvent.focusIn(nonZeroInput);
-    expect(selectNonZero).not.toHaveBeenCalled();
+    expect(selectNonZero).toHaveBeenCalledTimes(1);
+    const upAfterMouseFocus = new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+    nonZeroInput.dispatchEvent(upAfterMouseFocus);
+    expect(upAfterMouseFocus.defaultPrevented).toBe(true);
+    const secondUp = new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+    nonZeroInput.dispatchEvent(secondUp);
+    expect(secondUp.defaultPrevented).toBe(false);
+
+    // Foco por teclado (sin mousedown previo): selecciona pero no bloquea un mouseup posterior
+    fireEvent.blur(nonZeroInput);
+    selectNonZero.mockClear();
+    fireEvent.focusIn(nonZeroInput);
+    expect(selectNonZero).toHaveBeenCalledTimes(1);
+    const upAfterKbFocus = new MouseEvent('mouseup', { bubbles: true, cancelable: true });
+    nonZeroInput.dispatchEvent(upAfterKbFocus);
+    expect(upAfterKbFocus.defaultPrevented).toBe(false);
   });
 
   it('MobileTrainPill diferencia el indicador de sesión En vivo (punto verde) del borrador Registrar hecho (lápiz)', () => {
@@ -1750,5 +1770,171 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     fireEvent.click(getByRole('tab', { name: 'Historial' }));
     expect(getByText(`15/01/${prevYear}`)).not.toBeNull();
     expect(getByText(`06/11/${todayYear}`)).not.toBeNull();
+  });
+
+  it('WorkoutSetsSection resalta únicamente la primera serie pendiente y muestra el badge PR por serie', () => {
+    const view = render(
+      <WorkoutSetsSection
+        exName="Press de banca"
+        sets={[
+          { w: 82.5, r: 8, done: true },
+          { w: 82.5, r: 8, done: false },
+          { w: 82.5, r: 8, done: false },
+        ]}
+        prevSessions={[
+          { date: '2026-11-01', top: 80, repsAtTop: 8, volume: 640, e1rm: 101.3, sets: [{ w: 80, r: 8 }] },
+        ]}
+        highlightActiveSet
+        note=""
+        loadType="external"
+        targetRestSec={90}
+        onStepWeight={() => {}}
+        onWeightChange={() => {}}
+        onStepReps={() => {}}
+        onRepsChange={() => {}}
+        onToggleDone={() => {}}
+        onRirChange={() => {}}
+        onRestChange={() => {}}
+        onSelectKind={() => {}}
+        onAddDrop={() => {}}
+        onRemoveSet={() => {}}
+        onAddSet={() => {}}
+        onUpdateNote={() => {}}
+      />,
+    );
+    const activeNodes = view.container.querySelectorAll('[data-active-set="true"]');
+    expect(activeNodes.length).toBe(1);
+    const activeButtons = view.container.querySelectorAll('button[aria-current="step"]');
+    expect(activeButtons.length).toBe(1);
+    expect(activeButtons[0].getAttribute('aria-label')).toBe('Marcar serie 2');
+    const prBadge = view.container.querySelector('[data-pr-kind="weight"]');
+    expect(prBadge).not.toBeNull();
+  });
+
+  it('WorkoutSetsSection envía deferAutoAdvance según si Esfuerzo y desc. está abierto', () => {
+    const onToggleDone = vi.fn();
+    const view = render(
+      <WorkoutSetsSection
+        exName="Press de banca"
+        sets={[{ w: 80, r: 8, done: false }]}
+        note=""
+        loadType="external"
+        targetRestSec={90}
+        onStepWeight={() => {}}
+        onWeightChange={() => {}}
+        onStepReps={() => {}}
+        onRepsChange={() => {}}
+        onToggleDone={onToggleDone}
+        onRirChange={() => {}}
+        onRestChange={() => {}}
+        onSelectKind={() => {}}
+        onAddDrop={() => {}}
+        onRemoveSet={() => {}}
+        onAddSet={() => {}}
+        onUpdateNote={() => {}}
+      />,
+    );
+
+    const okBtn = view.getByRole('button', { name: 'Marcar serie 1' });
+    fireEvent.click(okBtn);
+    expect(onToggleDone).toHaveBeenLastCalledWith(0, { deferAutoAdvance: false });
+
+    fireEvent.click(view.getByRole('button', { name: /Esfuerzo y desc\./i }));
+    fireEvent.click(okBtn);
+    expect(onToggleDone).toHaveBeenLastCalledWith(0, { deferAutoAdvance: true });
+  });
+
+  it('LiveHeader avanza #live-elapsed automáticamente al cumplirse el minuto', async () => {
+    vi.useFakeTimers();
+    try {
+      const start = Date.now();
+      const view = render(
+        <LiveHeader
+          day="Push"
+          dayColor="#2DD4BF"
+          curIdx={0}
+          total={3}
+          doneSetsCount={0}
+          totalSetsCount={9}
+          elapsedLabel="0 min"
+          startedAt={start}
+          menuOpen={false}
+          onToggleMenu={() => {}}
+          onSave={() => {}}
+        />,
+      );
+      expect(view.container.querySelector('#live-elapsed')?.textContent).toBe('0 min');
+      vi.advanceTimersByTime(60_100);
+      await waitFor(() => {
+        expect(view.container.querySelector('#live-elapsed')?.textContent).toBe('1 min');
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('RestTimerBar calcula la barra de progreso nativa con restTotalSec sin saltar al cambiar targetRestSec', () => {
+    const view = render(
+      <RestTimerBar
+        restPausedRemSec={45}
+        targetRestSec={180}
+        restTotalSec={90}
+      />,
+    );
+    const progress = view.getByRole('progressbar', { name: 'Progreso del descanso' }) as HTMLProgressElement;
+    expect(progress.value).toBe(45);
+    expect(progress.max).toBe(90);
+  });
+
+  it('WorkoutSetsSection cicla el incremento ±2,5 → ±5 → ±1 → ±2 → ±2,5 → ±5 sin atascarse aunque localStorage tenga un valor legado', () => {
+    localStorage.setItem('gymapp_weight_steps', JSON.stringify({ 'press de banca': 2 }));
+    try {
+      function WeightStepHarness() {
+        const [settings, setSettings] = useState(() => sanitizeSettings({}));
+        return (
+          <WorkoutSetsSection
+            exName="Press de banca"
+            sets={[{ w: 80, r: 8, done: false }]}
+            note=""
+            loadType="external"
+            targetRestSec={90}
+            settings={settings}
+            onChangeWeightStep={(step) => {
+              setSettings((prev) => {
+                const nextSteps = mergeExerciseWeightStep(prev.weightSteps, 'Press de banca', step);
+                const next = { ...prev };
+                if (nextSteps) next.weightSteps = nextSteps;
+                else delete next.weightSteps;
+                return next;
+              });
+            }}
+            onStepWeight={() => {}}
+            onWeightChange={() => {}}
+            onStepReps={() => {}}
+            onRepsChange={() => {}}
+            onToggleDone={() => {}}
+            onRirChange={() => {}}
+            onRestChange={() => {}}
+            onSelectKind={() => {}}
+            onAddDrop={() => {}}
+            onRemoveSet={() => {}}
+            onAddSet={() => {}}
+            onUpdateNote={() => {}}
+          />
+        );
+      }
+
+      const view = render(<WeightStepHarness />);
+      const getStepText = () =>
+        view.getByRole('button', { name: /Incremento de peso/i }).textContent ?? '';
+
+      expect(getStepText()).toContain('±2,5');
+      for (const expected of ['±5', '±1', '±2', '±2,5', '±5']) {
+        fireEvent.click(view.getByRole('button', { name: /Incremento de peso/i }));
+        expect(getStepText()).toContain(expected);
+      }
+    } finally {
+      localStorage.removeItem('gymapp_weight_steps');
+    }
   });
 });

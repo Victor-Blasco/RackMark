@@ -1,4 +1,5 @@
 import { consumeIsFirstWorkout, setsCountBucket, trackEvent } from '../lib/analytics';
+import { findAnalyzedExercise, isTimedExercise, loadTypeOf } from '../lib/analysis';
 import { t, tPlural } from '../i18n';
 import { norm } from '../lib/seed';
 import type { DayName, ExerciseTrait, LiveWorkout, LoadType } from '../types';
@@ -128,9 +129,22 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
     return rows.find((r) => norm(r.name) === norm(ex.name))?.restSec;
   };
 
+  const getExPrContext = (live: LiveWorkout, ei: number) => {
+    const ex = live.exercises[ei];
+    if (!ex) return undefined;
+    const state = deps.getState();
+    const hist = findAnalyzedExercise(state.analysis, ex.name);
+    const prevSessions = hist ? hist.sessions.filter((s) => s.date < live.date) : [];
+    return {
+      prevSessions,
+      loadType: loadTypeOf(ex.name, state.settings),
+      isTimed: isTimedExercise(ex.name, state.settings),
+    };
+  };
+
   return {
     ...createWorkoutRestActions(getLive, commitActivity),
-    ...createWorkoutSetActions(getLive, saveActivityOnly, commitActivity, deps.toast, getExRestSec, deps.scrollToTop),
+    ...createWorkoutSetActions(getLive, saveActivityOnly, commitActivity, deps.toast, getExRestSec, deps.scrollToTop, getExPrContext),
     ...createWorkoutPickerActions(deps.getState, getLive, deps.commitLive, deps.toast, deps.askConfirm),
     selectExercise,
 

@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
-import { cycleExerciseWeightStep, getExerciseWeightStep, nextExerciseWeightStep } from '../../store/weightStepStorage';
+import type { ExSession } from '../../lib/analysis';
+import { matchPrevSetsByRole } from '../../store/draftSetHelpers';
+import { computeSetPrBadges } from '../../store/sessionProgress';
+import { cycleExerciseWeightStep, getExerciseWeightStep, nextWeightStepValue } from '../../store/weightStepStorage';
 import type { LoadType, SetKind, SetRec, Settings } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
 import { r1 } from '../../ui/shared';
@@ -15,6 +18,10 @@ interface WorkoutSetsSectionProps {
   sets: SetRec[];
   /** Series de la sesión anterior para mostrar referencia por fila. */
   prevSets?: SetRec[];
+  /** Sesiones históricas anteriores al día actual para detectar badges PR por serie. */
+  prevSessions?: ExSession[];
+  /** Destaca la primera serie pendiente (usado en `En vivo`). */
+  highlightActiveSet?: boolean;
   /** Nota de la sesión actual para este ejercicio. */
   note: string;
   /** Tipo de carga del ejercicio para etiquetar la columna de peso. */
@@ -44,7 +51,7 @@ interface WorkoutSetsSectionProps {
   /** Actualiza el desglose opcional por lado (`rL` / `rR`) en ejercicios unilaterales. */
   onSideRepsChange?: (si: number, side: 'rL' | 'rR', raw: string) => void;
   /** Alterna el estado completado de la serie. */
-  onToggleDone: (si: number) => void;
+  onToggleDone: (si: number, opts?: { deferAutoAdvance?: boolean }) => void;
   /** Actualiza el valor de RIR de la serie. */
   onRirChange: (si: number, raw: string) => void;
   /** Actualiza el descanso real en segundos de la serie. */
@@ -52,7 +59,7 @@ interface WorkoutSetsSectionProps {
   /** Cambia el tipo de serie (`S`, `W`, `F`). */
   onSelectKind: (si: number, kind: SetKind) => void;
   /** Añade una subserie drop inmediatamente debajo. */
-  onAddDrop: (si: number) => void;
+  onAddDrop: (si: number, weightStep?: number) => void;
   /** Elimina la serie o subserie drop en el índice indicado. */
   onRemoveSet: (si: number) => void;
   /** Añade una nueva serie al final. */
@@ -72,6 +79,8 @@ export function WorkoutSetsSection({
   exName,
   sets,
   prevSets,
+  prevSessions,
+  highlightActiveSet = false,
   note,
   loadType,
   isTimed = false,
@@ -182,6 +191,9 @@ export function WorkoutSetsSection({
   const firstUndoneIdx = sets.findIndex((s) => !s.done);
   const targetIdx = sets.length > 0 ? (firstUndoneIdx >= 0 ? firstUndoneIdx : sets.length - 1) : 0;
   const targetTag = rowMeta[targetIdx]?.tagLabel ?? 'S1';
+  const matchedPrevSets = matchPrevSetsByRole(sets, prevSets);
+  const prBadges = prevSessions?.length ? computeSetPrBadges(sets, prevSessions, loadType, isTimed) : null;
+  const deferAutoAdvance = showDetails || showSides || noteOpen;
 
   const startStopwatch = () => {
     setSwSec(0);
@@ -219,11 +231,11 @@ export function WorkoutSetsSection({
               class="inline-flex min-h-[44px] sm:min-h-[28px] items-center justify-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-gray-300 tabular-nums transition-colors hover:bg-subtle hover:text-ink active:scale-95 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
               onClick={() => {
                 if (onChangeWeightStep) {
-                  const next = nextExerciseWeightStep(exName, settings);
+                  const next = nextWeightStepValue(weightStep);
                   setWeightStep(next);
                   onChangeWeightStep(next);
                 } else {
-                  setWeightStep(cycleExerciseWeightStep(exName, settings));
+                  setWeightStep(cycleExerciseWeightStep(exName));
                 }
               }}
             >
@@ -248,7 +260,9 @@ export function WorkoutSetsSection({
                 nextDropNum={nextDropNum}
                 canDelete={sets.length > 1}
                 set={s}
-                prevSet={prevSets?.[si]}
+                prevSet={matchedPrevSets[si]}
+                isActive={Boolean(highlightActiveSet && si === firstUndoneIdx)}
+                prKind={prBadges?.[si] ?? null}
                 targetRestSec={targetRestSec}
                 weightStep={weightStep}
                 isTimed={isTimed}
@@ -259,11 +273,11 @@ export function WorkoutSetsSection({
                 onStepReps={(d) => onStepReps(si, d)}
                 onRepsChange={(raw, fin) => onRepsChange(si, raw, fin)}
                 onSideRepsChange={onSideRepsChange ? (side, raw) => onSideRepsChange(si, side, raw) : undefined}
-                onToggleDone={() => onToggleDone(si)}
+                onToggleDone={() => onToggleDone(si, { deferAutoAdvance })}
                 onRirChange={(raw) => onRirChange(si, raw)}
                 onRestChange={(raw) => onRestChange(si, raw)}
                 onSelectKind={(k) => onSelectKind(si, k)}
-                onAddDrop={() => onAddDrop(si)}
+                onAddDrop={() => onAddDrop(si, weightStep)}
                 onRemoveDrop={() => onRemoveSet(si)}
               />
             );

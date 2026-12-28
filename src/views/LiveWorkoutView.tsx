@@ -61,6 +61,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
       )
     : null;
   const secondarySave = vm.allDone || !vm.currentEx;
+  const highlightNext = Boolean(vm.activeCtx?.allDoneInEx && !vm.allDone && vm.nextPendingEx);
 
   return (
     <div class="mx-auto max-w-xl space-y-4">
@@ -68,6 +69,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
           doneSetsCount={vm.doneSetsCount} totalSetsCount={vm.totalSetsCount} elapsedLabel={vm.elapsedLabel}
+          startedAt={live.startedAt}
           tonnageKg={vm.tonnageKg} menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
           onToggleMenu={actions.toggleMenu} onSave={() => void actions.save()} onDiscard={() => void actions.discard()}
         />
@@ -97,6 +99,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
         restUntil={live.restUntil}
         restPausedRemSec={live.restPausedRemSec}
         targetRestSec={vm.activeRestSec}
+        restTotalSec={live.restTotalSec}
         onAdjust={actions.adjustRest}
         onTogglePause={actions.togglePauseRest}
         onStart={actions.startRest}
@@ -119,6 +122,7 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
             exercise={vm.currentEx}
             ctx={vm.activeCtx}
             targetRestSec={vm.activeRestSec}
+            sessionDate={live.date}
             settings={state.settings}
             supersetPartner={vm.supersetPartner}
             supersetCandidates={vm.supersetCandidates}
@@ -132,8 +136,14 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
           <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx === 0} onClick={actions.prevExercise}>
             <Icon name="caretLeft" className="h-4 w-4" /> {t('workout.prevEx')}
           </button>
-          <button type="button" class="flex min-h-[44px] items-center justify-center gap-1 rounded-lg text-xs sm:text-sm font-semibold text-gray-300 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30" disabled={vm.curIdx >= vm.total - 1} onClick={actions.nextExercise}>
-            {t('workout.nextEx')} <Icon name="caretRight" className="h-4 w-4" />
+          <button
+            type="button"
+            class={`flex min-h-[44px] items-center justify-center gap-1 rounded-lg px-2 text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue disabled:opacity-30 ${highlightNext ? 'border border-electricBlue/50 bg-electricBlue/15 text-accent-text hover:bg-electricBlue/20' : 'text-gray-300 hover:text-ink'}`}
+            disabled={!highlightNext && vm.curIdx >= vm.total - 1}
+            onClick={() => (highlightNext && vm.nextPendingEx ? actions.selectExercise(vm.nextPendingEx.idx) : actions.nextExercise())}
+          >
+            <span class="truncate">{highlightNext && vm.nextPendingEx ? t('workout.nextExNamed', { name: vm.nextPendingEx.name }) : t('workout.nextEx')}</span>
+            <Icon name="caretRight" className="h-4 w-4 shrink-0" />
           </button>
         </div>
       )}

@@ -8,7 +8,7 @@ import type { LiveWorkout } from '../types';
  * @returns Nueva referencia de `LiveWorkout` sin temporizador pendiente.
  */
 export function finalizePendingRest(live: LiveWorkout, now = Date.now()): LiveWorkout {
-  const { restStartedAt, restUntil: _until, restPausedRemSec: _paused, restRef, ...restClean } = live;
+  const { restStartedAt, restUntil: _until, restPausedRemSec: _paused, restTotalSec: _total, restRef, ...restClean } = live;
   if (restStartedAt == null) {
     return restClean;
   }
@@ -56,6 +56,7 @@ export function createWorkoutRestActions(
       commit({
         ...cleanBase,
         targetRestSec,
+        restTotalSec: targetRestSec,
         restStartedAt,
         restUntil: restStartedAt + targetRestSec * 1000,
       });
@@ -65,14 +66,17 @@ export function createWorkoutRestActions(
       const live = getLive();
       if (!live) return;
       const now = Date.now();
+      const prevTotal = live.restTotalSec ?? live.targetRestSec;
       if (exactRestUntilMs != null) {
         if (exactRestUntilMs <= now) {
           commit(finalizePendingRest(live));
           return;
         }
+        const remSec = Math.ceil((exactRestUntilMs - now) / 1000);
         const { restPausedRemSec: _paused, ...restClean } = live;
         commit({
           ...restClean,
+          restTotalSec: Math.max(prevTotal, remSec),
           restStartedAt: live.restStartedAt ?? now,
           restUntil: exactRestUntilMs,
         });
@@ -84,7 +88,12 @@ export function createWorkoutRestActions(
           commit(finalizePendingRest(live));
           return;
         }
-        commit({ ...live, restPausedRemSec: Math.max(1, live.restPausedRemSec + delta) });
+        const nextRem = Math.max(1, live.restPausedRemSec + delta);
+        commit({
+          ...live,
+          restTotalSec: delta > 0 ? Math.max(prevTotal, nextRem) : prevTotal,
+          restPausedRemSec: nextRem,
+        });
         return;
       }
       const remSec = live.restUntil != null ? Math.ceil((live.restUntil - now) / 1000) : 0;
@@ -93,10 +102,13 @@ export function createWorkoutRestActions(
         return;
       }
       const base = Math.max(now, live.restUntil ?? now);
+      const nextUntil = Math.max(now + 1000, base + delta * 1000);
+      const nextRem = Math.ceil((nextUntil - now) / 1000);
       commit({
         ...live,
+        restTotalSec: delta > 0 ? Math.max(prevTotal, nextRem) : prevTotal,
         restStartedAt: live.restStartedAt ?? now,
-        restUntil: Math.max(now + 1000, base + delta * 1000),
+        restUntil: nextUntil,
       });
     },
 

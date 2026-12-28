@@ -4,7 +4,7 @@ import { normalizeWeekdays } from '../lib/seed';
 import { formatRoutineTargetBadge } from '../lib/routineTarget';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
-import { isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
+import { findNextPendingExIdx, isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
 import { getWeekdays } from './adherenceCalendar';
 import { CHART_COLORS } from '../ui/palette';
 import { r1, routineColor, routineNames, todayIso, type State } from '../ui/shared';
@@ -251,10 +251,15 @@ export function buildLiveWorkoutViewModel(state: State, live: LiveWorkout) {
   const prevBannerEx = live.lastCompletedExIdx != null ? live.exercises[live.lastCompletedExIdx] : undefined;
   const activeCtx = currentEx ? exerciseContext(state, live.day, currentEx) : undefined;
   const { supersetPartner, supersetCandidates } = resolveSupersetMeta(live.exercises, curIdx);
+  const nextPendingIdx = findNextPendingExIdx(live.exercises, curIdx);
+  const nextPendingEx = nextPendingIdx >= 0
+    ? { idx: nextPendingIdx, name: live.exercises[nextPendingIdx].name }
+    : undefined;
   return {
     total,
     curIdx,
     currentEx,
+    nextPendingEx,
     supersetPartner,
     supersetCandidates,
     doneExCount,

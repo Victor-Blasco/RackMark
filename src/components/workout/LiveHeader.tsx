@@ -1,6 +1,48 @@
+import { useEffect, useState } from 'preact/hooks';
 import { t, tDayName, tPlural } from '../../i18n';
+import { fmtElapsed } from '../../store/workoutSelectors';
 import { r1 } from '../../ui/shared';
 import { Icon } from '../common/Icon';
+
+interface ElapsedClockProps {
+  /** Marca epoch de inicio de sesión; si falta se muestra `fallback`. */
+  startedAt?: number;
+  /** Etiqueta estática de respaldo cuando no se pasa `startedAt`. */
+  fallback: string;
+}
+
+/** Reloj hoja que actualiza `#live-elapsed` al cambiar de minuto sin re-renderizar toda la vista. */
+function ElapsedClock({ startedAt, fallback }: ElapsedClockProps) {
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    if (startedAt == null) return;
+    let timerId: number | undefined;
+    const scheduleNext = () => {
+      const elapsedMs = Math.max(0, Date.now() - startedAt);
+      const waitMs = Math.max(100, 60000 - (elapsedMs % 60000) + 50);
+      timerId = window.setTimeout(() => {
+        setTick((n) => n + 1);
+        scheduleNext();
+      }, waitMs);
+    };
+    const onVis = () => {
+      if (!document.hidden) {
+        if (timerId != null) window.clearTimeout(timerId);
+        setTick((n) => n + 1);
+        scheduleNext();
+      }
+    };
+    scheduleNext();
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      if (timerId != null) window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [startedAt]);
+
+  return <span id="live-elapsed">{startedAt != null ? fmtElapsed(startedAt) : fallback}</span>;
+}
 
 interface LiveHeaderProps {
   /** Nombre de la rutina o `'Libre'`. */
@@ -17,6 +59,8 @@ interface LiveHeaderProps {
   totalSetsCount: number;
   /** Tiempo transcurrido formateado (`14 min`). */
   elapsedLabel: string;
+  /** Marca epoch de inicio de sesión para refrescar el minuto automáticamente. */
+  startedAt?: number;
   /** Tonelaje acumulado en series completadas hasta ahora. */
   tonnageKg?: number;
   /** Indica si el menú de ejercicios está desplegado. */
@@ -42,6 +86,7 @@ export function LiveHeader({
   doneSetsCount,
   totalSetsCount,
   elapsedLabel,
+  startedAt,
   tonnageKg = 0,
   menuOpen,
   onToggleMenu,
@@ -74,7 +119,7 @@ export function LiveHeader({
             </div>
             <p class="flex flex-wrap items-center gap-x-1 text-[11px] leading-tight text-gray-400 tabular-nums">
               <span id="liveCountSummary" class="whitespace-nowrap">{doneSetsCount}/{tPlural('common.sets', totalSetsCount)}</span>
-              <span class="whitespace-nowrap"><span aria-hidden="true">· </span><span id="live-elapsed">{elapsedLabel}</span></span>
+              <span class="whitespace-nowrap"><span aria-hidden="true">· </span><ElapsedClock startedAt={startedAt} fallback={elapsedLabel} /></span>
               {tonnageKg > 0 && (
                 <span class="whitespace-nowrap">
                   <span aria-hidden="true">· </span>

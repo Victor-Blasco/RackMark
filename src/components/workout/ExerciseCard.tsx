@@ -7,7 +7,7 @@ import { getExerciseWeightStep } from '../../store/weightStepStorage';
 import type { LiveWorkoutActions } from '../../store/workoutActions';
 import type { LogExDraft, Settings } from '../../types';
 import { fmtMMSS } from '../../ui/restAudio';
-import { r1 } from '../../ui/shared';
+import { r1, todayIso } from '../../ui/shared';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
 import { Icon } from '../common/Icon';
 import { ExerciseCardMenu } from './ExerciseCardMenu';
@@ -24,6 +24,8 @@ interface ExerciseCardProps {
   ctx: ReturnType<typeof exerciseContext>;
   /** Descanso objetivo configurado para el entrenamiento en segundos. */
   targetRestSec: number;
+  /** Fecha ISO de la sesión en curso para filtrar el histórico previo de PRs. */
+  sessionDate?: string;
   /** Ajustes del usuario para enriquecer la ficha de ejercicio con grupos musculares. */
   settings?: Settings;
   /** Pareja de superserie si el ejercicio actual está enlazado. */
@@ -40,6 +42,7 @@ export function ExerciseCard({
   exercise: ex,
   ctx,
   targetRestSec,
+  sessionDate = todayIso(),
   settings,
   supersetPartner,
   supersetCandidates = [],
@@ -207,6 +210,8 @@ export function ExerciseCard({
         exName={ex.name}
         sets={ex.sets}
         prevSets={ctx.hist?.last?.sets}
+        prevSessions={ctx.hist?.sessions.filter((s) => s.date < sessionDate)}
+        highlightActiveSet
         note={ex.note}
         loadType={ctx.loadType}
         isTimed={ctx.isTimed}
@@ -221,11 +226,11 @@ export function ExerciseCard({
         onStepReps={(si, d) => actions.stepReps(curIdx, si, d)}
         onRepsChange={(si, raw, fin) => actions.updateReps(curIdx, si, raw, fin)}
         onSideRepsChange={(si, side, raw) => actions.updateSideReps(curIdx, si, side, raw)}
-        onToggleDone={(si) => actions.toggleSet(curIdx, si)}
+        onToggleDone={(si, opts) => actions.toggleSet(curIdx, si, opts)}
         onRirChange={(si, raw) => actions.updateRir(curIdx, si, raw)}
         onRestChange={(si, raw) => actions.updateRest(curIdx, si, raw)}
         onSelectKind={(si, k) => actions.setSetKind(curIdx, si, k)}
-        onAddDrop={(si) => actions.addDropSet(curIdx, si)}
+        onAddDrop={(si, step) => actions.addDropSet(curIdx, si, step)}
         onRemoveSet={(si) => actions.delSet(curIdx, si)}
         onAddSet={() => actions.addSet(curIdx)}
         onUpdateNote={(note, finalize) => actions.updateNote(curIdx, note, finalize)}

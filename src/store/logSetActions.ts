@@ -1,8 +1,8 @@
 import { t } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
-import type { LogDraft, SetKind } from '../types';
+import { DEFAULT_WEIGHT_STEP, type LogDraft, type SetKind } from '../types';
 import { moveItem } from '../lib/array';
-import { clearSupersetLinks } from './draftSetHelpers';
+import { calcDropWeight, clearSupersetLinks } from './draftSetHelpers';
 import { mapDraftEx, mapDraftSet } from './logInputActions';
 import type { ToastAction } from './types';
 
@@ -184,11 +184,11 @@ export function createLogSetActions(
       })));
     },
 
-    addDropSet(ei: number, si: number) {
+    addDropSet(ei: number, si: number, weightStep = DEFAULT_WEIGHT_STEP) {
       const draft = ensureDraft();
       const base = draft.exercises[ei]?.sets[si];
       if (!base) return;
-      const dropW = Math.max(0, Math.round((base.w * 0.8) / 2.5) * 2.5);
+      const dropW = calcDropWeight(base.w, weightStep);
       const r = base.r || 8;
       const dropSet = { w: dropW, r, kind: 'D' as const, done: r > 0 };
       commitDraft(mapDraftEx(draft, ei, (item) => {

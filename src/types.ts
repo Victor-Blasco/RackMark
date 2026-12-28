@@ -58,6 +58,7 @@ export interface LiveWorkout {
   curIdx: number;
   exercises: LogExDraft[];
   targetRestSec: number;
+  restTotalSec?: number;
   restStartedAt?: number;
   restUntil?: number;
   restPausedRemSec?: number;
