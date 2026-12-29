@@ -144,8 +144,8 @@ object PolarIcons {
         }
     }.build()
 
-    val Mic: ImageVector = ImageVector.Builder(
-        name = "Mic",
+    val Note: ImageVector = ImageVector.Builder(
+        name = "Note",
         defaultWidth = 24.dp,
         defaultHeight = 24.dp,
         viewportWidth = 24f,
@@ -153,23 +153,23 @@ object PolarIcons {
     ).apply {
         path(
             stroke = SolidColor(Color.White),
-            strokeLineWidth = 2.4f,
+            strokeLineWidth = 2.2f,
             strokeLineCap = StrokeCap.Round,
             strokeLineJoin = StrokeJoin.Round,
         ) {
-            moveTo(12f, 3f)
-            curveTo(10.3f, 3f, 9f, 4.3f, 9f, 6f)
-            lineTo(9f, 11f)
-            curveTo(9f, 12.7f, 10.3f, 14f, 12f, 14f)
-            curveTo(13.7f, 14f, 15f, 12.7f, 15f, 11f)
-            lineTo(15f, 6f)
-            curveTo(15f, 4.3f, 13.7f, 3f, 12f, 3f)
+            moveTo(5f, 4f)
+            lineTo(19f, 4f)
+            lineTo(19f, 15f)
+            lineTo(14f, 20f)
+            lineTo(5f, 20f)
             close()
-            moveTo(6f, 11f)
-            curveTo(6f, 14.3f, 8.7f, 17f, 12f, 17f)
-            curveTo(15.3f, 17f, 18f, 14.3f, 18f, 11f)
-            moveTo(12f, 17f)
-            lineTo(12f, 21f)
+            moveTo(14f, 20f)
+            lineTo(14f, 15f)
+            lineTo(19f, 15f)
+            moveTo(8.5f, 9f)
+            lineTo(15.5f, 9f)
+            moveTo(8.5f, 12.5f)
+            lineTo(12.5f, 12.5f)
         }
     }.build()
 

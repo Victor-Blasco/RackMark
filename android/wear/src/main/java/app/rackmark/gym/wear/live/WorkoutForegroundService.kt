@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -294,15 +295,23 @@ class WorkoutForegroundService : Service() {
     }
 
     private fun vibrateRestFinished() {
-        val pattern = longArrayOf(0L, 180L, 90L, 260L)
-        val effect = VibrationEffect.createWaveform(pattern, -1)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val manager = getSystemService(VibratorManager::class.java)
-            runCatching { manager?.defaultVibrator?.vibrate(effect) }
+        val vibrator: Vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return
         } else {
             @Suppress("DEPRECATION")
-            val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            runCatching { vibrator?.vibrate(effect) }
+            (getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator) ?: return
+        }
+        val pattern = longArrayOf(0L, 180L, 90L, 260L)
+        val effect = if (vibrator.hasAmplitudeControl()) {
+            VibrationEffect.createWaveform(pattern, intArrayOf(0, 255, 0, 255), -1)
+        } else {
+            VibrationEffect.createWaveform(pattern, -1)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val attrs = VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM)
+            runCatching { vibrator.vibrate(effect, attrs) }
+        } else {
+            runCatching { vibrator.vibrate(effect) }
         }
     }
 

@@ -359,6 +359,21 @@ fun Wear05LiveRestPreview() {
 
 @Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
 @Composable
+fun Wear05LiveRestNextExercisePreview() {
+    WearPreviewHost {
+        LiveRestScreen(
+            session = previewRestSession.copy(curExIdx = 1),
+            nowMs = PREVIEW_NOW_MS,
+            onEditLastSet = { _, _ -> },
+            onAdjustRest = {},
+            onSkipRest = {},
+            onOpenBelow = {},
+        )
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
 fun Wear06RotaryEditorPreview() {
     WearPreviewHost {
         RotarySetEditorScreen(

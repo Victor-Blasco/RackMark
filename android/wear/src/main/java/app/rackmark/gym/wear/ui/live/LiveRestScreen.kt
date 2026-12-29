@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +56,13 @@ fun LiveRestScreen(
     val progress = session.restProgress(nowMs)
     val restEx = session.exercises.getOrNull(rest.exIdx)
     val restSet = restEx?.sets?.getOrNull(rest.setIdx)
+    val nextEx = session.exercises.getOrNull(session.curExIdx)
+    val isNextExercise = nextEx != null && session.curExIdx != rest.exIdx
+    val exerciseLabel = when {
+        isNextExercise -> "Sig: ${nextEx.name}"
+        restEx != null -> restEx.name
+        else -> null
+    }
 
     val pillLabel = remember(restSet, restEx?.tracking) {
         if (restSet == null) {
@@ -104,8 +113,25 @@ fun LiveRestScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 30.dp, bottom = 26.dp, start = 20.dp, end = 20.dp),
+                .padding(top = 26.dp, bottom = 22.dp, start = 20.dp, end = 20.dp),
         ) {
+            if (exerciseLabel != null) {
+                Text(
+                    text = exerciseLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        lineHeight = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = if (isNextExercise) PolarColors.Accent else PolarColors.Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(0.68f),
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -140,14 +166,14 @@ fun LiveRestScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             PolarPillButton(
                 onClick = { onEditLastSet(rest.exIdx, rest.setIdx) },
                 containerColor = PolarColors.Surface,
                 border = SecondaryBorder,
                 horizontalPadding = 12.dp,
-                modifier = Modifier.height(28.dp),
+                modifier = Modifier.height(26.dp),
             ) {
                 Icon(
                     imageVector = PolarIcons.Edit,
@@ -166,19 +192,19 @@ fun LiveRestScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             Text(
                 text = PolarFormat.clockMmSs(remSec),
                 style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 36.sp,
-                    lineHeight = 38.sp,
+                    fontSize = 32.sp,
+                    lineHeight = 34.sp,
                     fontFeatureSettings = "tnum",
                 ),
                 color = PolarColors.Accent,
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -191,7 +217,7 @@ fun LiveRestScreen(
                     horizontalPadding = 0.dp,
                     modifier = Modifier
                         .width(62.dp)
-                        .height(34.dp),
+                        .height(32.dp),
                 ) {
                     Text(
                         text = "-15s",
@@ -210,7 +236,7 @@ fun LiveRestScreen(
                     horizontalPadding = 0.dp,
                     modifier = Modifier
                         .width(62.dp)
-                        .height(34.dp),
+                        .height(32.dp),
                 ) {
                     Text(
                         text = "+15s",
@@ -224,7 +250,7 @@ fun LiveRestScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             PolarPillButton(
                 onClick = onSkipRest,
@@ -232,7 +258,7 @@ fun LiveRestScreen(
                 horizontalPadding = 0.dp,
                 modifier = Modifier
                     .width(108.dp)
-                    .height(34.dp),
+                    .height(32.dp),
             ) {
                 Text(
                     text = "Omitir",

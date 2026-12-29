@@ -369,7 +369,7 @@ fun LiveBelowSetScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(
-                            imageVector = PolarIcons.Mic,
+                            imageVector = PolarIcons.Note,
                             contentDescription = null,
                             tint = PolarColors.Accent,
                             modifier = Modifier.size(16.dp),
@@ -382,7 +382,7 @@ fun LiveBelowSetScreen(
                                 color = PolarColors.Ink,
                             )
                             Text(
-                                text = ex.note.ifBlank { ex.fixedNote ?: "Dictar o editar nota" },
+                                text = ex.note.ifBlank { ex.fixedNote ?: "Añadir nota" },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = PolarColors.InkMuted,
                                 maxLines = 2,

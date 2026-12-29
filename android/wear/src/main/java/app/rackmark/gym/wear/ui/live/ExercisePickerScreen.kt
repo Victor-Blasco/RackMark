@@ -157,7 +157,7 @@ fun ExercisePickerScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = query.ifBlank { "Buscar por voz" },
+                        text = query.ifBlank { "Buscar ejercicio" },
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = if (query.isBlank()) PolarColors.Accent else PolarColors.Ink,
                         maxLines = 1,
