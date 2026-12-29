@@ -68,8 +68,15 @@ fun RotarySetEditorScreen(
     unilateralDefault: Boolean,
     headerText: String,
     initialTab: SetEditorTab = SetEditorTab.WEIGHT,
+    onDeleteSet: (() -> Unit)? = null,
     onSave: (LiveSet) -> Unit,
 ) {
+    val isDrop = initialSet.kind == SetKind.DROP
+    val displayHeader = if (isDrop) {
+        if (headerText.isBlank()) SetKind.DROP.badgeLabel else "${SetKind.DROP.badgeLabel} · $headerText"
+    } else {
+        headerText
+    }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var step by remember {
         mutableDoubleStateOf(
@@ -102,9 +109,9 @@ fun RotarySetEditorScreen(
             .padding(top = 26.dp, bottom = 14.dp, start = 14.dp, end = 14.dp),
     ) {
         Text(
-            text = headerText,
+            text = displayHeader,
             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-            color = PolarColors.InkMuted,
+            color = if (isDrop) PolarColors.Accent else PolarColors.InkMuted,
             maxLines = 1,
         )
         Spacer(modifier = Modifier.height(5.dp))
@@ -281,11 +288,27 @@ fun RotarySetEditorScreen(
                     repsR = reps
                 }
             }
-            EditorChip(
-                label = "${kind.shortLabel} ▾",
-                activeColor = setKindColor(kind).takeIf { kind != SetKind.STANDARD },
-            ) {
-                kind = kind.next()
+            if (isDrop) {
+                if (onDeleteSet != null) {
+                    EditorChip(
+                        label = "Quitar",
+                        activeColor = PolarColors.Danger,
+                        onClick = onDeleteSet,
+                    )
+                } else {
+                    EditorChip(
+                        label = SetKind.DROP.badgeLabel,
+                        activeColor = PolarColors.Accent,
+                        onClick = {},
+                    )
+                }
+            } else {
+                EditorChip(
+                    label = "${kind.shortLabel} ▾",
+                    activeColor = setKindColor(kind).takeIf { kind != SetKind.STANDARD },
+                ) {
+                    kind = kind.next()
+                }
             }
         }
 

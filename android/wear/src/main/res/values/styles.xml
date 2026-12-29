@@ -3,6 +3,7 @@
     <style name="Theme.RackMarkWear" parent="android:Theme.DeviceDefault">
         <item name="android:windowBackground">@color/polar_bg</item>
         <item name="android:colorBackground">@color/polar_bg</item>
+        <item name="android:colorAccent">@color/polar_ongoing_accent</item>
     </style>
 
     <style name="Theme.RackMarkWear.Starting" parent="Theme.SplashScreen">
@@ -12,4 +13,5 @@
     </style>
 
     <color name="polar_bg">#0A0D0E</color>
+    <color name="polar_ongoing_accent">#0F766E</color>
 </resources>

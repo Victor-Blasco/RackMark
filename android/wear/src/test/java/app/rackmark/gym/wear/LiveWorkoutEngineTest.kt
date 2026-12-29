@@ -162,4 +162,100 @@ class LiveWorkoutEngineTest {
         assertEquals(135, summary.avgHr)
         assertEquals(150, summary.maxHr)
     }
+
+    @Test
+    fun setKindNextCiclaSoloTiposPrincipalesYDropNoCambia() {
+        assertEquals(SetKind.STANDARD, SetKind.WARMUP.next())
+        assertEquals(SetKind.FAILURE, SetKind.STANDARD.next())
+        assertEquals(SetKind.WARMUP, SetKind.FAILURE.next())
+        assertEquals(SetKind.DROP, SetKind.DROP.next())
+        assertEquals("↳ Drop", SetKind.DROP.badgeLabel)
+    }
+
+    @Test
+    fun calcDropWeightReduceVeintePorCientoRedondeado() {
+        assertEquals(65.0, LiveWorkoutEngine.calcDropWeight(80.0, 2.5), 0.001)
+        assertEquals(7.5, LiveWorkoutEngine.calcDropWeight(10.0, 2.5), 0.001)
+        assertEquals(0.0, LiveWorkoutEngine.calcDropWeight(2.5, 2.5), 0.001)
+        assertEquals(0.0, LiveWorkoutEngine.calcDropWeight(0.0, 2.5), 0.001)
+    }
+
+    @Test
+    fun addDropSetInsertaDebajoYSaltaDescansoAlCompletarPadre() {
+        val start = LiveWorkoutEngine.startRoutine(sampleRoutine, 0, nowMs = 1_000L, todayIso = "2026-12-29")
+        val withDrop = LiveWorkoutEngine.addDropSet(start, exIdx = 0, afterSetIdx = 1)
+        assertEquals(4, withDrop.exercises[0].sets.size)
+        assertEquals(SetKind.STANDARD, withDrop.exercises[0].sets[1].kind)
+        assertEquals(SetKind.DROP, withDrop.exercises[0].sets[2].kind)
+        assertEquals(65.0, withDrop.exercises[0].sets[2].w, 0.001)
+
+        // Avanzar hasta la serie padre (índice 1) y completarla -> NO debe arrancar descanso.
+        val afterWarmup = LiveWorkoutEngine.completeCurrentSet(withDrop, nowMs = 5_000L)
+        val afterSkipWarmupRest = LiveWorkoutEngine.skipRest(afterWarmup, nowMs = 10_000L)
+        val afterParent = LiveWorkoutEngine.completeCurrentSet(afterSkipWarmupRest, nowMs = 15_000L)
+        assertNull(afterParent.rest)
+        assertEquals(0, afterParent.curExIdx)
+        assertEquals(2, afterParent.curSetIdx)
+
+        // Completar el drop set sí arranca descanso normal.
+        val afterDrop = LiveWorkoutEngine.completeCurrentSet(afterParent, nowMs = 25_000L)
+        assertNotNull(afterDrop.rest)
+        assertEquals(2, afterDrop.rest!!.setIdx)
+    }
+
+    @Test
+    fun removeSetEliminaDropYAjustaDescansoYProtegeUltimaSerie() {
+        val start = LiveWorkoutEngine.startRoutine(sampleRoutine, 0, nowMs = 1_000L, todayIso = "2026-12-29")
+        val resting = LiveWorkoutEngine.completeCurrentSet(start, nowMs = 10_000L)
+        val withDrop = LiveWorkoutEngine.addDropSet(resting, exIdx = 0, afterSetIdx = 0)
+        assertEquals(1, withDrop.curSetIdx)
+
+        val removed = LiveWorkoutEngine.removeSet(withDrop, exIdx = 0, setIdx = 1)
+        assertEquals(3, removed.exercises[0].sets.size)
+        assertEquals(1, removed.curSetIdx)
+
+        // Si se elimina la serie a la que apunta el descanso, se limpia el descanso.
+        val dropRest = LiveWorkoutEngine.removeSet(removed, exIdx = 0, setIdx = 0)
+        assertNull(dropRest.rest)
+        assertEquals(2, dropRest.exercises[0].sets.size)
+
+        // No debe eliminar la última serie restante.
+        val oneLeft = LiveWorkoutEngine.removeSet(dropRest, exIdx = 0, setIdx = 0)
+        val protected = LiveWorkoutEngine.removeSet(oneLeft, exIdx = 0, setIdx = 0)
+        assertEquals(1, protected.exercises[0].sets.size)
+    }
+
+    @Test
+    fun superserieSaltaSinDescansoDeAABYDescansaAlVolverAA() {
+        var state = LiveWorkoutEngine.startRoutine(sampleRoutine, 0, nowMs = 0L, todayIso = "2026-12-29")
+        state = LiveWorkoutEngine.linkSuperset(state, 0, 1)
+        assertEquals("ss-1", state.exercises[0].supersetId)
+        assertEquals("ss-1", state.exercises[1].supersetId)
+
+        // A serie 1 -> salta a B sin descanso.
+        val afterA = LiveWorkoutEngine.completeCurrentSet(state, nowMs = 10_000L)
+        assertNull(afterA.rest)
+        assertEquals(1, afterA.curExIdx)
+        assertEquals(0, afterA.curSetIdx)
+
+        // B serie 1 -> arranca descanso y prepara la vuelta a A.
+        val afterB = LiveWorkoutEngine.completeCurrentSet(afterA, nowMs = 30_000L)
+        assertNotNull(afterB.rest)
+        assertEquals(0, afterB.curExIdx)
+        assertEquals(1, afterB.curSetIdx)
+
+        // Swap conserva supersetId.
+        val swapped = LiveWorkoutEngine.swapExercise(
+            state = afterB,
+            exIdx = 1,
+            entry = CatalogEntry("Pájaros en polea", "Hombro", 2.5, false, "reps", emptyList(), 5),
+            snapshot = null,
+            nowMs = 40_000L,
+        )
+        assertEquals("ss-1", swapped.exercises[1].supersetId)
+
+        val unlinked = LiveWorkoutEngine.unlinkSuperset(swapped, 0)
+        assertNull(unlinked.exercises[0].supersetId)
+        assertNull(unlinked.exercises[1].supersetId)
+    }
 }

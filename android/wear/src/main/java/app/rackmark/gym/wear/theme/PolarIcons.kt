@@ -454,4 +454,85 @@ object PolarIcons {
             lineTo(13.5f, 17.5f)
         }
     }.build()
+
+    val Link: ImageVector = ImageVector.Builder(
+        name = "Link",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.4f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(10f, 14f)
+            lineTo(14f, 10f)
+            moveTo(13.5f, 6.5f)
+            lineTo(15.5f, 4.5f)
+            curveTo(17f, 3f, 19.5f, 3f, 21f, 4.5f)
+            curveTo(22.5f, 6f, 22.5f, 8.5f, 21f, 10f)
+            lineTo(18f, 13f)
+            moveTo(10.5f, 17.5f)
+            lineTo(8.5f, 19.5f)
+            curveTo(7f, 21f, 4.5f, 21f, 3f, 19.5f)
+            curveTo(1.5f, 18f, 1.5f, 15.5f, 3f, 14f)
+            lineTo(6f, 11f)
+        }
+    }.build()
+
+    val VolumeMute: ImageVector = ImageVector.Builder(
+        name = "VolumeMute",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.3f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(4f, 9f)
+            lineTo(8f, 9f)
+            lineTo(13f, 5f)
+            lineTo(13f, 19f)
+            lineTo(8f, 15f)
+            lineTo(4f, 15f)
+            close()
+            moveTo(16.5f, 9.5f)
+            lineTo(20.5f, 14.5f)
+            moveTo(20.5f, 9.5f)
+            lineTo(16.5f, 14.5f)
+        }
+    }.build()
+
+    val Trash: ImageVector = ImageVector.Builder(
+        name = "Trash",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(4f, 7f)
+            lineTo(20f, 7f)
+            moveTo(9f, 7f)
+            lineTo(9f, 4.5f)
+            lineTo(15f, 4.5f)
+            lineTo(15f, 7f)
+            moveTo(6.5f, 7f)
+            lineTo(7.5f, 19.5f)
+            lineTo(16.5f, 19.5f)
+            lineTo(17.5f, 7f)
+        }
+    }.build()
 }

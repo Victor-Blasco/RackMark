@@ -33,10 +33,16 @@ import app.rackmark.gym.wear.ui.live.LiveSessionDoneScreen
 import app.rackmark.gym.wear.ui.live.LiveWorkoutHost
 import kotlinx.coroutines.launch
 
+private sealed interface PendingWorkoutStart {
+    data class Routine(val routine: WearRoutine, val startIdx: Int) : PendingWorkoutStart
+    data class Free(val firstEntry: CatalogEntry?) : PendingWorkoutStart
+}
+
 private sealed interface WearRoute {
     data object Home : WearRoute
     data class Preview(val routine: WearRoutine) : WearRoute
     data object FreePicker : WearRoute
+    data class Countdown(val title: String, val pending: PendingWorkoutStart) : WearRoute
 }
 
 @Composable
@@ -57,6 +63,10 @@ fun RackMarkWearApp(
     onSkipRest: () -> Unit,
     onUpdateSet: (Int, Int, LiveSet) -> Unit,
     onAddSet: (Int) -> Unit,
+    onAddDropSet: (Int, Int) -> Unit,
+    onRemoveSet: (Int, Int) -> Unit,
+    onLinkSuperset: (Int, Int) -> Unit,
+    onUnlinkSuperset: (Int) -> Unit,
     onUpdateNote: (Int, String) -> Unit,
     onSelectExercise: (Int) -> Unit,
     onNextExercise: () -> Unit,
@@ -64,16 +74,18 @@ fun RackMarkWearApp(
     onAddExercise: (CatalogEntry) -> Unit,
     onTogglePause: () -> Unit,
     onFinishSession: () -> Unit,
+    onDiscardSession: () -> Unit = {},
     onDismissSummary: () -> Unit,
 ) {
     var route by remember { mutableStateOf<WearRoute>(WearRoute.Home) }
+    var showTimeText by remember { mutableStateOf(true) }
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val scope = rememberCoroutineScope()
 
     AppScaffold(
         containerColor = PolarColors.Background,
         contentColor = PolarColors.Ink,
-        timeText = { TimeText() },
+        timeText = { if (showTimeText) TimeText() },
     ) {
         when {
             finishedSummary != null -> {
@@ -102,6 +114,10 @@ fun RackMarkWearApp(
                     onSkipRest = onSkipRest,
                     onUpdateSet = onUpdateSet,
                     onAddSet = onAddSet,
+                    onAddDropSet = onAddDropSet,
+                    onRemoveSet = onRemoveSet,
+                    onLinkSuperset = onLinkSuperset,
+                    onUnlinkSuperset = onUnlinkSuperset,
                     onUpdateNote = onUpdateNote,
                     onSelectExercise = onSelectExercise,
                     onNextExercise = onNextExercise,
@@ -109,6 +125,8 @@ fun RackMarkWearApp(
                     onAddExercise = onAddExercise,
                     onTogglePause = onTogglePause,
                     onFinishSession = onFinishSession,
+                    onDiscardSession = onDiscardSession,
+                    onTimeTextVisibilityChanged = { visible -> showTimeText = visible },
                 )
             }
 
@@ -151,7 +169,10 @@ fun RackMarkWearApp(
                                         },
                                         onStartFreeWorkout = {
                                             if (snapshot?.catalog.isNullOrEmpty()) {
-                                                onStartFreeWorkout(null)
+                                                route = WearRoute.Countdown(
+                                                    title = "Entreno libre",
+                                                    pending = PendingWorkoutStart.Free(null),
+                                                )
                                             } else {
                                                 route = WearRoute.FreePicker
                                             }
@@ -174,8 +195,10 @@ fun RackMarkWearApp(
                             RoutinePreviewScreen(
                                 routine = current.routine,
                                 onStartFrom = { idx ->
-                                    route = WearRoute.Home
-                                    onStartRoutine(current.routine, idx)
+                                    route = WearRoute.Countdown(
+                                        title = current.routine.name,
+                                        pending = PendingWorkoutStart.Routine(current.routine, idx),
+                                    )
                                 },
                             )
                         } else {
@@ -196,8 +219,34 @@ fun RackMarkWearApp(
                                 title = "Entreno libre",
                                 catalog = snapshot?.catalog.orEmpty(),
                                 onSelect = { entry ->
+                                    route = WearRoute.Countdown(
+                                        title = entry.name,
+                                        pending = PendingWorkoutStart.Free(entry),
+                                    )
+                                },
+                            )
+                        } else {
+                            Box(modifier = Modifier.fillMaxSize().background(PolarColors.Background))
+                        }
+                    }
+                }
+
+                is WearRoute.Countdown -> {
+                    BackHandler(enabled = true) { route = WearRoute.Home }
+                    val dismissState = rememberSwipeToDismissBoxState()
+                    BasicSwipeToDismissBox(
+                        state = dismissState,
+                        onDismissed = { route = WearRoute.Home },
+                    ) { isBackground ->
+                        if (!isBackground) {
+                            WorkoutCountdownScreen(
+                                title = current.title,
+                                onFinished = {
                                     route = WearRoute.Home
-                                    onStartFreeWorkout(entry)
+                                    when (val pending = current.pending) {
+                                        is PendingWorkoutStart.Routine -> onStartRoutine(pending.routine, pending.startIdx)
+                                        is PendingWorkoutStart.Free -> onStartFreeWorkout(pending.firstEntry)
+                                    }
                                 },
                             )
                         } else {

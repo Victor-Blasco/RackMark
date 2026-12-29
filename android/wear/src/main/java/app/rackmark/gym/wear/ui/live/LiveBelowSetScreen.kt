@@ -42,6 +42,8 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.input.RemoteInputIntentHelper
 import app.rackmark.gym.wear.live.LiveSessionState
+import app.rackmark.gym.wear.live.LiveWorkoutEngine
+import app.rackmark.gym.wear.live.SetKind
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
@@ -59,12 +61,30 @@ fun LiveBelowSetScreen(
     onBackToTop: () -> Unit,
     onEditSet: (Int, Int) -> Unit,
     onAddSet: (Int) -> Unit,
+    onAddDropSet: (Int, Int) -> Unit,
+    onOpenSupersetPicker: () -> Unit,
     onUpdateNote: (Int, String) -> Unit,
 ) {
     val exIdx = session.curExIdx
     val ex = session.currentExercise ?: return
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
+    val partnerIdx = LiveWorkoutEngine.findSupersetPartnerIdx(session.exercises, exIdx)
+    val partnerEx = session.exercises.getOrNull(partnerIdx)
+    val dropTargetSetIdx = when {
+        session.rest?.exIdx == exIdx && session.rest.setIdx in ex.sets.indices -> session.rest.setIdx
+        session.curSetIdx in ex.sets.indices -> session.curSetIdx
+        else -> ex.sets.lastIndex
+    }
+    var mainCounter = 0
+    val setLabels = ex.sets.map { s ->
+        if (s.kind == SetKind.DROP) {
+            SetKind.DROP.badgeLabel
+        } else {
+            mainCounter += 1
+            "$mainCounter · ${s.kind.shortLabel}"
+        }
+    }
 
     val noteLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -127,9 +147,11 @@ fun LiveBelowSetScreen(
             }
 
             itemsIndexed(ex.sets, key = { idx, _ -> "set-$idx" }) { idx, s ->
+                val isDrop = s.kind == SetKind.DROP
                 val isCurrent = idx == session.curSetIdx && !s.done
                 val border = when {
                     isCurrent -> BorderStroke(1.dp, PolarColors.Accent)
+                    isDrop -> BorderStroke(1.dp, PolarColors.Accent.copy(alpha = 0.45f))
                     else -> CardBorder
                 }
                 val repsLabel = when {
@@ -150,6 +172,7 @@ fun LiveBelowSetScreen(
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(start = if (isDrop) 12.dp else 0.dp)
                         .transformedHeight(this, transformationSpec),
                 ) {
                     Row(
@@ -159,7 +182,7 @@ fun LiveBelowSetScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "${idx + 1} · ${s.kind.shortLabel}",
+                                text = setLabels[idx],
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = prefixColor,
                             )
@@ -185,27 +208,97 @@ fun LiveBelowSetScreen(
                 }
             }
 
-            item(key = "add-set") {
-                PolarPillButton(
-                    onClick = { onAddSet(exIdx) },
-                    containerColor = PolarColors.Surface,
-                    border = CardBorder,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(38.dp),
+            item(key = "add-set-row") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Icon(
-                        imageVector = PolarIcons.Plus,
-                        contentDescription = null,
-                        tint = PolarColors.Accent,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Añadir serie",
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        color = PolarColors.Accent,
-                    )
+                    PolarPillButton(
+                        onClick = { onAddSet(exIdx) },
+                        containerColor = PolarColors.Surface,
+                        border = CardBorder,
+                        horizontalPadding = 8.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = PolarIcons.Plus,
+                            contentDescription = null,
+                            tint = PolarColors.Accent,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Serie",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = PolarColors.Accent,
+                            maxLines = 1,
+                        )
+                    }
+                    PolarPillButton(
+                        onClick = { onAddDropSet(exIdx, dropTargetSetIdx) },
+                        containerColor = PolarColors.Surface,
+                        border = BorderStroke(1.dp, PolarColors.Accent.copy(alpha = 0.5f)),
+                        horizontalPadding = 8.dp,
+                        enabled = dropTargetSetIdx in ex.sets.indices,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = PolarIcons.Plus,
+                            contentDescription = null,
+                            tint = PolarColors.Accent,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Drop",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = PolarColors.Accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
+            if (session.exercises.size >= 2) {
+                item(key = "superset-btn") {
+                    val linked = partnerEx != null
+                    PolarPillButton(
+                        onClick = onOpenSupersetPicker,
+                        containerColor = PolarColors.Surface,
+                        border = if (linked) BorderStroke(1.dp, PolarColors.Accent) else CardBorder,
+                        horizontalPadding = 12.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = PolarIcons.Link,
+                            contentDescription = null,
+                            tint = if (linked) PolarColors.Accent else PolarColors.InkMuted,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (partnerEx != null) "SS · ${partnerEx.name}" else "Superserie",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = if (linked) PolarColors.Accent else PolarColors.Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 

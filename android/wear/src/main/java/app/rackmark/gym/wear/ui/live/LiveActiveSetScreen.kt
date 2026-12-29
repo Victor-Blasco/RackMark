@@ -29,6 +29,7 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import app.rackmark.gym.wear.live.LiveSessionState
+import app.rackmark.gym.wear.live.LiveWorkoutEngine
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
@@ -97,6 +98,7 @@ fun LiveActiveSetScreen(
     }
 
     val kindColor = setKindColor(set.kind)
+    val hasSuperset = LiveWorkoutEngine.findSupersetPartnerIdx(session.exercises, session.curExIdx) >= 0
     val repsValue = remember(set.r, set.rL, set.rR, ex.tracking) {
         when {
             set.rL != null && set.rR != null -> "${set.rL}/${set.rR}"
@@ -146,7 +148,7 @@ fun LiveActiveSetScreen(
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Text(
-                    text = set.kind.shortLabel,
+                    text = set.kind.badgeLabel,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -154,6 +156,25 @@ fun LiveActiveSetScreen(
                     color = kindColor,
                     maxLines = 1,
                 )
+            }
+            if (hasSuperset) {
+                Box(
+                    modifier = Modifier
+                        .clip(BadgeShape)
+                        .background(PolarColors.Accent.copy(alpha = 0.14f))
+                        .border(1.dp, PolarColors.Accent.copy(alpha = 0.5f), BadgeShape)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = "SS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = PolarColors.Accent,
+                        maxLines = 1,
+                    )
+                }
             }
             Text(
                 text = "Serie ${session.curSetIdx + 1}/${ex.sets.size}",

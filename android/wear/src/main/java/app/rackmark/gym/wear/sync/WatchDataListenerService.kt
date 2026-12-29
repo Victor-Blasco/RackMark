@@ -1,17 +1,28 @@
 package app.rackmark.gym.wear.sync
 
 import app.rackmark.gym.wear.data.WearSnapshotStore
+import app.rackmark.gym.wear.media.WearMediaController
+import app.rackmark.gym.wear.media.WearMediaStateCodec
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
 import kotlinx.coroutines.runBlocking
+import java.nio.charset.StandardCharsets
 
 /**
- * Recibe en segundo plano actualizaciones del snapshot (`/rackmark/snapshot/v1`)
- * y confirmaciones ACK de sesiones (`/rackmark/workout_ack/v1/<sessionId>`).
+ * Recibe en segundo plano actualizaciones del snapshot (`/rackmark/snapshot/v1`),
+ * confirmaciones ACK (`/rackmark/workout_ack/v1/<sessionId>`) y estado multimedia (`/rackmark/media/state/v1`).
  */
 class WatchDataListenerService : WearableListenerService() {
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (messageEvent.path == WearMediaStateCodec.MEDIA_STATE_PATH) {
+            val json = String(messageEvent.data, StandardCharsets.UTF_8)
+            WearMediaController.onRemoteStateReceived(json)
+        }
+    }
+
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         val ackIds = mutableListOf<String>()
         dataEvents.forEach { event ->

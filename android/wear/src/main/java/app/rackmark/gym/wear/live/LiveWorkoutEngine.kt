@@ -63,7 +63,22 @@ object LiveWorkoutEngine {
         )
     }
 
-    /** Completa la serie activa, arranca el descanso apuntando a ella y avanza el puntero. */
+    /**
+     * Calcula el peso sugerido para un dropset (−20 %) redondeado al incremento del ejercicio,
+     * garantizando bajar al menos un escalón si el redondeo iguala el peso base.
+     */
+    fun calcDropWeight(baseW: Double, weightStep: Double = DEFAULT_WEIGHT_STEP): Double {
+        if (!baseW.isFinite() || baseW <= 0.0) return 0.0
+        val step = if (weightStep.isFinite() && weightStep > 0.0) weightStep else DEFAULT_WEIGHT_STEP
+        val raw = kotlin.math.round((baseW * 0.8) / step) * step
+        var rounded = kotlin.math.round(raw * 100.0) / 100.0
+        if (rounded >= baseW && baseW >= step) {
+            rounded = kotlin.math.round((baseW - step) * 100.0) / 100.0
+        }
+        return rounded.coerceAtLeast(0.0)
+    }
+
+    /** Completa la serie activa gestionando dropset inmediato, superserie y descanso. */
     fun completeCurrentSet(state: LiveSessionState, nowMs: Long): LiveSessionState {
         val exIdx = state.curExIdx
         val ex = state.exercises.getOrNull(exIdx) ?: return state
@@ -82,16 +97,50 @@ object LiveWorkoutEngine {
         val updatedExercises = state.exercises.toMutableList()
         updatedExercises[exIdx] = updatedEx
 
-        val nextPointer = findNextPending(updatedExercises, exIdx, setIdx)
-        val restSec = updatedEx.targetRestSec.coerceAtLeast(15)
-        val rest = RestState(
-            totalSec = restSec,
-            startedAtMs = nowMs,
-            untilMs = nowMs + restSec * 1000L,
-            exIdx = exIdx,
-            setIdx = setIdx,
-            pausedRemainingSec = if (state.isPaused) restSec else null,
-        )
+        val nextSet = updatedEx.sets.getOrNull(setIdx + 1)
+        val hasPendingDrop = nextSet?.kind == SetKind.DROP && !nextSet.done
+        val partnerIdx = findSupersetPartnerIdx(updatedExercises, exIdx)
+        val partnerEx = updatedExercises.getOrNull(partnerIdx)
+        val partnerPendingSet = partnerEx?.sets?.indexOfFirst { !it.done } ?: -1
+        val partnerHasPending = partnerPendingSet >= 0
+        val shouldJumpToPartnerNoRest = !hasPendingDrop &&
+            partnerHasPending &&
+            partnerEx != null &&
+            partnerEx.doneSetsCount < updatedEx.doneSetsCount
+        val hasMoreAnywhere = updatedExercises.any { e -> e.sets.any { !it.done } }
+
+        val nextPointer: Pair<Int, Int>
+        val rest: RestState?
+        when {
+            hasPendingDrop -> {
+                nextPointer = exIdx to (setIdx + 1)
+                rest = null
+            }
+            shouldJumpToPartnerNoRest -> {
+                nextPointer = partnerIdx to partnerPendingSet
+                rest = null
+            }
+            else -> {
+                val restSec = updatedEx.targetRestSec.coerceAtLeast(15)
+                rest = if (hasMoreAnywhere) {
+                    RestState(
+                        totalSec = restSec,
+                        startedAtMs = nowMs,
+                        untilMs = nowMs + restSec * 1000L,
+                        exIdx = exIdx,
+                        setIdx = setIdx,
+                        pausedRemainingSec = if (state.isPaused) restSec else null,
+                    )
+                } else {
+                    null
+                }
+                nextPointer = if (partnerHasPending && partnerIdx >= 0) {
+                    partnerIdx to partnerPendingSet
+                } else {
+                    findNextPending(updatedExercises, exIdx, setIdx)
+                }
+            }
+        }
 
         val stampedExercises = if (nextPointer.first != exIdx) {
             updatedExercises.mapIndexed { idx, item ->
@@ -198,6 +247,100 @@ object LiveWorkoutEngine {
         )
     }
 
+    /** Inserta un dropset (`SetKind.DROP`) justo debajo de `afterSetIdx` sin modificar la serie padre. */
+    fun addDropSet(state: LiveSessionState, exIdx: Int, afterSetIdx: Int): LiveSessionState {
+        val ex = state.exercises.getOrNull(exIdx) ?: return state
+        if (afterSetIdx !in ex.sets.indices) return state
+        val base = ex.sets[afterSetIdx]
+        val baseReps = base.r.coerceAtLeast(1)
+        val dropSet = LiveSet(
+            w = calcDropWeight(base.w, ex.weightStep),
+            r = baseReps,
+            rL = if (ex.unilateral) base.rL ?: baseReps else null,
+            rR = if (ex.unilateral) base.rR ?: baseReps else null,
+            done = false,
+            kind = SetKind.DROP,
+        )
+        val insertIdx = afterSetIdx + 1
+        val nextSets = ex.sets.toMutableList().apply { add(insertIdx, dropSet) }
+        val updatedExercises = state.exercises.toMutableList()
+        updatedExercises[exIdx] = ex.copy(
+            sets = nextSets,
+            completedAtMs = null,
+        )
+        val nextRest = state.rest?.let { r ->
+            if (r.exIdx == exIdx && r.setIdx > afterSetIdx) r.copy(setIdx = r.setIdx + 1) else r
+        }
+        val shouldPointToDrop = state.curExIdx == exIdx && (
+            ex.allSetsDone ||
+                state.curSetIdx > afterSetIdx ||
+                (state.rest?.exIdx == exIdx && state.rest.setIdx == afterSetIdx)
+            )
+        return state.copy(
+            exercises = updatedExercises,
+            curSetIdx = if (shouldPointToDrop) insertIdx else state.curSetIdx,
+            rest = nextRest,
+        )
+    }
+
+    /** Elimina una serie (si quedan al menos 2) ajustando descanso y puntero de serie activa. */
+    fun removeSet(state: LiveSessionState, exIdx: Int, setIdx: Int): LiveSessionState {
+        val ex = state.exercises.getOrNull(exIdx) ?: return state
+        if (ex.sets.size <= 1 || setIdx !in ex.sets.indices) return state
+        val nextSets = ex.sets.toMutableList().apply { removeAt(setIdx) }
+        val updatedExercises = state.exercises.toMutableList()
+        updatedExercises[exIdx] = ex.copy(
+            sets = nextSets,
+            completedAtMs = if (nextSets.all { it.done }) ex.completedAtMs else null,
+        )
+        val nextRest = state.rest?.let { r ->
+            if (r.exIdx != exIdx) {
+                r
+            } else {
+                when {
+                    r.setIdx == setIdx -> null
+                    r.setIdx > setIdx -> r.copy(setIdx = r.setIdx - 1)
+                    else -> r
+                }
+            }
+        }
+        val nextCurSetIdx = if (state.curExIdx == exIdx) {
+            nextSets.indexOfFirst { !it.done }.let { idx ->
+                if (idx >= 0) idx else nextSets.lastIndex.coerceAtLeast(0)
+            }
+        } else {
+            state.curSetIdx
+        }
+        return state.copy(
+            exercises = updatedExercises,
+            curSetIdx = nextCurSetIdx,
+            rest = nextRest,
+        )
+    }
+
+    /** Devuelve el índice de la pareja de superserie de `exIdx`, o `-1` si no tiene. */
+    fun findSupersetPartnerIdx(exercises: List<LiveExercise>, exIdx: Int): Int {
+        val ssId = exercises.getOrNull(exIdx)?.supersetId ?: return -1
+        return exercises.indexOfFirst { it.supersetId == ssId && it !== exercises[exIdx] }
+    }
+
+    /** Enlaza dos ejercicios en superserie limpiando enlaces previos conflictivos (`ss-N`). */
+    fun linkSuperset(state: LiveSessionState, idxA: Int, idxB: Int): LiveSessionState {
+        if (idxA !in state.exercises.indices || idxB !in state.exercises.indices || idxA == idxB) return state
+        val cleaned = clearSupersetLinks(state.exercises, listOf(idxA, idxB))
+        val ssId = nextSupersetId(cleaned)
+        val linked = cleaned.mapIndexed { idx, ex ->
+            if (idx == idxA || idx == idxB) ex.copy(supersetId = ssId) else ex
+        }
+        return state.copy(exercises = linked)
+    }
+
+    /** Desvincula la superserie del ejercicio indicado (y de su pareja). */
+    fun unlinkSuperset(state: LiveSessionState, exIdx: Int): LiveSessionState {
+        if (state.exercises.getOrNull(exIdx)?.supersetId == null) return state
+        return state.copy(exercises = clearSupersetLinks(state.exercises, listOf(exIdx)))
+    }
+
     /** Cambia el ejercicio activo y sitúa el puntero en su primera serie pendiente (o la última si acabó). */
     fun selectExercise(state: LiveSessionState, exIdx: Int, nowMs: Long = state.startedAtMs): LiveSessionState {
         val ex = state.exercises.getOrNull(exIdx) ?: return state
@@ -238,7 +381,7 @@ object LiveWorkoutEngine {
             startNow = if (exIdx == state.curExIdx) nowMs else null,
             fallbackSets = state.exercises[exIdx].sets.size.coerceAtLeast(3),
             fallbackRestSec = state.exercises[exIdx].targetRestSec,
-        )
+        ).copy(supersetId = state.exercises[exIdx].supersetId)
         val updatedExercises = state.exercises.toMutableList()
         updatedExercises[exIdx] = replacement
         val clearRest = state.rest?.exIdx == exIdx
@@ -494,6 +637,23 @@ object LiveWorkoutEngine {
             lastSets = entry.lastSets,
             startedAtMs = startNow,
         )
+    }
+
+    private fun clearSupersetLinks(exercises: List<LiveExercise>, indices: List<Int>): List<LiveExercise> {
+        val idsToClear = indices
+            .mapNotNull { exercises.getOrNull(it)?.supersetId }
+            .toSet()
+        if (idsToClear.isEmpty()) return exercises
+        return exercises.map { ex ->
+            if (ex.supersetId in idsToClear) ex.copy(supersetId = null) else ex
+        }
+    }
+
+    private fun nextSupersetId(exercises: List<LiveExercise>): String {
+        val used = exercises.mapNotNull { it.supersetId }.toSet()
+        var n = 1
+        while ("ss-$n" in used) n += 1
+        return "ss-$n"
     }
 
     private fun buildSessionId(todayIso: String, day: String, nowMs: Long): String {

@@ -38,6 +38,8 @@ import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
 
+private enum class FinishStep { NONE, CHOOSE, CONFIRM_DISCARD }
+
 /** Wear 08 — Menú de sesión 2×2 accesible deslizando a la izquierda desde la Serie Activa. */
 @Composable
 fun LiveMenuScreen(
@@ -47,68 +49,179 @@ fun LiveMenuScreen(
     onTogglePause: () -> Unit,
     onNextExercise: () -> Unit,
     onConfirmFinish: () -> Unit,
+    onDiscardSession: () -> Unit = {},
 ) {
-    var askFinish by remember { mutableStateOf(false) }
+    var finishStep by remember { mutableStateOf(FinishStep.NONE) }
 
-    if (askFinish) {
-        BackHandler(enabled = true) { askFinish = false }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-            modifier = Modifier
-                .fillMaxSize()
-                .background(PolarColors.Background)
-                .padding(horizontal = 24.dp),
-        ) {
-            Text(
-                text = "¿Finalizar sesión?",
-                style = MaterialTheme.typography.titleLarge,
-                color = PolarColors.Ink,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "${session.totalDoneSets} series · ${PolarFormat.tonnage(session.tonnageKg)}",
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = PolarColors.InkMuted,
-            )
-            Spacer(modifier = Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PolarPillButton(
-                    onClick = { askFinish = false },
-                    containerColor = PolarColors.Surface,
-                    border = BorderStroke(1.dp, PolarColors.Border),
-                    horizontalPadding = 0.dp,
-                    modifier = Modifier
-                        .width(82.dp)
-                        .height(38.dp),
-                ) {
-                    Text(
-                        text = "Seguir",
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        color = PolarColors.Ink,
-                    )
-                }
-                PolarPillButton(
-                    onClick = {
-                        askFinish = false
-                        onConfirmFinish()
+    when (finishStep) {
+        FinishStep.CHOOSE -> {
+            BackHandler(enabled = true) { finishStep = FinishStep.NONE }
+            val hasSets = session.totalDoneSets > 0
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(PolarColors.Background)
+                    .padding(horizontal = 24.dp),
+            ) {
+                Text(
+                    text = if (hasSets) "¿Finalizar sesión?" else "¿Descartar sesión?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PolarColors.Ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = if (hasSets) {
+                        "${session.totalDoneSets} series · ${PolarFormat.tonnage(session.tonnageKg)}"
+                    } else {
+                        "Sin series completadas"
                     },
-                    containerColor = PolarColors.Danger,
-                    horizontalPadding = 0.dp,
-                    modifier = Modifier
-                        .width(88.dp)
-                        .height(38.dp),
-                ) {
-                    Text(
-                        text = "Terminar",
-                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                        color = PolarColors.Ink,
-                    )
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PolarPillButton(
+                        onClick = { finishStep = FinishStep.NONE },
+                        containerColor = PolarColors.Surface,
+                        border = BorderStroke(1.dp, PolarColors.Border),
+                        horizontalPadding = 0.dp,
+                        modifier = Modifier
+                            .width(82.dp)
+                            .height(38.dp),
+                    ) {
+                        Text(
+                            text = "Seguir",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = PolarColors.Ink,
+                        )
+                    }
+                    if (hasSets) {
+                        PolarPillButton(
+                            onClick = {
+                                finishStep = FinishStep.NONE
+                                onConfirmFinish()
+                            },
+                            containerColor = PolarColors.Accent,
+                            horizontalPadding = 0.dp,
+                            modifier = Modifier
+                                .width(88.dp)
+                                .height(38.dp),
+                        ) {
+                            Text(
+                                text = "Guardar",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                color = PolarColors.OnAccent,
+                            )
+                        }
+                    } else {
+                        PolarPillButton(
+                            onClick = {
+                                finishStep = FinishStep.NONE
+                                onDiscardSession()
+                            },
+                            containerColor = PolarColors.Danger,
+                            horizontalPadding = 0.dp,
+                            modifier = Modifier
+                                .width(92.dp)
+                                .height(38.dp),
+                        ) {
+                            Text(
+                                text = "Descartar",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                color = PolarColors.Ink,
+                            )
+                        }
+                    }
+                }
+                if (hasSets) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    PolarPillButton(
+                        onClick = { finishStep = FinishStep.CONFIRM_DISCARD },
+                        containerColor = PolarColors.Surface,
+                        border = BorderStroke(1.dp, PolarColors.Danger.copy(alpha = 0.75f)),
+                        horizontalPadding = 12.dp,
+                        modifier = Modifier.height(32.dp),
+                    ) {
+                        Text(
+                            text = "Descartar sin guardar",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = PolarColors.Danger,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
+            return
         }
-        return
+
+        FinishStep.CONFIRM_DISCARD -> {
+            BackHandler(enabled = true) { finishStep = FinishStep.CHOOSE }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(PolarColors.Background)
+                    .padding(horizontal = 24.dp),
+            ) {
+                Text(
+                    text = "¿Descartar?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PolarColors.Ink,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Se perderán ${session.totalDoneSets} series",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PolarPillButton(
+                        onClick = { finishStep = FinishStep.CHOOSE },
+                        containerColor = PolarColors.Surface,
+                        border = BorderStroke(1.dp, PolarColors.Border),
+                        horizontalPadding = 0.dp,
+                        modifier = Modifier
+                            .width(86.dp)
+                            .height(38.dp),
+                    ) {
+                        Text(
+                            text = "Cancelar",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = PolarColors.Ink,
+                        )
+                    }
+                    PolarPillButton(
+                        onClick = {
+                            finishStep = FinishStep.NONE
+                            onDiscardSession()
+                        },
+                        containerColor = PolarColors.Danger,
+                        horizontalPadding = 0.dp,
+                        modifier = Modifier
+                            .width(92.dp)
+                            .height(38.dp),
+                    ) {
+                        Text(
+                            text = "Descartar",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = PolarColors.Ink,
+                        )
+                    }
+                }
+            }
+            return
+        }
+
+        FinishStep.NONE -> Unit
     }
 
     Column(
@@ -163,7 +276,7 @@ fun LiveMenuScreen(
                 container = PolarColors.Danger,
                 content = PolarColors.Ink,
                 border = PolarColors.Danger,
-                onClick = { askFinish = true },
+                onClick = { finishStep = FinishStep.CHOOSE },
             )
         }
     }

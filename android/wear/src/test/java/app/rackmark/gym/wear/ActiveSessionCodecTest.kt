@@ -33,10 +33,25 @@ class ActiveSessionCodecTest {
                     lastSets = emptyList(),
                     history = emptyList(),
                 ),
+                WearRoutineExercise(
+                    name = "Face pull",
+                    sets = 3,
+                    reps = 15,
+                    repsMax = null,
+                    restSec = 60,
+                    setPlan = emptyList(),
+                    weightStep = 2.5,
+                    unilateral = false,
+                    tracking = "reps",
+                    fixedNote = null,
+                    lastSets = emptyList(),
+                    history = emptyList(),
+                ),
             ),
         )
 
         var state = LiveWorkoutEngine.startRoutine(routine, 0, nowMs = 5_000L, todayIso = "2026-12-29")
+        state = LiveWorkoutEngine.linkSuperset(state, 0, 1)
         state = LiveWorkoutEngine.updateSet(state, 0, 0) { it.copy(w = 62.5, r = 10, rir = 2) }
         state = LiveWorkoutEngine.updateExerciseNote(state, 0, "Cinturón en la última")
         state = LiveWorkoutEngine.recordHeartRate(state, 132)
@@ -48,11 +63,12 @@ class ActiveSessionCodecTest {
         assertEquals(state.sessionId, decoded!!.sessionId)
         assertEquals(state.day, decoded.day)
         assertEquals(state.curSetIdx, decoded.curSetIdx)
+        assertEquals("ss-1", decoded.exercises[0].supersetId)
+        assertEquals("ss-1", decoded.exercises[1].supersetId)
         assertEquals("Cinturón en la última", decoded.exercises[0].note)
         assertEquals(62.5, decoded.exercises[0].sets[0].w, 0.001)
         assertEquals(2, decoded.exercises[0].sets[0].rir)
         assertEquals(132, decoded.hr.currentBpm)
-        assertEquals(state.rest!!.untilMs, decoded.rest!!.untilMs)
     }
 
     @Test

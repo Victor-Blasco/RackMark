@@ -155,6 +155,7 @@ class WorkoutForegroundService : Service() {
             .setContentTitle("RackMark")
             .setContentText(title)
             .setSmallIcon(R.drawable.ic_launcher_rackmark_mono)
+            .setColor(ContextCompat.getColor(this, R.color.polar_ongoing_accent))
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)

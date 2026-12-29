@@ -150,6 +150,26 @@ class MainActivity : ComponentActivity() {
                             LiveWorkoutEngine.addSet(current, exIdx)
                         }
                     },
+                    onAddDropSet = { exIdx, afterSetIdx ->
+                        ActiveSessionStore.update(applicationContext) { current ->
+                            LiveWorkoutEngine.addDropSet(current, exIdx, afterSetIdx)
+                        }
+                    },
+                    onRemoveSet = { exIdx, setIdx ->
+                        ActiveSessionStore.update(applicationContext) { current ->
+                            LiveWorkoutEngine.removeSet(current, exIdx, setIdx)
+                        }
+                    },
+                    onLinkSuperset = { idxA, idxB ->
+                        ActiveSessionStore.update(applicationContext) { current ->
+                            LiveWorkoutEngine.linkSuperset(current, idxA, idxB)
+                        }
+                    },
+                    onUnlinkSuperset = { exIdx ->
+                        ActiveSessionStore.update(applicationContext) { current ->
+                            LiveWorkoutEngine.unlinkSuperset(current, exIdx)
+                        }
+                    },
                     onUpdateNote = { exIdx, note ->
                         ActiveSessionStore.update(applicationContext) { current ->
                             LiveWorkoutEngine.updateExerciseNote(current, exIdx, note)
@@ -199,6 +219,11 @@ class MainActivity : ComponentActivity() {
                             }
                             finishedSummary = summary
                         }
+                        ActiveSessionStore.clear(applicationContext)
+                        WorkoutForegroundService.stop(applicationContext)
+                    },
+                    onDiscardSession = {
+                        finishedSummary = null
                         ActiveSessionStore.clear(applicationContext)
                         WorkoutForegroundService.stop(applicationContext)
                     },

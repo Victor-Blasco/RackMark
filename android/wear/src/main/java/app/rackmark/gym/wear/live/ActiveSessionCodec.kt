@@ -117,6 +117,7 @@ object ActiveSessionCodec {
         ex.maxWeight?.let { obj.put("maxWeight", it) }
         ex.startedAtMs?.let { obj.put("startedAtMs", it) }
         ex.completedAtMs?.let { obj.put("completedAtMs", it) }
+        ex.supersetId?.let { obj.put("supersetId", it) }
 
         val setsArr = JSONArray()
         for (s in ex.sets) {
@@ -195,6 +196,7 @@ object ActiveSessionCodec {
             maxWeight = if (obj.has("maxWeight")) obj.optDouble("maxWeight").takeIf { !it.isNaN() } else null,
             startedAtMs = if (obj.has("startedAtMs")) obj.optLong("startedAtMs") else null,
             completedAtMs = if (obj.has("completedAtMs")) obj.optLong("completedAtMs") else null,
+            supersetId = obj.optString("supersetId").takeIf { it.isNotBlank() },
         )
     }
 

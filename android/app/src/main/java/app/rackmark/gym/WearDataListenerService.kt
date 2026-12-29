@@ -3,13 +3,22 @@ package app.rackmark.gym
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import java.nio.charset.StandardCharsets
 
 /**
  * Recibe sesiones finalizadas enviadas desde Wear OS (`/rackmark/workout/v1/<sessionId>`)
- * y las persiste de forma duradera aunque la app móvil no esté abierta.
+ * y comandos de control multimedia (`/rackmark/media/cmd/v1`).
  */
 class WearDataListenerService : WearableListenerService() {
+    override fun onMessageReceived(messageEvent: MessageEvent) {
+        if (messageEvent.path == WearMediaProtocol.MEDIA_CMD_PATH) {
+            val payload = String(messageEvent.data, StandardCharsets.UTF_8)
+            PhoneMediaController.handleCommand(applicationContext, messageEvent.sourceNodeId, payload)
+        }
+    }
+
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         dataEvents.forEach { event ->
             if (event.type != DataEvent.TYPE_CHANGED) return@forEach

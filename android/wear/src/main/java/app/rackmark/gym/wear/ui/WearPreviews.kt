@@ -20,16 +20,21 @@ import app.rackmark.gym.wear.live.LiveSessionState
 import app.rackmark.gym.wear.live.LiveSet
 import app.rackmark.gym.wear.live.RestState
 import app.rackmark.gym.wear.live.SetKind
+import app.rackmark.gym.wear.media.MediaSource
+import app.rackmark.gym.wear.media.WearMediaState
 import app.rackmark.gym.wear.sync.WorkoutSyncStatus
 import app.rackmark.gym.wear.theme.PolarWearTheme
 import app.rackmark.gym.wear.ui.live.LiveActiveSetScreen
 import app.rackmark.gym.wear.ui.live.LiveBelowSetScreen
 import app.rackmark.gym.wear.ui.live.LiveExerciseListScreen
+import app.rackmark.gym.wear.ui.live.LiveMediaScreen
 import app.rackmark.gym.wear.ui.live.LiveMenuScreen
 import app.rackmark.gym.wear.ui.live.LiveRestScreen
 import app.rackmark.gym.wear.ui.live.LiveSessionDoneScreen
+import app.rackmark.gym.wear.ui.live.LiveVolumeScreen
 import app.rackmark.gym.wear.ui.live.RotarySetEditorScreen
 import app.rackmark.gym.wear.ui.live.SetEditorTab
+import app.rackmark.gym.wear.ui.live.SupersetPickerScreen
 
 private const val PREVIEW_NOW_MS = 1_798_550_000_000L
 
@@ -375,6 +380,8 @@ fun Wear07LiveBelowSetPreview() {
             onBackToTop = {},
             onEditSet = { _, _ -> },
             onAddSet = {},
+            onAddDropSet = { _, _ -> },
+            onOpenSupersetPicker = {},
             onUpdateNote = { _, _ -> },
         )
     }
@@ -419,6 +426,74 @@ fun Wear10LiveSessionDonePreview() {
             onRetryUpload = {},
             onOpenOnPhone = { true },
             onDone = {},
+        )
+    }
+}
+
+private val previewMediaState = WearMediaState(
+    phoneConnected = true,
+    permissionGranted = true,
+    hasSession = true,
+    appName = "YouTube Music",
+    title = "Breathe (In the Air)",
+    artist = "Pink Floyd",
+    durationMs = 170_000L,
+    positionMs = 64_000L,
+    positionUpdatedAtMs = PREVIEW_NOW_MS,
+    isPlaying = true,
+    volume = 9,
+    maxVolume = 15,
+    source = MediaSource.PHONE,
+)
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearCountdownPreview() {
+    WearPreviewHost {
+        WorkoutCountdownScreen(
+            title = "Empuje A",
+            onFinished = {},
+        )
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearMediaPreview() {
+    WearPreviewHost {
+        LiveMediaScreen(
+            state = previewMediaState,
+            nowMs = PREVIEW_NOW_MS,
+            onPrev = {},
+            onPlayPause = {},
+            onNext = {},
+            onOpenVolume = {},
+            onOpenPhonePermission = {},
+        )
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearVolumePreview() {
+    WearPreviewHost {
+        LiveVolumeScreen(
+            state = previewMediaState,
+            onSetVolume = {},
+        )
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearSupersetPickerPreview() {
+    WearPreviewHost {
+        SupersetPickerScreen(
+            session = previewActiveSession,
+            currentExIdx = 0,
+            onLink = {},
+            onGoToPartner = {},
+            onUnlink = {},
         )
     }
 }

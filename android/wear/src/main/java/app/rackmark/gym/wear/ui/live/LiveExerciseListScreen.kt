@@ -38,6 +38,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.rackmark.gym.wear.live.LiveSessionState
+import app.rackmark.gym.wear.live.LiveWorkoutEngine
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarIcons
 
@@ -121,10 +122,12 @@ fun LiveExerciseListScreen(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            val hasSuperset = LiveWorkoutEngine.findSupersetPartnerIdx(session.exercises, idx) >= 0
+                            val countText = if (done) "✓ · ${ex.doneSetsCount}/${ex.sets.size}" else "${ex.doneSetsCount}/${ex.sets.size}"
                             Text(
-                                text = if (done) "✓ · ${ex.doneSetsCount}/${ex.sets.size}" else "${ex.doneSetsCount}/${ex.sets.size}",
+                                text = if (hasSuperset) "SS · $countText" else countText,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                                color = statusColor,
+                                color = if (hasSuperset && !done) PolarColors.Accent else statusColor,
                             )
                         }
                         if (!done) {

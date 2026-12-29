@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.PagerDefaults
@@ -26,6 +29,8 @@ import app.rackmark.gym.wear.data.CatalogEntry
 import app.rackmark.gym.wear.data.WearSnapshot
 import app.rackmark.gym.wear.live.LiveSessionState
 import app.rackmark.gym.wear.live.LiveSet
+import app.rackmark.gym.wear.live.SetKind
+import app.rackmark.gym.wear.media.WearMediaController
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import kotlinx.coroutines.delay
@@ -40,6 +45,8 @@ private sealed interface LiveOverlay {
     data object ExerciseList : LiveOverlay
     data class SwapPicker(val exIdx: Int) : LiveOverlay
     data object AddPicker : LiveOverlay
+    data object SupersetPicker : LiveOverlay
+    data object Volume : LiveOverlay
 }
 
 /**
@@ -47,7 +54,7 @@ private sealed interface LiveOverlay {
  * - Izquierda (pág. 0): Menú 2×2 (`Wear 08`)
  * - Centro (pág. 1): `VerticalPager` con Serie Activa (`Wear 04`) / Descanso (`Wear 05`) arriba
  *   y Series + Historial + Notas (`Wear 07`) abajo.
- * - Derecha (pág. 2): Controles de música nativos.
+ * - Derecha (pág. 2): Controles de música sincronizados con el móvil (`WearMediaController`).
  */
 @Composable
 fun LiveWorkoutHost(
@@ -58,6 +65,10 @@ fun LiveWorkoutHost(
     onSkipRest: () -> Unit,
     onUpdateSet: (Int, Int, LiveSet) -> Unit,
     onAddSet: (Int) -> Unit,
+    onAddDropSet: (Int, Int) -> Unit,
+    onRemoveSet: (Int, Int) -> Unit,
+    onLinkSuperset: (Int, Int) -> Unit,
+    onUnlinkSuperset: (Int) -> Unit,
     onUpdateNote: (Int, String) -> Unit,
     onSelectExercise: (Int) -> Unit,
     onNextExercise: () -> Unit,
@@ -65,13 +76,30 @@ fun LiveWorkoutHost(
     onAddExercise: (CatalogEntry) -> Unit,
     onTogglePause: () -> Unit,
     onFinishSession: () -> Unit,
+    onDiscardSession: () -> Unit = {},
+    onTimeTextVisibilityChanged: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val mediaState by WearMediaController.state.collectAsState()
     var overlay by remember { mutableStateOf<LiveOverlay?>(null) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     val horizontalPagerState = rememberPagerState(initialPage = 1, pageCount = { 3 })
     val verticalPagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(overlay) {
+        onTimeTextVisibilityChanged(overlay !is LiveOverlay.Volume)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { onTimeTextVisibilityChanged(true) }
+    }
+
+    DisposableEffect(session.sessionId) {
+        WearMediaController.subscribe(context)
+        onDispose { WearMediaController.unsubscribe(context) }
+    }
 
     LaunchedEffect(session.sessionId, session.isPaused, session.rest != null) {
         while (true) {
@@ -120,6 +148,14 @@ fun LiveWorkoutHost(
                                 unilateralDefault = ex.unilateral,
                                 headerText = header,
                                 initialTab = activeOverlay.initialTab,
+                                onDeleteSet = if (targetSet.kind == SetKind.DROP && ex.sets.size > 1) {
+                                    {
+                                        onRemoveSet(activeOverlay.exIdx, activeOverlay.setIdx)
+                                        overlay = null
+                                    }
+                                } else {
+                                    null
+                                },
                                 onSave = { updated ->
                                     onUpdateSet(activeOverlay.exIdx, activeOverlay.setIdx, updated)
                                     overlay = null
@@ -177,6 +213,36 @@ fun LiveWorkoutHost(
                             },
                         )
                     }
+
+                    is LiveOverlay.SupersetPicker -> {
+                        SupersetPickerScreen(
+                            session = session,
+                            currentExIdx = session.curExIdx,
+                            onLink = { targetIdx ->
+                                onLinkSuperset(session.curExIdx, targetIdx)
+                                overlay = null
+                            },
+                            onGoToPartner = { partnerIdx ->
+                                onSelectExercise(partnerIdx)
+                                overlay = null
+                                scope.launch {
+                                    horizontalPagerState.animateScrollToPage(1)
+                                    verticalPagerState.animateScrollToPage(0)
+                                }
+                            },
+                            onUnlink = {
+                                onUnlinkSuperset(session.curExIdx)
+                                overlay = null
+                            },
+                        )
+                    }
+
+                    is LiveOverlay.Volume -> {
+                        LiveVolumeScreen(
+                            state = mediaState,
+                            onSetVolume = { vol -> WearMediaController.setVolume(context, vol) },
+                        )
+                    }
                 }
             }
         }
@@ -223,6 +289,7 @@ fun LiveWorkoutHost(
                             }
                         },
                         onConfirmFinish = onFinishSession,
+                        onDiscardSession = onDiscardSession,
                     )
 
                     1 -> VerticalPager(
@@ -265,12 +332,29 @@ fun LiveWorkoutHost(
                                 },
                                 onEditSet = { ei, si -> overlay = LiveOverlay.EditSet(ei, si) },
                                 onAddSet = onAddSet,
+                                onAddDropSet = onAddDropSet,
+                                onOpenSupersetPicker = { overlay = LiveOverlay.SupersetPicker },
                                 onUpdateNote = onUpdateNote,
                             )
                         }
                     }
 
-                    else -> LiveMediaScreen()
+                    else -> {
+                        val canOpenMediaApp = remember(mediaState.packageName) {
+                            WearMediaController.canLaunchApp(context, mediaState.packageName)
+                        }
+                        LiveMediaScreen(
+                            state = mediaState,
+                            nowMs = nowMs,
+                            onPrev = { WearMediaController.previous(context) },
+                            onPlayPause = { WearMediaController.togglePlayPause(context) },
+                            onNext = { WearMediaController.next(context) },
+                            onOpenVolume = { overlay = LiveOverlay.Volume },
+                            onOpenPhonePermission = { WearMediaController.openPhonePermission(context) },
+                            canOpenApp = canOpenMediaApp,
+                            onOpenApp = { WearMediaController.launchMediaApp(context, mediaState.packageName) },
+                        )
+                    }
                 }
             }
         }

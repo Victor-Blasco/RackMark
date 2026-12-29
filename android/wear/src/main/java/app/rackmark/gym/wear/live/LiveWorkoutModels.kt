@@ -13,12 +13,15 @@ enum class SetKind(val code: String, val label: String, val shortLabel: String) 
     FAILURE("F", "Fallo", "Fallo"),
     DROP("D", "Drop set", "Drop");
 
-    /** Avanza al siguiente tipo de serie en el selector rápido del editor. */
+    /** Etiqueta para badges y cabeceras (`↳ Drop` distingue dropsets sin cambiar el tipo padre). */
+    val badgeLabel: String get() = if (this == DROP) "↳ Drop" else shortLabel
+
+    /** Avanza únicamente entre los tipos principales (`W -> S -> F -> W`). `DROP` no cicla. */
     fun next(): SetKind = when (this) {
         WARMUP -> STANDARD
         STANDARD -> FAILURE
-        FAILURE -> DROP
-        DROP -> WARMUP
+        FAILURE -> WARMUP
+        DROP -> DROP
     }
 
     companion object {
@@ -76,6 +79,7 @@ data class LiveExercise(
     val maxWeight: Double? = null,
     val startedAtMs: Long? = null,
     val completedAtMs: Long? = null,
+    val supersetId: String? = null,
 ) {
     val doneSetsCount: Int get() = sets.count { it.done }
     val allSetsDone: Boolean get() = sets.isNotEmpty() && sets.all { it.done }
