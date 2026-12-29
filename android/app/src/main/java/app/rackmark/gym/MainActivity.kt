@@ -21,6 +21,7 @@ class MainActivity : BridgeActivity() {
         registerPlugin(GoogleAuthPlugin::class.java)
         registerPlugin(AppCheckPlugin::class.java)
         registerPlugin(ThemeSurfacePlugin::class.java)
+        registerPlugin(WearSyncPlugin::class.java)
         super.onCreate(savedInstanceState)
 
         backCallback = object : OnBackPressedCallback(true) {

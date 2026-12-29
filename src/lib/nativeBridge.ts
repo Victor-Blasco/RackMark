@@ -1,5 +1,6 @@
 import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { CardioRow, DailyWellbeing, LiveWorkout, Measure, Settings, StrengthRow } from '../types';
+import { buildWearSnapshot, serializeWearSnapshot, type WearSnapshotInput } from './wearSnapshot';
 
 export type NativeHealthSource = 'health_connect' | 'samsung_sdk';
 
@@ -77,11 +78,23 @@ interface ThemeSurfaceNativePlugin {
   setBackground(opts: { color: string; light: boolean }): Promise<void>;
 }
 
+export interface NativeWatchStatus {
+  wearApiAvailable: boolean;
+  connectedNodes: number;
+  lastSnapshotAt?: number;
+}
+
+interface WearSyncNativePlugin {
+  pushSnapshot(opts: { json: string; hash: string; generatedAt: number }): Promise<{ sent: boolean; connectedNodes: number }>;
+  getWatchStatus(): Promise<NativeWatchStatus>;
+}
+
 const RestTimer = registerPlugin<RestTimerNativePlugin>('RestTimer');
 const HealthSync = registerPlugin<HealthSyncNativePlugin>('HealthSync');
 const GoogleAuth = registerPlugin<GoogleAuthNativePlugin>('GoogleAuth');
 const NativeAppCheck = registerPlugin<NativeAppCheckPlugin>('NativeAppCheck');
 const ThemeSurface = registerPlugin<ThemeSurfaceNativePlugin>('ThemeSurface');
+const WearSync = registerPlugin<WearSyncNativePlugin>('WearSync');
 
 /** Indica si la app se ejecuta dentro del contenedor nativo de Android (Capacitor). */
 export function isNativeAndroid(): boolean {
@@ -327,4 +340,44 @@ export function syncNativeSystemBars(theme: 'dark' | 'light', bgColor?: string):
   if (bgColor) {
     void ThemeSurface.setBackground({ color: bgColor, light: isLight }).catch(() => {});
   }
+}
+
+let lastWearSnapshotHash = '';
+
+/** Reinicia la caché local del hash del snapshot enviado a Wear OS (útil en tests). */
+export function resetNativeWearSnapshotCache(): void {
+  lastWearSnapshotHash = '';
+}
+
+/** Operaciones nativas de sincronización con la app compañera Wear OS. */
+export const nativeWearSync = {
+  async getWatchStatus(): Promise<NativeWatchStatus> {
+    if (!isNativeAndroid()) {
+      return { wearApiAvailable: false, connectedNodes: 0 };
+    }
+    return WearSync.getWatchStatus();
+  },
+};
+
+/**
+ * Publica una instantánea compacta `WearSnapshotV1` en Wear OS Data Layer cuando cambia su hash.
+ * Es no-op fuera de Android nativo y en modo demo.
+ */
+export async function syncNativeWearSnapshot(
+  state: WearSnapshotInput & { demoMode?: boolean },
+  opts?: { force?: boolean },
+): Promise<{ sent: boolean; connectedNodes: number }> {
+  if (!isNativeAndroid() || state.demoMode) {
+    return { sent: false, connectedNodes: 0 };
+  }
+  const snapshot = buildWearSnapshot(state);
+  const { json, hash } = serializeWearSnapshot(snapshot);
+  if (!opts?.force && hash === lastWearSnapshotHash) {
+    return { sent: false, connectedNodes: 0 };
+  }
+  const res = await WearSync.pushSnapshot({ json, hash, generatedAt: snapshot.generatedAt });
+  if (res.sent) {
+    lastWearSnapshotHash = hash;
+  }
+  return res;
 }

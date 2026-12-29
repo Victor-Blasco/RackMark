@@ -9,6 +9,7 @@ import {
   markNativeRestTimerFromAction,
   subscribeNativeRestTimerActions,
   syncNativeRestTimer,
+  syncNativeWearSnapshot,
 } from './lib/nativeBridge';
 import { DEFAULT_SETTINGS, mergeExerciseTrait, norm } from './lib/seed';
 import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
@@ -217,6 +218,16 @@ function tryCloseTopOverlay(): boolean {
   return false;
 }
 
+let wearSnapshotTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleWearSnapshotSync() {
+  if (!isNativeAndroid() || S.demoMode) return;
+  if (wearSnapshotTimer) clearTimeout(wearSnapshotTimer);
+  wearSnapshotTimer = setTimeout(() => {
+    wearSnapshotTimer = undefined;
+    if (!S.demoMode) void syncNativeWearSnapshot(S).catch(() => {});
+  }, 800);
+}
+
 async function reload() {
   if (!S.demoMode) {
     S.settings = await loadSettings();
@@ -246,6 +257,7 @@ async function reload() {
   if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? '';
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   else if (!FIXED_TAB_IDS.has(S.tab)) S.tab = 'home';
+  if (!S.demoMode) scheduleWearSnapshotSync();
 }
 
 let toastSeq = 0;
@@ -338,7 +350,10 @@ async function persist() {
   }
   S.analysis = analyze(S.strength, S.settings, S.measures);
   render();
-  if (!S.demoMode) syncCtrl.queueSync();
+  if (!S.demoMode) {
+    syncCtrl.queueSync();
+    scheduleWearSnapshotSync();
+  }
 }
 
 let confirmResolver: ((ok: boolean) => void) | null = null;

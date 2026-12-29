@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RackMarkWear" parent="android:Theme.DeviceDefault">
+        <item name="android:windowBackground">@color/polar_bg</item>
+        <item name="android:colorBackground">@color/polar_bg</item>
+    </style>
+
+    <style name="Theme.RackMarkWear.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/polar_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_rackmark</item>
+        <item name="postSplashScreenTheme">@style/Theme.RackMarkWear</item>
+    </style>
+
+    <color name="polar_bg">#0A0D0E</color>
+</resources>

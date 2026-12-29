@@ -1,13 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
+import { analyze } from '../src/lib/analysis';
 import {
   isNativeAndroid,
   nativeGoogleSignIn,
   nativeHealthSync,
+  nativeWearSync,
   resetNativeRestTimerCache,
+  resetNativeWearSnapshotCache,
   resolveRestNotificationContext,
   subscribeNativeRestTimerActions,
   syncNativeRestTimer,
+  syncNativeWearSnapshot,
 } from '../src/lib/nativeBridge';
+import { DEFAULT_SETTINGS } from '../src/lib/seed';
 
 describe('Capacitor native bridge', () => {
   it('en navegador web mantiene fallback seguro no-op', async () => {
@@ -40,6 +45,18 @@ describe('Capacitor native bridge', () => {
       wellbeing: [],
     });
     expect(await nativeGoogleSignIn('client-id')).toBeNull();
+    resetNativeWearSnapshotCache();
+    expect(await nativeWearSync.getWatchStatus()).toEqual({
+      wearApiAvailable: false,
+      connectedNodes: 0,
+    });
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    expect(
+      await syncNativeWearSnapshot({ settings, analysis: analyze([], settings) }),
+    ).toEqual({
+      sent: false,
+      connectedNodes: 0,
+    });
   });
 
   it('resolveRestNotificationContext apunta al siguiente ejercicio al completar todas las series del actual', () => {
