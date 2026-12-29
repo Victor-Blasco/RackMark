@@ -1,5 +1,6 @@
 package app.rackmark.gym.wear.theme
 
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import kotlin.math.roundToLong
@@ -41,6 +42,25 @@ object PolarFormat {
         val suffix = if (tracking == "time") "s" else ""
         val repText = if (repsMax != null && repsMax > reps) "$reps–$repsMax$suffix" else "$reps$suffix"
         return "${sets}×$repText"
+    }
+
+    /** Formatea segundos como reloj `MM:SS` (`02:58`, `24:15`) o `H:MM:SS` si supera la hora. */
+    fun clockMmSs(totalSec: Int): String {
+        val safe = totalSec.coerceAtLeast(0)
+        val hours = safe / 3600
+        val minutes = (safe % 3600) / 60
+        val seconds = safe % 60
+        return if (hours > 0) {
+            String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            String.format(java.util.Locale.US, "%02d:%02d", minutes, seconds)
+        }
+    }
+
+    /** Normaliza texto con NFD (sin acentos ni mayúsculas) para búsqueda de ejercicios. */
+    fun normalizeSearch(text: String): String {
+        val decomposed = Normalizer.normalize(text.trim().lowercase(java.util.Locale.ROOT), Normalizer.Form.NFD)
+        return decomposed.replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
     }
 
     /** Formatea una fecha ISO como etiqueta relativa en español (`hoy`, `ayer`, `hace 3d`). */
