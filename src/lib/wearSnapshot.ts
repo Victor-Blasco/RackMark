@@ -8,6 +8,7 @@ import {
   type Analysis,
   type ExSession,
 } from './analysis';
+import { preloadSetPlanSets } from './routineTarget';
 import { getCatalogExercises, norm, ROUTINE_COLORS, todayIso } from './seed';
 
 /** Límite seguro en bytes UTF-8 para publicar el snapshot en Wear OS Data Layer (`100 KB` máximo de plataforma). */
@@ -133,27 +134,11 @@ function preloadSetsForRoutineEx(
   target: RoutineEx,
   lastSets: SetRec[],
   isTimed: boolean,
+  weightStep: number,
 ): SetRec[] {
   const fallbackReps = target.reps === 10 && isTimed ? 30 : target.reps;
   if (target.setPlan?.length) {
-    const warmHist = lastSets.filter((s) => s.kind === 'W');
-    const dropHist = lastSets.filter((s) => s.kind === 'D');
-    const mainHist = lastSets.filter((s) => s.kind !== 'W' && s.kind !== 'D');
-    const fallbackW = mainHist[0]?.w ?? lastSets[0]?.w ?? 0;
-    let wi = 0;
-    let di = 0;
-    let mi = 0;
-    return target.setPlan.map((spec) => {
-      const match = spec.kind === 'W'
-        ? warmHist[wi++]
-        : spec.kind === 'D'
-          ? (dropHist[di++] ?? lastSets.find((s) => s.kind === 'D'))
-          : (mainHist[mi++] ?? mainHist[mainHist.length - 1]);
-      const baseReps = spec.reps ?? target.reps ?? fallbackReps;
-      const w = match?.w ?? (spec.kind === 'W' ? Math.round((fallbackW * 0.5) / 2.5) * 2.5 : fallbackW);
-      const r = match?.r ?? baseReps;
-      return cleanSet({ w, r, ...(spec.kind !== 'S' ? { kind: spec.kind } : {}) });
-    });
+    return preloadSetPlanSets(target, lastSets, { isTimed, weightStep }).map(cleanSet);
   }
   if (lastSets.length) {
     return lastSets.map(cleanSet);
@@ -340,6 +325,7 @@ export function buildWearSnapshot(
       const stats = findAnalyzedExercise(input.analysis, ex.name);
       const rawLastSets = stats?.last?.sets ?? [];
       const fixedNote = input.settings.notes[ex.name]?.trim().slice(0, MAX_NOTE_CHARS);
+      const weightStep = resolveWeightStep(ex.name, input.settings);
       return {
         name: ex.name,
         sets: ex.sets,
@@ -347,11 +333,11 @@ export function buildWearSnapshot(
         ...(ex.repsMax != null ? { repsMax: ex.repsMax } : {}),
         restSec: ex.restSec ?? 90,
         ...(ex.setPlan?.length ? { setPlan: ex.setPlan } : {}),
-        weightStep: resolveWeightStep(ex.name, input.settings),
+        weightStep,
         unilateral: traits.unilateral,
         tracking: traits.tracking,
         ...(fixedNote ? { fixedNote } : {}),
-        lastSets: preloadSetsForRoutineEx(ex, rawLastSets, isTimed),
+        lastSets: preloadSetsForRoutineEx(ex, rawLastSets, isTimed, weightStep),
         history: stats ? buildExerciseHistory(stats.sessions, isTimed, MAX_HISTORY_PER_EX) : [],
         ...(stats && stats.maxE1rm > 0 ? { maxE1rm: Math.round(stats.maxE1rm * 10) / 10 } : {}),
         ...(stats && stats.maxWeight > 0 ? { maxWeight: Math.round(stats.maxWeight * 10) / 10 } : {}),

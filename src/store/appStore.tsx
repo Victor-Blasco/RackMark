@@ -42,6 +42,10 @@ export interface AppStoreValue {
   closeWorkoutSummary: () => void;
   /** Cierra manualmente una notificación toast concreta. */
   dismissToast: (id: number) => void;
+  /** Pausa el autocierre de un toast mientras tiene foco o puntero encima. */
+  pauseToast?: (id: number) => void;
+  /** Reanuda el autocierre de un toast pausado. */
+  resumeToast?: (id: number) => void;
   /** Oculta temporalmente el banner de nueva versión PWA. */
   dismissSwUpdate: () => void;
   /** Aplica la actualización pendiente del Service Worker. */

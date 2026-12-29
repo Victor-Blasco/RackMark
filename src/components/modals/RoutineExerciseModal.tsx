@@ -29,12 +29,22 @@ interface RoutineExerciseModalProps {
 }
 
 function computeRowMeta(rows: RoutineSetSpec[]): { tagLabel: string; nextDropNum: number }[] {
+  const totalWarm = rows.filter((s) => s.kind === 'W').length;
+  let warmIdx = 0;
   return rows.map((s, si) => {
     let effIdx = 0;
     for (let j = 0; j <= si; j++) if (rows[j].kind !== 'W' && rows[j].kind !== 'D') effIdx++;
     let dropIdx = 0;
     for (let j = si; j >= 0 && rows[j].kind === 'D'; j--) dropIdx++;
-    const tagLabel = s.kind === 'W' ? 'W' : s.kind === 'D' ? `↳D${dropIdx}` : `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+    let tagLabel: string;
+    if (s.kind === 'W') {
+      warmIdx++;
+      tagLabel = totalWarm > 1 ? `W${warmIdx}` : 'W';
+    } else if (s.kind === 'D') {
+      tagLabel = `↳D${dropIdx}`;
+    } else {
+      tagLabel = `${s.kind === 'F' ? 'F' : 'S'}${effIdx}`;
+    }
     return { tagLabel, nextDropNum: dropIdx + 1 };
   });
 }
@@ -250,7 +260,7 @@ export function RoutineExerciseModal({
           </div>
 
           <div class="border-t border-line pt-4 space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">{t('modal.reSetsTitle', { n: setRows.length })}</h3>
                 <p class="text-[11px] text-gray-400 tabular-nums">
@@ -259,17 +269,36 @@ export function RoutineExerciseModal({
                   {dropCount > 0 ? tPlural('modal.reDrop', dropCount) : ''}
                 </p>
               </div>
-              <button
-                type="button"
-                disabled={setRows.length >= 20}
-                class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-35"
-                onClick={() => {
-                  setError(null);
-                  setSetRows((prev) => [...prev, { kind: 'S', _key: nextRowKeyRef.current++ }]);
-                }}
-              >
-                <Icon name="plus" className="h-3.5 w-3.5" /> {t('modal.reAddSet')}
-              </button>
+              <div class="flex flex-wrap items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  disabled={setRows.length >= 20}
+                  class="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-xl border border-amberGold/40 bg-amberGold/10 px-2.5 text-xs font-semibold text-warning hover:bg-amberGold/20 disabled:opacity-35 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electricBlue"
+                  onClick={() => {
+                    setError(null);
+                    setSetRows((prev) => {
+                      if (prev.length >= 20) return prev;
+                      let insertAt = 0;
+                      while (insertAt < prev.length && prev[insertAt].kind === 'W') insertAt++;
+                      const inserted: RoutineSetSpec & { _key: number } = { kind: 'W', _key: nextRowKeyRef.current++ };
+                      return [...prev.slice(0, insertAt), inserted, ...prev.slice(insertAt)];
+                    });
+                  }}
+                >
+                  <Icon name="plus" className="h-3.5 w-3.5" /> {t('modal.reAddWarmup')}
+                </button>
+                <button
+                  type="button"
+                  disabled={setRows.length >= 20}
+                  class="btn-sm min-h-[44px] sm:min-h-[34px] disabled:opacity-35"
+                  onClick={() => {
+                    setError(null);
+                    setSetRows((prev) => [...prev, { kind: 'S', _key: nextRowKeyRef.current++ }]);
+                  }}
+                >
+                  <Icon name="plus" className="h-3.5 w-3.5" /> {t('modal.reAddSet')}
+                </button>
+              </div>
             </div>
 
             <div class="divide-y divide-line border-y border-line">

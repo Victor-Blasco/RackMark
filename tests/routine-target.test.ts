@@ -8,6 +8,7 @@ import {
   formatRoutineTargetBadge,
   normalizeRoutineEx,
   plannedEffectiveSets,
+  preloadSetPlanSets,
 } from '../src/lib/routineTarget';
 import { DEFAULT_SETTINGS } from '../src/lib/seed';
 import { defaultSetsForEx } from '../src/store/exerciseCatalog';
@@ -166,5 +167,41 @@ describe('routineTarget, progresión por rangos y setPlan', () => {
 
     const backup = parseBackup(JSON.stringify({ version: 1, settings: { routines: sanitized.routines } }));
     expect(backup.settings.routines.Push[0].setPlan).toHaveLength(3);
+  });
+
+  it('preloadSetPlanSets calcula rampa progresiva de calentamiento según weightStep y respeta historial W real', () => {
+    const target3W = normalizeRoutineEx({
+      name: 'Press de banca',
+      sets: 2,
+      reps: 8,
+      setPlan: [{ kind: 'W', reps: 10 }, { kind: 'W', reps: 6 }, { kind: 'W', reps: 3 }, { kind: 'S' }, { kind: 'S' }],
+    });
+    const ramp3 = preloadSetPlanSets(target3W, [{ w: 100, r: 8 }, { w: 100, r: 8 }], { weightStep: 2.5 });
+    expect(ramp3.map((s) => ({ kind: s.kind ?? 'S', w: s.w, r: s.r }))).toEqual([
+      { kind: 'W', w: 50, r: 10 },
+      { kind: 'W', w: 70, r: 6 },
+      { kind: 'W', w: 85, r: 3 },
+      { kind: 'S', w: 100, r: 8 },
+      { kind: 'S', w: 100, r: 8 },
+    ]);
+
+    const target2W = normalizeRoutineEx({
+      name: 'Elevaciones laterales',
+      sets: 2,
+      reps: 12,
+      setPlan: [{ kind: 'W' }, { kind: 'W' }, { kind: 'S' }, { kind: 'S' }],
+    });
+    const ramp2 = preloadSetPlanSets(target2W, [{ w: 12, r: 12 }], { weightStep: 1 });
+    expect(ramp2.slice(0, 2).map((s) => s.w)).toEqual([6, 9]);
+
+    const withWarmHist = preloadSetPlanSets(target2W, [
+      { w: 5, r: 15, kind: 'W' },
+      { w: 8, r: 10, kind: 'W' },
+      { w: 12, r: 12 },
+    ], { weightStep: 1 });
+    expect(withWarmHist.slice(0, 2).map((s) => ({ w: s.w, r: s.r }))).toEqual([
+      { w: 5, r: 15 },
+      { w: 8, r: 10 },
+    ]);
   });
 });

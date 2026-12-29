@@ -17,8 +17,9 @@ function upsertStateList<T extends DataRecord>(kind: DataKind, current: T[], ite
  * @param state - Estado global de la aplicación.
  * @param kind - Colección de datos destino.
  * @param items - Registros nuevos o actualizados.
+ * @param at - Marca temporal epoch ms opcional para `SyncMeta.dirtyKeys`.
  */
-export async function persistRecords(state: State, kind: DataKind, items: DataRecord[]): Promise<void> {
+export async function persistRecords(state: State, kind: DataKind, items: DataRecord[], at?: number): Promise<void> {
   if (!items.length) return;
   if (state.demoMode) {
     if (kind === 'strength') state.strength = upsertStateList(kind, state.strength, items as StrengthRow[]);
@@ -28,7 +29,7 @@ export async function persistRecords(state: State, kind: DataKind, items: DataRe
     return;
   }
   await putMany(kind, items);
-  markBucketUpserts(kind, items);
+  markBucketUpserts(kind, items, at);
 }
 
 /**
@@ -37,11 +38,13 @@ export async function persistRecords(state: State, kind: DataKind, items: DataRe
  * @param state - Estado global de la aplicación.
  * @param kind - Colección de datos destino.
  * @param entries - Pares `{ key, date }` de los registros a borrar.
+ * @param at - Marca temporal epoch ms opcional para `SyncMeta.deleted`.
  */
 export async function removeRecords(
   state: State,
   kind: DataKind,
   entries: { key: string; date: string }[],
+  at?: number,
 ): Promise<void> {
   if (!entries.length) return;
   if (state.demoMode) {
@@ -53,7 +56,7 @@ export async function removeRecords(
     return;
   }
   await deleteMany(kind, entries.map((e) => e.key));
-  markBucketDeletes(kind, entries);
+  markBucketDeletes(kind, entries, at);
 }
 
 /**

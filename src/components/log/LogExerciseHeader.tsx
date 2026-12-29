@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n';
 import { effectiveLoadKg } from '../../lib/analysis';
+import { formatRoutineTargetBadge } from '../../lib/routineTarget';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { ExerciseTrait, LoadType, LogExDraft } from '../../types';
 import { r1 } from '../../ui/shared';
@@ -32,6 +33,8 @@ interface LogExerciseHeaderProps {
   onOpenFixedNote: () => void;
   /** Abre el historial rápido del ejercicio. */
   onOpenHistory: () => void;
+  /** Inserta series automáticas de calentamiento al principio del ejercicio. */
+  onAddWarmup?: () => void;
   /** Abre el buscador para añadir un ejercicio nuevo directamente en superserie. */
   onAddSupersetExercise?: () => void;
   /** Enlaza el ejercicio actual en superserie con otro de la sesión. */
@@ -63,6 +66,7 @@ export function LogExerciseHeader({
   onMoveExercise,
   onOpenFixedNote,
   onOpenHistory,
+  onAddWarmup,
   onAddSupersetExercise,
   onLinkSuperset,
   onUnlinkSuperset,
@@ -110,7 +114,7 @@ export function LogExerciseHeader({
                     {t('workout.unilateralShort')}
                   </span>
                 )}{' '}
-                {ctx.tgt && <span class="ml-1 tabular-nums text-[13px] font-normal text-gray-400">({ctx.tgt.sets}×{ctx.tgt.reps}{ctx.isTimed ? 's' : ''})</span>}{' '}
+                {ctx.tgt && <span class="ml-1 tabular-nums text-[13px] font-normal text-gray-400">({formatRoutineTargetBadge(ctx.tgt, ctx.isTimed)})</span>}{' '}
                 <span class={`ml-1 tabular-nums text-xs font-semibold ${ctx.allDoneInEx ? 'text-positive' : 'text-gray-400'}`}>
                   {ctx.doneInEx}/{ex.sets.length}
                 </span>
@@ -158,6 +162,7 @@ export function LogExerciseHeader({
               supersetPartner={supersetPartner}
               supersetCandidates={supersetCandidates}
               onOpenHistory={() => act(onOpenHistory)}
+              onAddWarmup={onAddWarmup ? () => act(onAddWarmup) : undefined}
               onAddSupersetExercise={onAddSupersetExercise ? () => act(onAddSupersetExercise) : undefined}
               onLinkSuperset={(partnerIdx) => act(() => onLinkSuperset(partnerIdx))}
               onUnlinkSuperset={() => act(onUnlinkSuperset)}

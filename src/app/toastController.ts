@@ -5,6 +5,13 @@ const MAX_TOASTS = 3;
 const TOAST_TTL_MS = 5000;
 const TOAST_ACTION_TTL_MS = 6000;
 
+interface ToastTimerEntry {
+  timer?: ReturnType<typeof setTimeout>;
+  remainingMs: number;
+  startedAt: number;
+  paused: boolean;
+}
+
 /** Dependencias necesarias para gestionar la cola de notificaciones toast. */
 export interface ToastControllerDeps {
   readonly state: AppContext['state'];
@@ -13,27 +20,32 @@ export interface ToastControllerDeps {
   schedule?: (cb: () => void, ms: number) => ReturnType<typeof setTimeout>;
   /** Cancelador de temporizador inyectable para tests. */
   cancel?: (id: ReturnType<typeof setTimeout>) => void;
+  /** Reloj epoch ms inyectable para tests. */
+  now?: () => number;
 }
 
-/** Controlador de la cola visual de notificaciones toast con deduplicación y expiración automática. */
+/** Controlador de la cola visual de notificaciones toast con deduplicación, pausa y expiración automática. */
 export interface ToastController {
   toast: (msg: string, action?: ToastAction) => void;
   dismissToast: (id: number) => void;
+  pauseToast: (id: number) => void;
+  resumeToast: (id: number) => void;
 }
 
 /**
  * Crea el controlador de toasts manteniendo un máximo de 3 avisos simultáneos,
- * deduplicación de mensajes simples y sincronización con `state.toast` / `state.toastAction`.
+ * deduplicación de mensajes simples, pausa por foco/puntero y sincronización con `state.toast` / `state.toastAction`.
  *
  * @param deps - Estado global, re-render ligero y temporizadores opcionales.
- * @returns Métodos `toast` y `dismissToast`.
+ * @returns Métodos `toast`, `dismissToast`, `pauseToast` y `resumeToast`.
  */
 export function createToastController(deps: ToastControllerDeps): ToastController {
   const S = deps.state;
   const schedule = deps.schedule ?? ((cb, ms) => globalThis.setTimeout(cb, ms));
   const cancel = deps.cancel ?? ((id) => globalThis.clearTimeout(id));
+  const now = deps.now ?? Date.now;
   let toastSeq = 0;
-  const timers = new Map<number, ReturnType<typeof setTimeout>>();
+  const timers = new Map<number, ToastTimerEntry>();
 
   const syncLegacyState = () => {
     const active = S.toasts ?? [];
@@ -43,11 +55,12 @@ export function createToastController(deps: ToastControllerDeps): ToastControlle
   };
 
   const clearTimer = (id: number) => {
-    const timer = timers.get(id);
-    if (timer !== undefined) {
-      cancel(timer);
-      timers.delete(id);
+    const entry = timers.get(id);
+    if (entry?.timer !== undefined) {
+      cancel(entry.timer);
+      entry.timer = undefined;
     }
+    timers.delete(id);
   };
 
   const dismissToast = (id: number) => {
@@ -60,11 +73,42 @@ export function createToastController(deps: ToastControllerDeps): ToastControlle
 
   const scheduleTimer = (id: number, delayMs: number) => {
     clearTimer(id);
-    timers.set(id, schedule(() => dismissToast(id), delayMs));
+    const safeDelay = Math.max(0, delayMs);
+    const entry: ToastTimerEntry = {
+      remainingMs: safeDelay,
+      startedAt: now(),
+      paused: false,
+    };
+    entry.timer = schedule(() => dismissToast(id), safeDelay);
+    timers.set(id, entry);
+  };
+
+  const pauseToast = (id: number) => {
+    const entry = timers.get(id);
+    if (!entry || entry.paused) return;
+    const elapsed = Math.max(0, now() - entry.startedAt);
+    entry.remainingMs = Math.max(0, entry.remainingMs - elapsed);
+    entry.paused = true;
+    if (entry.timer !== undefined) {
+      cancel(entry.timer);
+      entry.timer = undefined;
+    }
+  };
+
+  const resumeToast = (id: number) => {
+    const entry = timers.get(id);
+    if (!entry?.paused) return;
+    entry.paused = false;
+    entry.startedAt = now();
+    const delay = entry.remainingMs > 0 ? entry.remainingMs : 1000;
+    entry.remainingMs = delay;
+    entry.timer = schedule(() => dismissToast(id), delay);
   };
 
   return {
     dismissToast,
+    pauseToast,
+    resumeToast,
 
     toast(msg: string, action?: ToastAction) {
       const current = [...(S.toasts ?? [])];
@@ -87,6 +131,7 @@ export function createToastController(deps: ToastControllerDeps): ToastControlle
         action: action
           ? {
               label: action.label,
+              ...(action.durationMs != null ? { durationMs: action.durationMs } : {}),
               onAction: () => {
                 dismissToast(id);
                 action.onAction();
@@ -97,7 +142,8 @@ export function createToastController(deps: ToastControllerDeps): ToastControlle
       S.toasts = current;
       syncLegacyState();
       deps.renderChrome();
-      scheduleTimer(id, action ? TOAST_ACTION_TTL_MS : TOAST_TTL_MS);
+      const ttl = action ? (action.durationMs ?? TOAST_ACTION_TTL_MS) : TOAST_TTL_MS;
+      scheduleTimer(id, ttl);
     },
   };
 }

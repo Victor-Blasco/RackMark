@@ -86,6 +86,8 @@ const root = document.getElementById('app')!;
 const toastCtrl = createToastController({ state: S, renderChrome });
 const toast = (msg: string, action?: ToastAction) => toastCtrl.toast(msg, action);
 const dismissToast = (id: number) => toastCtrl.dismissToast(id);
+const pauseToast = (id: number) => toastCtrl.pauseToast(id);
+const resumeToast = (id: number) => toastCtrl.resumeToast(id);
 const navCtrl = createNavController({
   state: S,
   initialTab,
@@ -556,6 +558,8 @@ function RootShell() {
     saveSessionNote,
     closeWorkoutSummary,
     dismissToast,
+    pauseToast,
+    resumeToast,
     dismissSwUpdate: () => {
       swUpdatePending = false;
       renderChrome();

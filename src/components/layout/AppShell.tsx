@@ -140,6 +140,8 @@ export function AppShell({ onRestExpire }: AppShellProps) {
         message={state.toast}
         action={state.toastAction}
         onDismiss={store.dismissToast}
+        onPause={store.pauseToast}
+        onResume={store.resumeToast}
       />
       <SwUpdateBanner
         visible={store.swUpdatePending}

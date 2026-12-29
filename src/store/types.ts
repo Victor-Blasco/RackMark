@@ -152,6 +152,8 @@ export interface ToastItem {
 export interface ToastAction {
   label: string;
   onAction: () => void;
+  /** Duración personalizada antes del autocierre en ms (por defecto 6000 ms). */
+  durationMs?: number;
 }
 
 /** Opciones de diálogo de confirmación modal. */

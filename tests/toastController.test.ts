@@ -32,6 +32,7 @@ function makeHarness() {
 
   const ctrl = createToastController({
     state,
+    now: () => now,
     renderChrome: () => { renders += 1; },
     schedule: (cb, ms) => {
       const entry: FakeTimer = { id: seq++, at: now + ms, cb, cancelled: false };
@@ -113,6 +114,35 @@ describe('toastController', () => {
 
     state.toasts![0].action!.onAction();
     expect(activeDuringAction).toBe(0);
+    expect(state.toasts).toBeUndefined();
+  });
+
+  it('respeta durationMs personalizado en acciones de toast', () => {
+    const { state, ctrl, advance } = makeHarness();
+    ctrl.toast('Sesión borrada.', { label: 'Deshacer', durationMs: 8000, onAction: () => {} });
+
+    advance(7999);
+    expect(state.toasts).toHaveLength(1);
+
+    advance(1);
+    expect(state.toasts).toBeUndefined();
+  });
+
+  it('pausa y reanuda el temporizador restante con pauseToast y resumeToast', () => {
+    const { state, ctrl, advance } = makeHarness();
+    ctrl.toast('Sesión borrada.', { label: 'Deshacer', durationMs: 8000, onAction: () => {} });
+    const id = state.toasts![0].id;
+
+    advance(3000);
+    ctrl.pauseToast(id);
+    advance(10000);
+    expect(state.toasts).toHaveLength(1);
+
+    ctrl.resumeToast(id);
+    advance(4999);
+    expect(state.toasts).toHaveLength(1);
+
+    advance(1);
     expect(state.toasts).toBeUndefined();
   });
 });

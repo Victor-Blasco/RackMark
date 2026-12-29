@@ -4,7 +4,8 @@ import { analyze, musclesOf } from '../src/lib/analysis';
 import { getAll, putMany, wipeAll } from '../src/lib/db';
 import { buildSessionKeepCleanup, findDuplicateSessionGroups } from '../src/lib/dedupSessions';
 import { DEFAULT_MUSCLES } from '../src/lib/seed';
-import { clearSyncMeta } from '../src/lib/syncMeta';
+import { mergeBucket } from '../src/lib/sync';
+import { bucketIdFor, clearSyncMeta, loadSyncMeta } from '../src/lib/syncMeta';
 import {
   diffSleepMinutes,
   fromNocturnalMinutes,
@@ -1059,5 +1060,197 @@ describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
     };
     const summary = buildWorkoutSummary(state, live, 3, 'sess-order', Date.now());
     expect(summary.exerciseItems?.map((i) => i.name)).toEqual(['Fondos', 'Aperturas', 'Press de banca']);
+  });
+
+  it('logSetActions.addWarmupSets inserta calentamiento arriba y permite deshacerlo', () => {
+    let draft: LogDraft = {
+      date: '2026-11-29',
+      day: 'Push',
+      dirty: false,
+      exercises: [
+        { name: 'Press de banca', done: false, note: '', sets: [{ w: 80, r: 8, done: false }] },
+      ],
+    };
+    let lastAction: ToastAction | undefined;
+    const setActions = createLogSetActions(
+      () => draft,
+      (next) => { if (next) draft = next; },
+      (_msg, action) => { lastAction = action; },
+    );
+
+    setActions.addWarmupSets(0, 2.5);
+    const warmCount = draft.exercises[0].sets.filter((s) => s.kind === 'W').length;
+    expect(warmCount).toBe(3);
+    expect(draft.exercises[0].sets.slice(0, 3).map((s) => s.kind)).toEqual(['W', 'W', 'W']);
+    expect(draft.exercises[0].sets[3]).toEqual({ w: 80, r: 8, done: false });
+    expect(lastAction?.label).toBe('Deshacer');
+
+    lastAction!.onAction();
+    expect(draft.exercises[0].sets).toEqual([{ w: 80, r: 8, done: false }]);
+  });
+});
+
+describe('deleteHistorySession undo & syncMeta', () => {
+  beforeEach(async () => {
+    stubLocalStorage();
+    await wipeAll();
+    clearSyncMeta();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('deleteHistorySession ofrece Deshacer y restaura filas en IndexedDB limpiando tombstone local', async () => {
+    const row: StrengthRow = {
+      id: 'manual-2026-11-28-push-press',
+      sessionId: 'manual-2026-11-28-push',
+      ts: Date.UTC(2026, 10, 28, 10, 0, 0),
+      date: '2026-11-28',
+      ref: 'name:Press de banca',
+      day: 'Push',
+      sets: [{ w: 80, r: 8 }],
+    };
+    await putMany('strength', [row]);
+    let state = makeTestState({ strength: [row] });
+    const messages: string[] = [];
+    let undoAction: ToastAction | undefined;
+    let queueCalls = 0;
+
+    const historyActions = createLogHistoryActions(
+      {
+        getState: () => state,
+        commitDraft: () => {},
+        reload: async () => {
+          const rows = await getAll<StrengthRow>('strength');
+          state = { ...state, strength: rows, analysis: analyze(rows, state.settings) };
+        },
+        setTab: () => {},
+        queueSync: () => { queueCalls++; },
+        toast: (msg, action) => {
+          messages.push(msg);
+          if (action) undoAction = action;
+        },
+        askConfirm: async () => true,
+      },
+      () => initLogDraft(state, 'Push', '2026-11-28'),
+      async () => true,
+    );
+
+    await historyActions.deleteHistorySession(row.sessionId, row.date);
+    const bId = bucketIdFor('strength', row.date);
+    const deletedAt = loadSyncMeta().deleted[bId]?.[row.id];
+    expect(deletedAt).toBeTypeOf('number');
+    expect(await getAll<StrengthRow>('strength')).toEqual([]);
+    expect(undoAction?.label).toBe('Deshacer');
+    expect(undoAction?.durationMs).toBe(8000);
+
+    undoAction!.onAction();
+    await vi.waitFor(() => {
+      expect(messages.at(-1)).toBe('Sesión restaurada.');
+    });
+    expect(await getAll<StrengthRow>('strength')).toEqual([row]);
+    const afterMeta = loadSyncMeta();
+    expect(afterMeta.deleted[bId]?.[row.id]).toBeUndefined();
+    expect(afterMeta.dirtyKeys[bId]?.[row.id]).toBeGreaterThan(deletedAt!);
+    expect(queueCalls).toBe(2);
+  });
+
+  it('sesión restaurada con Deshacer sobrevive a mergeBucket frente a tombstone remoto en Firestore', async () => {
+    const row: StrengthRow = {
+      id: 'manual-2026-11-29-push-press',
+      sessionId: 'manual-2026-11-29-push',
+      ts: Date.UTC(2026, 10, 29, 10, 0, 0),
+      date: '2026-11-29',
+      ref: 'name:Press de banca',
+      day: 'Push',
+      sets: [{ w: 85, r: 6 }],
+    };
+    await putMany('strength', [row]);
+    let state = makeTestState({ strength: [row] });
+    let undoAction: ToastAction | undefined;
+
+    const historyActions = createLogHistoryActions(
+      {
+        getState: () => state,
+        commitDraft: () => {},
+        reload: async () => {
+          const rows = await getAll<StrengthRow>('strength');
+          state = { ...state, strength: rows, analysis: analyze(rows, state.settings) };
+        },
+        setTab: () => {},
+        queueSync: () => {},
+        toast: (_msg, action) => { if (action) undoAction = action; },
+        askConfirm: async () => true,
+      },
+      () => initLogDraft(state, 'Push', '2026-11-29'),
+      async () => true,
+    );
+
+    await historyActions.deleteHistorySession(row.sessionId, row.date);
+    const bId = bucketIdFor('strength', row.date);
+    const deletedAt = loadSyncMeta().deleted[bId][row.id];
+
+    undoAction!.onAction();
+    await vi.waitFor(async () => {
+      expect(await getAll<StrengthRow>('strength')).toEqual([row]);
+    });
+
+    const mergeRes = mergeBucket({
+      kind: 'strength',
+      localItems: { [row.id]: row },
+      remoteBucket: {
+        kind: 'strength',
+        items: {},
+        deleted: { [row.id]: deletedAt },
+        updatedAt: deletedAt,
+      },
+      localDirtyKeys: loadSyncMeta().dirtyKeys[bId] ?? {},
+      localDeleted: loadSyncMeta().deleted[bId] ?? {},
+      lastSyncedAt: deletedAt,
+      now: deletedAt + 50,
+    });
+    expect(mergeRes.merged[row.id]).toEqual(row);
+    expect(mergeRes.deleted[row.id]).toBeUndefined();
+    expect(mergeRes.toDeleteLocally).toEqual([]);
+    expect(mergeRes.pushRemote).toBe(true);
+  });
+
+  it('deleteHistorySession + Deshacer restaura filas en memoria en demoMode sin escribir en IndexedDB', async () => {
+    const row: StrengthRow = {
+      id: 'demo-2026-11-29-push',
+      sessionId: 'demo-session',
+      ts: Date.UTC(2026, 10, 29, 12, 0, 0),
+      date: '2026-11-29',
+      ref: 'name:Press de banca',
+      day: 'Push',
+      sets: [{ w: 70, r: 10 }],
+    };
+    const state = makeTestState({ strength: [row], demoMode: true });
+    let undoAction: ToastAction | undefined;
+
+    const historyActions = createLogHistoryActions(
+      {
+        getState: () => state,
+        commitDraft: () => {},
+        reload: async () => {},
+        setTab: () => {},
+        queueSync: () => {},
+        toast: (_msg, action) => { if (action) undoAction = action; },
+        askConfirm: async () => true,
+      },
+      () => initLogDraft(state, 'Push', '2026-11-29'),
+      async () => true,
+    );
+
+    await historyActions.deleteHistorySession(row.sessionId, row.date);
+    expect(state.strength).toEqual([]);
+    expect(await getAll<StrengthRow>('strength')).toEqual([]);
+
+    undoAction!.onAction();
+    await vi.waitFor(() => {
+      expect(state.strength).toEqual([row]);
+    });
+    expect(await getAll<StrengthRow>('strength')).toEqual([]);
   });
 });
