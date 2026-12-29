@@ -118,6 +118,8 @@ data class LiveSessionState(
     val exercises: List<LiveExercise>,
     val rest: RestState? = null,
     val hr: HeartRateTelemetry = HeartRateTelemetry(),
+    val rev: Long = 1L,
+    val updatedAtMs: Long = startedAtMs,
 ) {
     val isPaused: Boolean get() = pausedAtMs != null
 

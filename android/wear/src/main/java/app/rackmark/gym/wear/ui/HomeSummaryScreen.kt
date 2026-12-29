@@ -43,6 +43,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.rackmark.gym.wear.data.RecentSession
 import app.rackmark.gym.wear.data.WearSnapshot
+import app.rackmark.gym.wear.sync.RemotePhoneLive
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
@@ -59,7 +60,11 @@ fun HomeSummaryScreen(
     snapshot: WearSnapshot?,
     refreshing: Boolean,
     pendingSyncCount: Int = 0,
+    remotePhoneLive: RemotePhoneLive? = null,
+    remoteClosedNotice: String? = null,
     onRetryUpload: () -> Unit = {},
+    onAdoptRemoteSession: () -> Unit = {},
+    onDismissRemoteNotice: () -> Unit = {},
     onGoTrain: () -> Unit,
     onRetrySync: () -> Unit,
 ) {
@@ -79,6 +84,51 @@ fun HomeSummaryScreen(
                 .fillMaxSize()
                 .background(PolarColors.Background),
         ) {
+            if (remoteClosedNotice != null) {
+                item(key = "remote-closed-notice") {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(PolarColors.Surface)
+                                .border(SummaryCardBorder, RoundedCornerShape(50))
+                                .clickable(onClick = onDismissRemoteNotice)
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
+                        ) {
+                            Icon(
+                                imageVector = PolarIcons.Phone,
+                                contentDescription = null,
+                                tint = PolarColors.Accent,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = remoteClosedNotice,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PolarColors.Ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (remotePhoneLive != null && remotePhoneLive.isActive) {
+                item(key = "remote-phone-handoff") {
+                    RemotePhoneLiveButton(
+                        remote = remotePhoneLive,
+                        transformation = SurfaceTransformation(transformationSpec),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
+                        onClick = onAdoptRemoteSession,
+                    )
+                }
+            }
             if (pendingSyncCount > 0) {
                 item(key = "pending-sync-chip") {
                     val label = if (pendingSyncCount == 1) {
@@ -231,6 +281,64 @@ fun HomeSummaryScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun RemotePhoneLiveButton(
+    remote: RemotePhoneLive,
+    transformation: SurfaceTransformation,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val done = remote.doneSetsCount
+    val total = remote.totalSetsCount
+    Button(
+        onClick = onClick,
+        transformation = transformation,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = PolarColors.Accent,
+            contentColor = PolarColors.OnAccent,
+        ),
+        shape = SummaryCardShape,
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Icon(
+                imageVector = PolarIcons.Phone,
+                contentDescription = null,
+                tint = PolarColors.OnAccent,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "En móvil · ${remote.day}",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = PolarColors.OnAccent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "$done/$total series · Retomar",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.OnAccent.copy(alpha = 0.82f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = PolarIcons.ArrowRight,
+                contentDescription = "Retomar ${remote.day}",
+                tint = PolarColors.OnAccent,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

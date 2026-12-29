@@ -22,6 +22,9 @@ import app.rackmark.gym.wear.live.RestState
 import app.rackmark.gym.wear.live.SetKind
 import app.rackmark.gym.wear.media.MediaSource
 import app.rackmark.gym.wear.media.WearMediaState
+import app.rackmark.gym.wear.sync.RemoteLiveExercise
+import app.rackmark.gym.wear.sync.RemoteLiveSet
+import app.rackmark.gym.wear.sync.RemotePhoneLive
 import app.rackmark.gym.wear.sync.WorkoutSyncStatus
 import app.rackmark.gym.wear.theme.PolarWearTheme
 import app.rackmark.gym.wear.ui.live.LiveActiveSetScreen
@@ -494,6 +497,61 @@ fun WearSupersetPickerPreview() {
             onLink = {},
             onGoToPartner = {},
             onUnlink = {},
+        )
+    }
+}
+
+private val previewRemotePhoneLive = RemotePhoneLive(
+    sessionId = "live-2026-12-29-empuje-a-abc",
+    origin = "phone",
+    status = "active",
+    rev = 4L,
+    updatedAtMs = PREVIEW_NOW_MS,
+    date = "2026-12-29",
+    day = "Empuje A",
+    startedAtMs = PREVIEW_NOW_MS - 600_000L,
+    exercises = listOf(
+        RemoteLiveExercise(
+            name = "Press banca con barra",
+            sets = listOf(
+                RemoteLiveSet(w = 80.0, r = 8, done = true),
+                RemoteLiveSet(w = 80.0, r = 8, done = true),
+                RemoteLiveSet(w = 80.0, r = 8, done = false),
+            ),
+        ),
+        RemoteLiveExercise(
+            name = "Press inclinado",
+            sets = listOf(
+                RemoteLiveSet(w = 28.0, r = 10, done = false),
+                RemoteLiveSet(w = 28.0, r = 10, done = false),
+            ),
+        ),
+    ),
+)
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearRemoteHandoffSummaryPreview() {
+    WearPreviewHost {
+        HomeSummaryScreen(
+            snapshot = previewSnapshot,
+            refreshing = false,
+            remotePhoneLive = previewRemotePhoneLive,
+            onGoTrain = {},
+            onRetrySync = {},
+        )
+    }
+}
+
+@Preview(device = "id:wearos_large_round", showSystemUi = true, backgroundColor = 0xFF0A0D0E, showBackground = true)
+@Composable
+fun WearRemoteConflictPreview() {
+    WearPreviewHost {
+        RemoteConflictScreen(
+            remote = previewRemotePhoneLive,
+            nextTitle = "Tirón B",
+            onResumeRemote = {},
+            onStartSeparate = {},
         )
     }
 }

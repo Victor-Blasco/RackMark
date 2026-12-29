@@ -97,6 +97,14 @@ interface WearSyncNativePlugin {
   getWatchStatus(): Promise<NativeWatchStatus>;
   drainPendingWorkouts(): Promise<{ workouts: PendingWearWorkoutRaw[] }>;
   ackWorkout(opts: { sessionId: string }): Promise<{ acked: boolean }>;
+  pushLiveState(opts: {
+    json: string;
+    sessionId: string;
+    rev: number;
+    updatedAtMs: number;
+    status: string;
+  }): Promise<{ sent: boolean }>;
+  getRemoteLiveState(): Promise<{ json: string | null }>;
   consumePendingOpenSession(): Promise<{ sessionId: string | null }>;
   addListener(
     eventName: 'wearWorkoutReceived',
@@ -105,6 +113,14 @@ interface WearSyncNativePlugin {
   addListener(
     eventName: 'wearOpenSession',
     listenerFunc: (event: { sessionId: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearLiveStateChanged',
+    listenerFunc: (event: { json: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearLiveHrPulse',
+    listenerFunc: (event: { json: string }) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -368,6 +384,32 @@ export function resetNativeWearSnapshotCache(): void {
   lastWearSnapshotHash = '';
 }
 
+function subscribeWearEvent<T>(
+  eventName: 'wearWorkoutReceived' | 'wearOpenSession' | 'wearLiveStateChanged' | 'wearLiveHrPulse',
+  handler: (event: T) => void,
+  filter?: (event: T) => boolean,
+): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let active = true;
+  let handle: PluginListenerHandle | undefined;
+  const add = WearSync.addListener as (
+    name: typeof eventName,
+    cb: (event: T) => void,
+  ) => Promise<PluginListenerHandle>;
+  void add(eventName, (event) => {
+    if (active && (!filter || filter(event))) handler(event);
+  })
+    .then((h) => {
+      if (!active) void h.remove();
+      else handle = h;
+    })
+    .catch(() => {});
+  return () => {
+    active = false;
+    void handle?.remove();
+  };
+}
+
 /** Operaciones nativas de sincronización con la app compañera Wear OS. */
 export const nativeWearSync = {
   async getWatchStatus(): Promise<NativeWatchStatus> {
@@ -389,46 +431,44 @@ export const nativeWearSync = {
     return Boolean(res?.acked);
   },
 
+  async pushLiveState(opts: {
+    json: string;
+    sessionId: string;
+    rev: number;
+    updatedAtMs: number;
+    status: string;
+  }): Promise<boolean> {
+    if (!isNativeAndroid() || !opts.json || !opts.sessionId) return false;
+    const res = await WearSync.pushLiveState(opts);
+    return Boolean(res?.sent);
+  },
+
+  async getRemoteLiveState(): Promise<string | null> {
+    if (!isNativeAndroid()) return null;
+    const res = await WearSync.getRemoteLiveState();
+    return typeof res?.json === 'string' && res.json.trim() ? res.json : null;
+  },
+
   async consumePendingOpenSession(): Promise<string | null> {
     if (!isNativeAndroid()) return null;
     const res = await WearSync.consumePendingOpenSession();
     return typeof res?.sessionId === 'string' && res.sessionId.trim() ? res.sessionId.trim() : null;
   },
 
+  subscribeLiveStateChanged(handler: (event: { json: string }) => void): () => void {
+    return subscribeWearEvent('wearLiveStateChanged', handler, (e) => Boolean(e?.json));
+  },
+
+  subscribeLiveHrPulse(handler: (event: { json: string }) => void): () => void {
+    return subscribeWearEvent('wearLiveHrPulse', handler, (e) => Boolean(e?.json));
+  },
+
   subscribeWorkoutReceived(handler: (event: { sessionId: string }) => void): () => void {
-    if (!isNativeAndroid()) return () => {};
-    let active = true;
-    let handle: PluginListenerHandle | undefined;
-    void WearSync.addListener('wearWorkoutReceived', (event) => {
-      if (active) handler(event);
-    })
-      .then((h) => {
-        if (!active) void h.remove();
-        else handle = h;
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      void handle?.remove();
-    };
+    return subscribeWearEvent('wearWorkoutReceived', handler);
   },
 
   subscribeOpenSession(handler: (event: { sessionId: string }) => void): () => void {
-    if (!isNativeAndroid()) return () => {};
-    let active = true;
-    let handle: PluginListenerHandle | undefined;
-    void WearSync.addListener('wearOpenSession', (event) => {
-      if (active) handler(event);
-    })
-      .then((h) => {
-        if (!active) void h.remove();
-        else handle = h;
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      void handle?.remove();
-    };
+    return subscribeWearEvent('wearOpenSession', handler);
   },
 };
 

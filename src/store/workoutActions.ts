@@ -2,10 +2,11 @@ import { consumeIsFirstWorkout, setsCountBucket, trackEvent } from '../lib/analy
 import { findAnalyzedExercise, isTimedExercise, loadTypeOf } from '../lib/analysis';
 import { t, tPlural } from '../i18n';
 import { norm } from '../lib/seed';
-import type { DayName, ExerciseTrait, LiveWorkout, LoadType } from '../types';
+import { buildLiveSessionId } from '../lib/wearLiveSync';
+import type { DayName, ExerciseTrait, LiveWorkout, LoadType, LogExDraft } from '../types';
 import type { State, WorkoutSummary } from '../ui/shared';
 import { manualSessionId } from './exerciseCatalog';
-import { isCompletedSet } from './draftSetHelpers';
+import { confirmStartOverRemoteWear, isCompletedSet } from './draftSetHelpers';
 import { buildWorkoutSummary, persistCompletedSession } from './sessionPersistence';
 import type { ConfirmModalOpts, ToastAction } from './types';
 import { createWorkoutPickerActions } from './workoutPickerActions';
@@ -31,6 +32,8 @@ export interface WorkoutActionDeps {
   saveRoutineRestSec?: (day: DayName, exName: string, restSec: number) => void;
   showSummary: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
+  onLiveMutated?: (live: LiveWorkout) => void;
+  onLiveEnded?: (live: LiveWorkout, status: 'finished' | 'discarded') => void;
 }
 
 /** Tipo de retorno completo de las acciones de `En vivo`. */
@@ -47,17 +50,65 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
   let saveInFlight = false;
   let manualSaveConfirmOpen = false;
 
-  const touchLive = (live?: LiveWorkout): LiveWorkout | undefined =>
-    live ? { ...live, lastActivityAt: Date.now() } : undefined;
-  const saveActivityOnly = (live?: LiveWorkout) => deps.saveLiveOnly(touchLive(live));
-  const commitActivity = (live?: LiveWorkout) => deps.commitLive(touchLive(live));
+  const touchLive = (live?: LiveWorkout): LiveWorkout | undefined => {
+    if (!live) return undefined;
+    const now = Date.now();
+    return {
+      ...live,
+      sessionId: live.sessionId?.trim() || buildLiveSessionId(live.date, live.day, live.startedAt),
+      syncRev: (live.syncRev ?? 0) + 1,
+      lastActivityAt: now,
+    };
+  };
+  const saveActivityOnly = (live?: LiveWorkout) => {
+    const touched = touchLive(live);
+    deps.saveLiveOnly(touched);
+    if (touched) deps.onLiveMutated?.(touched);
+  };
+  const commitActivity = (live?: LiveWorkout) => {
+    const touched = touchLive(live);
+    deps.commitLive(touched);
+    if (touched) deps.onLiveMutated?.(touched);
+  };
+  const commitPickerLive = (live?: LiveWorkout) => {
+    if (!live) {
+      deps.commitLive(undefined);
+      return;
+    }
+    const prev = getLive();
+    const shouldBump = !prev
+      || prev.exercises !== live.exercises
+      || prev.curIdx !== live.curIdx
+      || prev.restUntil !== live.restUntil
+      || prev.restPausedRemSec !== live.restPausedRemSec;
+    if (shouldBump) {
+      commitActivity(live);
+    } else {
+      deps.commitLive(live);
+    }
+  };
+
+  const withHrMeta = (exercises: LogExDraft[], hr: LiveWorkout['hr']): LogExDraft[] => {
+    if (!hr || (hr.avgBpm == null && hr.maxBpm == null && hr.minBpm == null)) return exercises;
+    return exercises.map((ex) => ({
+      ...ex,
+      meta: {
+        ...ex.meta,
+        ...(ex.meta?.avgHr == null && hr.avgBpm != null ? { avgHr: hr.avgBpm } : {}),
+        ...(ex.meta?.maxHr == null && hr.maxBpm != null ? { maxHr: hr.maxBpm } : {}),
+        ...(ex.meta?.minHr == null && hr.minBpm != null ? { minHr: hr.minBpm } : {}),
+      },
+    }));
+  };
 
   const persistLiveSession = async (curLive: LiveWorkout, endedAt: number, autoClosed: boolean): Promise<boolean> => {
     const latestState = deps.getState();
-    const validEx = curLive.exercises.filter((e) => e.sets.some(isCompletedSet));
+    const exercisesWithHr = withHrMeta(curLive.exercises, curLive.hr);
+    const validEx = exercisesWithHr.filter((e) => e.sets.some(isCompletedSet));
     const totalDurMin = Math.max(1, Math.round((endedAt - curLive.startedAt) / 60000));
     const perExDur = validEx.length > 0 ? Math.max(0.2, Math.round((totalDurMin / validEx.length) * 10) / 10) : undefined;
-    const baseSid = manualSessionId(curLive.date, curLive.day);
+    const preferredSid = curLive.sessionId?.trim();
+    const baseSid = preferredSid || manualSessionId(curLive.date, curLive.day);
     const hasCollision = latestState.strength.some((r) => r.sessionId === baseSid);
     const sessionId = hasCollision
       ? `${baseSid}-${Math.floor(curLive.startedAt / 1000).toString(36)}`
@@ -69,7 +120,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
         sessionId,
         day: curLive.day,
         date: curLive.date,
-        exercises: curLive.exercises,
+        exercises: exercisesWithHr,
         defaultDurPerEx: perExDur,
         tsBase: curLive.startedAt,
       },
@@ -78,6 +129,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
     if (!saved) return false;
 
     const summary = buildWorkoutSummary(latestState, curLive, saved, sessionId, endedAt);
+    deps.onLiveEnded?.({ ...curLive, sessionId }, 'finished');
     deps.commitLive(undefined);
     await deps.reload();
     deps.queueSync();
@@ -110,7 +162,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
   const selectExercise = (idx: number) => {
     const live = getLive();
     if (!live?.exercises.length) return;
-    deps.commitLive({
+    commitActivity({
       ...live,
       curIdx: Math.min(Math.max(0, idx), live.exercises.length - 1),
       lastCompletedExIdx: undefined,
@@ -142,16 +194,29 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
     };
   };
 
+  const doStart = (day: DayName | 'Libre') => {
+    const created = initLiveWorkout(deps.getState(), day);
+    deps.commitLive(created);
+    deps.onLiveMutated?.(created);
+    trackEvent('live_started', { mode: day === 'Libre' ? 'free' : 'live' });
+    deps.scrollToTop?.();
+  };
+
   return {
     ...createWorkoutRestActions(getLive, commitActivity),
     ...createWorkoutSetActions(getLive, saveActivityOnly, commitActivity, deps.toast, getExRestSec, deps.scrollToTop, getExPrContext),
-    ...createWorkoutPickerActions(deps.getState, getLive, deps.commitLive, deps.toast, deps.askConfirm),
+    ...createWorkoutPickerActions(deps.getState, getLive, commitPickerLive, deps.toast, deps.askConfirm),
     selectExercise,
 
     start(day: DayName | 'Libre' = 'Libre') {
-      deps.commitLive(initLiveWorkout(deps.getState(), day));
-      trackEvent('live_started', { mode: day === 'Libre' ? 'free' : 'live' });
-      deps.scrollToTop?.();
+      const remote = deps.getState().remoteWearLive;
+      if (remote?.status === 'active' && !getLive()) {
+        void confirmStartOverRemoteWear(remote, day, deps.askConfirm).then((ok) => {
+          if (ok) doStart(day);
+        });
+        return;
+      }
+      doStart(day);
     },
 
     async discard() {
@@ -168,6 +233,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
         if (!confirmed) return;
       }
       const doneCount = live.exercises.reduce((acc, e) => acc + e.sets.filter(isCompletedSet).length, 0);
+      deps.onLiveEnded?.(live, 'discarded');
       deps.commitLive(undefined);
       trackEvent('live_abandoned', { sets_bucket: setsCountBucket(doneCount) });
       deps.toast(t('workout.discardedToast'));
@@ -216,6 +282,7 @@ export function createLiveWorkoutActions(deps: WorkoutActionDeps) {
 
       const doneSets = live.exercises.reduce((acc, e) => acc + e.sets.filter(isCompletedSet).length, 0);
       if (doneSets === 0) {
+        deps.onLiveEnded?.(live, 'discarded');
         deps.commitLive(undefined);
         trackEvent('live_abandoned', { sets_bucket: setsCountBucket(0), reason: 'inactivity' });
         deps.toast(t('workout.autoClosedEmpty'));

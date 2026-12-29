@@ -29,6 +29,7 @@ import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import app.rackmark.gym.wear.MainActivity
 import app.rackmark.gym.wear.R
+import app.rackmark.gym.wear.sync.WearLiveSyncBridge
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,9 @@ class WorkoutForegroundService : Service() {
             val latest = hrPoints.lastOrNull()?.value?.toInt()
             if (latest != null) {
                 ActiveSessionStore.recordHeartRate(latest)
+                ActiveSessionStore.session.value?.let { current ->
+                    WearLiveSyncBridge.maybeSendHrPulse(applicationContext, current)
+                }
             }
         }
 

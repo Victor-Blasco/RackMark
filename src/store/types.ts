@@ -2,6 +2,7 @@ import { t, type TranslationKey } from '../i18n';
 import type { Analysis } from '../lib/analysis';
 import type { AiQuotaStatus } from '../lib/aiQuota';
 import type { CloudUser } from '../lib/firebase';
+import type { WearLiveStateV1 } from '../lib/wearLiveSync';
 import type {
   AiJob,
   CardioRow,
@@ -93,6 +94,7 @@ export interface State {
   muscleSel: string;
   logDraft?: LogDraft;
   liveWorkout?: LiveWorkout;
+  remoteWearLive?: WearLiveStateV1;
   planTab?: PlanTab;
   aiTab?: number;
   dayExtra?: Record<string, boolean>;

@@ -114,7 +114,10 @@ function cleanWearSet(raw: WearWorkoutSetV1): SetRec | null {
  */
 export function wearPayloadToStrengthRows(payload: WearWorkoutPayloadV1): StrengthRow[] {
   const rawSessionId = payload.sessionId.trim();
-  const sessionId = rawSessionId.startsWith('wear-') ? rawSessionId : `wear-${rawSessionId}`;
+  const hasKnownPrefix = rawSessionId.startsWith('wear-')
+    || rawSessionId.startsWith('live-')
+    || rawSessionId.startsWith('manual-');
+  const sessionId = hasKnownPrefix ? rawSessionId : `wear-${rawSessionId}`;
   const baseTs = isPositiveFinite(payload.startedAtMs)
     ? Math.round(payload.startedAtMs)
     : Date.parse(`${payload.date}T12:00:00Z`) || Date.now();

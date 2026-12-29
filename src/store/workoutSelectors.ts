@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { findAnalyzedExercise, formatDurationSec, isCountedSet, isTimedExercise, isWorkSet } from '../lib/analysis';
 import { normalizeWeekdays } from '../lib/seed';
 import { formatRoutineTargetBadge } from '../lib/routineTarget';
+import { buildLiveSessionId } from '../lib/wearLiveSync';
 import type { DayName, LiveWorkout, LogExDraft } from '../types';
 import { defaultSetsForEx, exerciseContext } from './exerciseCatalog';
 import { findNextPendingExIdx, isCompletedSet, resolveSupersetMeta } from './draftSetHelpers';
@@ -93,8 +94,11 @@ export function initLiveWorkout(state: State, day: DayName | 'Libre'): LiveWorko
         note: '',
       }));
   const now = Date.now();
+  const date = todayIso();
   return {
-    date: todayIso(),
+    sessionId: buildLiveSessionId(date, day, now),
+    syncRev: 1,
+    date,
     day,
     startedAt: now,
     lastActivityAt: now,

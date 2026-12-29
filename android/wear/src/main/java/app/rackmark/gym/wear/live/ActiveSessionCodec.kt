@@ -13,6 +13,8 @@ object ActiveSessionCodec {
         root.put("date", state.date)
         root.put("day", state.day)
         root.put("startedAtMs", state.startedAtMs)
+        root.put("rev", state.rev)
+        root.put("updatedAtMs", state.updatedAtMs)
         if (state.pausedAtMs != null) root.put("pausedAtMs", state.pausedAtMs)
         root.put("totalPausedMs", state.totalPausedMs)
         root.put("curExIdx", state.curExIdx)
@@ -100,6 +102,8 @@ object ActiveSessionCodec {
                 exercises = exercises,
                 rest = rest,
                 hr = hr,
+                rev = root.optLong("rev", 1L).coerceAtLeast(1L),
+                updatedAtMs = root.optLong("updatedAtMs", startedAtMs).coerceAtLeast(startedAtMs),
             )
         }.getOrNull()
     }

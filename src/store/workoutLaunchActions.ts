@@ -2,7 +2,7 @@ import { t, tDayName } from '../i18n';
 import { trackEvent } from '../lib/analytics';
 import type { DayName, LiveWorkout, LogDraft } from '../types';
 import { routineNames, todayIso, type State } from '../ui/shared';
-import { confirmSwitchLogDraft } from './draftSetHelpers';
+import { confirmStartOverRemoteWear, confirmSwitchLogDraft } from './draftSetHelpers';
 import { initLogDraft } from './logSelectors';
 import type { ConfirmModalOpts } from './types';
 import { initLiveWorkout } from './workoutSelectors';
@@ -90,6 +90,14 @@ export function createWorkoutLaunchActions(deps: WorkoutLaunchDeps) {
               deps.render();
               return;
             }
+          }
+        }
+        if (!S.liveWorkout && S.remoteWearLive?.status === 'active') {
+          const ok = await confirmStartOverRemoteWear(S.remoteWearLive, day, deps.askConfirm);
+          if (!ok) {
+            deps.setTab('workout');
+            deps.render();
+            return;
           }
         }
         if (!S.liveWorkout || S.liveWorkout.day !== day) {

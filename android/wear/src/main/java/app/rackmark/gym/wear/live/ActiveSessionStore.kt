@@ -42,12 +42,27 @@ object ActiveSessionStore {
     fun update(context: Context, transform: (LiveSessionState) -> LiveSessionState): LiveSessionState? {
         synchronized(lock) {
             val current = _session.value ?: return null
-            val next = transform(current)
-            if (next !== current) {
+            val transformed = transform(current)
+            if (transformed !== current) {
+                val now = System.currentTimeMillis()
+                val next = transformed.copy(
+                    rev = maxOf(current.rev, transformed.rev) + 1L,
+                    updatedAtMs = maxOf(current.updatedAtMs, transformed.updatedAtMs, now),
+                )
                 _session.value = next
                 writeAtomic(context, next)
+                return next
             }
-            return next
+            return current
+        }
+    }
+
+    /** Reemplaza la sesión desde un estado remoto ya validado sin incrementar `rev` ni generar eco. */
+    fun replaceFromRemote(context: Context, state: LiveSessionState) {
+        synchronized(lock) {
+            loaded = true
+            _session.value = state
+            writeAtomic(context, state)
         }
     }
 

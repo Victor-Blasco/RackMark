@@ -7,12 +7,9 @@ import { getAll, loadAiJob, loadSettings, loadSyncJob, sanitizeSettings, saveSet
 import {
   isNativeAndroid,
   markNativeRestTimerFromAction,
-  nativeWearSync,
   subscribeNativeRestTimerActions,
   syncNativeRestTimer,
-  syncNativeWearSnapshot,
 } from './lib/nativeBridge';
-import { ingestWearWorkouts } from './lib/wearIngest';
 import { DEFAULT_SETTINGS, mergeExerciseTrait, norm } from './lib/seed';
 import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncMeta';
 import { AppShell } from './components/layout/AppShell';
@@ -36,11 +33,12 @@ import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
 import { humanizeError, routineNames, type State } from './ui/shared';
-import { applyLanguage, readStoredLanguage, t, tPlural } from './i18n';
+import { applyLanguage, readStoredLanguage, t } from './i18n';
 import { applyTheme, chartAccentColor, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
 import { createSyncController, hasStoredAuthSessionHint } from './app/syncController';
+import { createWearController } from './app/wearController';
 
 let swUpdatePending = false;
 const updateSW = isNativeAndroid()
@@ -220,68 +218,6 @@ function tryCloseTopOverlay(): boolean {
   return false;
 }
 
-let wearSnapshotTimer: ReturnType<typeof setTimeout> | undefined;
-let wearDrainInFlight = false;
-
-function scheduleWearSnapshotSync() {
-  if (!isNativeAndroid() || S.demoMode) return;
-  if (wearSnapshotTimer) clearTimeout(wearSnapshotTimer);
-  wearSnapshotTimer = setTimeout(() => {
-    wearSnapshotTimer = undefined;
-    if (!S.demoMode) void syncNativeWearSnapshot(S).catch(() => {});
-  }, 800);
-}
-
-async function drainWearWorkouts(opts?: { silent?: boolean }): Promise<{ ingested: number; acked: number }> {
-  if (!isNativeAndroid() || S.demoMode || wearDrainInFlight) {
-    return { ingested: 0, acked: 0 };
-  }
-  wearDrainInFlight = true;
-  try {
-    const pending = await nativeWearSync.drainPendingWorkouts();
-    if (!pending.length) return { ingested: 0, acked: 0 };
-
-    const result = await ingestWearWorkouts(pending);
-    let acked = 0;
-    for (const sessionId of result.ackSessionIds) {
-      const ok = await nativeWearSync.ackWorkout(sessionId).catch(() => false);
-      if (ok) acked += 1;
-    }
-    if (result.ingestedSessionIds.length > 0) {
-      await reload();
-      render();
-      syncCtrl.queueSync();
-      if (!opts?.silent) {
-        toast(tPlural('data.toastWearSynced', result.ingestedSessionIds.length));
-      }
-    }
-    return { ingested: result.ingestedSessionIds.length, acked };
-  } catch {
-    return { ingested: 0, acked: 0 };
-  } finally {
-    wearDrainInFlight = false;
-  }
-}
-
-async function openWearSessionById(sessionId: string): Promise<void> {
-  if (!sessionId || S.demoMode) return;
-  await drainWearWorkouts({ silent: true });
-  const targetId = sessionId.startsWith('wear-') ? sessionId : `wear-${sessionId}`;
-  const exists = S.strength.some((r) => r.sessionId === targetId || r.sessionId === sessionId)
-    || S.analysis.sessions.some((s) => s.id === targetId || s.id === sessionId);
-  if (!exists) return;
-  const resolved = S.analysis.sessions.find((s) => s.id === sessionId || s.id === targetId)?.id ?? targetId;
-  S.activeModal = { type: 'sessionDetail', sessionId: resolved };
-  renderChrome();
-}
-
-async function syncNativeWearNow(): Promise<void> {
-  if (!isNativeAndroid() || S.demoMode) return;
-  await syncNativeWearSnapshot(S, { force: true }).catch(() => {});
-  const { ingested } = await drainWearWorkouts({ silent: true });
-  toast(ingested > 0 ? tPlural('data.toastWearSynced', ingested) : t('data.toastWearUpToDate'));
-}
-
 async function reload() {
   if (!S.demoMode) {
     S.settings = await loadSettings();
@@ -311,7 +247,7 @@ async function reload() {
   if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? '';
   if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
   else if (!FIXED_TAB_IDS.has(S.tab)) S.tab = 'home';
-  if (!S.demoMode) scheduleWearSnapshotSync();
+  if (!S.demoMode) wearCtrl.scheduleSnapshotSync();
 }
 
 let toastSeq = 0;
@@ -406,7 +342,7 @@ async function persist() {
   render();
   if (!S.demoMode) {
     syncCtrl.queueSync();
-    scheduleWearSnapshotSync();
+    wearCtrl.scheduleSnapshotSync();
   }
 }
 
@@ -483,6 +419,7 @@ const workoutLaunch = createWorkoutLaunchActions({
     saveLiveSafe(live);
     syncNativeRestTimer(live, S.settings, chartAccentColor());
     liveInactivityMonitor?.sync();
+    if (live) wearCtrl.schedulePushLive(live);
   },
   askConfirm,
   scrollToTop,
@@ -510,6 +447,19 @@ const aiCtrl = createAiController({
   render,
   toast,
   queueSync: () => syncCtrl.queueSync(),
+});
+
+const wearCtrl = createWearController({
+  state: S,
+  reload,
+  render,
+  renderChrome,
+  toast,
+  queueSync: () => syncCtrl.queueSync(),
+  navigateTab,
+  saveLive: saveLiveSafe,
+  syncRestTimer: (live) => syncNativeRestTimer(live, S.settings, chartAccentColor()),
+  syncInactivity: () => liveInactivityMonitor?.sync(),
 });
 
 const setExerciseLoadType = (exName: string, loadType: LoadType) => {
@@ -584,6 +534,8 @@ const liveActions = createLiveWorkoutActions({
   setExerciseTrait,
   setWeightStep: setExerciseWeightStep,
   saveRoutineRestSec: saveRoutineExerciseRestSec,
+  onLiveMutated: (live) => wearCtrl.schedulePushLive(live),
+  onLiveEnded: (live, status) => wearCtrl.pushLiveTerminal(live, status),
   showSummary: (summary) => {
     S.activeModal = { type: 'workoutSummary', summary };
     render();
@@ -714,7 +666,7 @@ const dataSyncActions = createDataSyncActions({
   cloudSync: syncCtrl.cloudSync,
   cloudLogout: syncCtrl.cloudLogout,
   cloudDeleteAccount: syncCtrl.cloudDeleteAccount,
-  syncNativeWear: syncNativeWearNow,
+  syncNativeWear: () => wearCtrl.syncNow(),
 });
 
 function navigateTab(tab: string, opts?: { recordHistory?: boolean }) {
@@ -807,6 +759,7 @@ function RootShell() {
       S.activeModal = { type: 'sessionDetail', sessionId };
       renderChrome();
     },
+    adoptRemoteWear: () => wearCtrl.adoptRemoteLive(),
     live: liveActions,
     log: logActions,
     plan: planActions,
@@ -863,12 +816,14 @@ window.addEventListener('offline', () => renderChrome());
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     liveInactivityMonitor?.checkNow();
-    if (isNativeAndroid() && !S.demoMode) void drainWearWorkouts();
+    void wearCtrl.drainWorkouts();
+    void wearCtrl.pullRemoteLive();
   }
 });
 window.addEventListener('focus', () => {
   liveInactivityMonitor?.checkNow();
-  if (isNativeAndroid() && !S.demoMode) void drainWearWorkouts();
+  void wearCtrl.drainWorkouts();
+  void wearCtrl.pullRemoteLive();
 });
 window.addEventListener('pageshow', () => liveInactivityMonitor?.checkNow());
 
@@ -927,18 +882,7 @@ if (isDemoUrl()) {
           liveActions.adjustRest(ev.deltaSec, ev.restUntilMs);
         }
       });
-      if (isNativeAndroid()) {
-        nativeWearSync.subscribeWorkoutReceived(() => {
-          void drainWearWorkouts();
-        });
-        nativeWearSync.subscribeOpenSession(({ sessionId }) => {
-          if (sessionId) void openWearSessionById(sessionId);
-        });
-        void nativeWearSync.consumePendingOpenSession().then((pendingSessionId) => {
-          if (pendingSessionId) void openWearSessionById(pendingSessionId);
-          else void drainWearWorkouts();
-        });
-      }
+      wearCtrl.initNativeListeners();
       scheduleAuthInit();
       scheduleAutoHealthSync();
       trackAppOpen({ demo: false, loggedIn: Boolean(loadSyncMeta().uid) });

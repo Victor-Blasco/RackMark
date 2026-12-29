@@ -51,6 +51,7 @@ class ActiveSessionCodecTest {
         )
 
         var state = LiveWorkoutEngine.startRoutine(routine, 0, nowMs = 5_000L, todayIso = "2026-12-29")
+        state = state.copy(rev = 7L, updatedAtMs = 25_000L)
         state = LiveWorkoutEngine.linkSuperset(state, 0, 1)
         state = LiveWorkoutEngine.updateSet(state, 0, 0) { it.copy(w = 62.5, r = 10, rir = 2) }
         state = LiveWorkoutEngine.updateExerciseNote(state, 0, "Cinturón en la última")
@@ -61,6 +62,8 @@ class ActiveSessionCodecTest {
         val decoded = ActiveSessionCodec.decode(encoded)
         assertNotNull(decoded)
         assertEquals(state.sessionId, decoded!!.sessionId)
+        assertEquals(7L, decoded.rev)
+        assertEquals(25_000L, decoded.updatedAtMs)
         assertEquals(state.day, decoded.day)
         assertEquals(state.curSetIdx, decoded.curSetIdx)
         assertEquals("ss-1", decoded.exercises[0].supersetId)

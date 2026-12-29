@@ -9,6 +9,7 @@ import { LiveHeader } from '../components/workout/LiveHeader';
 import { AllDoneBanner, PrevCompletedBanner } from '../components/workout/LiveStatusBanners';
 import { RestTimerBar } from '../components/workout/RestTimerBar';
 import { RoutineDayPicker } from '../components/workout/RoutineDayPicker';
+import { WearHandoffBanner } from '../components/workout/WearHandoffBanner';
 import { findAnalyzedExercise } from '../lib/analysis';
 import { isNativeAndroid } from '../lib/nativeBridge';
 import { useCloseWatcher } from '../hooks/useCloseWatcher';
@@ -27,9 +28,10 @@ interface LiveWorkoutViewProps {
  * Vista principal de entrenamiento `En vivo`: muestra selector de rutina o un único ejercicio activo.
  */
 export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
-  const { state: storeState, live: actions, plan, setTab } = useAppStore();
+  const { state: storeState, live: actions, plan, setTab, adoptRemoteWear } = useAppStore();
   const state = propState ?? storeState;
   const live = state.liveWorkout;
+  const remoteWear = state.remoteWearLive?.status === 'active' ? state.remoteWearLive : undefined;
 
   const [inspectEx, setInspectEx] = useState<string | null>(null);
   const pickerOpen = Boolean(live?.pickerMode);
@@ -43,13 +45,18 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
 
   if (!live) {
     return (
-      <RoutineDayPicker
-        items={buildDayPickerItems(state)}
-        onStartWorkout={(day) => actions.start(day)}
-        onGoToLog={() => setTab('log')}
-        onCreateRoutine={plan.openRoutineModalNew}
-        onOpenWizard={plan.openWizard}
-      />
+      <div class="mx-auto max-w-xl space-y-4">
+        {remoteWear && (
+          <WearHandoffBanner remote={remoteWear} onContinue={adoptRemoteWear} />
+        )}
+        <RoutineDayPicker
+          items={buildDayPickerItems(state)}
+          onStartWorkout={(day) => actions.start(day)}
+          onGoToLog={() => setTab('log')}
+          onCreateRoutine={plan.openRoutineModalNew}
+          onOpenWizard={plan.openWizard}
+        />
+      </div>
     );
   }
 
@@ -65,12 +72,15 @@ export function LiveWorkoutView({ state: propState }: LiveWorkoutViewProps) {
 
   return (
     <div class="mx-auto max-w-xl space-y-4">
+      {remoteWear && remoteWear.sessionId !== live.sessionId && (
+        <WearHandoffBanner remote={remoteWear} mode="conflict" onContinue={adoptRemoteWear} />
+      )}
       <div class="relative z-20">
         <LiveHeader
           day={live.day} dayColor={vm.dayColor} curIdx={vm.curIdx} total={vm.total}
           doneSetsCount={vm.doneSetsCount} totalSetsCount={vm.totalSetsCount} elapsedLabel={vm.elapsedLabel}
           startedAt={live.startedAt}
-          tonnageKg={vm.tonnageKg} menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
+          tonnageKg={vm.tonnageKg} hr={live.hr} menuOpen={Boolean(live.exMenuOpen)} secondarySave={secondarySave}
           onToggleMenu={actions.toggleMenu} onSave={() => void actions.save()} onDiscard={() => void actions.discard()}
         />
 

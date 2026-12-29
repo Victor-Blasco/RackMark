@@ -25,6 +25,7 @@ export function makeTestStore(state: State, overrides: Partial<AppStoreValue> = 
     reloadSwUpdate: noop,
     openFixedNote: noop,
     openSessionDetail: noop,
+    adoptRemoteWear: noop,
     live: proxy(),
     log: proxy(),
     plan: proxy(),

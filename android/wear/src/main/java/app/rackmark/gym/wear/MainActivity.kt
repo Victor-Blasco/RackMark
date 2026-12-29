@@ -19,6 +19,8 @@ import app.rackmark.gym.wear.live.WearPermissions
 import app.rackmark.gym.wear.live.WorkoutForegroundService
 import app.rackmark.gym.wear.sync.PendingWorkoutQueue
 import app.rackmark.gym.wear.sync.PhoneRemoteLauncher
+import app.rackmark.gym.wear.sync.WearLiveSyncBridge
+import app.rackmark.gym.wear.sync.WearLiveSyncCodec
 import app.rackmark.gym.wear.sync.WearWorkoutPayloadCodec
 import app.rackmark.gym.wear.theme.PolarWearTheme
 import app.rackmark.gym.wear.ui.RackMarkWearApp
@@ -47,17 +49,21 @@ class MainActivity : ComponentActivity() {
         WearSnapshotStore.ensureLoaded(this)
         ActiveSessionStore.ensureLoaded(this)
         PendingWorkoutQueue.ensureLoaded(this)
+        WearLiveSyncBridge.ensureLoaded(this)
 
         if (ActiveSessionStore.session.value != null) {
             WorkoutForegroundService.start(applicationContext)
         }
         syncScope.launch {
             PendingWorkoutQueue.flushAll(applicationContext)
+            WearLiveSyncBridge.refreshFromDataLayer(applicationContext)
         }
 
         setContent {
             val snapshot by WearSnapshotStore.snapshot.collectAsState()
             val activeSession by ActiveSessionStore.session.collectAsState()
+            val remotePhoneLive by WearLiveSyncBridge.remotePhoneLive.collectAsState()
+            val remoteClosedNotice by WearLiveSyncBridge.remoteClosedNotice.collectAsState()
             val pendingIds by PendingWorkoutQueue.pendingIds.collectAsState()
             val syncingIds by PendingWorkoutQueue.syncingIds.collectAsState()
             val syncedIds by PendingWorkoutQueue.syncedIds.collectAsState()
@@ -90,21 +96,48 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val mutateLive: ((app.rackmark.gym.wear.live.LiveSessionState) -> app.rackmark.gym.wear.live.LiveSessionState) -> app.rackmark.gym.wear.live.LiveSessionState? =
+                { transform ->
+                    val prevRev = ActiveSessionStore.session.value?.rev
+                    val updated = ActiveSessionStore.update(applicationContext, transform)
+                    if (updated != null && updated.rev != prevRev) {
+                        WearLiveSyncBridge.publishActive(applicationContext, updated)
+                    }
+                    updated
+                }
+
             PolarWearTheme {
                 RackMarkWearApp(
                     snapshot = snapshot,
                     activeSession = activeSession,
+                    remotePhoneLive = remotePhoneLive,
+                    remoteClosedNotice = remoteClosedNotice,
                     finishedSummary = finishedSummary,
                     finishedSyncStatus = finishedSyncStatus,
                     pendingSyncCount = pendingIds.size,
                     refreshing = refreshing,
                     onRetrySync = retrySync,
                     onRetryUpload = retryUpload,
+                    onDismissRemoteNotice = { WearLiveSyncBridge.dismissNotice() },
+                    onAdoptRemoteSession = {
+                        val remote = WearLiveSyncBridge.remotePhoneLive.value
+                        if (remote != null) {
+                            finishedSummary = null
+                            WearLiveSyncBridge.dismissNotice()
+                            val adopted = WearLiveSyncCodec.toLiveSessionState(remote, snapshot)
+                            ActiveSessionStore.start(applicationContext, adopted)
+                            WearLiveSyncBridge.clearRemoteOffer(applicationContext)
+                            WearLiveSyncBridge.publishActive(applicationContext, adopted, immediate = true)
+                            requestPermissionsAndStartService()
+                        }
+                    },
                     onOpenOnPhone = { sessionId ->
                         PhoneRemoteLauncher.openSessionOnPhone(applicationContext, sessionId)
                     },
                     onStartRoutine = { routine, startIdx ->
                         finishedSummary = null
+                        WearLiveSyncBridge.dismissNotice()
+                        WearLiveSyncBridge.clearRemoteOffer(applicationContext)
                         val session = LiveWorkoutEngine.startRoutine(
                             routine = routine,
                             startExIdx = startIdx,
@@ -112,10 +145,13 @@ class MainActivity : ComponentActivity() {
                             todayIso = LocalDate.now().toString(),
                         )
                         ActiveSessionStore.start(applicationContext, session)
+                        WearLiveSyncBridge.publishActive(applicationContext, session, immediate = true)
                         requestPermissionsAndStartService()
                     },
                     onStartFreeWorkout = { firstEntry ->
                         finishedSummary = null
+                        WearLiveSyncBridge.dismissNotice()
+                        WearLiveSyncBridge.clearRemoteOffer(applicationContext)
                         val session = LiveWorkoutEngine.startFreeWorkout(
                             firstExercise = firstEntry,
                             snapshot = snapshot,
@@ -123,82 +159,31 @@ class MainActivity : ComponentActivity() {
                             todayIso = LocalDate.now().toString(),
                         )
                         ActiveSessionStore.start(applicationContext, session)
+                        WearLiveSyncBridge.publishActive(applicationContext, session, immediate = true)
                         requestPermissionsAndStartService()
                     },
-                    onCompleteSet = {
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.completeCurrentSet(current, System.currentTimeMillis())
-                        }
-                    },
-                    onAdjustRest = { delta ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.adjustRest(current, delta, System.currentTimeMillis())
-                        }
-                    },
-                    onSkipRest = {
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.skipRest(current, System.currentTimeMillis())
-                        }
-                    },
+                    onCompleteSet = { mutateLive { LiveWorkoutEngine.completeCurrentSet(it, System.currentTimeMillis()) } },
+                    onAdjustRest = { delta -> mutateLive { LiveWorkoutEngine.adjustRest(it, delta, System.currentTimeMillis()) } },
+                    onSkipRest = { mutateLive { LiveWorkoutEngine.skipRest(it, System.currentTimeMillis()) } },
                     onUpdateSet = { exIdx, setIdx, updated ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.updateSet(current, exIdx, setIdx) { updated }
-                        }
+                        mutateLive { LiveWorkoutEngine.updateSet(it, exIdx, setIdx) { updated } }
                     },
-                    onAddSet = { exIdx ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.addSet(current, exIdx)
-                        }
-                    },
-                    onAddDropSet = { exIdx, afterSetIdx ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.addDropSet(current, exIdx, afterSetIdx)
-                        }
-                    },
-                    onRemoveSet = { exIdx, setIdx ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.removeSet(current, exIdx, setIdx)
-                        }
-                    },
-                    onLinkSuperset = { idxA, idxB ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.linkSuperset(current, idxA, idxB)
-                        }
-                    },
-                    onUnlinkSuperset = { exIdx ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.unlinkSuperset(current, exIdx)
-                        }
-                    },
-                    onUpdateNote = { exIdx, note ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.updateExerciseNote(current, exIdx, note)
-                        }
-                    },
-                    onSelectExercise = { exIdx ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.selectExercise(current, exIdx, System.currentTimeMillis())
-                        }
-                    },
-                    onNextExercise = {
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.nextExercise(current, System.currentTimeMillis())
-                        }
-                    },
+                    onAddSet = { exIdx -> mutateLive { LiveWorkoutEngine.addSet(it, exIdx) } },
+                    onAddDropSet = { exIdx, afterSetIdx -> mutateLive { LiveWorkoutEngine.addDropSet(it, exIdx, afterSetIdx) } },
+                    onRemoveSet = { exIdx, setIdx -> mutateLive { LiveWorkoutEngine.removeSet(it, exIdx, setIdx) } },
+                    onLinkSuperset = { idxA, idxB -> mutateLive { LiveWorkoutEngine.linkSuperset(it, idxA, idxB) } },
+                    onUnlinkSuperset = { exIdx -> mutateLive { LiveWorkoutEngine.unlinkSuperset(it, exIdx) } },
+                    onUpdateNote = { exIdx, note -> mutateLive { LiveWorkoutEngine.updateExerciseNote(it, exIdx, note) } },
+                    onSelectExercise = { exIdx -> mutateLive { LiveWorkoutEngine.selectExercise(it, exIdx, System.currentTimeMillis()) } },
+                    onNextExercise = { mutateLive { LiveWorkoutEngine.nextExercise(it, System.currentTimeMillis()) } },
                     onSwapExercise = { exIdx, entry ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.swapExercise(current, exIdx, entry, snapshot, System.currentTimeMillis())
-                        }
+                        mutateLive { LiveWorkoutEngine.swapExercise(it, exIdx, entry, snapshot, System.currentTimeMillis()) }
                     },
                     onAddExercise = { entry ->
-                        ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.addExercise(current, entry, snapshot, System.currentTimeMillis())
-                        }
+                        mutateLive { LiveWorkoutEngine.addExercise(it, entry, snapshot, System.currentTimeMillis()) }
                     },
                     onTogglePause = {
-                        val updated = ActiveSessionStore.update(applicationContext) { current ->
-                            LiveWorkoutEngine.togglePause(current, System.currentTimeMillis())
-                        }
+                        val updated = mutateLive { LiveWorkoutEngine.togglePause(it, System.currentTimeMillis()) }
                         if (updated?.isPaused == true) {
                             WorkoutForegroundService.pause(applicationContext)
                         } else {
@@ -217,13 +202,28 @@ class MainActivity : ComponentActivity() {
                                     PendingWorkoutQueue.flushAll(applicationContext)
                                 }
                             }
+                            WearLiveSyncBridge.publishTerminal(
+                                context = applicationContext,
+                                sessionId = current.sessionId,
+                                rev = current.rev + 1L,
+                                status = WearLiveSyncCodec.STATUS_FINISHED,
+                            )
                             finishedSummary = summary
                         }
                         ActiveSessionStore.clear(applicationContext)
                         WorkoutForegroundService.stop(applicationContext)
                     },
                     onDiscardSession = {
+                        val current = ActiveSessionStore.session.value
                         finishedSummary = null
+                        if (current != null) {
+                            WearLiveSyncBridge.publishTerminal(
+                                context = applicationContext,
+                                sessionId = current.sessionId,
+                                rev = current.rev + 1L,
+                                status = WearLiveSyncCodec.STATUS_DISCARDED,
+                            )
+                        }
                         ActiveSessionStore.clear(applicationContext)
                         WorkoutForegroundService.stop(applicationContext)
                     },
@@ -248,6 +248,7 @@ class MainActivity : ComponentActivity() {
         syncScope.launch {
             WearSnapshotStore.refreshFromDataLayer(applicationContext)
             PendingWorkoutQueue.flushAll(applicationContext)
+            WearLiveSyncBridge.refreshFromDataLayer(applicationContext)
         }
     }
 

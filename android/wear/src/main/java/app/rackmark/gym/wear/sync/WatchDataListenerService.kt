@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets
 
 /**
  * Recibe en segundo plano actualizaciones del snapshot (`/rackmark/snapshot/v1`),
+ * estado en vivo del teléfono (`/rackmark/live/phone/v1`),
  * confirmaciones ACK (`/rackmark/workout_ack/v1/<sessionId>`) y estado multimedia (`/rackmark/media/state/v1`).
  */
 class WatchDataListenerService : WearableListenerService() {
@@ -35,6 +36,15 @@ class WatchDataListenerService : WearableListenerService() {
                         .getString(WearSnapshotStore.KEY_PAYLOAD_JSON)
                     if (!json.isNullOrBlank()) {
                         WearSnapshotStore.saveJson(applicationContext, json)
+                    }
+                }
+
+                path == WearLiveSyncCodec.PHONE_LIVE_PATH -> {
+                    val json = DataMapItem.fromDataItem(event.dataItem)
+                        .dataMap
+                        .getString(WearLiveSyncCodec.KEY_PAYLOAD_JSON)
+                    if (!json.isNullOrBlank()) {
+                        WearLiveSyncBridge.onRemotePhoneStateReceived(applicationContext, json)
                     }
                 }
 

@@ -218,6 +218,92 @@ class WearSyncPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun pushLiveState(call: PluginCall) {
+        val json = call.getString("json") ?: ""
+        val sessionId = call.getString("sessionId") ?: ""
+        val rev = call.getLong("rev") ?: 1L
+        val updatedAtMs = call.getLong("updatedAtMs") ?: System.currentTimeMillis()
+        val status = call.getString("status") ?: "active"
+        if (json.isBlank() || sessionId.isBlank()) {
+            call.resolve(JSObject().put("sent", false))
+            return
+        }
+        scope.launch {
+            try {
+                if (!isWearApiAvailable()) {
+                    call.resolve(JSObject().put("sent", false))
+                    return@launch
+                }
+                val req = PutDataMapRequest.create(WearLiveStateStore.PHONE_LIVE_PATH).apply {
+                    dataMap.putString(WearLiveStateStore.KEY_PAYLOAD_JSON, json)
+                    dataMap.putString(WearLiveStateStore.KEY_SESSION_ID, sessionId)
+                    dataMap.putLong(WearLiveStateStore.KEY_REV, rev)
+                    dataMap.putLong(WearLiveStateStore.KEY_UPDATED_AT, updatedAtMs)
+                    dataMap.putString(WearLiveStateStore.KEY_STATUS, status)
+                    setUrgent()
+                }.asPutDataRequest()
+                Wearable.getDataClient(context).putDataItem(req).await()
+                call.resolve(JSObject().put("sent", true))
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                call.resolve(JSObject().put("sent", false))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun getRemoteLiveState(call: PluginCall) {
+        scope.launch {
+            try {
+                var latestJson: String? = null
+                var latestUpdatedAt = 0L
+                if (isWearApiAvailable()) {
+                    val uri = Uri.Builder()
+                        .scheme("wear")
+                        .path(WearLiveStateStore.WATCH_LIVE_PATH)
+                        .build()
+                    runCatching {
+                        val items = Wearable.getDataClient(context)
+                            .getDataItems(uri, DataClient.FILTER_LITERAL)
+                            .await()
+                        try {
+                            for (item in items) {
+                                val dataMap = DataMapItem.fromDataItem(item).dataMap
+                                val json = dataMap.getString(WearLiveStateStore.KEY_PAYLOAD_JSON)
+                                val updatedAt = dataMap.getLong(WearLiveStateStore.KEY_UPDATED_AT, 0L)
+                                if (!json.isNullOrBlank() && updatedAt >= latestUpdatedAt) {
+                                    latestUpdatedAt = updatedAt
+                                    latestJson = json
+                                }
+                            }
+                        } finally {
+                            items.release()
+                        }
+                    }
+                }
+                if (!latestJson.isNullOrBlank()) {
+                    WearLiveStateStore.saveWatchLiveJson(context, latestJson!!)
+                } else {
+                    latestJson = WearLiveStateStore.loadWatchLiveJson(context)
+                }
+                val res = JSObject()
+                if (latestJson != null) {
+                    res.put("json", latestJson)
+                } else {
+                    res.put("json", JSObject.NULL)
+                }
+                call.resolve(res)
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                val fallback = WearLiveStateStore.loadWatchLiveJson(context)
+                val res = JSObject()
+                if (fallback != null) res.put("json", fallback) else res.put("json", JSObject.NULL)
+                call.resolve(res)
+            }
+        }
+    }
+
+    @PluginMethod
     fun consumePendingOpenSession(call: PluginCall) {
         val id = synchronized(openSessionLock) {
             val current = pendingOpenSessionId
@@ -239,6 +325,14 @@ class WearSyncPlugin : Plugin() {
 
     private fun dispatchOpenSession(sessionId: String) {
         notifyListeners("wearOpenSession", JSObject().put("sessionId", sessionId), true)
+    }
+
+    private fun dispatchLiveStateChanged(json: String) {
+        notifyListeners("wearLiveStateChanged", JSObject().put("json", json), false)
+    }
+
+    private fun dispatchLiveHrPulse(json: String) {
+        notifyListeners("wearLiveHrPulse", JSObject().put("json", json), false)
     }
 
     companion object {
@@ -278,6 +372,16 @@ class WearSyncPlugin : Plugin() {
                     pendingOpenSessionId = sessionId
                 }
             }
+        }
+
+        fun notifyLiveStateChanged(json: String) {
+            if (json.isBlank()) return
+            instanceRef?.get()?.dispatchLiveStateChanged(json)
+        }
+
+        fun notifyLiveHrPulse(json: String) {
+            if (json.isBlank()) return
+            instanceRef?.get()?.dispatchLiveHrPulse(json)
         }
     }
 }

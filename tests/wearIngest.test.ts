@@ -115,4 +115,12 @@ describe('wearIngest', () => {
     expect(second.skippedDuplicates).toBe(1);
     expect(await getAll<StrengthRow>('strength')).toHaveLength(2);
   });
+
+  it('conserva prefijos live- y manual- sin duplicar wear- para deduplicar handoff', () => {
+    const liveRows = wearPayloadToStrengthRows(makePayload({ sessionId: 'live-2026-12-29-empuje-abc' }));
+    const manualRows = wearPayloadToStrengthRows(makePayload({ sessionId: 'manual-2026-12-29-push' }));
+    expect(liveRows[0].sessionId).toBe('live-2026-12-29-empuje-abc');
+    expect(liveRows[0].id).toBe('live-2026-12-29-empuje-abc-0');
+    expect(manualRows[0].sessionId).toBe('manual-2026-12-29-push');
+  });
 });

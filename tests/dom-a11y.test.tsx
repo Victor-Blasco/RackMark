@@ -75,6 +75,7 @@ function makeTestStore(state: State, overrides: Partial<AppStoreValue> = {}): Ap
     reloadSwUpdate: noop,
     openFixedNote: noop,
     openSessionDetail: noop,
+    adoptRemoteWear: noop,
     live: proxy(),
     log: proxy(),
     plan: proxy(),

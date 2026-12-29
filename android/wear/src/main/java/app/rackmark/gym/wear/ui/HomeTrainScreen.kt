@@ -34,6 +34,7 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.rackmark.gym.wear.data.WearRoutine
 import app.rackmark.gym.wear.data.WearSnapshot
+import app.rackmark.gym.wear.sync.RemotePhoneLive
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
@@ -48,6 +49,8 @@ private val TrainContentPadding = PaddingValues(top = 42.dp, bottom = 52.dp, sta
 @Composable
 fun HomeTrainScreen(
     snapshot: WearSnapshot?,
+    remotePhoneLive: RemotePhoneLive? = null,
+    onAdoptRemoteSession: () -> Unit = {},
     onSelectRoutine: (WearRoutine) -> Unit,
     onStartFreeWorkout: () -> Unit,
 ) {
@@ -73,11 +76,23 @@ fun HomeTrainScreen(
                 .fillMaxSize()
                 .background(PolarColors.Background),
         ) {
+            if (remotePhoneLive != null && remotePhoneLive.isActive) {
+                item(key = "remote-phone-handoff") {
+                    RemotePhoneLiveButton(
+                        remote = remotePhoneLive,
+                        transformation = SurfaceTransformation(transformationSpec),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .transformedHeight(this, transformationSpec),
+                        onClick = onAdoptRemoteSession,
+                    )
+                }
+            }
             if (suggested != null) {
                 item(key = "suggested-${suggested.name}") {
                     RoutineButton(
                         routine = suggested,
-                        highlighted = true,
+                        highlighted = remotePhoneLive == null || !remotePhoneLive.isActive,
                         today = today,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
