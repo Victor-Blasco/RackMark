@@ -15,11 +15,9 @@ import { hasUnsyncedChanges, loadSyncMeta, markSettingsDirty } from './lib/syncM
 import { AppShell } from './components/layout/AppShell';
 import { createAnalyticsActions } from './store/analyticsActions';
 import { AppStoreProvider, type AppStoreValue } from './store/appStore';
-import { BACK_EVENT, createBackNavigationStack } from './store/backNavigation';
 import { createDataSyncActions } from './store/dataSyncActions';
 import { persistRecords } from './store/demoSafeStorage';
 import { createLogWorkoutActions } from './store/logActions';
-import { ANALYTICS_IDS, FIXED_TAB_IDS, activeTabTitle, isRoutineTab, isValidTab } from './store/navigation';
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
 import type { ConfirmModalOpts, ToastAction } from './store/types';
@@ -32,12 +30,14 @@ import type { CardioRow, DailyWellbeing, DayName, ExerciseTrait, LiveWorkout, Lo
 import { initKeyboardNav } from './ui/keyboardNav';
 import { initSortableLists } from './ui/reorder';
 import { playRestBeep } from './ui/restAudio';
-import { humanizeError, routineNames, type State } from './ui/shared';
+import { humanizeError, type State } from './ui/shared';
 import { applyLanguage, readStoredLanguage, t } from './i18n';
 import { applyTheme, chartAccentColor, initThemeListener } from './ui/theme';
 import { loadDraft, loadLive, saveDraft, saveLive, type AppContext } from './app/context';
 import { createAiController } from './app/aiController';
+import { createNavController } from './app/navController';
 import { createSyncController, hasStoredAuthSessionHint } from './app/syncController';
+import { createToastController } from './app/toastController';
 import { createWearController } from './app/wearController';
 
 let swUpdatePending = false;
@@ -81,14 +81,28 @@ const saveDraftSafe = (d?: LogDraft) => {
 const saveLiveSafe = (w?: LiveWorkout) => {
   if (!S.demoMode) saveLive(w);
 };
-let lastRoutine: DayName = 'Push';
-let lastAnalytics = ANALYTICS_IDS.has(S.tab) ? S.tab : 'adherence';
 let liveInactivityMonitor: LiveInactivityMonitor | undefined;
-const backStack = createBackNavigationStack(S.tab);
-let browserDepth = 0;
-let ignorePopCount = 0;
-let historyBootstrapped = false;
 const root = document.getElementById('app')!;
+const toastCtrl = createToastController({ state: S, renderChrome });
+const toast = (msg: string, action?: ToastAction) => toastCtrl.toast(msg, action);
+const dismissToast = (id: number) => toastCtrl.dismissToast(id);
+const navCtrl = createNavController({
+  state: S,
+  initialTab,
+  render,
+  onEnterSettings: () => { void syncCtrl.initAuth(); },
+  onEmptyRoutinesView: () => trackEvent('routines_empty_view'),
+  onCloseConfirm: () => resolveConfirm(false),
+  onCloseWorkoutSummary: closeWorkoutSummary,
+  onCloseModal: closeModal,
+  onWizardBack: () => wizardActions.back(),
+  onWizardSkip: () => wizardActions.skip(),
+  onTourSkip: () => tourActions.skip(),
+  onCloseLivePicker: () => liveActions.closePicker(),
+  onToggleLiveMenu: () => liveActions.toggleMenu(),
+});
+const setTab = navCtrl.setTab;
+const navigateTab = navCtrl.navigateTab;
 initThemeListener(() => S.settings?.theme ?? 'system', () => render());
 void applyLanguage(readStoredLanguage()).then(() => render());
 
@@ -99,123 +113,6 @@ function downloadBrowserFile(name: string, data: string, type: string): void {
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function syncDocumentTitle() {
-  document.title = S.tab === 'home' ? 'RackMark' : `${activeTabTitle(S)} · RackMark`;
-}
-
-function applyTabState(nextTab: string, syncHash: boolean) {
-  if (S.tab && S.tab !== nextTab && S.tab !== 'log') S.prevTab = S.tab;
-  S.tab = nextTab;
-  if (S.tab === 'plan' && !S.planTab && routineNames(S.settings).length === 0) {
-    S.planTab = 'routines';
-  }
-  if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
-  if (ANALYTICS_IDS.has(S.tab)) lastAnalytics = S.tab;
-  syncDocumentTitle();
-  if (syncHash) {
-    const encoded = encodeURIComponent(S.tab);
-    if (location.hash.slice(1) !== encoded && location.hash.slice(1) !== S.tab) {
-      history.replaceState({ rmNav: true, depth: browserDepth, tab: S.tab }, '', `#${encoded}`);
-    }
-  }
-}
-
-function setTab(tab: string, opts?: { recordHistory?: boolean }) {
-  const nextTab = isValidTab(S, tab) ? tab : 'home';
-  const prevTab = S.tab;
-  if (opts?.recordHistory === false) {
-    applyTabState(nextTab, isNativeAndroid());
-    return;
-  }
-  if (isNativeAndroid()) {
-    if (nextTab !== prevTab) backStack.push(nextTab);
-    applyTabState(nextTab, true);
-    return;
-  }
-  if (nextTab === 'home') {
-    backStack.push('home');
-    applyTabState('home', false);
-    if (browserDepth > 0) {
-      const steps = browserDepth;
-      browserDepth = 0;
-      ignorePopCount++;
-      history.go(-steps);
-    } else {
-      history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
-    }
-    return;
-  }
-  if (nextTab !== prevTab) {
-    backStack.push(nextTab);
-    browserDepth += 1;
-    applyTabState(nextTab, false);
-    history.pushState({ rmNav: true, depth: browserDepth, tab: nextTab }, '', `#${encodeURIComponent(nextTab)}`);
-    return;
-  }
-  applyTabState(nextTab, false);
-}
-
-function syncInitialHistory() {
-  if (historyBootstrapped) return;
-  historyBootstrapped = true;
-  syncDocumentTitle();
-  const encoded = encodeURIComponent(S.tab);
-  if (isNativeAndroid()) {
-    browserDepth = 0;
-    backStack.syncToTab(S.tab);
-    history.replaceState(null, '', `#${encoded}`);
-    return;
-  }
-  backStack.syncToTab(S.tab);
-  if (S.tab === 'home') {
-    browserDepth = 0;
-    history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
-  } else {
-    history.replaceState({ rmNav: true, depth: 0, tab: 'home' }, '', '#home');
-    browserDepth = 1;
-    history.pushState({ rmNav: true, depth: 1, tab: S.tab }, '', `#${encoded}`);
-  }
-}
-
-function tryCloseTopOverlay(): boolean {
-  const openPopover = document.querySelector('[popover]:popover-open') as (HTMLElement & { hidePopover?: () => void }) | null;
-  if (openPopover && typeof openPopover.hidePopover === 'function') {
-    try {
-      openPopover.hidePopover();
-      return true;
-    } catch {
-      /* continúa con el siguiente overlay */
-    }
-  }
-  const backEv = new CustomEvent(BACK_EVENT, { cancelable: true });
-  if (!window.dispatchEvent(backEv)) return true;
-
-  if (S.activeModal) {
-    if (S.activeModal.type === 'confirm') resolveConfirm(false);
-    else if (S.activeModal.type === 'workoutSummary') closeWorkoutSummary();
-    else if (S.activeModal.type === 'wizard') {
-      if (S.activeModal.draft.step > 1) wizardActions.back();
-      else wizardActions.skip();
-    } else closeModal();
-    return true;
-  }
-  if (S.tour) {
-    tourActions.skip();
-    return true;
-  }
-  if (S.tab === 'workout' && S.liveWorkout) {
-    if (S.liveWorkout.pickerMode) {
-      liveActions.closePicker();
-      return true;
-    }
-    if (S.liveWorkout.exMenuOpen) {
-      liveActions.toggleMenu();
-      return true;
-    }
-  }
-  return false;
 }
 
 async function reload() {
@@ -243,78 +140,8 @@ async function reload() {
   S.measures = [...S.measures].sort((a, b) => a.date.localeCompare(b.date));
   S.wellbeing = [...S.wellbeing].sort((a, b) => a.date.localeCompare(b.date));
   S.analysis = analyze(S.strength, S.settings, S.measures);
-  const rNames = routineNames(S.settings);
-  if (!isRoutineTab(S, lastRoutine)) lastRoutine = rNames[0] ?? '';
-  if (isRoutineTab(S, S.tab)) lastRoutine = S.tab;
-  else if (!FIXED_TAB_IDS.has(S.tab)) S.tab = 'home';
+  navCtrl.syncAfterReload();
   if (!S.demoMode) wearCtrl.scheduleSnapshotSync();
-}
-
-let toastSeq = 0;
-const toastTimers = new Map<number, number>();
-
-function syncLegacyToastState() {
-  const active = S.toasts ?? [];
-  const latest = active[active.length - 1];
-  S.toast = latest?.message;
-  S.toastAction = latest?.action;
-}
-
-function dismissToast(id: number) {
-  const timer = toastTimers.get(id);
-  if (timer !== undefined) {
-    clearTimeout(timer);
-    toastTimers.delete(id);
-  }
-  const active = (S.toasts ?? []).filter((t) => t.id !== id);
-  S.toasts = active.length ? active : undefined;
-  syncLegacyToastState();
-  renderChrome();
-}
-
-function scheduleToastTimer(id: number, delayMs: number) {
-  const prevTimer = toastTimers.get(id);
-  if (prevTimer !== undefined) clearTimeout(prevTimer);
-  toastTimers.set(id, window.setTimeout(() => dismissToast(id), delayMs));
-}
-
-function toast(msg: string, action?: ToastAction) {
-  const current = [...(S.toasts ?? [])];
-  if (!action) {
-    const existing = current.find((t) => !t.action && t.message === msg);
-    if (existing) {
-      scheduleToastTimer(existing.id, 5000);
-      return;
-    }
-  }
-  if (current.length >= 3) {
-    const evictIdx = current.findIndex((t) => !t.action);
-    const removeIdx = evictIdx >= 0 ? evictIdx : 0;
-    const [removed] = current.splice(removeIdx, 1);
-    const oldTimer = toastTimers.get(removed.id);
-    if (oldTimer !== undefined) {
-      clearTimeout(oldTimer);
-      toastTimers.delete(removed.id);
-    }
-  }
-  const id = ++toastSeq;
-  current.push({
-    id,
-    message: msg,
-    action: action
-      ? {
-          label: action.label,
-          onAction: () => {
-            dismissToast(id);
-            action.onAction();
-          },
-        }
-      : undefined,
-  });
-  S.toasts = current;
-  syncLegacyToastState();
-  renderChrome();
-  scheduleToastTimer(id, action ? 6000 : 5000);
 }
 
 function renderChrome() {
@@ -323,7 +150,7 @@ function renderChrome() {
 }
 
 function render() {
-  syncDocumentTitle();
+  navCtrl.syncDocumentTitle();
   renderChrome();
   if (S.activeModal?.type === 'wizard' && S.activeModal.draft.anim) {
     S.activeModal = { type: 'wizard', draft: { ...S.activeModal.draft, anim: undefined } };
@@ -551,10 +378,8 @@ liveInactivityMonitor = createLiveInactivityMonitor({
 
 const wizardActions = createWizardActions({
   getState: () => S,
-  getLastRoutine: () => lastRoutine,
-  setLastRoutine: (day) => {
-    lastRoutine = day;
-  },
+  getLastRoutine: () => navCtrl.getLastRoutine(),
+  setLastRoutine: (day) => navCtrl.setLastRoutine(day),
   persist,
   reload,
   render,
@@ -608,10 +433,8 @@ const logActions = createLogWorkoutActions({
 
 const planActions = createPlanActions({
   getState: () => S,
-  getLastRoutine: () => lastRoutine,
-  setLastRoutine: (day) => {
-    lastRoutine = day;
-  },
+  getLastRoutine: () => navCtrl.getLastRoutine(),
+  setLastRoutine: (day) => navCtrl.setLastRoutine(day),
   persist,
   render,
   setTab,
@@ -669,18 +492,6 @@ const dataSyncActions = createDataSyncActions({
   syncNativeWear: () => wearCtrl.syncNow(),
 });
 
-function navigateTab(tab: string, opts?: { recordHistory?: boolean }) {
-  setTab(tab, opts);
-  if (S.tab === 'settings' && !S.demoMode) {
-    void syncCtrl.initAuth();
-  }
-  if (S.tab === 'plan' && routineNames(S.settings).length === 0) {
-    trackEvent('routines_empty_view');
-  }
-  render();
-  window.scrollTo(0, 0);
-}
-
 function handleRestExpire() {
   try { navigator?.vibrate?.([220, 100, 220, 100, 320]); } catch { /* opcional */ }
   playRestBeep();
@@ -731,8 +542,8 @@ function exitDemoMode() {
 function RootShell() {
   const storeValue: AppStoreValue = {
     state: S,
-    lastRoutine,
-    lastAnalytics,
+    lastRoutine: navCtrl.getLastRoutine(),
+    lastAnalytics: navCtrl.getLastAnalytics(),
     unsynced: S.demoMode ? false : hasUnsyncedChanges(),
     swUpdatePending,
     setTab: navigateTab,
@@ -772,41 +583,7 @@ function RootShell() {
 }
 
 initKeyboardNav(root);
-
-(window as Window & { __rackmarkHandleBack?: () => boolean }).__rackmarkHandleBack = () => {
-  if (tryCloseTopOverlay()) return true;
-  const prev = backStack.pop();
-  if (prev !== null) {
-    navigateTab(prev, { recordHistory: false });
-    return true;
-  }
-  if (S.tab !== 'home') {
-    navigateTab('home', { recordHistory: false });
-    return true;
-  }
-  return false;
-};
-
-if (!isNativeAndroid()) {
-  window.addEventListener('popstate', (ev) => {
-    if (ignorePopCount > 0) {
-      ignorePopCount--;
-      return;
-    }
-    const st = ev.state as { rmNav?: boolean; depth?: number; tab?: string } | null;
-    const raw = st?.rmNav && typeof st.tab === 'string' ? st.tab : initialTab();
-    const next = isValidTab(S, raw) ? raw : 'home';
-    browserDepth = st?.rmNav && typeof st.depth === 'number' ? Math.max(0, st.depth) : next === 'home' ? 0 : 1;
-    backStack.syncToTab(next);
-    if (next !== S.tab) navigateTab(next, { recordHistory: false });
-  });
-}
-
-window.addEventListener('hashchange', () => {
-  const raw = initialTab();
-  const next = isValidTab(S, raw) ? raw : 'home';
-  if (next !== S.tab) navigateTab(next, { recordHistory: false });
-});
+navCtrl.bindWindowListeners();
 
 window.addEventListener('online', () => {
   renderChrome();
@@ -864,12 +641,12 @@ function scheduleAutoHealthSync(): void {
 }
 
 if (isDemoUrl()) {
-  void activateDemoMode().then(() => syncInitialHistory());
+  void activateDemoMode().then(() => navCtrl.syncInitialHistory());
 } else {
   reload()
     .then(() => {
       S.lastSync = syncCtrl.getLastSyncAt();
-      syncInitialHistory();
+      navCtrl.syncInitialHistory();
       render();
       syncNativeRestTimer(S.liveWorkout, S.settings, chartAccentColor());
       liveInactivityMonitor?.checkNow();
