@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
+import { isWorkSet } from '../../lib/analysis';
 import type { exerciseContext } from '../../store/exerciseCatalog';
 import type { LogWorkoutActions } from '../../store/logActions';
+import { getExerciseWeightStep } from '../../store/weightStepStorage';
 import type { LogExDraft, Settings } from '../../types';
 import { Collapsible } from '../common/Collapsible';
 import { ExercisePrescriptionBanner } from '../common/ExercisePrescriptionBanner';
@@ -51,6 +53,7 @@ export function LogExerciseCard({
 
   const borderCls = ctx.allDoneInEx ? 'border-emeraldGreen/50' : ctx.doneInEx > 0 ? 'border-electricBlue/50' : 'border-line';
   const targetRestSec = ctx.tgt?.restSec ?? 90;
+  const canAddWarmup = !ex.sets.some((s) => s.kind === 'W') && ex.sets.some((s) => isWorkSet(s) && s.w > 0);
 
   return (
     <div id={`log-ex-${ei}`} data-sort-item data-sort-idx={ei} data-sort-key={ex.name} class={`border-t pt-4 sm:rounded-2xl sm:border sm:bg-cardDark sm:p-4 transition-colors ${borderCls}`}>
@@ -67,6 +70,7 @@ export function LogExerciseCard({
         onMoveExercise={onMoveExercise ?? ((dir) => actions.moveExercise(ei, dir))}
         onOpenFixedNote={() => actions.openFixedNote(ex.name)}
         onOpenHistory={() => setHistoryOpen(true)}
+        onAddWarmup={canAddWarmup ? () => actions.addWarmupSets(ei, getExerciseWeightStep(ex.name, settings)) : undefined}
         onAddSupersetExercise={() => actions.openExercisePicker(ei)}
         onLinkSuperset={(partnerIdx) => actions.linkSuperset(ei, partnerIdx)}
         onUnlinkSuperset={() => actions.unlinkSuperset(ei)}

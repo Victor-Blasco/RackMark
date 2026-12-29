@@ -1,5 +1,6 @@
 import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { CardioRow, DailyWellbeing, LiveWorkout, Measure, Settings, StrengthRow } from '../types';
+import { buildWearSnapshot, serializeWearSnapshot, type WearSnapshotInput } from './wearSnapshot';
 
 export type NativeHealthSource = 'health_connect' | 'samsung_sdk';
 
@@ -77,11 +78,58 @@ interface ThemeSurfaceNativePlugin {
   setBackground(opts: { color: string; light: boolean }): Promise<void>;
 }
 
+export interface NativeWatchStatus {
+  wearApiAvailable: boolean;
+  connectedNodes: number;
+  connectedNodeName?: string;
+  pendingWorkouts?: number;
+  lastSnapshotAt?: number;
+  lastWorkoutSyncAt?: number;
+}
+
+export interface PendingWearWorkoutRaw {
+  sessionId: string;
+  json: string;
+}
+
+interface WearSyncNativePlugin {
+  pushSnapshot(opts: { json: string; hash: string; generatedAt: number }): Promise<{ sent: boolean; connectedNodes: number }>;
+  getWatchStatus(): Promise<NativeWatchStatus>;
+  drainPendingWorkouts(): Promise<{ workouts: PendingWearWorkoutRaw[] }>;
+  ackWorkout(opts: { sessionId: string }): Promise<{ acked: boolean }>;
+  pushLiveState(opts: {
+    json: string;
+    sessionId: string;
+    rev: number;
+    updatedAtMs: number;
+    status: string;
+  }): Promise<{ sent: boolean }>;
+  getRemoteLiveState(): Promise<{ json: string | null }>;
+  consumePendingOpenSession(): Promise<{ sessionId: string | null }>;
+  addListener(
+    eventName: 'wearWorkoutReceived',
+    listenerFunc: (event: { sessionId: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearOpenSession',
+    listenerFunc: (event: { sessionId: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearLiveStateChanged',
+    listenerFunc: (event: { json: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearLiveHrPulse',
+    listenerFunc: (event: { json: string }) => void,
+  ): Promise<PluginListenerHandle>;
+}
+
 const RestTimer = registerPlugin<RestTimerNativePlugin>('RestTimer');
 const HealthSync = registerPlugin<HealthSyncNativePlugin>('HealthSync');
 const GoogleAuth = registerPlugin<GoogleAuthNativePlugin>('GoogleAuth');
 const NativeAppCheck = registerPlugin<NativeAppCheckPlugin>('NativeAppCheck');
 const ThemeSurface = registerPlugin<ThemeSurfaceNativePlugin>('ThemeSurface');
+const WearSync = registerPlugin<WearSyncNativePlugin>('WearSync');
 
 /** Indica si la app se ejecuta dentro del contenedor nativo de Android (Capacitor). */
 export function isNativeAndroid(): boolean {
@@ -327,4 +375,122 @@ export function syncNativeSystemBars(theme: 'dark' | 'light', bgColor?: string):
   if (bgColor) {
     void ThemeSurface.setBackground({ color: bgColor, light: isLight }).catch(() => {});
   }
+}
+
+let lastWearSnapshotHash = '';
+
+/** Reinicia la caché local del hash del snapshot enviado a Wear OS (útil en tests). */
+export function resetNativeWearSnapshotCache(): void {
+  lastWearSnapshotHash = '';
+}
+
+function subscribeWearEvent<T>(
+  eventName: 'wearWorkoutReceived' | 'wearOpenSession' | 'wearLiveStateChanged' | 'wearLiveHrPulse',
+  handler: (event: T) => void,
+  filter?: (event: T) => boolean,
+): () => void {
+  if (!isNativeAndroid()) return () => {};
+  let active = true;
+  let handle: PluginListenerHandle | undefined;
+  const add = WearSync.addListener as (
+    name: typeof eventName,
+    cb: (event: T) => void,
+  ) => Promise<PluginListenerHandle>;
+  void add(eventName, (event) => {
+    if (active && (!filter || filter(event))) handler(event);
+  })
+    .then((h) => {
+      if (!active) void h.remove();
+      else handle = h;
+    })
+    .catch(() => {});
+  return () => {
+    active = false;
+    void handle?.remove();
+  };
+}
+
+/** Operaciones nativas de sincronización con la app compañera Wear OS. */
+export const nativeWearSync = {
+  async getWatchStatus(): Promise<NativeWatchStatus> {
+    if (!isNativeAndroid()) {
+      return { wearApiAvailable: false, connectedNodes: 0, pendingWorkouts: 0 };
+    }
+    return WearSync.getWatchStatus();
+  },
+
+  async drainPendingWorkouts(): Promise<PendingWearWorkoutRaw[]> {
+    if (!isNativeAndroid()) return [];
+    const res = await WearSync.drainPendingWorkouts();
+    return Array.isArray(res?.workouts) ? res.workouts : [];
+  },
+
+  async ackWorkout(sessionId: string): Promise<boolean> {
+    if (!isNativeAndroid() || !sessionId) return false;
+    const res = await WearSync.ackWorkout({ sessionId });
+    return Boolean(res?.acked);
+  },
+
+  async pushLiveState(opts: {
+    json: string;
+    sessionId: string;
+    rev: number;
+    updatedAtMs: number;
+    status: string;
+  }): Promise<boolean> {
+    if (!isNativeAndroid() || !opts.json || !opts.sessionId) return false;
+    const res = await WearSync.pushLiveState(opts);
+    return Boolean(res?.sent);
+  },
+
+  async getRemoteLiveState(): Promise<string | null> {
+    if (!isNativeAndroid()) return null;
+    const res = await WearSync.getRemoteLiveState();
+    return typeof res?.json === 'string' && res.json.trim() ? res.json : null;
+  },
+
+  async consumePendingOpenSession(): Promise<string | null> {
+    if (!isNativeAndroid()) return null;
+    const res = await WearSync.consumePendingOpenSession();
+    return typeof res?.sessionId === 'string' && res.sessionId.trim() ? res.sessionId.trim() : null;
+  },
+
+  subscribeLiveStateChanged(handler: (event: { json: string }) => void): () => void {
+    return subscribeWearEvent('wearLiveStateChanged', handler, (e) => Boolean(e?.json));
+  },
+
+  subscribeLiveHrPulse(handler: (event: { json: string }) => void): () => void {
+    return subscribeWearEvent('wearLiveHrPulse', handler, (e) => Boolean(e?.json));
+  },
+
+  subscribeWorkoutReceived(handler: (event: { sessionId: string }) => void): () => void {
+    return subscribeWearEvent('wearWorkoutReceived', handler);
+  },
+
+  subscribeOpenSession(handler: (event: { sessionId: string }) => void): () => void {
+    return subscribeWearEvent('wearOpenSession', handler);
+  },
+};
+
+/**
+ * Publica una instantánea compacta `WearSnapshotV1` en Wear OS Data Layer cuando cambia su hash.
+ * Es no-op fuera de Android nativo y en modo demo.
+ */
+export async function syncNativeWearSnapshot(
+  state: WearSnapshotInput & { demoMode?: boolean },
+  opts?: { force?: boolean },
+): Promise<{ sent: boolean; connectedNodes: number }> {
+  if (!isNativeAndroid() || state.demoMode) {
+    return { sent: false, connectedNodes: 0 };
+  }
+  const snapshot = buildWearSnapshot(state);
+  const { json, hash } = serializeWearSnapshot(snapshot);
+  if (!opts?.force && hash === lastWearSnapshotHash) {
+    return { sent: false, connectedNodes: 0 };
+  }
+  const res = await WearSync.pushSnapshot({ json, hash, generatedAt: snapshot.generatedAt });
+  if (res.sent) {
+    lastWearSnapshotHash = hash;
+  }
+  return res;
 }

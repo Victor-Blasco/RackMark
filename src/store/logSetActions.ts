@@ -1,8 +1,8 @@
 import { t } from '../i18n';
-import { isCountedSet } from '../lib/analysis';
+import { isCountedSet, isWorkSet } from '../lib/analysis';
 import { DEFAULT_WEIGHT_STEP, type LogDraft, type SetKind } from '../types';
 import { moveItem } from '../lib/array';
-import { calcDropWeight, clearSupersetLinks } from './draftSetHelpers';
+import { buildWarmupSets, calcDropWeight, clearSupersetLinks, isCompletedSet } from './draftSetHelpers';
 import { mapDraftEx, mapDraftSet } from './logInputActions';
 import type { ToastAction } from './types';
 
@@ -195,6 +195,39 @@ export function createLogSetActions(
         const sets = [...item.sets.slice(0, si + 1), dropSet, ...item.sets.slice(si + 1)];
         return { ...item, sets, done: sets.some((s) => Boolean(s.done && s.r > 0)) };
       }));
+    },
+
+    addWarmupSets(ei: number, weightStep = DEFAULT_WEIGHT_STEP) {
+      const draft = ensureDraft();
+      const ex = draft.exercises[ei];
+      if (!ex || ex.sets.some((s) => s.kind === 'W')) return;
+      const workWeight = ex.sets.find((s) => isWorkSet(s) && s.w > 0)?.w ?? 0;
+      const warmups = buildWarmupSets(workWeight, weightStep);
+      if (!warmups.length) return;
+      const draftKey = `${draft.date}|${draft.day}|${draft.sessionId ?? ''}`;
+      const exName = ex.name;
+      const addedCount = warmups.length;
+      commitDraft(mapDraftEx(draft, ei, (item) => ({
+        ...item,
+        sets: [...warmups, ...item.sets],
+      })));
+      toast(t('workout.warmupAddedToast', { n: addedCount }), {
+        label: t('workout.undo'),
+        onAction: () => {
+          const cur = ensureDraft();
+          if (`${cur.date}|${cur.day}|${cur.sessionId ?? ''}` !== draftKey) return;
+          const targetEi = cur.exercises[ei]?.name === exName ? ei : cur.exercises.findIndex((x) => x.name === exName);
+          if (targetEi < 0) return;
+          const targetEx = cur.exercises[targetEi];
+          let leadingWarmups = 0;
+          while (leadingWarmups < addedCount && targetEx.sets[leadingWarmups]?.kind === 'W') leadingWarmups++;
+          if (!leadingWarmups) return;
+          commitDraft(mapDraftEx(cur, targetEi, (item) => {
+            const sets = item.sets.slice(leadingWarmups);
+            return { ...item, sets, done: sets.some(isCompletedSet) };
+          }));
+        },
+      });
     },
   };
 }

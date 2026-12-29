@@ -1,7 +1,8 @@
 import { getLocale, t } from '../i18n';
 import { exerciseTraitsOf, findAnalyzedExercise, formatWorkSetsText, isCountedSet, isTimedExercise, latestBodyWeight, loadTypeOf, musclesOf } from '../lib/analysis';
+import { preloadSetPlanSets } from '../lib/routineTarget';
 import { getCatalogExercises, MUSCLE_DAY, norm } from '../lib/seed';
-import type { DayName, LogExDraft, RoutineEx, SetRec } from '../types';
+import { DEFAULT_WEIGHT_STEP, type DayName, type LogExDraft, type RoutineEx, type SetRec } from '../types';
 import { findAiExercise, isAiFreshForEx, routineNames, short, type State } from '../ui/shared';
 
 /**
@@ -66,29 +67,12 @@ export function defaultSetsForEx(
   const lastSets = ex?.last?.sets ?? [];
 
   if (target?.setPlan?.length) {
-    const warmHist = lastSets.filter((s) => s.kind === 'W');
-    const dropHist = lastSets.filter((s) => s.kind === 'D');
-    const mainHist = lastSets.filter((s) => s.kind !== 'W' && s.kind !== 'D');
-    const fallbackW = mainHist[0]?.w ?? lastSets[0]?.w ?? 0;
-    let wi = 0;
-    let di = 0;
-    let mi = 0;
-    return target.setPlan.map((spec) => {
-      const match = spec.kind === 'W'
-        ? warmHist[wi++]
-        : spec.kind === 'D'
-          ? (dropHist[di++] ?? lastSets.find((s) => s.kind === 'D'))
-          : (mainHist[mi++] ?? mainHist[mainHist.length - 1]);
-      const baseReps = spec.reps ?? target.reps ?? fallbackReps;
-      const w = match?.w ?? (spec.kind === 'W' ? Math.round((fallbackW * 0.5) / 2.5) * 2.5 : fallbackW);
-      const r = match?.r ?? baseReps;
-      return {
-        w,
-        r,
-        done,
-        ...(spec.kind !== 'S' ? { kind: spec.kind } : {}),
-      };
-    });
+    const savedStep = state.settings.weightSteps?.[norm(name)];
+    const weightStep = typeof savedStep === 'number' && Number.isFinite(savedStep) && savedStep > 0
+      ? savedStep
+      : DEFAULT_WEIGHT_STEP;
+    const isTimed = isTimedExercise(name, state.settings);
+    return preloadSetPlanSets(target, lastSets, { isTimed, weightStep, done });
   }
 
   if (lastSets.length) {

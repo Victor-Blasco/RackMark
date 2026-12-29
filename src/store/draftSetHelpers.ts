@@ -1,5 +1,6 @@
-import { t } from '../i18n';
+import { t, tDayName } from '../i18n';
 import { isCountedSet } from '../lib/analysis';
+import { countRemoteLiveSets, type WearLiveStateV1 } from '../lib/wearLiveSync';
 import { DEFAULT_WEIGHT_STEP, type DayName, type LogDraft, type LogExDraft, type SetRec } from '../types';
 import { manualSessionId } from './exerciseCatalog';
 import type { ConfirmModalOpts } from './types';
@@ -210,5 +211,25 @@ export async function confirmSwitchLogDraft(
     message: t('log.switchUnsavedMsg'),
     confirmLabel: t('log.switchUnsavedConfirm'),
     danger: true,
+  });
+}
+
+/** Solicita confirmación antes de iniciar otra sesión si el reloj tiene un entrenamiento activo. */
+export function confirmStartOverRemoteWear(
+  remote: WearLiveStateV1 | undefined,
+  nextDay: DayName | 'Libre',
+  askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>,
+): Promise<boolean> {
+  if (remote?.status !== 'active') return Promise.resolve(true);
+  const { done, total } = countRemoteLiveSets(remote);
+  return askConfirm({
+    title: t('workout.wearConflictTitle'),
+    message: t('workout.wearConflictStartMessage', {
+      day: tDayName(remote.day),
+      done,
+      total,
+      next: tDayName(nextDay),
+    }),
+    confirmLabel: t('workout.wearStartSeparate'),
   });
 }

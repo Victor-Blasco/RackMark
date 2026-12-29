@@ -42,6 +42,10 @@ export interface AppStoreValue {
   closeWorkoutSummary: () => void;
   /** Cierra manualmente una notificación toast concreta. */
   dismissToast: (id: number) => void;
+  /** Pausa el autocierre de un toast mientras tiene foco o puntero encima. */
+  pauseToast?: (id: number) => void;
+  /** Reanuda el autocierre de un toast pausado. */
+  resumeToast?: (id: number) => void;
   /** Oculta temporalmente el banner de nueva versión PWA. */
   dismissSwUpdate: () => void;
   /** Aplica la actualización pendiente del Service Worker. */
@@ -50,6 +54,8 @@ export interface AppStoreValue {
   openFixedNote: (exName: string) => void;
   /** Abre el modal de detalle de sesión con desglose por grupo muscular. */
   openSessionDetail: (sessionId: string) => void;
+  /** Adopta en el móvil la sesión activa detectada en el reloj Wear OS. */
+  adoptRemoteWear: () => void;
   /** Acciones de la vista `En vivo`. */
   live: LiveWorkoutActions;
   /** Acciones de la vista `Registrar hecho`. */
@@ -90,6 +96,7 @@ const DEFAULT_STORE: AppStoreValue = {
   reloadSwUpdate: noop,
   openFixedNote: noop,
   openSessionDetail: noop,
+  adoptRemoteWear: noop,
   live: noopProxy<LiveWorkoutActions>(),
   log: noopProxy<LogWorkoutActions>(),
   plan: noopProxy<PlanActions>(),

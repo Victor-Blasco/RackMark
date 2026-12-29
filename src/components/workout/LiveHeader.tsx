@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { t, tDayName, tPlural } from '../../i18n';
 import { fmtElapsed } from '../../store/workoutSelectors';
+import type { LiveHeartRate } from '../../types';
 import { r1 } from '../../ui/shared';
 import { Icon } from '../common/Icon';
 
@@ -63,6 +64,8 @@ interface LiveHeaderProps {
   startedAt?: number;
   /** Tonelaje acumulado en series completadas hasta ahora. */
   tonnageKg?: number;
+  /** Telemetría de frecuencia cardíaca en vivo recibida desde Wear OS. */
+  hr?: LiveHeartRate;
   /** Indica si el menú de ejercicios está desplegado. */
   menuOpen: boolean;
   /** Alterna el menú hamburguesa de ejercicios. */
@@ -88,6 +91,7 @@ export function LiveHeader({
   elapsedLabel,
   startedAt,
   tonnageKg = 0,
+  hr,
   menuOpen,
   onToggleMenu,
   secondarySave = false,
@@ -124,6 +128,12 @@ export function LiveHeader({
                 <span class="whitespace-nowrap">
                   <span aria-hidden="true">· </span>
                   <span id="live-tonnage">{tonnageKg >= 1000 ? `${r1(tonnageKg / 1000)} t` : `${Math.round(tonnageKg)} kg`}</span>
+                </span>
+              )}
+              {hr?.currentBpm != null && hr.currentBpm > 0 && (
+                <span class="whitespace-nowrap text-ink-muted">
+                  <span aria-hidden="true">· </span>
+                  <span class="num-col">{t('workout.wearHrUnit', { bpm: hr.currentBpm })}</span>
                 </span>
               )}
             </p>

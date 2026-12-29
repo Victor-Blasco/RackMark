@@ -1,5 +1,6 @@
 package app.rackmark.gym
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -21,7 +22,9 @@ class MainActivity : BridgeActivity() {
         registerPlugin(GoogleAuthPlugin::class.java)
         registerPlugin(AppCheckPlugin::class.java)
         registerPlugin(ThemeSurfacePlugin::class.java)
+        registerPlugin(WearSyncPlugin::class.java)
         super.onCreate(savedInstanceState)
+        handleDeepLinkIntent(intent)
 
         backCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -40,6 +43,21 @@ class MainActivity : BridgeActivity() {
             }
         }
         onBackPressedDispatcher.addCallback(this, backCallback)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_VIEW) return
+        val data = intent.data ?: return
+        if (data.scheme == "rackmark" && data.host == "session") {
+            val sessionId = data.lastPathSegment?.takeIf { it.isNotBlank() } ?: return
+            WearSyncPlugin.emitOpenSession(sessionId)
+        }
     }
 
     override fun onResume() {

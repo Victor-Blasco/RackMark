@@ -5,6 +5,7 @@ import { HomeChartsSection } from '../components/home/HomeChartsSection';
 import { HomeHeroStrip } from '../components/home/HomeHeroStrip';
 import { LoadControlSection } from '../components/home/LoadControlSection';
 import { OnboardingHome } from '../components/home/OnboardingHome';
+import { WearHandoffBanner } from '../components/workout/WearHandoffBanner';
 import { buildBodyHomeChartConfig, buildHomeExChartConfig, buildHomeViewModel, filterExByRange } from '../store/homeSelectors';
 import { useAppStore } from '../store/appStore';
 import { linearTrendSeries, type State } from '../ui/shared';
@@ -18,8 +19,11 @@ interface HomeViewProps {
  * Vista principal `Resumen`: muestra bienvenida en el Día 1 o KPIs, Coach IA, gráficas y control de cargas.
  */
 export function HomeView({ state: propState }: HomeViewProps) {
-  const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab, openSessionDetail } = useAppStore();
+  const { state: storeState, plan, analytics, tour, cloudLogin, enterDemoMode, setTab, openSessionDetail, adoptRemoteWear } = useAppStore();
   const state = propState ?? storeState;
+  const remoteWear = !state.liveWorkout && state.remoteWearLive?.status === 'active'
+    ? state.remoteWearLive
+    : undefined;
   const [showExTrend, setShowExTrend] = useState(false);
   const [showBodyTrend, setShowBodyTrend] = useState(false);
   const vm = useMemo(
@@ -63,6 +67,7 @@ export function HomeView({ state: propState }: HomeViewProps) {
 
   return (
     <div class="space-y-6">
+      {remoteWear && <WearHandoffBanner remote={remoteWear} onContinue={adoptRemoteWear} />}
       {!state.strength.length && <NoDataCard onGoLog={() => plan.openLog()} onImportData={() => setTab('data')} />}
 
       <HomeHeroStrip

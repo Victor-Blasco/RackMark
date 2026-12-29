@@ -1,4 +1,4 @@
-import type { RoutineEx, RoutineSetSpec, SetKind } from '../types';
+import { DEFAULT_WEIGHT_STEP, type RoutineEx, type RoutineSetSpec, type SetKind, type SetRec } from '../types';
 
 const VALID_KINDS = new Set<SetKind>(['W', 'S', 'F', 'D']);
 
@@ -75,6 +75,79 @@ export function expandSetPlan(r: Pick<RoutineEx, 'sets' | 'setPlan'>): RoutineSe
   }
   const count = Math.max(1, Math.min(20, Math.round(r.sets || 3)));
   return Array.from({ length: count }, () => ({ kind: 'S' as const }));
+}
+
+function warmupRampPct(warmIdx: number, totalWarm: number): number {
+  if (totalWarm <= 1) return 0.5;
+  if (totalWarm === 2) return warmIdx === 0 ? 0.5 : 0.75;
+  if (totalWarm === 3) return [0.5, 0.7, 0.85][warmIdx] ?? 0.85;
+  return 0.5 + (0.35 * warmIdx) / (totalWarm - 1);
+}
+
+/**
+ * Precarga series a partir de `target.setPlan` reutilizando el historial real por tipo (`W`/`S`/`F`/`D`).
+ * Si faltan pesos históricos para series de calentamiento y existe peso efectivo (`> 0`),
+ * calcula una rampa progresiva (`50 % → 85 %`) redondeada a `weightStep` y siempre inferior al peso efectivo.
+ */
+export function preloadSetPlanSets(
+  target: RoutineEx,
+  lastSets: SetRec[],
+  opts?: { isTimed?: boolean; weightStep?: number; done?: boolean },
+): SetRec[] {
+  const plan = target.setPlan;
+  if (!plan?.length) return [];
+  const step = opts?.weightStep && Number.isFinite(opts.weightStep) && opts.weightStep > 0
+    ? opts.weightStep
+    : DEFAULT_WEIGHT_STEP;
+  const fallbackReps = target.reps === 10 && opts?.isTimed ? 30 : target.reps;
+  const warmHist = lastSets.filter((s) => s.kind === 'W');
+  const dropHist = lastSets.filter((s) => s.kind === 'D');
+  const mainHist = lastSets.filter((s) => s.kind !== 'W' && s.kind !== 'D');
+  const fallbackW = mainHist[0]?.w ?? lastSets[0]?.w ?? 0;
+  const totalWarm = plan.filter((s) => s.kind === 'W').length;
+
+  let wi = 0;
+  let di = 0;
+  let mi = 0;
+  return plan.map((spec) => {
+    let w: number;
+    let r: number;
+    const baseReps = spec.reps ?? target.reps ?? fallbackReps;
+
+    if (spec.kind === 'W') {
+      const idx = wi++;
+      const match = warmHist[idx];
+      if (match) {
+        w = match.w;
+        r = match.r;
+      } else {
+        if (fallbackW > 0) {
+          const pct = warmupRampPct(idx, totalWarm);
+          w = Math.round(Math.round((fallbackW * pct) / step) * step * 100) / 100;
+          if (fallbackW >= step && w >= fallbackW) {
+            w = Math.max(0, Math.round((fallbackW - step) * 100) / 100);
+          }
+          w = Math.max(0, w);
+        } else {
+          w = 0;
+        }
+        r = baseReps;
+      }
+    } else {
+      const match = spec.kind === 'D'
+        ? (dropHist[di++] ?? lastSets.find((s) => s.kind === 'D'))
+        : (mainHist[mi++] ?? mainHist[mainHist.length - 1]);
+      w = match?.w ?? fallbackW;
+      r = match?.r ?? baseReps;
+    }
+
+    return {
+      w,
+      r,
+      ...(opts?.done !== undefined ? { done: opts.done } : {}),
+      ...(spec.kind !== 'S' ? { kind: spec.kind } : {}),
+    };
+  });
 }
 
 function cleanRepsPair(rawReps: number, rawMax?: number): { reps: number; repsMax?: number } {

@@ -75,6 +75,7 @@ function makeTestStore(state: State, overrides: Partial<AppStoreValue> = {}): Ap
     reloadSwUpdate: noop,
     openFixedNote: noop,
     openSessionDetail: noop,
+    adoptRemoteWear: noop,
     live: proxy(),
     log: proxy(),
     plan: proxy(),
@@ -376,6 +377,41 @@ describe('DOM & A11y interactions (happy-dom)', () => {
       repsMax: 12,
       restSec: 120,
       setPlan: [{ kind: 'W' }, { kind: 'S' }, { kind: 'F' }, { kind: 'D' }],
+    });
+  });
+
+  it('RoutineExerciseModal añade series de calentamiento al principio, las numera W1/W2 y guarda el setPlan ordenado', () => {
+    const onSave = vi.fn();
+    const { getByRole, getByText } = render(
+      <RoutineExerciseModal
+        day="Push"
+        rowIdx={0}
+        totalRows={1}
+        exercise={{ name: 'Press de banca', sets: 2, reps: 8 }}
+        onSave={onSave}
+        onMove={vi.fn()}
+        onDelete={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const addWarmupBtn = getByRole('button', { name: 'Calentamiento' });
+    fireEvent.click(addWarmupBtn);
+    expect(getByText(/2 efectivas · 1 calent\./)).toBeTruthy();
+    expect(getByRole('button', { name: /Serie 1: Calentam\. \(W\)/ })).toBeTruthy();
+
+    fireEvent.click(addWarmupBtn);
+    expect(getByText(/2 efectivas · 2 calent\./)).toBeTruthy();
+    expect(getByRole('button', { name: /Serie 1: Calentam\. \(W1\)/ })).toBeTruthy();
+    expect(getByRole('button', { name: /Serie 2: Calentam\. \(W2\)/ })).toBeTruthy();
+    expect(getByRole('button', { name: /Serie 3: Efectiva \(S1\)/ })).toBeTruthy();
+
+    fireEvent.click(getByRole('button', { name: /Guardar/ }));
+    expect(onSave).toHaveBeenCalledWith({
+      name: 'Press de banca',
+      sets: 2,
+      reps: 8,
+      setPlan: [{ kind: 'W' }, { kind: 'W' }, { kind: 'S' }, { kind: 'S' }],
     });
   });
 

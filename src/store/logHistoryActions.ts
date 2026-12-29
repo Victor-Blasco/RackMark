@@ -2,11 +2,11 @@ import { t, tPlural } from '../i18n';
 import { consumeIsFirstWorkout, trackEvent } from '../lib/analytics';
 import type { DayName, LogDraft } from '../types';
 import type { State } from '../ui/shared';
-import { removeRecords } from './demoSafeStorage';
+import { persistRecords, removeRecords } from './demoSafeStorage';
 import { manualSessionId } from './exerciseCatalog';
 import { initLogDraft } from './logSelectors';
 import { persistCompletedSession } from './sessionPersistence';
-import type { ConfirmModalOpts } from './types';
+import { humanizeError, type ConfirmModalOpts, type ToastAction } from './types';
 
 /** Subconjunto de dependencias necesarias para guardar, editar o borrar sesiones en el historial. */
 export interface LogHistoryDeps {
@@ -15,7 +15,7 @@ export interface LogHistoryDeps {
   reload: () => Promise<void>;
   setTab: (tab: string) => void;
   queueSync: () => void;
-  toast: (msg: string) => void;
+  toast: (msg: string, action?: ToastAction) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
   scrollToTop?: () => void;
 }
@@ -104,14 +104,34 @@ export function createLogHistoryActions(
         ? latestState.strength.filter((r) => r.sessionId === sessionId)
         : latestState.strength.filter((r) => r.date === date);
       if (!freshToDel.length) return;
-      await removeRecords(latestState, 'strength', freshToDel.map((r) => ({ key: r.id, date: r.date })));
+      const deletedRows = freshToDel.map((r) => structuredClone(r));
+      const deletedAt = Date.now();
+      await removeRecords(latestState, 'strength', freshToDel.map((r) => ({ key: r.id, date: r.date })), deletedAt);
       await deps.reload();
       const curDraft = deps.getState().logDraft;
       const editingDeleted = curDraft && (sessionId ? curDraft.sessionId === sessionId : curDraft.date === date);
       deps.commitDraft(editingDeleted ? undefined : curDraft);
       if (editingDeleted) deps.setTab('home');
       deps.queueSync();
-      deps.toast(t('log.deletedToast'));
+      let undone = false;
+      deps.toast(t('log.deletedToast'), {
+        label: t('workout.undo'),
+        durationMs: 8000,
+        onAction: () => {
+          if (undone) return;
+          undone = true;
+          const restoreAt = Math.max(Date.now(), deletedAt + 1);
+          void (async () => {
+            await persistRecords(deps.getState(), 'strength', deletedRows, restoreAt);
+            await deps.reload();
+            deps.queueSync();
+            deps.toast(t('log.restoredToast'));
+          })().catch((e) => {
+            undone = false;
+            deps.toast(t('log.undoError', { error: humanizeError(e) }));
+          });
+        },
+      });
     },
   };
 }

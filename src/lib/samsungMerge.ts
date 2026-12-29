@@ -21,9 +21,15 @@ interface AggregatedPhysiology {
 const isPositiveFinite = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v > 0;
 
-/** Indica si una fila de fuerza fue registrada manualmente en RackMark. */
+/** Indica si una fila de fuerza fue registrada manualmente en RackMark (móvil o reloj). */
 export function isManualStrengthRow(row: StrengthRow): boolean {
-  return row.ref.startsWith('name:') || row.sessionId.startsWith('manual-') || row.id.startsWith('manual-');
+  return (
+    row.ref.startsWith('name:') ||
+    row.sessionId.startsWith('manual-') ||
+    row.id.startsWith('manual-') ||
+    row.sessionId.startsWith('wear-') ||
+    row.id.startsWith('wear-')
+  );
 }
 
 function aggregatePhysiology(rows: StrengthRow[]): AggregatedPhysiology {
@@ -142,11 +148,11 @@ export function mergeSamsungStrengthWithManual(
       matchedKeys.add(mKey);
       const enriched: StrengthRow = {
         ...m,
-        ...(agg.durMin != null ? { durMin: agg.durMin } : {}),
-        ...(agg.avgHr != null ? { avgHr: agg.avgHr } : {}),
-        ...(agg.maxHr != null ? { maxHr: agg.maxHr } : {}),
-        ...(agg.minHr != null ? { minHr: agg.minHr } : {}),
-        ...(agg.kcal != null ? { kcal: agg.kcal } : {}),
+        ...(m.durMin == null && agg.durMin != null ? { durMin: agg.durMin } : {}),
+        ...(m.avgHr == null && agg.avgHr != null ? { avgHr: agg.avgHr } : {}),
+        ...(m.maxHr == null && agg.maxHr != null ? { maxHr: agg.maxHr } : {}),
+        ...(m.minHr == null && agg.minHr != null ? { minHr: agg.minHr } : {}),
+        ...(m.kcal == null && agg.kcal != null ? { kcal: agg.kcal } : {}),
       };
       toUpsert.push(enriched);
       enrichedRows++;

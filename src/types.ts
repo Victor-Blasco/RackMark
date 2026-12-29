@@ -50,7 +50,16 @@ export interface LogDraft {
   dirty?: boolean;
 }
 
+export interface LiveHeartRate {
+  currentBpm?: number;
+  avgBpm?: number;
+  maxBpm?: number;
+  minBpm?: number;
+}
+
 export interface LiveWorkout {
+  sessionId?: string;
+  syncRev?: number;
   date: string;
   day: DayName | 'Libre';
   startedAt: number;
@@ -67,6 +76,7 @@ export interface LiveWorkout {
   pickerMode?: 'swap' | 'add' | 'superset';
   pickerQuery?: string;
   exMenuOpen?: boolean;
+  hr?: LiveHeartRate;
 }
 
 export interface CardioRow {
