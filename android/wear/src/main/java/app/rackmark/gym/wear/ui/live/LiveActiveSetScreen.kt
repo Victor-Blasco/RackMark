@@ -25,10 +25,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -37,14 +33,17 @@ import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
 
-private val BadgeShape = RoundedCornerShape(8.dp)
+private val BadgeShape = RoundedCornerShape(50)
 
-/** Wear 04 — Serie Activa (pantalla protagonista de `En vivo`). */
+/**
+ * Wear 04 — Serie Activa minimalista (solo lectura): ejercicio, tipo de serie legible,
+ * último registro/objetivo, FC siempre visible y pill `Hecho`. La edición se hace en el descanso.
+ */
 @Composable
 fun LiveActiveSetScreen(
     session: LiveSessionState,
     onDoneSet: () -> Unit,
-    onEditCurrentSet: () -> Unit,
+    onOpenBelow: () -> Unit,
     onAddExercise: () -> Unit,
 ) {
     val ex = session.currentExercise
@@ -72,225 +71,212 @@ fun LiveActiveSetScreen(
                 color = PolarColors.InkMuted,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(12.dp))
-            Button(
+            Spacer(modifier = Modifier.height(14.dp))
+            PolarPillButton(
                 onClick = onAddExercise,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PolarColors.Accent,
-                    contentColor = PolarColors.OnAccent,
-                ),
+                containerColor = PolarColors.Accent,
                 modifier = Modifier
                     .fillMaxWidth(0.84f)
-                    .height(42.dp),
+                    .height(40.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(
-                        imageVector = PolarIcons.Plus,
-                        contentDescription = null,
-                        tint = PolarColors.OnAccent,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Añadir ejercicio",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PolarColors.OnAccent,
-                    )
-                }
+                Icon(
+                    imageVector = PolarIcons.Plus,
+                    contentDescription = null,
+                    tint = PolarColors.OnAccent,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Añadir ejercicio",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = PolarColors.OnAccent,
+                )
             }
         }
         return
     }
 
-    val prevText = remember(ex.lastSets, session.curSetIdx, ex.tracking) {
-        val prev = ex.lastSets.getOrNull(session.curSetIdx) ?: ex.lastSets.lastOrNull()
-        if (prev != null) {
-            val wTxt = PolarFormat.kgCompact(prev.w).removeSuffix(" kg")
-            val unit = if (ex.tracking == "time") "s" else ""
-            "Ant $wTxt×${prev.r}$unit"
-        } else {
-            null
-        }
-    }
-
-    val repsText = remember(set.r, set.rL, set.rR, ex.tracking) {
+    val kindColor = setKindColor(set.kind)
+    val repsValue = remember(set.r, set.rL, set.rR, ex.tracking) {
         when {
             set.rL != null && set.rR != null -> "${set.rL}/${set.rR}"
             ex.tracking == "time" -> "${set.r}s"
             else -> "${set.r}"
         }
     }
+    val prevText = remember(ex.lastSets, session.curSetIdx, ex.tracking) {
+        val prev = ex.lastSets.getOrNull(session.curSetIdx) ?: ex.lastSets.lastOrNull()
+        if (prev != null) {
+            val wTxt = PolarFormat.kgCompact(prev.w).removeSuffix(" kg")
+            val unit = if (ex.tracking == "time") "s" else ""
+            "Últ: $wTxt×${prev.r}$unit"
+        } else {
+            null
+        }
+    }
+    val hrText = session.hr.currentBpm?.let { "$it lpm" } ?: "-- lpm"
 
-    Box(
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(PolarColors.Background),
+            .background(PolarColors.Background)
+            .padding(top = 30.dp, bottom = 24.dp, start = 16.dp, end = 16.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 34.dp, bottom = 58.dp, start = 18.dp, end = 18.dp),
+        Text(
+            text = ex.name,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+            color = PolarColors.Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(0.86f),
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = ex.name,
-                style = MaterialTheme.typography.titleMedium,
-                color = PolarColors.Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(BadgeShape)
-                        .background(PolarColors.Surface)
-                        .border(1.dp, PolarColors.Border, BadgeShape)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = set.kind.code,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = if (set.kind.code == "F") PolarColors.Danger else PolarColors.Accent,
-                    )
-                }
-                Text(
-                    text = "Serie ${session.curSetIdx + 1}/${ex.sets.size}",
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = PolarColors.InkMuted,
-                )
-                if (session.isPaused) {
-                    Text(
-                        text = "· Pausa",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PolarColors.Accent,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onEditCurrentSet)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .clip(BadgeShape)
+                    .background(kindColor.copy(alpha = 0.14f))
+                    .border(1.dp, kindColor.copy(alpha = 0.5f), BadgeShape)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        text = PolarFormat.kgCompact(set.w),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 27.sp,
-                            lineHeight = 30.sp,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = PolarColors.Ink,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = " × ",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
-                        color = PolarColors.InkMuted,
-                        modifier = Modifier.padding(bottom = 2.dp),
-                    )
-                    Text(
-                        text = repsText,
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontSize = 27.sp,
-                            lineHeight = 30.sp,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = PolarColors.Accent,
-                        maxLines = 1,
-                    )
-                }
                 Text(
-                    text = when {
-                        set.rL != null && set.rR != null -> "I/D reps · tocar para editar"
-                        ex.tracking == "time" -> "seg · tocar para editar"
-                        else -> "reps · tocar para editar"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = PolarColors.InkMuted,
+                    text = set.kind.shortLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    color = kindColor,
+                    maxLines = 1,
                 )
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (prevText != null) {
-                    Text(
-                        text = prevText,
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = PolarColors.InkMuted,
-                    )
-                }
-                val bpm = session.hr.currentBpm
-                if (prevText != null && bpm != null) {
-                    Text(
-                        text = "·",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PolarColors.InkMuted,
-                    )
-                }
-                if (bpm != null) {
-                    Icon(
-                        imageVector = PolarIcons.Heart,
-                        contentDescription = null,
-                        tint = PolarColors.Danger,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Text(
-                        text = "$bpm lpm",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = PolarColors.InkMuted,
-                    )
-                }
+            Text(
+                text = "Serie ${session.curSetIdx + 1}/${ex.sets.size}",
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                color = PolarColors.InkMuted,
+                maxLines = 1,
+            )
+            if (session.isPaused) {
+                Text(
+                    text = "· Pausa",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PolarColors.Accent,
+                    maxLines = 1,
+                )
             }
         }
 
-        EdgeButton(
-            onClick = onDoneSet,
-            buttonSize = EdgeButtonSize.Small,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PolarColors.Accent,
-                contentColor = PolarColors.OnAccent,
-            ),
-            modifier = Modifier.align(Alignment.BottomCenter),
+        Spacer(modifier = Modifier.weight(1f))
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = PolarFormat.kgCompact(set.w),
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 28.sp,
+                        lineHeight = 31.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = PolarColors.Ink,
+                    maxLines = 1,
+                )
+                Text(
+                    text = " × ",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
+                    color = PolarColors.InkMuted,
+                    modifier = Modifier.padding(bottom = 2.dp),
+                )
+                Text(
+                    text = repsValue,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = 28.sp,
+                        lineHeight = 31.sp,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = PolarColors.Accent,
+                    maxLines = 1,
+                )
+            }
+            if (prevText != null) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = prevText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .clip(WearPillShape)
+                .clickable(onClick = onOpenBelow)
+                .padding(horizontal = 10.dp, vertical = 2.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Icon(
-                    imageVector = PolarIcons.Check,
-                    contentDescription = null,
-                    tint = PolarColors.OnAccent,
-                    modifier = Modifier.size(16.dp),
+                    imageVector = PolarIcons.Heart,
+                    contentDescription = "Frecuencia cardíaca",
+                    tint = PolarColors.Danger,
+                    modifier = Modifier.size(11.dp),
                 )
-                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = if (set.done) "Hecho" else "Hecho",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = PolarColors.OnAccent,
+                    text = hrText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                    maxLines = 1,
                 )
             }
+            Text(
+                text = "·",
+                style = MaterialTheme.typography.bodySmall,
+                color = PolarColors.InkMuted,
+            )
+            Text(
+                text = "Series ⌄",
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = PolarColors.Accent,
+                maxLines = 1,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        PolarPillButton(
+            onClick = onDoneSet,
+            containerColor = PolarColors.Accent,
+            modifier = Modifier
+                .fillMaxWidth(0.72f)
+                .height(38.dp),
+        ) {
+            Icon(
+                imageVector = PolarIcons.Check,
+                contentDescription = null,
+                tint = PolarColors.OnAccent,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Hecho",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = PolarColors.OnAccent,
+            )
         }
     }
 }

@@ -3,7 +3,6 @@ package app.rackmark.gym.wear.ui.live
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,8 +27,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -39,10 +35,11 @@ import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
 
-private val PillShape = RoundedCornerShape(50)
 private val SecondaryBorder = BorderStroke(1.dp, PolarColors.Border)
+private const val ARC_START_ANGLE = -64f
+private const val ARC_SWEEP_ANGLE = 308f
 
-/** Wear 05 — Descanso Activo con arco perimetral y pill editable de la serie recién completada. */
+/** Wear 05 — Descanso Activo con arco abierto bajo la hora, controles centrados y botón `Omitir` sin corte. */
 @Composable
 fun LiveRestScreen(
     session: LiveSessionState,
@@ -50,6 +47,7 @@ fun LiveRestScreen(
     onEditLastSet: (Int, Int) -> Unit,
     onAdjustRest: (Int) -> Unit,
     onSkipRest: () -> Unit,
+    onOpenBelow: () -> Unit,
 ) {
     val rest = session.rest ?: return
     val remSec = session.restRemainingSec(nowMs)
@@ -76,15 +74,15 @@ fun LiveRestScreen(
             .background(PolarColors.Background),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = 6.dp.toPx()
-            val inset = strokePx / 2f + 2.dp.toPx()
+            val strokePx = 4.5.dp.toPx()
+            val inset = strokePx / 2f + 4.dp.toPx()
             val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
             val topLeft = Offset(inset, inset)
 
             drawArc(
                 color = PolarColors.Border,
-                startAngle = -90f,
-                sweepAngle = 360f,
+                startAngle = ARC_START_ANGLE,
+                sweepAngle = ARC_SWEEP_ANGLE,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
@@ -92,8 +90,8 @@ fun LiveRestScreen(
             )
             drawArc(
                 color = PolarColors.Accent,
-                startAngle = -90f,
-                sweepAngle = 360f * progress,
+                startAngle = ARC_START_ANGLE,
+                sweepAngle = ARC_SWEEP_ANGLE * progress,
                 useCenter = false,
                 topLeft = topLeft,
                 size = arcSize,
@@ -106,91 +104,118 @@ fun LiveRestScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 34.dp, bottom = 22.dp, start = 22.dp, end = 22.dp),
+                .padding(top = 30.dp, bottom = 26.dp, start = 20.dp, end = 20.dp),
         ) {
-            Text(
-                text = if (restEx != null) "Serie ${rest.setIdx + 1}/${restEx.sets.size}" else "Descanso",
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = PolarColors.InkMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 modifier = Modifier
-                    .clip(PillShape)
-                    .background(PolarColors.Surface)
-                    .border(1.dp, PolarColors.Border, PillShape)
-                    .clickable { onEditLastSet(rest.exIdx, rest.setIdx) }
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .clip(WearPillShape)
+                    .clickable(onClick = onOpenBelow)
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            ) {
+                Text(
+                    text = if (restEx != null) "Serie ${rest.setIdx + 1}/${restEx.sets.size}" else "Descanso",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                val hrText = session.hr.currentBpm?.let { "$it lpm" } ?: "-- lpm"
+                Text(
+                    text = "·",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = PolarColors.InkMuted,
+                )
+                Icon(
+                    imageVector = PolarIcons.Heart,
+                    contentDescription = "Frecuencia cardíaca",
+                    tint = PolarColors.Danger,
+                    modifier = Modifier.size(10.dp),
+                )
+                Text(
+                    text = hrText,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = PolarColors.InkMuted,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(5.dp))
+
+            PolarPillButton(
+                onClick = { onEditLastSet(rest.exIdx, rest.setIdx) },
+                containerColor = PolarColors.Surface,
+                border = SecondaryBorder,
+                horizontalPadding = 12.dp,
+                modifier = Modifier.height(28.dp),
             ) {
                 Icon(
                     imageVector = PolarIcons.Edit,
                     contentDescription = "Editar serie",
                     tint = PolarColors.Accent,
-                    modifier = Modifier.size(13.dp),
+                    modifier = Modifier.size(12.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
                     text = pillLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        fontFeatureSettings = "tnum",
+                    ),
                     color = PolarColors.Ink,
                 )
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = PolarFormat.clockMmSs(remSec),
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontSize = 36.sp,
-                    lineHeight = 40.sp,
+                    lineHeight = 38.sp,
                     fontFeatureSettings = "tnum",
                 ),
                 color = PolarColors.Accent,
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Button(
+                PolarPillButton(
                     onClick = { onAdjustRest(-15) },
+                    containerColor = PolarColors.Surface,
                     border = SecondaryBorder,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Ink,
-                    ),
+                    horizontalPadding = 0.dp,
                     modifier = Modifier
-                        .width(64.dp)
-                        .height(36.dp),
+                        .width(62.dp)
+                        .height(34.dp),
                 ) {
                     Text(
                         text = "-15s",
                         style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum",
                         ),
                         color = PolarColors.Ink,
                     )
                 }
-                Button(
+                PolarPillButton(
                     onClick = { onAdjustRest(15) },
+                    containerColor = PolarColors.Surface,
                     border = SecondaryBorder,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Ink,
-                    ),
+                    horizontalPadding = 0.dp,
                     modifier = Modifier
-                        .width(64.dp)
-                        .height(36.dp),
+                        .width(62.dp)
+                        .height(34.dp),
                 ) {
                     Text(
                         text = "+15s",
                         style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum",
                         ),
@@ -201,42 +226,19 @@ fun LiveRestScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
+            PolarPillButton(
                 onClick = onSkipRest,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PolarColors.Accent,
-                    contentColor = PolarColors.OnAccent,
-                ),
+                containerColor = PolarColors.Accent,
+                horizontalPadding = 0.dp,
                 modifier = Modifier
-                    .width(96.dp)
-                    .height(36.dp),
+                    .width(108.dp)
+                    .height(34.dp),
             ) {
                 Text(
                     text = "Omitir",
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
                     color = PolarColors.OnAccent,
                 )
-            }
-
-            val bpm = session.hr.currentBpm
-            if (bpm != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(
-                        imageVector = PolarIcons.Heart,
-                        contentDescription = null,
-                        tint = PolarColors.Danger,
-                        modifier = Modifier.size(11.dp),
-                    )
-                    Text(
-                        text = "$bpm lpm",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = PolarColors.InkMuted,
-                    )
-                }
             }
         }
     }

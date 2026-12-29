@@ -1,5 +1,6 @@
 package app.rackmark.gym.wear.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +26,7 @@ import app.rackmark.gym.wear.data.WearSnapshot
 import app.rackmark.gym.wear.live.FinishedSessionSummary
 import app.rackmark.gym.wear.live.LiveSessionState
 import app.rackmark.gym.wear.live.LiveSet
+import app.rackmark.gym.wear.sync.WorkoutSyncStatus
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.ui.live.ExercisePickerScreen
 import app.rackmark.gym.wear.ui.live.LiveSessionDoneScreen
@@ -42,8 +44,12 @@ fun RackMarkWearApp(
     snapshot: WearSnapshot?,
     activeSession: LiveSessionState?,
     finishedSummary: FinishedSessionSummary?,
+    finishedSyncStatus: WorkoutSyncStatus,
+    pendingSyncCount: Int,
     refreshing: Boolean,
     onRetrySync: () -> Unit,
+    onRetryUpload: () -> Unit,
+    onOpenOnPhone: suspend (String) -> Boolean,
     onStartRoutine: (WearRoutine, Int) -> Unit,
     onStartFreeWorkout: (CatalogEntry?) -> Unit,
     onCompleteSet: () -> Unit,
@@ -71,8 +77,15 @@ fun RackMarkWearApp(
     ) {
         when {
             finishedSummary != null -> {
+                BackHandler(enabled = true) {
+                    route = WearRoute.Home
+                    onDismissSummary()
+                }
                 LiveSessionDoneScreen(
                     summary = finishedSummary,
+                    syncStatus = finishedSyncStatus,
+                    onRetryUpload = onRetryUpload,
+                    onOpenOnPhone = { onOpenOnPhone(finishedSummary.sessionId) },
                     onDone = {
                         route = WearRoute.Home
                         onDismissSummary()
@@ -101,6 +114,9 @@ fun RackMarkWearApp(
 
             else -> when (val current = route) {
                 is WearRoute.Home -> {
+                    BackHandler(enabled = pagerState.currentPage > 0) {
+                        scope.launch { pagerState.animateScrollToPage(0) }
+                    }
                     HorizontalPagerScaffold(
                         pagerState = pagerState,
                         pageIndicator = {
@@ -121,6 +137,8 @@ fun RackMarkWearApp(
                                     0 -> HomeSummaryScreen(
                                         snapshot = snapshot,
                                         refreshing = refreshing,
+                                        pendingSyncCount = pendingSyncCount,
+                                        onRetryUpload = onRetryUpload,
                                         onGoTrain = {
                                             scope.launch { pagerState.animateScrollToPage(1) }
                                         },
@@ -146,6 +164,7 @@ fun RackMarkWearApp(
                 }
 
                 is WearRoute.Preview -> {
+                    BackHandler(enabled = true) { route = WearRoute.Home }
                     val dismissState = rememberSwipeToDismissBoxState()
                     BasicSwipeToDismissBox(
                         state = dismissState,
@@ -166,6 +185,7 @@ fun RackMarkWearApp(
                 }
 
                 is WearRoute.FreePicker -> {
+                    BackHandler(enabled = true) { route = WearRoute.Home }
                     val dismissState = rememberSwipeToDismissBoxState()
                     BasicSwipeToDismissBox(
                         state = dismissState,

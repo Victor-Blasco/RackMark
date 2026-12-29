@@ -4,6 +4,10 @@
     android:viewportWidth="1080"
     android:viewportHeight="1080">
     <group
+        android:pivotX="512"
+        android:pivotY="512"
+        android:scaleX="0.84"
+        android:scaleY="0.84"
         android:translateX="28"
         android:translateY="28">
         <path

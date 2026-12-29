@@ -77,9 +77,7 @@ fun LiveExerciseListScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -152,59 +150,41 @@ fun LiveExerciseListScreen(
             }
 
             item(key = "add-ex") {
-                Button(
+                PolarPillButton(
                     onClick = onAddExercise,
-                    transformation = SurfaceTransformation(transformationSpec),
+                    containerColor = PolarColors.Surface,
                     border = DefaultBorder,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Accent,
-                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
-                        .transformedHeight(this, transformationSpec),
+                        .height(38.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            imageVector = PolarIcons.Plus,
-                            contentDescription = null,
-                            tint = PolarColors.Accent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Añadir ejercicio",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PolarColors.Accent,
-                        )
-                    }
+                    Icon(
+                        imageVector = PolarIcons.Plus,
+                        contentDescription = null,
+                        tint = PolarColors.Accent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Añadir ejercicio",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = PolarColors.Accent,
+                    )
                 }
             }
 
             item(key = "finish") {
-                Button(
+                PolarPillButton(
                     onClick = onFinishSession,
-                    transformation = SurfaceTransformation(transformationSpec),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Danger,
-                        contentColor = PolarColors.Ink,
-                    ),
+                    containerColor = PolarColors.Danger,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
-                        .transformedHeight(this, transformationSpec),
+                        .height(38.dp),
                 ) {
                     Text(
                         text = "Finalizar",
                         style = MaterialTheme.typography.labelLarge,
                         color = PolarColors.Ink,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

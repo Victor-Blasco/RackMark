@@ -132,7 +132,7 @@ fun ExercisePickerScreen(
             }
 
             item(key = "search-btn") {
-                Button(
+                PolarPillButton(
                     onClick = {
                         val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
                         val remoteInput = RemoteInput.Builder(KEY_SEARCH_INPUT)
@@ -142,37 +142,27 @@ fun ExercisePickerScreen(
                         RemoteInputIntentHelper.putTitleExtra(intent, title)
                         runCatching { voiceLauncher.launch(intent) }
                     },
-                    transformation = SurfaceTransformation(transformationSpec),
+                    containerColor = PolarColors.Surface,
                     border = BorderStroke(1.dp, PolarColors.Accent.copy(alpha = 0.6f)),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Ink,
-                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(40.dp)
+                        .height(38.dp)
                         .transformedHeight(this, transformationSpec),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            imageVector = PolarIcons.Search,
-                            contentDescription = null,
-                            tint = PolarColors.Accent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = query.ifBlank { "Buscar por voz" },
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (query.isBlank()) PolarColors.Accent else PolarColors.Ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Icon(
+                        imageVector = PolarIcons.Search,
+                        contentDescription = null,
+                        tint = PolarColors.Accent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = query.ifBlank { "Buscar por voz" },
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (query.isBlank()) PolarColors.Accent else PolarColors.Ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
 

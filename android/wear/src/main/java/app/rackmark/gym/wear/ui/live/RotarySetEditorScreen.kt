@@ -15,13 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,9 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
@@ -46,15 +47,19 @@ import app.rackmark.gym.wear.live.SetKind
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private enum class EditorTab { WEIGHT, REPS, RIR }
+/** Pestaña inicial editable dentro de `RotarySetEditorScreen`. */
+enum class SetEditorTab { WEIGHT, REPS, RIR }
 
 private val WEIGHT_STEPS = listOf(2.5, 1.0, 0.5, 5.0)
 private val TabShape = RoundedCornerShape(50)
 private val ChipShape = RoundedCornerShape(10.dp)
+private val StepperBorder = BorderStroke(1.dp, PolarColors.Border)
 
-/** Wear 06 — Editor con bisel rotatorio (`Peso | Reps | RIR`, paso configurable, `[I/D]`, tipo `[W/S/F/D]`). */
+/** Wear 06 — Editor con bisel rotatorio (`Peso | Reps | RIR`), botones `-`/`+` táctiles y pill `Hecho`. */
 @Composable
 fun RotarySetEditorScreen(
     initialSet: LiveSet,
@@ -62,230 +67,231 @@ fun RotarySetEditorScreen(
     tracking: String,
     unilateralDefault: Boolean,
     headerText: String,
+    initialTab: SetEditorTab = SetEditorTab.WEIGHT,
     onSave: (LiveSet) -> Unit,
 ) {
-    var activeTab by remember { mutableStateOf(EditorTab.WEIGHT) }
+    var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var step by remember {
         mutableDoubleStateOf(
-            WEIGHT_STEPS.firstOrNull { kotlin.math.abs(it - initialStep) < 0.01 } ?: 2.5,
+            WEIGHT_STEPS.firstOrNull { abs(it - initialStep) < 0.01 } ?: 2.5,
         )
     }
     var weight by remember { mutableDoubleStateOf(initialSet.w) }
-    var reps by remember { mutableStateOf(initialSet.r.coerceIn(0, 120)) }
-    var repsL by remember { mutableStateOf(initialSet.rL ?: initialSet.r.coerceIn(0, 120)) }
-    var repsR by remember { mutableStateOf(initialSet.rR ?: initialSet.r.coerceIn(0, 120)) }
+    var reps by remember { mutableIntStateOf(initialSet.r.coerceIn(0, 120)) }
+    var repsL by remember { mutableIntStateOf(initialSet.rL ?: initialSet.r.coerceIn(0, 120)) }
+    var repsR by remember { mutableIntStateOf(initialSet.rR ?: initialSet.r.coerceIn(0, 120)) }
     var unilateral by remember { mutableStateOf(unilateralDefault || (initialSet.rL != null && initialSet.rR != null)) }
     var editLeftSide by remember { mutableStateOf(true) }
     var rir by remember { mutableStateOf(initialSet.rir) }
     var kind by remember { mutableStateOf(initialSet.kind) }
 
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(activeTab, step, unilateral, editLeftSide) {
-        runCatching { focusRequester.requestFocus() }
+    val scope = rememberCoroutineScope()
+
+    val pickerKey = when (activeTab) {
+        SetEditorTab.WEIGHT -> "w-$step"
+        SetEditorTab.REPS -> "r-$unilateral-$editLeftSide-$tracking"
+        SetEditorTab.RIR -> "rir"
     }
 
-    Box(
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxSize()
-            .background(PolarColors.Background),
+            .background(PolarColors.Background)
+            .padding(top = 26.dp, bottom = 14.dp, start = 14.dp, end = 14.dp),
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = 28.dp, bottom = 54.dp, start = 16.dp, end = 16.dp),
+        Text(
+            text = headerText,
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+            color = PolarColors.InkMuted,
+            maxLines = 1,
+        )
+        Spacer(modifier = Modifier.height(5.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = headerText,
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = PolarColors.InkMuted,
-                maxLines = 1,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
+            EditorTabPill("Peso", activeTab == SetEditorTab.WEIGHT) { activeTab = SetEditorTab.WEIGHT }
+            EditorTabPill(
+                if (tracking == "time") "Seg" else "Reps",
+                activeTab == SetEditorTab.REPS,
+            ) { activeTab = SetEditorTab.REPS }
+            EditorTabPill("RIR", activeTab == SetEditorTab.RIR) { activeTab = SetEditorTab.RIR }
+        }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EditorTabPill("Peso", activeTab == EditorTab.WEIGHT) { activeTab = EditorTab.WEIGHT }
-                EditorTabPill(
-                    if (tracking == "time") "Seg" else "Reps",
-                    activeTab == EditorTab.REPS,
-                ) { activeTab = EditorTab.REPS }
-                EditorTabPill("RIR", activeTab == EditorTab.RIR) { activeTab = EditorTab.RIR }
+        if (activeTab == SetEditorTab.REPS && unilateral) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                EditorTabPill("I: $repsL", editLeftSide) { editLeftSide = true }
+                EditorTabPill("D: $repsR", !editLeftSide) { editLeftSide = false }
             }
+        }
 
-            if (activeTab == EditorTab.REPS && unilateral) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EditorTabPill("I: $repsL", editLeftSide) { editLeftSide = true }
-                    EditorTabPill("D: $repsR", !editLeftSide) { editLeftSide = false }
+        key(pickerKey) {
+            val weightOptions = remember(step) {
+                val maxKg = when {
+                    step <= 0.5 -> 100.0
+                    step <= 1.0 -> 180.0
+                    else -> 250.0
+                }
+                val maxCount = (maxKg / step).roundToInt().coerceAtLeast(1)
+                List(maxCount + 1) { idx -> (idx * step * 100.0).roundToInt() / 100.0 }
+            }
+            val repsMax = if (tracking == "time") 180 else 100
+            val rirLabels = remember { listOf("—", "0", "1", "2", "3", "4", "5", "6") }
+
+            val optionsCount = when (activeTab) {
+                SetEditorTab.WEIGHT -> weightOptions.size
+                SetEditorTab.REPS -> repsMax + 1
+                SetEditorTab.RIR -> rirLabels.size
+            }
+            val initialIdx = remember {
+                when (activeTab) {
+                    SetEditorTab.WEIGHT -> weightOptions.indices.minByOrNull { abs(weightOptions[it] - weight) } ?: 0
+                    SetEditorTab.REPS -> (if (unilateral) (if (editLeftSide) repsL else repsR) else reps).coerceIn(0, repsMax)
+                    SetEditorTab.RIR -> rir?.plus(1)?.coerceIn(0, rirLabels.lastIndex) ?: 0
                 }
             }
 
-            Box(
-                contentAlignment = Alignment.Center,
+            val pickerState = rememberPickerState(
+                initialNumberOfOptions = optionsCount,
+                initiallySelectedIndex = initialIdx,
+                shouldRepeatOptions = false,
+            )
+
+            LaunchedEffect(Unit) {
+                runCatching { focusRequester.requestFocus() }
+            }
+
+            LaunchedEffect(pickerState.selectedOptionIndex) {
+                val idx = pickerState.selectedOptionIndex
+                when (activeTab) {
+                    SetEditorTab.WEIGHT -> weightOptions.getOrNull(idx)?.let { weight = it }
+                    SetEditorTab.REPS -> {
+                        val chosen = idx.coerceIn(0, repsMax)
+                        if (unilateral) {
+                            if (editLeftSide) repsL = chosen else repsR = chosen
+                            reps = (repsL + repsR + 1) / 2
+                        } else {
+                            reps = chosen
+                        }
+                    }
+                    SetEditorTab.RIR -> rir = if (idx == 0) null else idx - 1
+                }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
             ) {
-                when (activeTab) {
-                    EditorTab.WEIGHT -> {
-                        val options = remember(step) {
-                            val maxCount = (250.0 / step).roundToInt().coerceAtLeast(1)
-                            List(maxCount + 1) { idx -> (idx * step * 100.0).roundToInt() / 100.0 }
-                        }
-                        val initialIdx = remember(step) {
-                            options.indices.minByOrNull { kotlin.math.abs(options[it] - weight) } ?: 0
-                        }
-                        val pickerState = rememberPickerState(
-                            initialNumberOfOptions = options.size,
-                            initiallySelectedIndex = initialIdx,
-                            shouldRepeatOptions = false,
-                        )
-                        LaunchedEffect(pickerState.selectedOptionIndex) {
-                            options.getOrNull(pickerState.selectedOptionIndex)?.let { weight = it }
-                        }
-                        Picker(
-                            state = pickerState,
-                            contentDescription = { "Selector de peso en kg" },
-                            rotaryScrollableBehavior = PickerDefaults.rotarySnapBehavior(pickerState),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusRequester(focusRequester),
-                        ) { index ->
-                            val selected = index == pickerState.selectedOptionIndex
-                            val value = options.getOrElse(index) { 0.0 }
-                            Text(
-                                text = if (selected) PolarFormat.kg(value, 1) else PolarFormat.kg(value, 1).removeSuffix(" kg"),
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = if (selected) 24.sp else 15.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = if (selected) PolarColors.Ink else PolarColors.InkMuted.copy(alpha = 0.55f),
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
+                StepperCircleButton(label = "−") {
+                    val target = (pickerState.selectedOptionIndex - 1).coerceAtLeast(0)
+                    scope.launch { pickerState.animateScrollToOption(target) }
+                }
 
-                    EditorTab.REPS -> {
-                        val maxVal = if (tracking == "time") 180 else 100
-                        val options = remember(maxVal) { (0..maxVal).toList() }
-                        val currentVal = if (unilateral) {
-                            if (editLeftSide) repsL else repsR
-                        } else {
-                            reps
-                        }
-                        val initialIdx = currentVal.coerceIn(0, maxVal)
-                        val pickerState = rememberPickerState(
-                            initialNumberOfOptions = options.size,
-                            initiallySelectedIndex = initialIdx,
-                            shouldRepeatOptions = false,
-                        )
-                        LaunchedEffect(pickerState.selectedOptionIndex, editLeftSide, unilateral) {
-                            val chosen = options.getOrElse(pickerState.selectedOptionIndex) { 0 }
-                            if (unilateral) {
-                                if (editLeftSide) repsL = chosen else repsR = chosen
-                                reps = (repsL + repsR + 1) / 2
-                            } else {
-                                reps = chosen
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize(),
+                ) {
+                    Picker(
+                        state = pickerState,
+                        contentDescription = {
+                            when (activeTab) {
+                                SetEditorTab.WEIGHT -> "Selector de peso en kg"
+                                SetEditorTab.REPS -> if (tracking == "time") "Selector de segundos" else "Selector de repeticiones"
+                                SetEditorTab.RIR -> "Selector de RIR"
+                            }
+                        },
+                        verticalSpacing = 2.dp,
+                        gradientRatio = 0.22f,
+                        gradientColor = PolarColors.Background,
+                        rotaryScrollableBehavior = PickerDefaults.rotarySnapBehavior(pickerState),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .focusRequester(focusRequester),
+                    ) { index ->
+                        val selected = index == pickerState.selectedOptionIndex
+                        val label = when (activeTab) {
+                            SetEditorTab.WEIGHT -> {
+                                val v = weightOptions.getOrElse(index) { 0.0 }
+                                if (selected) PolarFormat.kgCompact(v) else PolarFormat.kgCompact(v).removeSuffix(" kg")
+                            }
+                            SetEditorTab.REPS -> {
+                                val unit = if (tracking == "time") " s" else ""
+                                "$index$unit"
+                            }
+                            SetEditorTab.RIR -> {
+                                val l = rirLabels.getOrElse(index) { "—" }
+                                if (selected && index > 0) "RIR $l" else l
                             }
                         }
-                        Picker(
-                            state = pickerState,
-                            contentDescription = {
-                                if (tracking == "time") "Selector de segundos" else "Selector de repeticiones"
-                            },
-                            rotaryScrollableBehavior = PickerDefaults.rotarySnapBehavior(pickerState),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusRequester(focusRequester),
-                        ) { index ->
-                            val selected = index == pickerState.selectedOptionIndex
-                            val value = options.getOrElse(index) { 0 }
-                            val unit = if (tracking == "time") " s" else if (selected) " reps" else ""
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.height(28.dp),
+                        ) {
                             Text(
-                                text = "$value$unit",
+                                text = label,
                                 style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = if (selected) 24.sp else 15.sp,
+                                    fontSize = if (selected) 22.sp else 14.sp,
+                                    lineHeight = 24.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                     fontFeatureSettings = "tnum",
                                 ),
-                                color = if (selected) PolarColors.Ink else PolarColors.InkMuted.copy(alpha = 0.55f),
+                                color = if (selected) PolarColors.Ink else PolarColors.InkMuted.copy(alpha = 0.85f),
                                 textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-
-                    EditorTab.RIR -> {
-                        val labels = remember { listOf("—", "0", "1", "2", "3", "4", "5", "6") }
-                        val initialIdx = rir?.plus(1)?.coerceIn(0, labels.lastIndex) ?: 0
-                        val pickerState = rememberPickerState(
-                            initialNumberOfOptions = labels.size,
-                            initiallySelectedIndex = initialIdx,
-                            shouldRepeatOptions = false,
-                        )
-                        LaunchedEffect(pickerState.selectedOptionIndex) {
-                            rir = if (pickerState.selectedOptionIndex == 0) null else pickerState.selectedOptionIndex - 1
-                        }
-                        Picker(
-                            state = pickerState,
-                            contentDescription = { "Selector de RIR" },
-                            rotaryScrollableBehavior = PickerDefaults.rotarySnapBehavior(pickerState),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .focusRequester(focusRequester),
-                        ) { index ->
-                            val selected = index == pickerState.selectedOptionIndex
-                            val label = labels.getOrElse(index) { "—" }
-                            Text(
-                                text = if (selected && index > 0) "RIR $label" else label,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontSize = if (selected) 23.sp else 15.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    fontFeatureSettings = "tnum",
-                                ),
-                                color = if (selected) PolarColors.Ink else PolarColors.InkMuted.copy(alpha = 0.55f),
-                                textAlign = TextAlign.Center,
+                                maxLines = 1,
                             )
                         }
                     }
                 }
-            }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                EditorChip(
-                    label = "±${PolarFormat.kgCompact(step)}",
-                    active = activeTab == EditorTab.WEIGHT,
-                ) {
-                    val idx = WEIGHT_STEPS.indexOfFirst { kotlin.math.abs(it - step) < 0.01 }
-                    step = WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.size]
-                }
-                EditorChip(
-                    label = "I/D",
-                    active = unilateral,
-                ) {
-                    unilateral = !unilateral
-                    if (unilateral) {
-                        repsL = reps
-                        repsR = reps
-                    }
-                }
-                EditorChip(
-                    label = "${kind.code} ▾",
-                    active = kind != SetKind.STANDARD,
-                    accentDanger = kind == SetKind.FAILURE,
-                ) {
-                    kind = kind.next()
+                StepperCircleButton(label = "+") {
+                    val target = (pickerState.selectedOptionIndex + 1).coerceAtMost(optionsCount - 1)
+                    scope.launch { pickerState.animateScrollToOption(target) }
                 }
             }
         }
 
-        EdgeButton(
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            EditorChip(
+                label = "±${PolarFormat.kgCompact(step).removeSuffix(" kg")}",
+                activeColor = if (activeTab == SetEditorTab.WEIGHT) PolarColors.Accent else null,
+            ) {
+                val idx = WEIGHT_STEPS.indexOfFirst { abs(it - step) < 0.01 }
+                step = WEIGHT_STEPS[(idx + 1) % WEIGHT_STEPS.size]
+            }
+            EditorChip(
+                label = "I/D",
+                activeColor = if (unilateral) PolarColors.Accent else null,
+            ) {
+                unilateral = !unilateral
+                if (unilateral) {
+                    repsL = reps
+                    repsR = reps
+                }
+            }
+            EditorChip(
+                label = "${kind.shortLabel} ▾",
+                activeColor = setKindColor(kind).takeIf { kind != SetKind.STANDARD },
+            ) {
+                kind = kind.next()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        PolarPillButton(
             onClick = {
                 val saved = initialSet.copy(
                     w = weight,
@@ -297,28 +303,51 @@ fun RotarySetEditorScreen(
                 )
                 onSave(saved)
             },
-            buttonSize = EdgeButtonSize.Small,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PolarColors.Accent,
-                contentColor = PolarColors.OnAccent,
-            ),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            containerColor = PolarColors.Accent,
+            modifier = Modifier
+                .fillMaxWidth(0.68f)
+                .height(36.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = PolarIcons.Check,
-                    contentDescription = null,
-                    tint = PolarColors.OnAccent,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "Hecho",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = PolarColors.OnAccent,
-                )
-            }
+            Icon(
+                imageVector = PolarIcons.Check,
+                contentDescription = null,
+                tint = PolarColors.OnAccent,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+                text = "Hecho",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = PolarColors.OnAccent,
+            )
         }
+    }
+}
+
+@Composable
+private fun StepperCircleButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(PolarColors.Surface)
+            .border(StepperBorder, CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 18.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = PolarColors.Ink,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -329,17 +358,23 @@ private fun EditorTabPill(
     onClick: () -> Unit,
 ) {
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
+            .height(26.dp)
             .clip(TabShape)
             .background(if (selected) PolarColors.Accent else PolarColors.Surface)
             .border(1.dp, if (selected) PolarColors.Accent else PolarColors.Border, TabShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+            ),
             color = if (selected) PolarColors.OnAccent else PolarColors.Ink,
+            maxLines = 1,
         )
     }
 }
@@ -347,41 +382,32 @@ private fun EditorTabPill(
 @Composable
 private fun EditorChip(
     label: String,
-    active: Boolean,
-    accentDanger: Boolean = false,
+    activeColor: androidx.compose.ui.graphics.Color? = null,
     onClick: () -> Unit,
 ) {
-    val bg = when {
-        accentDanger -> PolarColors.Danger.copy(alpha = 0.2f)
-        active -> PolarColors.Accent.copy(alpha = 0.18f)
-        else -> PolarColors.Surface
-    }
-    val border = when {
-        accentDanger -> BorderStroke(1.dp, PolarColors.Danger)
-        active -> BorderStroke(1.dp, PolarColors.Accent)
-        else -> BorderStroke(1.dp, PolarColors.Border)
-    }
-    val textColor = when {
-        accentDanger -> PolarColors.Danger
-        active -> PolarColors.Accent
-        else -> PolarColors.Ink
-    }
+    val bg = activeColor?.copy(alpha = 0.16f) ?: PolarColors.Surface
+    val border = BorderStroke(1.dp, activeColor?.copy(alpha = 0.7f) ?: PolarColors.Border)
+    val textColor = activeColor ?: PolarColors.Ink
 
     Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
+            .height(28.dp)
             .clip(ChipShape)
             .background(bg)
             .border(border, ChipShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
+            .padding(horizontal = 8.dp),
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum",
             ),
             color = textColor,
+            maxLines = 1,
         )
     }
 }

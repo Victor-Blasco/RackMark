@@ -81,12 +81,31 @@ interface ThemeSurfaceNativePlugin {
 export interface NativeWatchStatus {
   wearApiAvailable: boolean;
   connectedNodes: number;
+  connectedNodeName?: string;
+  pendingWorkouts?: number;
   lastSnapshotAt?: number;
+  lastWorkoutSyncAt?: number;
+}
+
+export interface PendingWearWorkoutRaw {
+  sessionId: string;
+  json: string;
 }
 
 interface WearSyncNativePlugin {
   pushSnapshot(opts: { json: string; hash: string; generatedAt: number }): Promise<{ sent: boolean; connectedNodes: number }>;
   getWatchStatus(): Promise<NativeWatchStatus>;
+  drainPendingWorkouts(): Promise<{ workouts: PendingWearWorkoutRaw[] }>;
+  ackWorkout(opts: { sessionId: string }): Promise<{ acked: boolean }>;
+  consumePendingOpenSession(): Promise<{ sessionId: string | null }>;
+  addListener(
+    eventName: 'wearWorkoutReceived',
+    listenerFunc: (event: { sessionId: string }) => void,
+  ): Promise<PluginListenerHandle>;
+  addListener(
+    eventName: 'wearOpenSession',
+    listenerFunc: (event: { sessionId: string }) => void,
+  ): Promise<PluginListenerHandle>;
 }
 
 const RestTimer = registerPlugin<RestTimerNativePlugin>('RestTimer');
@@ -353,9 +372,63 @@ export function resetNativeWearSnapshotCache(): void {
 export const nativeWearSync = {
   async getWatchStatus(): Promise<NativeWatchStatus> {
     if (!isNativeAndroid()) {
-      return { wearApiAvailable: false, connectedNodes: 0 };
+      return { wearApiAvailable: false, connectedNodes: 0, pendingWorkouts: 0 };
     }
     return WearSync.getWatchStatus();
+  },
+
+  async drainPendingWorkouts(): Promise<PendingWearWorkoutRaw[]> {
+    if (!isNativeAndroid()) return [];
+    const res = await WearSync.drainPendingWorkouts();
+    return Array.isArray(res?.workouts) ? res.workouts : [];
+  },
+
+  async ackWorkout(sessionId: string): Promise<boolean> {
+    if (!isNativeAndroid() || !sessionId) return false;
+    const res = await WearSync.ackWorkout({ sessionId });
+    return Boolean(res?.acked);
+  },
+
+  async consumePendingOpenSession(): Promise<string | null> {
+    if (!isNativeAndroid()) return null;
+    const res = await WearSync.consumePendingOpenSession();
+    return typeof res?.sessionId === 'string' && res.sessionId.trim() ? res.sessionId.trim() : null;
+  },
+
+  subscribeWorkoutReceived(handler: (event: { sessionId: string }) => void): () => void {
+    if (!isNativeAndroid()) return () => {};
+    let active = true;
+    let handle: PluginListenerHandle | undefined;
+    void WearSync.addListener('wearWorkoutReceived', (event) => {
+      if (active) handler(event);
+    })
+      .then((h) => {
+        if (!active) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      void handle?.remove();
+    };
+  },
+
+  subscribeOpenSession(handler: (event: { sessionId: string }) => void): () => void {
+    if (!isNativeAndroid()) return () => {};
+    let active = true;
+    let handle: PluginListenerHandle | undefined;
+    void WearSync.addListener('wearOpenSession', (event) => {
+      if (active) handler(event);
+    })
+      .then((h) => {
+        if (!active) void h.remove();
+        else handle = h;
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      void handle?.remove();
+    };
   },
 };
 

@@ -40,6 +40,7 @@ import app.rackmark.gym.wear.data.WearRoutineExercise
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
+import app.rackmark.gym.wear.ui.live.PolarPillButton
 
 private val PreviewCardShape = RoundedCornerShape(14.dp)
 private val PreviewCardBorder = BorderStroke(1.dp, PolarColors.Border)
@@ -69,9 +70,7 @@ fun RoutinePreviewScreen(
             item(key = "header") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = routine.name,
@@ -86,40 +85,30 @@ fun RoutinePreviewScreen(
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = PolarColors.InkMuted,
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
                 }
             }
 
             item(key = "start-cta") {
-                Button(
+                PolarPillButton(
                     onClick = { onStartFrom(0) },
-                    transformation = SurfaceTransformation(transformationSpec),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Accent,
-                        contentColor = PolarColors.OnAccent,
-                    ),
+                    containerColor = PolarColors.Accent,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
-                        .transformedHeight(this, transformationSpec),
+                        .height(40.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            imageVector = PolarIcons.Play,
-                            contentDescription = null,
-                            tint = PolarColors.OnAccent,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Comenzar",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PolarColors.OnAccent,
-                        )
-                    }
+                    Icon(
+                        imageVector = PolarIcons.Play,
+                        contentDescription = null,
+                        tint = PolarColors.OnAccent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Comenzar",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = PolarColors.OnAccent,
+                    )
                 }
             }
 

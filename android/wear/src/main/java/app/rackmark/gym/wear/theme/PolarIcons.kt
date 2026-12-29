@@ -399,4 +399,59 @@ object PolarIcons {
             curveTo(18.8f, 10.8f, 18.8f, 13.2f, 17.5f, 14.5f)
         }
     }.build()
+
+    val CloudCheck: ImageVector = ImageVector.Builder(
+        name = "CloudCheck",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(7f, 18f)
+            curveTo(4.2f, 18f, 2f, 15.9f, 2f, 13.2f)
+            curveTo(2f, 10.9f, 3.6f, 9f, 5.8f, 8.5f)
+            curveTo(6.6f, 5.8f, 9.1f, 4f, 12f, 4f)
+            curveTo(15.6f, 4f, 18.5f, 6.8f, 18.5f, 10.3f)
+            curveTo(20.6f, 10.7f, 22f, 12.3f, 22f, 14.3f)
+            curveTo(22f, 16.4f, 20.3f, 18f, 18.1f, 18f)
+            close()
+            moveTo(9.2f, 12.8f)
+            lineTo(11.3f, 14.9f)
+            lineTo(15.2f, 10.8f)
+        }
+    }.build()
+
+    val Phone: ImageVector = ImageVector.Builder(
+        name = "Phone",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            stroke = SolidColor(Color.White),
+            strokeLineWidth = 2.2f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ) {
+            moveTo(7.5f, 3f)
+            lineTo(16.5f, 3f)
+            curveTo(17.6f, 3f, 18.5f, 3.9f, 18.5f, 5f)
+            lineTo(18.5f, 19f)
+            curveTo(18.5f, 20.1f, 17.6f, 21f, 16.5f, 21f)
+            lineTo(7.5f, 21f)
+            curveTo(6.4f, 21f, 5.5f, 20.1f, 5.5f, 19f)
+            lineTo(5.5f, 5f)
+            curveTo(5.5f, 3.9f, 6.4f, 3f, 7.5f, 3f)
+            close()
+            moveTo(10.5f, 17.5f)
+            lineTo(13.5f, 17.5f)
+        }
+    }.build()
 }

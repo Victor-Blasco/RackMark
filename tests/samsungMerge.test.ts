@@ -294,4 +294,48 @@ describe('samsungMerge', () => {
     expect(state.cardio.filter((c) => c.type === 1001)).toHaveLength(1);
     expect(state.cardio.some((c) => c.id === 'sh:bike-1')).toBe(true);
   });
+
+  it('conserva FC y duración de una fila wear- al fusionar con Samsung Health y completa solo campos ausentes', () => {
+    const wearRow: StrengthRow = {
+      id: 'wear-2026-12-29-push-0',
+      sessionId: 'wear-2026-12-29-push',
+      ts: 1000,
+      date: '2026-12-29',
+      ref: 'name:Press banca',
+      sets: [{ w: 82.5, r: 8, done: true }],
+      durMin: 16,
+      avgHr: 129,
+      maxHr: 154,
+      minHr: 96,
+      day: 'Empuje',
+    };
+    const samsungRows: StrengthRow[] = [
+      {
+        id: 'sam-bench-wear',
+        sessionId: 'sam-r-wear',
+        ts: 1001,
+        date: '2026-12-29',
+        ref: 'custom-bench',
+        sets: [{ w: 80, r: 8 }],
+        durMin: 22,
+        avgHr: 118,
+        maxHr: 140,
+        minHr: 88,
+        kcal: 115,
+      },
+    ];
+
+    expect(isManualStrengthRow(wearRow)).toBe(true);
+    const res = mergeSamsungStrengthWithManual([wearRow], samsungRows, makeSettings({ 'custom-bench': 'Press banca' }));
+    expect(res.mergedDays).toBe(1);
+    expect(res.toUpsert).toHaveLength(1);
+    expect(res.toUpsert[0]).toMatchObject({
+      id: wearRow.id,
+      durMin: 16,
+      avgHr: 129,
+      maxHr: 154,
+      minHr: 96,
+      kcal: 115,
+    });
+  });
 });

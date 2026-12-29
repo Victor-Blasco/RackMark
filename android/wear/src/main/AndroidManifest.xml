@@ -52,6 +52,10 @@
                     android:host="*"
                     android:pathPrefix="/rackmark/snapshot"
                     android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/rackmark/workout_ack"
+                    android:scheme="wear" />
             </intent-filter>
         </service>
     </application>

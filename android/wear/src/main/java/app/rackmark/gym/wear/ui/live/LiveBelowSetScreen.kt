@@ -48,14 +48,15 @@ import app.rackmark.gym.wear.theme.PolarIcons
 
 private val RowShape = RoundedCornerShape(14.dp)
 private val CardBorder = BorderStroke(1.dp, PolarColors.Border)
-private val BelowPadding = PaddingValues(top = 40.dp, bottom = 50.dp, start = 18.dp, end = 18.dp)
+private val BelowPadding = PaddingValues(top = 34.dp, bottom = 38.dp, start = 16.dp, end = 16.dp)
 private const val KEY_NOTE_INPUT = "note_voice_input"
 
-/** Wear 07 — Bajo la Serie (series tocables, historial reciente y dictado de nota por voz). */
+/** Wear 07 — Bajo la Serie (volver arriba en 1 toque, series tocables, historial y nota por voz). */
 @Composable
 fun LiveBelowSetScreen(
     session: LiveSessionState,
     nowMs: Long,
+    onBackToTop: () -> Unit,
     onEditSet: (Int, Int) -> Unit,
     onAddSet: (Int) -> Unit,
     onUpdateNote: (Int, String) -> Unit,
@@ -93,15 +94,35 @@ fun LiveBelowSetScreen(
                 .fillMaxSize()
                 .background(PolarColors.Background),
         ) {
+            item(key = "back-top") {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    PolarPillButton(
+                        onClick = onBackToTop,
+                        containerColor = PolarColors.Surface,
+                        border = CardBorder,
+                        horizontalPadding = 12.dp,
+                        modifier = Modifier.height(30.dp),
+                    ) {
+                        Text(
+                            text = "↑ Serie activa",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = PolarColors.Accent,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+
             item(key = "header") {
                 Text(
                     text = headerLabel,
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     color = PolarColors.Ink,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
 
@@ -116,11 +137,7 @@ fun LiveBelowSetScreen(
                     ex.tracking == "time" -> "${s.r}s"
                     else -> "${s.r}"
                 }
-                val prefixColor = when {
-                    s.done -> PolarColors.Positive
-                    isCurrent -> PolarColors.Accent
-                    else -> PolarColors.InkMuted
-                }
+                val prefixColor = if (s.done) PolarColors.Positive else setKindColor(s.kind)
 
                 Button(
                     onClick = { onEditSet(exIdx, idx) },
@@ -142,7 +159,7 @@ fun LiveBelowSetScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                text = "${s.kind.code}${idx + 1}",
+                                text = "${idx + 1} · ${s.kind.shortLabel}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = prefixColor,
                             )
@@ -169,37 +186,26 @@ fun LiveBelowSetScreen(
             }
 
             item(key = "add-set") {
-                Button(
+                PolarPillButton(
                     onClick = { onAddSet(exIdx) },
-                    transformation = SurfaceTransformation(transformationSpec),
+                    containerColor = PolarColors.Surface,
                     border = CardBorder,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Accent,
-                    ),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(42.dp)
-                        .transformedHeight(this, transformationSpec),
+                        .height(38.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            imageVector = PolarIcons.Plus,
-                            contentDescription = null,
-                            tint = PolarColors.Accent,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Añadir serie",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
-                            color = PolarColors.Accent,
-                        )
-                    }
+                    Icon(
+                        imageVector = PolarIcons.Plus,
+                        contentDescription = null,
+                        tint = PolarColors.Accent,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Añadir serie",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = PolarColors.Accent,
+                    )
                 }
             }
 
@@ -220,8 +226,7 @@ fun LiveBelowSetScreen(
                         color = PolarColors.InkMuted,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 4.dp)
-                            .transformedHeight(this, transformationSpec),
+                            .padding(horizontal = 14.dp),
                     )
                 }
                 itemsIndexed(ex.history.take(3), key = { idx, h -> "hist-$idx-${h.date}" }) { _, entry ->
@@ -231,8 +236,7 @@ fun LiveBelowSetScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                            .transformedHeight(this, transformationSpec),
+                            .padding(horizontal = 14.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = "$shortDate: ${entry.summary}",

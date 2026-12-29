@@ -17,6 +17,9 @@ import app.rackmark.gym.wear.live.FinishedSessionSummary
 import app.rackmark.gym.wear.live.LiveWorkoutEngine
 import app.rackmark.gym.wear.live.WearPermissions
 import app.rackmark.gym.wear.live.WorkoutForegroundService
+import app.rackmark.gym.wear.sync.PendingWorkoutQueue
+import app.rackmark.gym.wear.sync.PhoneRemoteLauncher
+import app.rackmark.gym.wear.sync.WearWorkoutPayloadCodec
 import app.rackmark.gym.wear.theme.PolarWearTheme
 import app.rackmark.gym.wear.ui.RackMarkWearApp
 import kotlinx.coroutines.CoroutineScope
@@ -43,25 +46,47 @@ class MainActivity : ComponentActivity() {
 
         WearSnapshotStore.ensureLoaded(this)
         ActiveSessionStore.ensureLoaded(this)
+        PendingWorkoutQueue.ensureLoaded(this)
 
         if (ActiveSessionStore.session.value != null) {
             WorkoutForegroundService.start(applicationContext)
+        }
+        syncScope.launch {
+            PendingWorkoutQueue.flushAll(applicationContext)
         }
 
         setContent {
             val snapshot by WearSnapshotStore.snapshot.collectAsState()
             val activeSession by ActiveSessionStore.session.collectAsState()
+            val pendingIds by PendingWorkoutQueue.pendingIds.collectAsState()
+            val syncingIds by PendingWorkoutQueue.syncingIds.collectAsState()
+            val syncedIds by PendingWorkoutQueue.syncedIds.collectAsState()
             val scope = rememberCoroutineScope()
             var refreshing by remember { mutableStateOf(false) }
             var finishedSummary by remember { mutableStateOf<FinishedSessionSummary?>(null) }
+
+            val finishedSyncStatus = PendingWorkoutQueue.statusOf(
+                sessionId = finishedSummary?.sessionId.orEmpty(),
+                hasDoneSets = (finishedSummary?.doneSets ?: 0) > 0,
+                pending = pendingIds,
+                syncing = syncingIds,
+                synced = syncedIds,
+            )
 
             val retrySync: () -> Unit = {
                 if (!refreshing) {
                     refreshing = true
                     scope.launch {
                         WearSnapshotStore.refreshFromDataLayer(applicationContext)
+                        PendingWorkoutQueue.flushAll(applicationContext)
                         refreshing = false
                     }
+                }
+            }
+
+            val retryUpload: () -> Unit = {
+                scope.launch {
+                    PendingWorkoutQueue.flushAll(applicationContext)
                 }
             }
 
@@ -70,8 +95,14 @@ class MainActivity : ComponentActivity() {
                     snapshot = snapshot,
                     activeSession = activeSession,
                     finishedSummary = finishedSummary,
+                    finishedSyncStatus = finishedSyncStatus,
+                    pendingSyncCount = pendingIds.size,
                     refreshing = refreshing,
                     onRetrySync = retrySync,
+                    onRetryUpload = retryUpload,
+                    onOpenOnPhone = { sessionId ->
+                        PhoneRemoteLauncher.openSessionOnPhone(applicationContext, sessionId)
+                    },
                     onStartRoutine = { routine, startIdx ->
                         finishedSummary = null
                         val session = LiveWorkoutEngine.startRoutine(
@@ -156,8 +187,17 @@ class MainActivity : ComponentActivity() {
                     },
                     onFinishSession = {
                         val current = ActiveSessionStore.session.value
+                        val nowMs = System.currentTimeMillis()
                         if (current != null) {
-                            finishedSummary = LiveWorkoutEngine.finishSession(current, System.currentTimeMillis())
+                            val summary = LiveWorkoutEngine.finishSession(current, nowMs)
+                            val payloadJson = WearWorkoutPayloadCodec.fromSession(current, nowMs)
+                            if (payloadJson != null) {
+                                PendingWorkoutQueue.enqueue(applicationContext, current.sessionId, payloadJson, nowMs)
+                                syncScope.launch {
+                                    PendingWorkoutQueue.flushAll(applicationContext)
+                                }
+                            }
+                            finishedSummary = summary
                         }
                         ActiveSessionStore.clear(applicationContext)
                         WorkoutForegroundService.stop(applicationContext)
@@ -182,6 +222,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         syncScope.launch {
             WearSnapshotStore.refreshFromDataLayer(applicationContext)
+            PendingWorkoutQueue.flushAll(applicationContext)
         }
     }
 

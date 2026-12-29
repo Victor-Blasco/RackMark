@@ -3,6 +3,7 @@ package app.rackmark.gym.wear.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,17 +46,20 @@ import app.rackmark.gym.wear.data.WearSnapshot
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
+import app.rackmark.gym.wear.ui.live.PolarPillButton
 import java.time.LocalDate
 
 private val SummaryCardShape = RoundedCornerShape(16.dp)
 private val SummaryCardBorder = BorderStroke(1.dp, PolarColors.Border)
-private val SummaryContentPadding = PaddingValues(top = 42.dp, bottom = 52.dp, start = 18.dp, end = 18.dp)
+private val SummaryContentPadding = PaddingValues(top = 36.dp, bottom = 48.dp, start = 18.dp, end = 18.dp)
 
 /** Wear 01 — Inicio · Resumen (Pág. 1/2). */
 @Composable
 fun HomeSummaryScreen(
     snapshot: WearSnapshot?,
     refreshing: Boolean,
+    pendingSyncCount: Int = 0,
+    onRetryUpload: () -> Unit = {},
     onGoTrain: () -> Unit,
     onRetrySync: () -> Unit,
 ) {
@@ -70,11 +74,48 @@ fun HomeSummaryScreen(
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .background(PolarColors.Background),
         ) {
+            if (pendingSyncCount > 0) {
+                item(key = "pending-sync-chip") {
+                    val label = if (pendingSyncCount == 1) {
+                        "1 pendiente de sync"
+                    } else {
+                        "$pendingSyncCount pendientes de sync"
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(PolarColors.Surface)
+                                .border(SummaryCardBorder, RoundedCornerShape(50))
+                                .clickable(onClick = onRetryUpload)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
+                            Icon(
+                                imageVector = PolarIcons.CloudCheck,
+                                contentDescription = null,
+                                tint = PolarColors.Accent,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PolarColors.Ink,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
             if (snapshot == null) {
                 item(key = "empty-sync") {
                     EmptySyncBlock(
@@ -88,9 +129,7 @@ fun HomeSummaryScreen(
                 item(key = "weekly-hero") {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
                             text = "Esta semana",
@@ -124,42 +163,29 @@ fun HomeSummaryScreen(
                 }
 
                 item(key = "train-cta") {
-                    val transformation = SurfaceTransformation(transformationSpec)
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Button(
+                        PolarPillButton(
                             onClick = onGoTrain,
-                            transformation = transformation,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PolarColors.Accent,
-                                contentColor = PolarColors.OnAccent,
-                            ),
+                            containerColor = PolarColors.Accent,
                             modifier = Modifier
-                                .fillMaxWidth(0.9f)
-                                .height(42.dp),
+                                .fillMaxWidth(0.88f)
+                                .height(40.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(
-                                    text = "Entrenar",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = PolarColors.OnAccent,
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = PolarIcons.ArrowRight,
-                                    contentDescription = null,
-                                    tint = PolarColors.OnAccent,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
+                            Text(
+                                text = "Entrenar",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = PolarColors.OnAccent,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = PolarIcons.ArrowRight,
+                                contentDescription = null,
+                                tint = PolarColors.OnAccent,
+                                modifier = Modifier.size(16.dp),
+                            )
                         }
                     }
                 }
@@ -170,7 +196,7 @@ fun HomeSummaryScreen(
                             session = last,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec),
+                                .padding(horizontal = 10.dp),
                         )
                     }
                 }
@@ -185,8 +211,7 @@ fun HomeSummaryScreen(
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 6.dp)
-                                .transformedHeight(this, transformationSpec),
+                                .padding(top = 6.dp),
                         )
                     }
                     items(moreSessions, key = { it.id.ifBlank { "${it.day}-${it.date}" } }) { session ->
@@ -335,32 +360,24 @@ private fun EmptySyncBlock(
             color = PolarColors.InkMuted,
             textAlign = TextAlign.Center,
         )
-        Button(
+        PolarPillButton(
             onClick = onRetrySync,
             enabled = !refreshing,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PolarColors.Accent,
-                contentColor = PolarColors.OnAccent,
-            ),
+            containerColor = PolarColors.Accent,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
-                .height(40.dp),
+                .height(38.dp),
         ) {
             Text(
                 text = if (refreshing) "Buscando..." else "Reintentar",
                 style = MaterialTheme.typography.labelLarge,
                 color = PolarColors.OnAccent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
-        Button(
+        PolarPillButton(
             onClick = onGoTrain,
             border = SummaryCardBorder,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PolarColors.Surface,
-                contentColor = PolarColors.Ink,
-            ),
+            containerColor = PolarColors.Surface,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
                 .height(38.dp),
@@ -369,8 +386,6 @@ private fun EmptySyncBlock(
                 text = "+ Entreno libre",
                 style = MaterialTheme.typography.bodyMedium,
                 color = PolarColors.Ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

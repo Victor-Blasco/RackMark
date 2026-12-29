@@ -7,11 +7,11 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Tipo de serie compatible con el contrato `SetKind` de RackMark (`W`, `S`, `F`, `D`). */
-enum class SetKind(val code: String, val label: String) {
-    WARMUP("W", "Calentamiento"),
-    STANDARD("S", "Efectiva"),
-    FAILURE("F", "Fallo"),
-    DROP("D", "Drop set");
+enum class SetKind(val code: String, val label: String, val shortLabel: String) {
+    WARMUP("W", "Calentamiento", "Calent."),
+    STANDARD("S", "Efectiva", "Efectiva"),
+    FAILURE("F", "Fallo", "Fallo"),
+    DROP("D", "Drop set", "Drop");
 
     /** Avanza al siguiente tipo de serie en el selector rápido del editor. */
     fun next(): SetKind = when (this) {

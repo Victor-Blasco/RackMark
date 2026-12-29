@@ -50,6 +50,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="session"
+                    android:scheme="rackmark" />
+            </intent-filter>
+
         </activity>
 
         <!-- Política de privacidad / motivo de permisos para Health Connect (Android <= 13 y >= 14) -->
@@ -81,6 +90,18 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Workout rest countdown timer" />
+        </service>
+
+        <service
+            android:name=".WearDataListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/rackmark/workout/v1"
+                    android:scheme="wear" />
+            </intent-filter>
         </service>
 
         <receiver

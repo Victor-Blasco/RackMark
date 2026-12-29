@@ -52,6 +52,8 @@ class WorkoutForegroundService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var exerciseClient: ExerciseClient? = null
     private var exerciseStarted = false
+    @Volatile
+    private var exerciseStarting = false
     private var restWatchJob: Job? = null
     private var callbackRegistered = false
 
@@ -98,7 +100,12 @@ class WorkoutForegroundService : Service() {
                 serviceScope.launch { resumeHealthExercise() }
                 updateOngoingNotification()
             }
-            else -> updateOngoingNotification()
+            else -> {
+                updateOngoingNotification()
+                if (!exerciseStarted && !exerciseStarting) {
+                    serviceScope.launch { startHealthExerciseIfPossible() }
+                }
+            }
         }
         return START_STICKY
     }
@@ -228,19 +235,23 @@ class WorkoutForegroundService : Service() {
     }
 
     private suspend fun startHealthExerciseIfPossible() {
+        if (exerciseStarted || exerciseStarting) return
         if (!WearPermissions.hasHeartRatePermission(this)) return
         val client = runCatching { HealthServices.getClient(this).exerciseClient }.getOrNull() ?: return
         exerciseClient = client
+        exerciseStarting = true
 
-        runCatching {
+        try {
             val capabilities = client.getCapabilitiesAsync().awaitResult()
             val strengthCaps = capabilities.getExerciseTypeCapabilities(ExerciseType.STRENGTH_TRAINING)
             if (!strengthCaps.supportedDataTypes.contains(DataType.HEART_RATE_BPM)) {
                 return
             }
 
-            client.setUpdateCallback(ContextCompat.getMainExecutor(this), exerciseCallback)
-            callbackRegistered = true
+            if (!callbackRegistered) {
+                client.setUpdateCallback(ContextCompat.getMainExecutor(this), exerciseCallback)
+                callbackRegistered = true
+            }
 
             val config = ExerciseConfig.builder(ExerciseType.STRENGTH_TRAINING)
                 .setDataTypes(setOf(DataType.HEART_RATE_BPM))
@@ -249,6 +260,10 @@ class WorkoutForegroundService : Service() {
                 .build()
             client.startExerciseAsync(config).awaitResult()
             exerciseStarted = true
+        } catch (_: Exception) {
+            // Degradación silenciosa si el sensor no está disponible o se rechazó la sesión.
+        } finally {
+            exerciseStarting = false
         }
     }
 

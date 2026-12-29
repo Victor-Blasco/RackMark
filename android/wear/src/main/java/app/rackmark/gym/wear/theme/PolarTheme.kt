@@ -18,6 +18,8 @@ object PolarColors {
     val Accent = Color(0xFF2DD4BF)
     val OnAccent = Color(0xFF0A0D0E)
     val Positive = Color(0xFF22C55E)
+    val Warning = Color(0xFFFCD34D)
+    val Intensity = Color(0xFFC4B5FD)
     val Danger = Color(0xFFF43F5E)
     val Ink = Color(0xFFEEF3F5)
     val InkMuted = Color(0xFF94A3A8)

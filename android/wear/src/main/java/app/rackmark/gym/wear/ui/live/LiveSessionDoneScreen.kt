@@ -1,6 +1,8 @@
 package app.rackmark.gym.wear.ui.live
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,51 +33,39 @@ import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
-import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import app.rackmark.gym.wear.live.FinishedSessionSummary
+import app.rackmark.gym.wear.sync.WorkoutSyncStatus
 import app.rackmark.gym.wear.theme.PolarColors
 import app.rackmark.gym.wear.theme.PolarFormat
 import app.rackmark.gym.wear.theme.PolarIcons
+import kotlinx.coroutines.launch
 
 private val PrPillShape = RoundedCornerShape(50)
-private val DonePadding = PaddingValues(top = 40.dp, bottom = 58.dp, start = 20.dp, end = 20.dp)
+private val PhoneBtnBorder = BorderStroke(1.dp, PolarColors.Border)
+private val DonePadding = PaddingValues(top = 36.dp, bottom = 36.dp, start = 18.dp, end = 18.dp)
 
-/** Wear 10 — Resumen final de sesión (pendiente envío + `Ver en teléfono` en Fase 3). */
+private enum class OpenPhoneState { IDLE, OPENING, OPENED, FAILED }
+
+/** Wear 10 — Resumen final de sesión con estado real de sincronización y apertura en teléfono. */
 @Composable
 fun LiveSessionDoneScreen(
     summary: FinishedSessionSummary,
+    syncStatus: WorkoutSyncStatus,
+    onRetryUpload: () -> Unit,
+    onOpenOnPhone: suspend () -> Boolean,
     onDone: () -> Unit,
 ) {
     val listState = rememberTransformingLazyColumnState()
-    val transformationSpec = rememberTransformationSpec()
+    val scope = rememberCoroutineScope()
+    var openPhoneState by remember(summary.sessionId) { mutableStateOf(OpenPhoneState.IDLE) }
 
     ScreenScaffold(
         scrollState = listState,
         contentPadding = DonePadding,
-        edgeButton = {
-            EdgeButton(
-                onClick = onDone,
-                buttonSize = EdgeButtonSize.Small,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = PolarColors.Accent,
-                    contentColor = PolarColors.OnAccent,
-                ),
-            ) {
-                Text(
-                    text = "Listo",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = PolarColors.OnAccent,
-                )
-            }
-        },
     ) { contentPadding ->
         TransformingLazyColumn(
             state = listState,
@@ -84,9 +79,7 @@ fun LiveSessionDoneScreen(
             item(key = "title") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
@@ -104,10 +97,10 @@ fun LiveSessionDoneScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Text(
-                        text = "Guardado en el reloj",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PolarColors.InkMuted,
+                    Spacer(modifier = Modifier.height(2.dp))
+                    SyncStatusLine(
+                        syncStatus = syncStatus,
+                        onRetryUpload = onRetryUpload,
                     )
                 }
             }
@@ -115,9 +108,7 @@ fun LiveSessionDoneScreen(
             item(key = "stats") {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = PolarFormat.clockMmSs(summary.durationSec),
@@ -143,8 +134,7 @@ fun LiveSessionDoneScreen(
                         modifier = Modifier
                             .clip(PrPillShape)
                             .background(PolarColors.Positive)
-                            .padding(horizontal = 12.dp, vertical = 4.dp)
-                            .transformedHeight(this, transformationSpec),
+                            .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Icon(
                             imageVector = PolarIcons.Star,
@@ -167,7 +157,6 @@ fun LiveSessionDoneScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.transformedHeight(this, transformationSpec),
                     ) {
                         Icon(
                             imageVector = PolarIcons.Heart,
@@ -180,6 +169,49 @@ fun LiveSessionDoneScreen(
                             text = "${summary.avgHr} med$maxTxt",
                             style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                             color = PolarColors.InkMuted,
+                        )
+                    }
+                }
+            }
+
+            if (summary.doneSets > 0) {
+                item(key = "open-phone") {
+                    val label = when (openPhoneState) {
+                        OpenPhoneState.IDLE -> "Ver en teléfono"
+                        OpenPhoneState.OPENING -> "Abriendo..."
+                        OpenPhoneState.OPENED -> "Abierto en teléfono"
+                        OpenPhoneState.FAILED -> "Teléfono desconectado"
+                    }
+                    PolarPillButton(
+                        onClick = {
+                            if (openPhoneState == OpenPhoneState.OPENING) return@PolarPillButton
+                            openPhoneState = OpenPhoneState.OPENING
+                            scope.launch {
+                                val ok = onOpenOnPhone()
+                                openPhoneState = if (ok) OpenPhoneState.OPENED else OpenPhoneState.FAILED
+                            }
+                        },
+                        enabled = openPhoneState != OpenPhoneState.OPENING,
+                        containerColor = PolarColors.Surface,
+                        border = PhoneBtnBorder,
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .height(38.dp)
+                            .padding(top = 2.dp),
+                    ) {
+                        Icon(
+                            imageVector = PolarIcons.Phone,
+                            contentDescription = null,
+                            tint = PolarColors.Accent,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (openPhoneState == OpenPhoneState.FAILED) PolarColors.InkMuted else PolarColors.Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -201,7 +233,7 @@ fun LiveSessionDoneScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .transformedHeight(this, transformationSpec),
+                        .padding(horizontal = 8.dp),
                 ) {
                     Text(
                         text = ex.name,
@@ -220,6 +252,79 @@ fun LiveSessionDoneScreen(
                     )
                 }
             }
+
+            item(key = "done-cta") {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                ) {
+                    PolarPillButton(
+                        onClick = onDone,
+                        containerColor = PolarColors.Accent,
+                        modifier = Modifier
+                            .fillMaxWidth(0.76f)
+                            .height(38.dp),
+                    ) {
+                        Text(
+                            text = "Listo",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                            color = PolarColors.OnAccent,
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SyncStatusLine(
+    syncStatus: WorkoutSyncStatus,
+    onRetryUpload: () -> Unit,
+) {
+    when (syncStatus) {
+        WorkoutSyncStatus.SYNCED -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = PolarIcons.CloudCheck,
+                contentDescription = null,
+                tint = PolarColors.Positive,
+                modifier = Modifier.size(13.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "Sincronizado con el teléfono",
+                style = MaterialTheme.typography.bodySmall,
+                color = PolarColors.Positive,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        WorkoutSyncStatus.SYNCING -> Text(
+            text = "Sincronizando...",
+            style = MaterialTheme.typography.bodySmall,
+            color = PolarColors.Accent,
+        )
+
+        WorkoutSyncStatus.PENDING -> Text(
+            text = "Pendiente de sincronizar",
+            style = MaterialTheme.typography.bodySmall,
+            color = PolarColors.InkMuted,
+            modifier = Modifier
+                .clip(PrPillShape)
+                .clickable(onClick = onRetryUpload)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+
+        WorkoutSyncStatus.NONE -> Text(
+            text = "Sin series completadas",
+            style = MaterialTheme.typography.bodySmall,
+            color = PolarColors.InkMuted,
+        )
     }
 }

@@ -1,6 +1,8 @@
 package app.rackmark.gym
 
 import android.content.Context
+import android.net.Uri
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -9,6 +11,8 @@ import com.getcapacitor.annotation.CapacitorPlugin
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.api.ApiException
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CancellationException
@@ -18,17 +22,24 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.lang.ref.WeakReference
 
 /**
- * Plugin Capacitor para publicar la instantánea de rutinas, historial y resumen semanal
- * hacia la app compañera Wear OS mediante Data Layer API (`/rackmark/snapshot/v1`).
+ * Plugin Capacitor para sincronizar snapshots hacia Wear OS (`/rackmark/snapshot/v1`),
+ * drenar sesiones completadas en el reloj (`/rackmark/workout/v1/<sessionId>`), emitir ACKs
+ * (`/rackmark/workout_ack/v1/<sessionId>`) y abrir deep links `rackmark://session/<sessionId>`.
  */
 @CapacitorPlugin(name = "WearSync")
 class WearSyncPlugin : Plugin() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    override fun load() {
+        instanceRef = WeakReference(this)
+    }
+
     override fun handleOnDestroy() {
+        instanceRef = null
         scope.cancel()
     }
 
@@ -88,40 +99,185 @@ class WearSyncPlugin : Plugin() {
             try {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 val lastAt = prefs.getLong(KEY_LAST_SNAPSHOT_AT, 0L)
+                val lastWorkoutAt = prefs.getLong(KEY_LAST_WORKOUT_SYNC_AT, 0L)
+                val pendingWorkouts = WearWorkoutInbox.count(context)
                 if (!isWearApiAvailable()) {
                     val res = JSObject()
                         .put("wearApiAvailable", false)
                         .put("connectedNodes", 0)
+                        .put("pendingWorkouts", pendingWorkouts)
                     if (lastAt > 0L) res.put("lastSnapshotAt", lastAt)
+                    if (lastWorkoutAt > 0L) res.put("lastWorkoutSyncAt", lastWorkoutAt)
                     call.resolve(res)
                     return@launch
                 }
-                val connectedNodes = runCatching {
-                    Wearable.getNodeClient(context).connectedNodes.await().size
+                val nodes = runCatching {
+                    Wearable.getNodeClient(context).connectedNodes.await()
                 }.getOrNull()
                 val res = JSObject()
-                    .put("wearApiAvailable", connectedNodes != null)
-                    .put("connectedNodes", connectedNodes ?: 0)
+                    .put("wearApiAvailable", nodes != null)
+                    .put("connectedNodes", nodes?.size ?: 0)
+                    .put("pendingWorkouts", pendingWorkouts)
+                val firstName = nodes?.firstOrNull()?.displayName
+                if (!firstName.isNullOrBlank()) res.put("connectedNodeName", firstName)
                 if (lastAt > 0L) res.put("lastSnapshotAt", lastAt)
+                if (lastWorkoutAt > 0L) res.put("lastWorkoutSyncAt", lastWorkoutAt)
                 call.resolve(res)
             } catch (err: Exception) {
                 if (err is CancellationException) throw err
                 call.resolve(
                     JSObject()
                         .put("wearApiAvailable", false)
-                        .put("connectedNodes", 0),
+                        .put("connectedNodes", 0)
+                        .put("pendingWorkouts", WearWorkoutInbox.count(context)),
                 )
             }
         }
     }
 
+    @PluginMethod
+    fun drainPendingWorkouts(call: PluginCall) {
+        scope.launch {
+            try {
+                if (isWearApiAvailable()) {
+                    val uri = Uri.Builder()
+                        .scheme("wear")
+                        .path(WORKOUT_PATH_BASE)
+                        .build()
+                    runCatching {
+                        val items = Wearable.getDataClient(context)
+                            .getDataItems(uri, DataClient.FILTER_PREFIX)
+                            .await()
+                        try {
+                            for (item in items) {
+                                val dataMap = DataMapItem.fromDataItem(item).dataMap
+                                val json = dataMap.getString(KEY_PAYLOAD_JSON)
+                                val id = dataMap.getString(KEY_SESSION_ID)
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?: WearWorkoutInbox.extractSessionIdFromPath(item.uri.path)
+                                if (!id.isNullOrBlank() && !json.isNullOrBlank()) {
+                                    WearWorkoutInbox.save(context, id, json)
+                                }
+                            }
+                        } finally {
+                            items.release()
+                        }
+                    }
+                }
+                val arr = JSArray()
+                for ((sessionId, json) in WearWorkoutInbox.listAll(context)) {
+                    arr.put(
+                        JSObject()
+                            .put("sessionId", sessionId)
+                            .put("json", json),
+                    )
+                }
+                call.resolve(JSObject().put("workouts", arr))
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                call.resolve(JSObject().put("workouts", JSArray()))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun ackWorkout(call: PluginCall) {
+        val sessionId = call.getString("sessionId")?.trim().orEmpty()
+        if (sessionId.isBlank()) {
+            call.resolve(JSObject().put("acked", false))
+            return
+        }
+        scope.launch {
+            try {
+                val now = System.currentTimeMillis()
+                WearWorkoutInbox.remove(context, sessionId)
+                context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .putLong(KEY_LAST_WORKOUT_SYNC_AT, now)
+                    .apply()
+                if (isWearApiAvailable()) {
+                    val dataClient = Wearable.getDataClient(context)
+                    val ackReq = PutDataMapRequest.create("$WORKOUT_ACK_PATH_PREFIX$sessionId").apply {
+                        dataMap.putString(KEY_SESSION_ID, sessionId)
+                        dataMap.putLong(KEY_ACKED_AT, now)
+                        setUrgent()
+                    }.asPutDataRequest()
+                    runCatching { dataClient.putDataItem(ackReq).await() }
+
+                    val workoutUri = Uri.Builder()
+                        .scheme("wear")
+                        .path("$WORKOUT_PATH_PREFIX$sessionId")
+                        .build()
+                    runCatching { dataClient.deleteDataItems(workoutUri).await() }
+                }
+                call.resolve(JSObject().put("acked", true))
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                call.resolve(JSObject().put("acked", false))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun consumePendingOpenSession(call: PluginCall) {
+        val id = synchronized(openSessionLock) {
+            val current = pendingOpenSessionId
+            pendingOpenSessionId = null
+            current
+        }
+        val res = JSObject()
+        if (id != null) {
+            res.put("sessionId", id)
+        } else {
+            res.put("sessionId", JSObject.NULL)
+        }
+        call.resolve(res)
+    }
+
+    private fun dispatchWorkoutReceived(sessionId: String) {
+        notifyListeners("wearWorkoutReceived", JSObject().put("sessionId", sessionId), true)
+    }
+
+    private fun dispatchOpenSession(sessionId: String) {
+        notifyListeners("wearOpenSession", JSObject().put("sessionId", sessionId), true)
+    }
+
     companion object {
         const val SNAPSHOT_PATH = "/rackmark/snapshot/v1"
+        const val WORKOUT_PATH_BASE = "/rackmark/workout/v1"
+        const val WORKOUT_PATH_PREFIX = "/rackmark/workout/v1/"
+        const val WORKOUT_ACK_PATH_PREFIX = "/rackmark/workout_ack/v1/"
         const val KEY_PAYLOAD_JSON = "payload_json"
         const val KEY_PAYLOAD_HASH = "payload_hash"
         const val KEY_GENERATED_AT = "generated_at"
+        const val KEY_SESSION_ID = "session_id"
+        const val KEY_ACKED_AT = "acked_at"
         private const val PREFS_NAME = "rackmark_wear_sync"
         private const val KEY_LAST_SNAPSHOT_AT = "last_snapshot_at"
         private const val KEY_LAST_SNAPSHOT_HASH = "last_snapshot_hash"
+        private const val KEY_LAST_WORKOUT_SYNC_AT = "last_workout_sync_at"
+
+        @Volatile
+        private var instanceRef: WeakReference<WearSyncPlugin>? = null
+
+        private val openSessionLock = Any()
+
+        @Volatile
+        private var pendingOpenSessionId: String? = null
+
+        fun notifyWorkoutReceived(sessionId: String) {
+            instanceRef?.get()?.dispatchWorkoutReceived(sessionId)
+        }
+
+        fun emitOpenSession(sessionId: String) {
+            if (sessionId.isBlank()) return
+            val active = instanceRef?.get()
+            if (active != null) {
+                active.dispatchOpenSession(sessionId)
+            } else {
+                synchronized(openSessionLock) {
+                    pendingOpenSessionId = sessionId
+                }
+            }
+        }
     }
 }

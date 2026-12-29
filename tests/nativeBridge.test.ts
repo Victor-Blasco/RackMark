@@ -49,7 +49,11 @@ describe('Capacitor native bridge', () => {
     expect(await nativeWearSync.getWatchStatus()).toEqual({
       wearApiAvailable: false,
       connectedNodes: 0,
+      pendingWorkouts: 0,
     });
+    expect(await nativeWearSync.drainPendingWorkouts()).toEqual([]);
+    expect(await nativeWearSync.ackWorkout('wear-1')).toBe(false);
+    expect(await nativeWearSync.consumePendingOpenSession()).toBeNull();
     const settings = structuredClone(DEFAULT_SETTINGS);
     expect(
       await syncNativeWearSnapshot({ settings, analysis: analyze([], settings) }),

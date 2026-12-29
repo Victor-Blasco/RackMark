@@ -1,5 +1,7 @@
 package app.rackmark.gym.wear.ui.live
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,8 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ButtonDefaults
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -49,6 +51,7 @@ fun LiveMenuScreen(
     var askFinish by remember { mutableStateOf(false) }
 
     if (askFinish) {
+        BackHandler(enabled = true) { askFinish = false }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
@@ -70,29 +73,38 @@ fun LiveMenuScreen(
                 color = PolarColors.InkMuted,
             )
             Spacer(modifier = Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PolarPillButton(
                     onClick = { askFinish = false },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Surface,
-                        contentColor = PolarColors.Ink,
-                    ),
-                    modifier = Modifier.height(40.dp),
+                    containerColor = PolarColors.Surface,
+                    border = BorderStroke(1.dp, PolarColors.Border),
+                    horizontalPadding = 0.dp,
+                    modifier = Modifier
+                        .width(82.dp)
+                        .height(38.dp),
                 ) {
-                    Text("Seguir", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "Seguir",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = PolarColors.Ink,
+                    )
                 }
-                Button(
+                PolarPillButton(
                     onClick = {
                         askFinish = false
                         onConfirmFinish()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PolarColors.Danger,
-                        contentColor = PolarColors.Ink,
-                    ),
-                    modifier = Modifier.height(40.dp),
+                    containerColor = PolarColors.Danger,
+                    horizontalPadding = 0.dp,
+                    modifier = Modifier
+                        .width(88.dp)
+                        .height(38.dp),
                 ) {
-                    Text("Terminar", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "Terminar",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = PolarColors.Ink,
+                    )
                 }
             }
         }
@@ -105,7 +117,7 @@ fun LiveMenuScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(PolarColors.Background)
-            .padding(top = 34.dp, bottom = 24.dp, start = 20.dp, end = 20.dp),
+            .padding(top = 26.dp, bottom = 26.dp, start = 18.dp, end = 18.dp),
     ) {
         Text(
             text = PolarFormat.clockMmSs(session.elapsedSec(nowMs)),
@@ -115,7 +127,7 @@ fun LiveMenuScreen(
             ),
             color = if (session.isPaused) PolarColors.Accent else PolarColors.Ink,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MenuCircleButton(
@@ -135,7 +147,7 @@ fun LiveMenuScreen(
                 onClick = onTogglePause,
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             MenuCircleButton(
                 label = "Siguiente",
@@ -173,7 +185,7 @@ private fun MenuCircleButton(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(56.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(container)
                 .border(1.dp, border, CircleShape),
@@ -182,7 +194,7 @@ private fun MenuCircleButton(
                 imageVector = icon,
                 contentDescription = label,
                 tint = content,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(20.dp),
             )
         }
         Spacer(modifier = Modifier.height(4.dp))

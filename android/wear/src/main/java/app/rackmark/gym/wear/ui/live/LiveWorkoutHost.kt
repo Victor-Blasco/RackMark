@@ -1,5 +1,6 @@
 package app.rackmark.gym.wear.ui.live
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.foundation.pager.HorizontalPager
+import androidx.wear.compose.foundation.pager.PagerDefaults
 import androidx.wear.compose.foundation.pager.VerticalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
 import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
@@ -30,7 +32,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private sealed interface LiveOverlay {
-    data class EditSet(val exIdx: Int, val setIdx: Int) : LiveOverlay
+    data class EditSet(
+        val exIdx: Int,
+        val setIdx: Int,
+        val initialTab: SetEditorTab = SetEditorTab.WEIGHT,
+    ) : LiveOverlay
     data object ExerciseList : LiveOverlay
     data class SwapPicker(val exIdx: Int) : LiveOverlay
     data object AddPicker : LiveOverlay
@@ -76,6 +82,12 @@ fun LiveWorkoutHost(
 
     val activeOverlay = overlay
     if (activeOverlay != null) {
+        BackHandler(enabled = true) {
+            overlay = when (activeOverlay) {
+                is LiveOverlay.SwapPicker -> LiveOverlay.ExerciseList
+                else -> null
+            }
+        }
         val dismissState = rememberSwipeToDismissBoxState()
         BasicSwipeToDismissBox(
             state = dismissState,
@@ -107,6 +119,7 @@ fun LiveWorkoutHost(
                                 tracking = ex.tracking,
                                 unilateralDefault = ex.unilateral,
                                 headerText = header,
+                                initialTab = activeOverlay.initialTab,
                                 onSave = { updated ->
                                     onUpdateSet(activeOverlay.exIdx, activeOverlay.setIdx, updated)
                                     overlay = null
@@ -170,6 +183,16 @@ fun LiveWorkoutHost(
         return
     }
 
+    BackHandler(enabled = true) {
+        scope.launch {
+            when {
+                horizontalPagerState.currentPage != 1 -> horizontalPagerState.animateScrollToPage(1)
+                verticalPagerState.currentPage != 0 -> verticalPagerState.animateScrollToPage(0)
+                else -> horizontalPagerState.animateScrollToPage(0)
+            }
+        }
+    }
+
     HorizontalPagerScaffold(
         pagerState = horizontalPagerState,
         pageIndicator = {
@@ -205,6 +228,10 @@ fun LiveWorkoutHost(
                     1 -> VerticalPager(
                         state = verticalPagerState,
                         beyondViewportPageCount = 1,
+                        flingBehavior = PagerDefaults.snapFlingBehavior(
+                            state = verticalPagerState,
+                            snapPositionalThreshold = 0.25f,
+                        ),
                         modifier = Modifier.fillMaxSize(),
                     ) { vPage ->
                         if (vPage == 0) {
@@ -215,13 +242,16 @@ fun LiveWorkoutHost(
                                     onEditLastSet = { ei, si -> overlay = LiveOverlay.EditSet(ei, si) },
                                     onAdjustRest = onAdjustRest,
                                     onSkipRest = onSkipRest,
+                                    onOpenBelow = {
+                                        scope.launch { verticalPagerState.animateScrollToPage(1) }
+                                    },
                                 )
                             } else {
                                 LiveActiveSetScreen(
                                     session = session,
                                     onDoneSet = onCompleteSet,
-                                    onEditCurrentSet = {
-                                        overlay = LiveOverlay.EditSet(session.curExIdx, session.curSetIdx)
+                                    onOpenBelow = {
+                                        scope.launch { verticalPagerState.animateScrollToPage(1) }
                                     },
                                     onAddExercise = { overlay = LiveOverlay.AddPicker },
                                 )
@@ -230,6 +260,9 @@ fun LiveWorkoutHost(
                             LiveBelowSetScreen(
                                 session = session,
                                 nowMs = nowMs,
+                                onBackToTop = {
+                                    scope.launch { verticalPagerState.animateScrollToPage(0) }
+                                },
                                 onEditSet = { ei, si -> overlay = LiveOverlay.EditSet(ei, si) },
                                 onAddSet = onAddSet,
                                 onUpdateNote = onUpdateNote,

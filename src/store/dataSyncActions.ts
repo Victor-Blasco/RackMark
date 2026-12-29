@@ -246,6 +246,7 @@ export interface DataSyncActionDeps {
   cloudSync: () => Promise<void>;
   cloudLogout: () => Promise<void>;
   cloudDeleteAccount: () => Promise<void>;
+  syncNativeWear?: () => Promise<void>;
 }
 
 /** Tipo de retorno completo de acciones de datos y cuenta en la nube. */
@@ -513,6 +514,7 @@ export function createDataSyncActions(deps: DataSyncActionDeps) {
     cloudSync: () => void deps.cloudSync(),
     cloudLogout: () => void deps.cloudLogout(),
     cloudDeleteAccount: () => void deps.cloudDeleteAccount(),
+    syncNativeWear: deps.syncNativeWear ? () => deps.syncNativeWear!() : undefined,
 
     async setAiToneWithToast(tone: AiTone) {
       const S = state();
