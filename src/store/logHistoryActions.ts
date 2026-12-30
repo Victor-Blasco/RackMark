@@ -5,8 +5,8 @@ import type { State } from '../ui/shared';
 import { persistRecords, removeRecords } from './demoSafeStorage';
 import { manualSessionId } from './exerciseCatalog';
 import { initLogDraft } from './logSelectors';
-import { persistCompletedSession } from './sessionPersistence';
-import { humanizeError, type ConfirmModalOpts, type ToastAction } from './types';
+import { buildWorkoutSummary, persistCompletedSession } from './sessionPersistence';
+import { humanizeError, type ConfirmModalOpts, type ToastAction, type WorkoutSummary } from './types';
 
 /** Subconjunto de dependencias necesarias para guardar, editar o borrar sesiones en el historial. */
 export interface LogHistoryDeps {
@@ -17,6 +17,7 @@ export interface LogHistoryDeps {
   queueSync: () => void;
   toast: (msg: string, action?: ToastAction) => void;
   askConfirm: (opts: ConfirmModalOpts) => Promise<boolean>;
+  showSummary?: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
 }
 
@@ -51,10 +52,17 @@ export function createLogHistoryActions(
         });
         if (!confirmed) return;
       }
+      const sessionId = draft.sessionId ?? manualSessionId(draft.date, draft.day);
+      const legacySid = `manual-${draft.date}`;
+      const isEdit = state.strength.some(
+        (r) =>
+          r.sessionId === sessionId ||
+          (r.id.startsWith('manual-') && r.sessionId === legacySid && (r.day ?? 'Libre') === draft.day),
+      );
       const saved = await persistCompletedSession(
         state,
         {
-          sessionId: draft.sessionId ?? manualSessionId(draft.date, draft.day),
+          sessionId,
           day: draft.day,
           date: draft.date,
           exercises: draft.exercises,
@@ -63,8 +71,10 @@ export function createLogHistoryActions(
         deps.toast,
       );
       if (!saved) return;
+      const summary = !isEdit && deps.showSummary
+        ? buildWorkoutSummary(state, { ...draft, startedAt: undefined }, saved, sessionId)
+        : null;
       const savedDay = draft.day;
-      const isEdit = Boolean(draft.sessionId);
       deps.commitDraft(undefined);
       await deps.reload();
       if (savedDay !== 'Libre') deps.setTab(savedDay);
@@ -75,7 +85,11 @@ export function createLogHistoryActions(
         demo: Boolean(state.demoMode),
         is_edit: isEdit,
       });
-      deps.toast(tPlural('log.savedToast', saved));
+      if (summary && deps.showSummary) {
+        deps.showSummary(summary);
+      } else {
+        deps.toast(tPlural('log.savedToast', saved));
+      }
     },
 
     async editHistorySession(sessionId: string, date: string, day: DayName | 'Libre') {

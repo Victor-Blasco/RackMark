@@ -20,7 +20,7 @@ import { persistRecords } from './store/demoSafeStorage';
 import { createLogWorkoutActions } from './store/logActions';
 import { createPlanActions } from './store/planActions';
 import { createTourActions } from './store/tourActions';
-import type { ConfirmModalOpts, ToastAction } from './store/types';
+import type { ConfirmModalOpts, ToastAction, WorkoutSummary } from './store/types';
 import { clearLocalWeightSteps, mergeExerciseWeightStep, migrateLocalWeightSteps } from './store/weightStepStorage';
 import { createWizardActions } from './store/wizardActions';
 import { createLiveWorkoutActions } from './store/workoutActions';
@@ -210,6 +210,11 @@ function openFixedNote(exName: string) {
   renderChrome();
 }
 
+function showWorkoutSummary(summary: WorkoutSummary) {
+  S.activeModal = { type: 'workoutSummary', summary };
+  render();
+}
+
 function closeWorkoutSummary() {
   if (S.activeModal?.type !== 'workoutSummary') return;
   S.activeModal = null;
@@ -366,10 +371,7 @@ const liveActions = createLiveWorkoutActions({
   saveRoutineRestSec: saveRoutineExerciseRestSec,
   onLiveMutated: (live) => wearCtrl.schedulePushLive(live),
   onLiveEnded: (live, status) => wearCtrl.pushLiveTerminal(live, status),
-  showSummary: (summary) => {
-    S.activeModal = { type: 'workoutSummary', summary };
-    render();
-  },
+  showSummary: showWorkoutSummary,
   scrollToTop,
 });
 
@@ -431,6 +433,7 @@ const logActions = createLogWorkoutActions({
     S.activeModal = { type: 'logExercisePicker', supersetForIdx };
     renderChrome();
   },
+  showSummary: showWorkoutSummary,
   scrollToTop,
 });
 

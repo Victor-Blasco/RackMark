@@ -1062,6 +1062,105 @@ describe('sugerencias, confirmaciones y Deshacer en workout/log', () => {
     expect(summary.exerciseItems?.map((i) => i.name)).toEqual(['Fondos', 'Aperturas', 'Press de banca']);
   });
 
+  it('buildWorkoutSummary sobre LogDraft sin startedAt omite durationMin si no hay meta.durMin y la suma si existe', () => {
+    const state = makeTestState();
+    const withoutDur: LogDraft = {
+      date: '2026-12-01',
+      day: 'Push',
+      exercises: [
+        { name: 'Press de banca', note: '', done: true, sets: [{ w: 80, r: 8, done: true }] },
+      ],
+    };
+    const s1 = buildWorkoutSummary(state, withoutDur, 1, 'manual-2026-12-01-push');
+    expect(s1.date).toBe('2026-12-01');
+    expect(s1.durationMin).toBeUndefined();
+
+    const withDur: LogDraft = {
+      date: '2026-12-02',
+      day: 'Push',
+      exercises: [
+        { name: 'Press de banca', note: '', done: true, meta: { durMin: 24.4 }, sets: [{ w: 80, r: 8, done: true }] },
+        { name: 'Fondos', note: '', done: true, meta: { durMin: 18.2 }, sets: [{ w: 0, r: 10, done: true }] },
+      ],
+    };
+    const s2 = buildWorkoutSummary(state, withDur, 2, 'manual-2026-12-02-push');
+    expect(s2.date).toBe('2026-12-02');
+    expect(s2.durationMin).toBe(43);
+  });
+
+  it('saveSession muestra showSummary en sesiones nuevas y toast en ediciones existentes', async () => {
+    const settings = makePplSettings();
+    let state = makeTestState({ settings, strength: [], analysis: analyze([], settings) });
+    let draft: LogDraft | undefined = {
+      ...initLogDraft(state, 'Push', '2026-12-05'),
+      // Simula que logSetActions marcó startedAt al completar la primera serie
+      startedAt: Date.now() - 5000,
+      exercises: [
+        {
+          name: 'Press de banca',
+          note: '',
+          done: true,
+          sets: [
+            { w: 80, r: 8, done: true },
+            { w: 80, r: 8, done: true },
+          ],
+        },
+      ],
+    };
+    state = { ...state, logDraft: draft };
+
+    const summaries: WorkoutSummary[] = [];
+    const toasts: string[] = [];
+    const historyActions = createLogHistoryActions(
+      {
+        getState: () => state,
+        commitDraft: (next) => {
+          draft = next;
+          state = { ...state, logDraft: next };
+        },
+        reload: async () => {
+          const rows = await getAll<StrengthRow>('strength');
+          state = { ...state, strength: rows, analysis: analyze(rows, state.settings) };
+        },
+        setTab: () => {},
+        queueSync: () => {},
+        toast: (msg) => { toasts.push(msg); },
+        askConfirm: async () => true,
+        showSummary: (summary) => { summaries.push(summary); },
+      },
+      () => draft!,
+      async () => true,
+    );
+
+    // 1. Sesión nueva: abre showSummary sin durationMin ni toast genérico
+    await historyActions.saveSession();
+    expect(summaries).toHaveLength(1);
+    expect(summaries[0]).toMatchObject({
+      sessionId: 'manual-2026-12-05-push',
+      date: '2026-12-05',
+      day: 'Push',
+      exercises: 1,
+      sets: 2,
+      tonnageKg: 1280,
+    });
+    expect(summaries[0].durationMin).toBeUndefined();
+    expect(toasts).toHaveLength(0);
+
+    // 2. Edición de sesión ya guardada: no abre showSummary, muestra toast
+    const reopened = initLogDraft(state, 'Push', '2026-12-05', 'manual-2026-12-05-push');
+    draft = {
+      ...reopened,
+      exercises: reopened.exercises.map((ex, ei) =>
+        ei === 0 ? { ...ex, sets: ex.sets.map((s) => ({ ...s, w: 82.5, done: true })) } : ex,
+      ),
+    };
+    state = { ...state, logDraft: draft };
+
+    await historyActions.saveSession();
+    expect(summaries).toHaveLength(1);
+    expect(toasts).toHaveLength(1);
+  });
+
   it('logSetActions.addWarmupSets inserta calentamiento arriba y permite deshacerlo', () => {
     let draft: LogDraft = {
       date: '2026-11-29',

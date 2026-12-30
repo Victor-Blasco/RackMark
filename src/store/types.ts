@@ -35,8 +35,9 @@ export function getRanges(): { key: RangeKey; label: string; days?: number }[] {
 
 export interface WorkoutSummary {
   sessionId?: string;
+  date?: string;
   day: DayName | 'Libre';
-  durationMin: number;
+  durationMin?: number;
   exercises: number;
   sets: number;
   tonnageKg: number;

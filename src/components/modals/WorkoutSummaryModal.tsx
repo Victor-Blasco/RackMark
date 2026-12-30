@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { getIntlLocale, t, tDayName } from '../../i18n';
 import { norm } from '../../lib/seed';
-import { r1, type WorkoutSummary } from '../../ui/shared';
+import { fmtDate, r1, type WorkoutSummary } from '../../ui/shared';
 import { CopyButton } from '../common/CopyButton';
 import { Icon } from '../common/Icon';
 import { ModalShell } from '../common/ModalShell';
@@ -45,6 +45,12 @@ export function WorkoutSummaryModal({
       : `${Math.round(summary.tonnageKg)} kg`;
   const routineSet = new Set(routineExNames.map((n) => norm(n)));
   const extras = summary.day !== 'Libre' ? (summary.extraExercises ?? []) : [];
+  const subtitleSuffix = summary.durationMin != null
+    ? `${summary.durationMin} min`
+    : summary.date
+      ? fmtDate(summary.date)
+      : null;
+  const subtitleText = subtitleSuffix ? `${tDayName(summary.day)} · ${subtitleSuffix}` : tDayName(summary.day);
 
   const handleConfirm = () => {
     const trimmed = sessionNote.trim();
@@ -56,7 +62,7 @@ export function WorkoutSummaryModal({
 
   const buildCopyText = () => {
     const lines = [
-      `${tDayName(summary.day)} · ${summary.durationMin} min · ${summary.sets} ${t('modal.wsSets').toLowerCase()} · ${tonnageLabel}`,
+      `${subtitleText} · ${summary.sets} ${t('modal.wsSets').toLowerCase()} · ${tonnageLabel}`,
     ];
     if (summary.prNames.length > 0) {
       lines.push(`PRs: ${summary.prNames.join(' · ')}`);
@@ -85,7 +91,7 @@ export function WorkoutSummaryModal({
           </div>
           <div>
             <h2 id="workoutSummaryTitle" class="text-lg font-extrabold text-ink">{t('modal.wsTitle')}</h2>
-            <p class="text-xs text-gray-400 tabular-nums">{tDayName(summary.day)} · {summary.durationMin} min</p>
+            <p class="text-xs text-gray-400 tabular-nums">{subtitleText}</p>
           </div>
         </div>
         <div class="flex shrink-0 items-center gap-1">

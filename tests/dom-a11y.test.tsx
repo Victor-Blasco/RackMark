@@ -772,6 +772,36 @@ describe('DOM & A11y interactions (happy-dom)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('WorkoutSummaryModal sin durationMin muestra la fecha y guarda nota de sensaciones', () => {
+    const onSaveSessionNote = vi.fn();
+    const onClose = vi.fn();
+    const { container, getByLabelText, getByRole } = render(
+      <WorkoutSummaryModal
+        summary={{
+          sessionId: 'manual-2026-12-09-push',
+          date: '2026-12-09',
+          day: 'Push',
+          exercises: 3,
+          sets: 9,
+          tonnageKg: 3100,
+          prNames: [],
+        }}
+        onSaveSessionNote={onSaveSessionNote}
+        onClose={onClose}
+      />,
+    );
+
+    const headerText = container.querySelector('#workoutSummaryTitle')?.parentElement?.textContent ?? '';
+    expect(headerText).toContain('Push');
+    expect(headerText).toContain('09/12/2026');
+    expect(headerText).not.toContain('min');
+
+    fireEvent.input(getByLabelText('Nota de sensaciones (opcional)'), { target: { value: 'Registro manual sólido' } });
+    fireEvent.click(getByRole('button', { name: 'Guardar y continuar' }));
+    expect(onSaveSessionNote).toHaveBeenCalledWith('manual-2026-12-09-push', 'Registro manual sólido');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('UserAvatar muestra photoURL de Google, cae a inicial si falla y prioriza avatar personalizado', async () => {
     const sampleDataUrl = 'data:image/png;base64,iVBORw0KGgo=';
     const { container, getByRole, queryByRole } = render(

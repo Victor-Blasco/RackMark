@@ -8,7 +8,7 @@ import { createLogHistoryActions } from './logHistoryActions';
 import { createLogInputActions } from './logInputActions';
 import { initLogDraft } from './logSelectors';
 import { createLogSetActions } from './logSetActions';
-import type { ConfirmModalOpts, ToastAction } from './types';
+import type { ConfirmModalOpts, ToastAction, WorkoutSummary } from './types';
 
 /** Dependencias necesarias para ejecutar acciones en `Registrar hecho`. */
 export interface LogActionDeps {
@@ -26,6 +26,7 @@ export interface LogActionDeps {
   setWeightStep?: (exName: string, step: number) => void;
   onStartLiveTab: () => void;
   onOpenExercisePicker: (supersetForIdx?: number) => void;
+  showSummary?: (summary: WorkoutSummary) => void;
   scrollToTop?: () => void;
 }
 
