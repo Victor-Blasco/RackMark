@@ -14,8 +14,8 @@ android {
         applicationId "app.rackmark.gym"
         minSdkVersion 30
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 100014
-        versionName "1.15.0"
+        versionCode 100015
+        versionName "1.15.1"
     }
 
     compileOptions {
