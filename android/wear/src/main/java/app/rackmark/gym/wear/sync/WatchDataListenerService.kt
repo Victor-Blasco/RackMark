@@ -27,8 +27,14 @@ class WatchDataListenerService : WearableListenerService() {
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         val ackIds = mutableListOf<String>()
         dataEvents.forEach { event ->
-            if (event.type != DataEvent.TYPE_CHANGED) return@forEach
             val path = event.dataItem.uri.path
+            if (event.type == DataEvent.TYPE_DELETED) {
+                if (path == WearLiveSyncCodec.PHONE_LIVE_PATH) {
+                    WearLiveSyncBridge.onRemotePhoneDeleted(applicationContext)
+                }
+                return@forEach
+            }
+            if (event.type != DataEvent.TYPE_CHANGED) return@forEach
             when {
                 path == WearSnapshotStore.SNAPSHOT_PATH -> {
                     val json = DataMapItem.fromDataItem(event.dataItem)

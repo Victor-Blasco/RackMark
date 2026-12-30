@@ -1,7 +1,10 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { Capacitor } from '@capacitor/core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createWearController } from '../src/app/wearController';
 import { analyze } from '../src/lib/analysis';
 import { getAll, wipeAll } from '../src/lib/db';
+import { nativeWearSync } from '../src/lib/nativeBridge';
 import { DEFAULT_SETTINGS } from '../src/lib/seed';
 import {
   buildLiveSessionId,
@@ -290,5 +293,106 @@ describe('wearLiveSync', () => {
     await Promise.resolve();
     expect(confirmTitle).not.toBe('');
     expect(state.liveWorkout).toBeUndefined();
+  });
+
+  it('limpia el estado remoto del teléfono al descartar o finalizar desde el reloj y al reanudar sin entreno', async () => {
+    const isNativeSpy = vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true);
+    const platformSpy = vi.spyOn(Capacitor, 'getPlatform').mockReturnValue('android');
+    const clearSpy = vi.spyOn(nativeWearSync, 'clearLiveState').mockResolvedValue(true);
+    const getRemoteSpy = vi.spyOn(nativeWearSync, 'getRemoteLiveState');
+    let liveStateListener: ((ev: { json: string }) => void) | undefined;
+    const subSpy = vi.spyOn(nativeWearSync, 'subscribeLiveStateChanged').mockImplementation((cb) => {
+      liveStateListener = cb;
+      return () => {};
+    });
+    const subHrSpy = vi.spyOn(nativeWearSync, 'subscribeLiveHrPulse').mockReturnValue(() => {});
+    const subWorkoutSpy = vi.spyOn(nativeWearSync, 'subscribeWorkoutReceived').mockReturnValue(() => {});
+    const subOpenSpy = vi.spyOn(nativeWearSync, 'subscribeOpenSession').mockReturnValue(() => {});
+    const consumeSpy = vi.spyOn(nativeWearSync, 'consumePendingOpenSession').mockResolvedValue(null);
+    const drainSpy = vi.spyOn(nativeWearSync, 'drainPendingWorkouts').mockResolvedValue([]);
+
+    try {
+      const settings = structuredClone(DEFAULT_SETTINGS);
+      const state: State = {
+        tab: 'workout',
+        strength: [],
+        cardio: [],
+        measures: [],
+        wellbeing: [],
+        settings,
+        analysis: analyze([], settings),
+        sel: {},
+        perimeter: 'arms',
+        muscleSel: 'Pecho',
+        liveWorkout: makeLocalLive(),
+      };
+      const ctrl = createWearController({
+        state,
+        reload: async () => {},
+        render: () => {},
+        renderChrome: () => {},
+        toast: () => {},
+        queueSync: () => {},
+        navigateTab: (tab) => { state.tab = tab; },
+        saveLive: (next) => { state.liveWorkout = next; },
+        syncRestTimer: () => {},
+        syncInactivity: () => {},
+      });
+
+      getRemoteSpy.mockResolvedValue(null);
+      ctrl.initNativeListeners();
+      await Promise.resolve();
+
+      // Al iniciar con entreno activo no debe limpiar /rackmark/live/phone/v1
+      expect(clearSpy).not.toHaveBeenCalled();
+
+      // El reloj descarta la sesión activa -> limpia local y borra /rackmark/live/phone/v1
+      liveStateListener?.({
+        json: JSON.stringify(makeWatchRemote({ status: 'discarded', rev: 5 })),
+      });
+      expect(state.liveWorkout).toBeUndefined();
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+
+      // Si vuelve a consultar sin entreno activo tras haber limpiado, no spamea deleteDataItems
+      state.remoteWearLive = makeWatchRemote();
+      await ctrl.pullRemoteLive();
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      expect(state.remoteWearLive).toBeUndefined();
+
+      // Nuevo controlador sin entreno activo -> purga una sola vez restos zombi en el Data Layer
+      clearSpy.mockClear();
+      const idleState: State = {
+        ...state,
+        liveWorkout: undefined,
+        remoteWearLive: makeWatchRemote(),
+      };
+      const idleCtrl = createWearController({
+        state: idleState,
+        reload: async () => {},
+        render: () => {},
+        renderChrome: () => {},
+        toast: () => {},
+        queueSync: () => {},
+        navigateTab: (tab) => { idleState.tab = tab; },
+        saveLive: (next) => { idleState.liveWorkout = next; },
+        syncRestTimer: () => {},
+        syncInactivity: () => {},
+      });
+      await idleCtrl.pullRemoteLive();
+      await idleCtrl.pullRemoteLive();
+      expect(clearSpy).toHaveBeenCalledTimes(1);
+      expect(idleState.remoteWearLive).toBeUndefined();
+    } finally {
+      isNativeSpy.mockRestore();
+      platformSpy.mockRestore();
+      clearSpy.mockRestore();
+      getRemoteSpy.mockRestore();
+      subSpy.mockRestore();
+      subHrSpy.mockRestore();
+      subWorkoutSpy.mockRestore();
+      subOpenSpy.mockRestore();
+      consumeSpy.mockRestore();
+      drainSpy.mockRestore();
+    }
   });
 });

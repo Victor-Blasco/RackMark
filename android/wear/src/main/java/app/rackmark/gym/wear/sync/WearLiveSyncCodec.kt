@@ -391,6 +391,7 @@ object WearLiveSyncReconciler {
         remote: RemotePhoneLive,
         snapshot: WearSnapshot?,
         nowMs: Long,
+        recentlyClosedSessionIds: Set<String> = emptySet(),
     ): WatchLiveSyncAction {
         if (!remote.isActive) {
             return if (local != null && local.sessionId == remote.sessionId) {
@@ -401,6 +402,10 @@ object WearLiveSyncReconciler {
         }
 
         if (nowMs - remote.updatedAtMs > WearLiveSyncCodec.REMOTE_MAX_AGE_MS) {
+            return WatchLiveSyncAction.Ignore(clearOffer = true)
+        }
+
+        if (remote.sessionId in recentlyClosedSessionIds) {
             return WatchLiveSyncAction.Ignore(clearOffer = true)
         }
 

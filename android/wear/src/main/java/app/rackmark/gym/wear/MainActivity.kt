@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                     scope.launch {
                         WearSnapshotStore.refreshFromDataLayer(applicationContext)
                         PendingWorkoutQueue.flushAll(applicationContext)
+                        WearLiveSyncBridge.refreshFromDataLayer(applicationContext)
                         refreshing = false
                     }
                 }

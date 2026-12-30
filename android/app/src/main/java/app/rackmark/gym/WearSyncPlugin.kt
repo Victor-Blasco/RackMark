@@ -252,11 +252,35 @@ class WearSyncPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun clearLiveState(call: PluginCall) {
+        scope.launch {
+            try {
+                if (!isWearApiAvailable()) {
+                    call.resolve(JSObject().put("cleared", false))
+                    return@launch
+                }
+                val uri = Uri.Builder()
+                    .scheme("wear")
+                    .path(WearLiveStateStore.PHONE_LIVE_PATH)
+                    .build()
+                Wearable.getDataClient(context)
+                    .deleteDataItems(uri, DataClient.FILTER_LITERAL)
+                    .await()
+                call.resolve(JSObject().put("cleared", true))
+            } catch (err: Exception) {
+                if (err is CancellationException) throw err
+                call.resolve(JSObject().put("cleared", false))
+            }
+        }
+    }
+
+    @PluginMethod
     fun getRemoteLiveState(call: PluginCall) {
         scope.launch {
             try {
                 var latestJson: String? = null
                 var latestUpdatedAt = 0L
+                var queriedDataLayer = false
                 if (isWearApiAvailable()) {
                     val uri = Uri.Builder()
                         .scheme("wear")
@@ -279,10 +303,13 @@ class WearSyncPlugin : Plugin() {
                         } finally {
                             items.release()
                         }
+                        queriedDataLayer = true
                     }
                 }
                 if (!latestJson.isNullOrBlank()) {
                     WearLiveStateStore.saveWatchLiveJson(context, latestJson!!)
+                } else if (queriedDataLayer) {
+                    WearLiveStateStore.clearWatchLiveJson(context)
                 } else {
                     latestJson = WearLiveStateStore.loadWatchLiveJson(context)
                 }

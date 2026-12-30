@@ -39,6 +39,7 @@ export interface WearController {
   syncNow: () => Promise<void>;
   schedulePushLive: (live: LiveWorkout) => void;
   pushLiveTerminal: (live: LiveWorkout, status: 'finished' | 'discarded') => void;
+  clearLiveState: () => void;
   pullRemoteLive: () => Promise<void>;
   adoptRemoteLive: () => void;
   initNativeListeners: () => void;
@@ -55,10 +56,12 @@ export function createWearController(deps: WearControllerDeps): WearController {
   let snapshotTimer: ReturnType<typeof setTimeout> | undefined;
   let livePushTimer: ReturnType<typeof setTimeout> | undefined;
   let drainInFlight = false;
+  let idlePhoneStateCleared = false;
 
   const isActive = () => isNativeAndroid() && !S.demoMode;
 
   const pushLivePayload = (payload: WearLiveStateV1) => {
+    idlePhoneStateCleared = false;
     void nativeWearSync.pushLiveState({
       json: JSON.stringify(payload),
       sessionId: payload.sessionId,
@@ -66,6 +69,16 @@ export function createWearController(deps: WearControllerDeps): WearController {
       updatedAtMs: payload.updatedAtMs,
       status: payload.status,
     }).catch(() => {});
+  };
+
+  const clearLiveState = () => {
+    if (livePushTimer) {
+      clearTimeout(livePushTimer);
+      livePushTimer = undefined;
+    }
+    if (!isActive()) return;
+    idlePhoneStateCleared = true;
+    void nativeWearSync.clearLiveState().catch(() => {});
   };
 
   const applyLocalLiveChange = (nextLive?: LiveWorkout) => {
@@ -132,6 +145,7 @@ export function createWearController(deps: WearControllerDeps): WearController {
         break;
       case 'clearLocal':
         S.remoteWearLive = undefined;
+        clearLiveState();
         applyLocalLiveChange(undefined);
         if (decision.reason === 'finished') {
           void drainWorkouts({ silent: true });
@@ -163,8 +177,16 @@ export function createWearController(deps: WearControllerDeps): WearController {
 
   const pullRemoteLive = async (): Promise<void> => {
     if (!isActive()) return;
+    if (!S.liveWorkout && !idlePhoneStateCleared) {
+      clearLiveState();
+    }
     const json = await nativeWearSync.getRemoteLiveState().catch(() => null);
-    if (json) applyRemoteLiveJson(json);
+    if (json) {
+      applyRemoteLiveJson(json);
+    } else if (S.remoteWearLive) {
+      S.remoteWearLive = undefined;
+      deps.renderChrome();
+    }
   };
 
   const openSessionById = async (sessionId: string): Promise<void> => {
@@ -201,6 +223,7 @@ export function createWearController(deps: WearControllerDeps): WearController {
 
     schedulePushLive(live: LiveWorkout) {
       if (!isActive()) return;
+      idlePhoneStateCleared = false;
       if (livePushTimer) clearTimeout(livePushTimer);
       livePushTimer = setTimeout(() => {
         livePushTimer = undefined;
@@ -212,6 +235,7 @@ export function createWearController(deps: WearControllerDeps): WearController {
 
     pushLiveTerminal(live: LiveWorkout, status: 'finished' | 'discarded') {
       if (!isActive()) return;
+      idlePhoneStateCleared = false;
       if (livePushTimer) {
         clearTimeout(livePushTimer);
         livePushTimer = undefined;
@@ -224,6 +248,7 @@ export function createWearController(deps: WearControllerDeps): WearController {
       pushLivePayload(liveWorkoutToWearLiveState(normalized, status, 'phone', Date.now()));
     },
 
+    clearLiveState,
     pullRemoteLive,
 
     adoptRemoteLive() {

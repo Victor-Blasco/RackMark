@@ -104,6 +104,7 @@ interface WearSyncNativePlugin {
     updatedAtMs: number;
     status: string;
   }): Promise<{ sent: boolean }>;
+  clearLiveState(): Promise<{ cleared: boolean }>;
   getRemoteLiveState(): Promise<{ json: string | null }>;
   consumePendingOpenSession(): Promise<{ sessionId: string | null }>;
   addListener(
@@ -441,6 +442,12 @@ export const nativeWearSync = {
     if (!isNativeAndroid() || !opts.json || !opts.sessionId) return false;
     const res = await WearSync.pushLiveState(opts);
     return Boolean(res?.sent);
+  },
+
+  async clearLiveState(): Promise<boolean> {
+    if (!isNativeAndroid()) return false;
+    const res = await WearSync.clearLiveState();
+    return Boolean(res?.cleared);
   },
 
   async getRemoteLiveState(): Promise<string | null> {

@@ -249,6 +249,7 @@ const workoutLaunch = createWorkoutLaunchActions({
     syncNativeRestTimer(live, S.settings, chartAccentColor());
     liveInactivityMonitor?.sync();
     if (live) wearCtrl.schedulePushLive(live);
+    else wearCtrl.clearLiveState();
   },
   askConfirm,
   scrollToTop,

@@ -32,12 +32,15 @@ import java.nio.charset.StandardCharsets
 object WearLiveSyncBridge {
     private const val REMOTE_FILE_NAME = "remote_phone_live.json"
     private const val REMOTE_TMP_NAME = "remote_phone_live.json.tmp"
+    private const val CLOSED_SESSIONS_FILE_NAME = "closed_live_sessions.txt"
+    private const val MAX_CLOSED_SESSIONS = 20
     private const val PUBLISH_DEBOUNCE_MS = 250L
     private const val HR_MIN_INTERVAL_MS = 5_000L
     private const val HR_FORCE_INTERVAL_MS = 15_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
+    private val closedSessionIds = LinkedHashSet<String>()
 
     @Volatile
     private var loaded = false
@@ -55,11 +58,27 @@ object WearLiveSyncBridge {
         if (loaded) return
         synchronized(lock) {
             if (loaded) return
-            val file = File(context.applicationContext.filesDir, REMOTE_FILE_NAME)
+            val dir = context.applicationContext.filesDir
+            val closedFile = File(dir, CLOSED_SESSIONS_FILE_NAME)
+            if (closedFile.exists()) {
+                runCatching {
+                    closedFile.readLines(Charsets.UTF_8)
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .takeLast(MAX_CLOSED_SESSIONS)
+                        .forEach { closedSessionIds.add(it) }
+                }
+            }
+            val file = File(dir, REMOTE_FILE_NAME)
             if (file.exists()) {
                 val decoded = runCatching { WearLiveSyncCodec.decode(file.readText(Charsets.UTF_8)) }.getOrNull()
                 val now = System.currentTimeMillis()
-                if (decoded != null && decoded.isActive && now - decoded.updatedAtMs <= WearLiveSyncCodec.REMOTE_MAX_AGE_MS) {
+                if (
+                    decoded != null &&
+                    decoded.isActive &&
+                    decoded.sessionId !in closedSessionIds &&
+                    now - decoded.updatedAtMs <= WearLiveSyncCodec.REMOTE_MAX_AGE_MS
+                ) {
                     _remotePhoneLive.value = decoded
                 } else {
                     runCatching { file.delete() }
@@ -71,6 +90,38 @@ object WearLiveSyncBridge {
 
     fun dismissNotice() {
         _remoteClosedNotice.value = null
+    }
+
+    fun markLocallyClosed(context: Context, sessionId: String) {
+        if (sessionId.isBlank()) return
+        val appCtx = context.applicationContext
+        var shouldClearOffer = false
+        synchronized(lock) {
+            loaded = true
+            closedSessionIds.remove(sessionId)
+            closedSessionIds.add(sessionId)
+            while (closedSessionIds.size > MAX_CLOSED_SESSIONS) {
+                val it = closedSessionIds.iterator()
+                if (it.hasNext()) {
+                    it.next()
+                    it.remove()
+                }
+            }
+            runCatching {
+                File(appCtx.filesDir, CLOSED_SESSIONS_FILE_NAME)
+                    .writeText(closedSessionIds.joinToString("\n"), Charsets.UTF_8)
+            }
+            if (_remotePhoneLive.value?.sessionId == sessionId) {
+                shouldClearOffer = true
+            }
+        }
+        if (shouldClearOffer) {
+            clearRemoteOffer(appCtx)
+        }
+    }
+
+    fun onRemotePhoneDeleted(context: Context) {
+        clearRemoteOffer(context)
     }
 
     fun clearRemoteOffer(context: Context) {
@@ -105,6 +156,7 @@ object WearLiveSyncBridge {
 
     fun publishTerminal(context: Context, sessionId: String, rev: Long, status: String) {
         val appCtx = context.applicationContext
+        markLocallyClosed(appCtx, sessionId)
         synchronized(lock) {
             publishJob?.cancel()
             publishJob = null
@@ -160,6 +212,7 @@ object WearLiveSyncBridge {
             .build()
         var latestJson: String? = null
         var latestUpdatedAt = 0L
+        var querySucceeded = false
         runCatching {
             val items = Wearable.getDataClient(appCtx)
                 .getDataItems(uri, DataClient.FILTER_LITERAL)
@@ -177,27 +230,35 @@ object WearLiveSyncBridge {
             } finally {
                 items.release()
             }
+            querySucceeded = true
         }
         if (!latestJson.isNullOrBlank()) {
             onRemotePhoneStateReceived(appCtx, latestJson!!)
+        } else if (querySucceeded) {
+            clearRemoteOffer(appCtx)
         }
     }
 
     fun onRemotePhoneStateReceived(context: Context, json: String) {
         val appCtx = context.applicationContext
+        ensureLoaded(appCtx)
         ActiveSessionStore.ensureLoaded(appCtx)
         WearSnapshotStore.ensureLoaded(appCtx)
         val remote = WearLiveSyncCodec.decode(json) ?: return
         val local = ActiveSessionStore.session.value
         val snapshot = WearSnapshotStore.snapshot.value
-        val action = WearLiveSyncReconciler.reconcile(local, remote, snapshot, System.currentTimeMillis())
+        val closedIds = synchronized(lock) { closedSessionIds.toSet() }
+        val nowMs = System.currentTimeMillis()
+        val action = WearLiveSyncReconciler.reconcile(local, remote, snapshot, nowMs, closedIds)
 
         when (action) {
             is WatchLiveSyncAction.Ignore -> {
                 val currentOffer = _remotePhoneLive.value
                 val shouldClear = action.clearOffer && currentOffer != null && (
                     (!remote.isActive && currentOffer.sessionId == remote.sessionId) ||
-                        System.currentTimeMillis() - currentOffer.updatedAtMs > WearLiveSyncCodec.REMOTE_MAX_AGE_MS
+                        currentOffer.sessionId in closedIds ||
+                        (currentOffer.sessionId == remote.sessionId && nowMs - remote.updatedAtMs > WearLiveSyncCodec.REMOTE_MAX_AGE_MS) ||
+                        nowMs - currentOffer.updatedAtMs > WearLiveSyncCodec.REMOTE_MAX_AGE_MS
                     )
                 if (shouldClear) {
                     clearRemoteOffer(appCtx)

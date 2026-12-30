@@ -154,6 +154,18 @@ class WearLiveSyncCodecTest {
     }
 
     @Test
+    fun ignoraSesionRemotaActivaSiElRelojYaLaCerroLocalmente() {
+        val action = WearLiveSyncReconciler.reconcile(
+            local = null,
+            remote = basePhoneRemote(),
+            snapshot = sampleSnapshot,
+            nowMs = 1_767_000_060_000L,
+            recentlyClosedSessionIds = setOf("live-2026-12-29-empuje-1"),
+        )
+        assertEquals(WatchLiveSyncAction.Ignore(clearOffer = true), action)
+    }
+
+    @Test
     fun aplicaActualizacionCuandoLaRevisionDelMovilEsMayor() {
         val action = WearLiveSyncReconciler.reconcile(baseLocalSession(rev = 4L), basePhoneRemote(rev = 5L), sampleSnapshot, nowMs = 1_767_000_060_000L)
         assertTrue(action is WatchLiveSyncAction.ApplyUpdate)
